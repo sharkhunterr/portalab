@@ -1671,5 +1671,8 @@
   "watchparty.manage.cancelTitle": "Annuler cette soirée ?",
   "watchparty.manage.cancelText": "Tout le monde est prévenu, et plus rien ne peut être swipé.",
   "watchparty.line.invited": "Invité",
-  "watchparty.line.left": "{count, plural, one {# à swiper} other {# à swiper}}"
+  "watchparty.line.left": "{count, plural, one {# à swiper} other {# à swiper}}",
+  "watchparty.deck.stampLike": "Oui",
+  "watchparty.deck.stampDislike": "Non",
+  "watchparty.deck.cast": "Acteurs principaux"
 }

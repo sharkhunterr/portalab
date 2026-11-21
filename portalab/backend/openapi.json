@@ -26258,6 +26258,25 @@
             ],
             "title": "Age"
           },
+          "backdrop": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backdrop"
+          },
+          "cast": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/WatchPartyCastMember"
+            },
+            "title": "Cast",
+            "type": "array"
+          },
           "genres": {
             "default": [],
             "items": {
@@ -26297,6 +26316,17 @@
               }
             ],
             "title": "Overview"
+          },
+          "poster": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Poster"
           },
           "rating": {
             "anyOf": [
@@ -26353,6 +26383,30 @@
           "title"
         ],
         "title": "WatchPartyCard",
+        "type": "object"
+      },
+      "WatchPartyCastMember": {
+        "properties": {
+          "image": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "WatchPartyCastMember",
         "type": "object"
       },
       "WatchPartyChangeIn": {

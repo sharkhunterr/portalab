@@ -22907,6 +22907,13 @@ export interface components {
         WatchPartyCard: {
             /** Age */
             age?: number | null;
+            /** Backdrop */
+            backdrop?: string | null;
+            /**
+             * Cast
+             * @default []
+             */
+            cast: components["schemas"]["WatchPartyCastMember"][];
             /**
              * Genres
              * @default []
@@ -22923,6 +22930,8 @@ export interface components {
             kind: string;
             /** Overview */
             overview?: string | null;
+            /** Poster */
+            poster?: string | null;
             /** Rating */
             rating?: number | null;
             /** Runtime */
@@ -22933,6 +22942,13 @@ export interface components {
             title: string;
             /** Year */
             year?: number | null;
+        };
+        /** WatchPartyCastMember */
+        WatchPartyCastMember: {
+            /** Image */
+            image?: string | null;
+            /** Name */
+            name: string;
         };
         /** WatchPartyChangeIn */
         WatchPartyChangeIn: {

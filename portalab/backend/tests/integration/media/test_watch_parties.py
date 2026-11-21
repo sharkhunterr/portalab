@@ -28,6 +28,10 @@ FAMILY = [f"Family {n}" for n in range(12)]  # for everyone
 ADULT = [f"Thriller {n}" for n in range(6)]  # rated 16
 
 
+def actor(n: int) -> dict[str, str]:
+    return {"name": f"Actor {n}", "role": "Role", "department": "cast", "image": f"/a{n}.jpg"}
+
+
 async def _library(media: MediaHarness, clock: FixedClock) -> dict[str, UUID]:
     one = media.service(1)
     media.library(one)
@@ -51,6 +55,11 @@ async def _library(media: MediaHarness, clock: FixedClock) -> dict[str, UUID]:
                         "countries": ["US"] if title in ADULT else ["FR"],
                         "vote_average": 6.0 + (FAMILY.index(title) / 10 if title in FAMILY else 0),
                         "runtime_min": 95,
+                        "poster": "/poster.jpg",
+                        "people": [
+                            {"name": "Director", "role": "Director", "department": "directing"},
+                            *(actor(n) for n in range(7)),
+                        ],
                     },
                     fetched_at=clock.now(),
                 )
@@ -123,6 +132,10 @@ async def test_the_pool_is_library_titles_kept_by_the_filters(
         deck = (await zoe.get(f"{BASE}/{party}/deck")).json()
         assert deck["total"] == 12 and deck["answered"] == 0
         assert {c["title"] for c in deck["cards"]} <= set(FAMILY)
+        first = deck["cards"][0]
+        assert first["poster"] == "/poster.jpg"
+        assert [p["name"] for p in first["cast"]] == [f"Actor {n}" for n in range(5)]  # the first five roles
+        assert first["cast"][0]["image"] == "/a0.jpg"
 
 
 async def test_unanimous_match_with_hidden_votes(

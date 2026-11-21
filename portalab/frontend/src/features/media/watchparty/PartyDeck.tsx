@@ -4,10 +4,10 @@ import { ProgressBar } from "../../../design-system/components/Badges";
 import { Icon } from "../../../design-system/components/Icon";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
+import { AgeBadge } from "../AgeBadge";
 import { imageUrl } from "../api";
-import { Poster } from "../MediaGrid";
-import { type PartyCard, type PartyMatch, problemOf, useDeck, useUndo, useVote } from "./api";
-import "../taste/taste.css";
+import "../media.css";
+import { metadataImage, type PartyCard, type PartyMatch, problemOf, useDeck, useUndo, useVote } from "./api";
 
 const THROW = 110; // pixels a card is dragged to be answered on release (the Taste deck's)
 const LEAVE_MS = 260;
@@ -18,6 +18,35 @@ function buzz() {
   } catch {
     // no vibration here: nothing lost
   }
+}
+
+/** The poster as large as the card: the metadata's (finer), else the library's, else the kind's icon. */
+function CardPoster({ card }: { card: PartyCard }) {
+  const [broken, setBroken] = useState(false);
+  const src = metadataImage(card.poster, "w780") ?? imageUrl(card.image_id);
+  return src && !broken ? (
+    <img
+      className="watchparty-card__poster"
+      src={src}
+      alt=""
+      draggable={false}
+      onError={() => setBroken(true)}
+    />
+  ) : (
+    <span className="watchparty-card__poster watchparty-card__poster--none" aria-hidden="true">
+      <Icon name={card.kind === "series" ? "tv" : "film"} size={48} />
+    </span>
+  );
+}
+
+/** The next card, waiting under the current one (its poster only). */
+function PosterBehind({ card }: { card: PartyCard }) {
+  const src = metadataImage(card.poster, "w342") ?? imageUrl(card.image_id);
+  return (
+    <span className="watchparty-card watchparty-card--behind" aria-hidden="true">
+      {src ? <img className="watchparty-card__poster" src={src} alt="" /> : null}
+    </span>
+  );
 }
 
 /**
@@ -107,24 +136,17 @@ export function PartyDeck({ partyId, onMatch }: { partyId: string; onMatch: (mat
     );
   }
   const dx = leaving === "like" ? 600 : leaving === "dislike" ? -600 : (drag ?? 0);
+  const pull = Math.min(1, Math.abs(drag ?? 0) / THROW);
   const facts = [
     card.year ? String(card.year) : null,
     card.runtime ? t("media:watchparty.deck.minutes", { minutes: card.runtime }) : null,
     card.seasons ? t("media:watchparty.deck.seasons", { count: card.seasons }) : null,
-    card.rating ? `★ ${format.number(Math.round(card.rating * 10) / 10)}` : null,
-    card.age !== null && card.age !== undefined
-      ? card.age
-        ? `${card.age}+`
-        : t("media:watchparty.filters.allAges")
-      : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  ].filter(Boolean);
   const busy = Boolean(leaving);
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: the arrow keys answer as the buttons below do
     <div
-      className="taste-deck watchparty-deck"
+      className="watchparty-deck"
       ref={stage}
       tabIndex={-1}
       onKeyDown={(event) => {
@@ -134,17 +156,14 @@ export function PartyDeck({ partyId, onMatch }: { partyId: string; onMatch: (mat
       }}
     >
       {progress}
-      <div className="taste-deck__stage">
-        {queue[1] ? <span className="taste-deck__next" aria-hidden="true" /> : null}
+      <div className="watchparty-stage">
+        {queue[1] ? <PosterBehind card={queue[1]} /> : null}
         <article
-          className="taste-deck__card"
+          className="watchparty-card"
           aria-label={card.title}
           data-dragging={drag !== null && !leaving ? "" : undefined}
           data-leaving={leaving ? "" : undefined}
-          style={{
-            transform: `translateX(${dx}px) rotate(${dx / 24}deg)`,
-            ["--hint" as string]: String(Math.min(1, Math.abs(drag ?? 0) / THROW)),
-          }}
+          style={{ transform: `translateX(${dx}px) rotate(${dx / 22}deg)` }}
           onPointerDown={(event) => {
             if ((event.target as HTMLElement).closest("a")) return;
             start.current = event.clientX;
@@ -162,35 +181,64 @@ export function PartyDeck({ partyId, onMatch }: { partyId: string; onMatch: (mat
           }}
           onPointerCancel={() => setDrag(null)}
         >
-          <span className="taste-deck__poster">
-            <Poster src={imageUrl(card.image_id)} kind={card.kind} mediaId={card.id} />
+          <CardPoster card={card} />
+          <span className="watchparty-card__corner">
+            <AgeBadge age={card.age} />
+            {card.rating ? (
+              <span className="watchparty-card__rating">
+                <Icon name="star" size={14} />
+                {format.number(Math.round(card.rating * 10) / 10)}
+              </span>
+            ) : null}
           </span>
-          <div className="taste-deck__text">
-            <h3 className="taste-deck__title">
+          <span
+            className="watchparty-card__stamp"
+            data-side="like"
+            style={{ opacity: (drag ?? 0) > 0 ? pull : 0 }}
+            aria-hidden="true"
+          >
+            {t("media:watchparty.deck.stampLike")}
+          </span>
+          <span
+            className="watchparty-card__stamp"
+            data-side="dislike"
+            style={{ opacity: (drag ?? 0) < 0 ? pull : 0 }}
+            aria-hidden="true"
+          >
+            {t("media:watchparty.deck.stampDislike")}
+          </span>
+          <div className="watchparty-card__info">
+            <h3 className="watchparty-card__title">
               <Link to={`/media/${card.id}`} target="_blank" rel="noopener">
                 {card.title}
               </Link>
             </h3>
-            <span className="taste-deck__facts">{facts}</span>
+            {facts.length ? <p className="watchparty-card__facts">{facts.join(" · ")}</p> : null}
             {card.genres?.length ? (
-              <span className="taste-deck__facts">{format.list(card.genres)}</span>
+              <ul className="watchparty-card__genres" aria-label={t("media:watchparty.filters.genres")}>
+                {card.genres.slice(0, 3).map((genre) => (
+                  <li key={genre}>{genre}</li>
+                ))}
+              </ul>
             ) : null}
-            {card.overview ? <p className="taste-deck__overview">{card.overview}</p> : null}
+            {card.cast?.length ? (
+              <ul className="watchparty-card__cast" aria-label={t("media:watchparty.deck.cast")}>
+                {card.cast.map((person) => (
+                  <li key={person.name} title={person.name}>
+                    <span className="watchparty-card__face">
+                      {person.image ? (
+                        <img src={metadataImage(person.image, "w185") ?? ""} alt="" loading="lazy" />
+                      ) : (
+                        <Icon name="user" size={18} />
+                      )}
+                    </span>
+                    <span className="watchparty-card__name">{person.name}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {card.overview ? <p className="watchparty-card__overview">{card.overview}</p> : null}
           </div>
-          <span
-            className="taste-deck__hint"
-            data-side="like"
-            style={{ opacity: (drag ?? 0) > 0 ? undefined : 0 }}
-          >
-            {t("media:watchparty.deck.like")}
-          </span>
-          <span
-            className="taste-deck__hint"
-            data-side="dislike"
-            style={{ opacity: (drag ?? 0) < 0 ? undefined : 0 }}
-          >
-            {t("media:watchparty.deck.dislike")}
-          </span>
         </article>
       </div>
       <fieldset

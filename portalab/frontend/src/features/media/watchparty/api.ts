@@ -20,6 +20,11 @@ export type PartyPerson = components["schemas"]["WatchPartyPerson"];
 export type VoteOut = components["schemas"]["WatchPartyVoteOut"];
 
 export const KEY = ["media", "watch-parties"] as const;
+
+/** A metadata image (a poster, a portrait) by its reference, at a TMDB size. */
+export function metadataImage(ref: string | null | undefined, size = "w500"): string | null {
+  return ref ? `/api/v1/media/metadata-images?ref=${encodeURIComponent(ref)}&size=${size}` : null;
+}
 export const LIVE_MS = 3000; // an open party's page: a match shows within seconds
 
 /** The API's problem code (``watchparty.too_few``…) and its count, to tell it in words. */

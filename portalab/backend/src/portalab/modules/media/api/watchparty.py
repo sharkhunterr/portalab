@@ -85,6 +85,11 @@ class WatchPartyCreated(BaseModel):
     id: UUID
 
 
+class WatchPartyCastMember(BaseModel):
+    name: str
+    image: str | None = None  # a metadata image's reference (``/media/metadata-images?ref=``)
+
+
 class WatchPartyCard(BaseModel):
     id: UUID
     kind: str
@@ -97,6 +102,9 @@ class WatchPartyCard(BaseModel):
     runtime: int | None = None
     seasons: int | None = None
     age: int | None = None
+    poster: str | None = None  # metadata image references, finer than the library's poster
+    backdrop: str | None = None
+    cast: list[WatchPartyCastMember] = []
 
 
 class WatchPartyMe(BaseModel):

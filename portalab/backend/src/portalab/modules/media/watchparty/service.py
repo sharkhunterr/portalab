@@ -29,6 +29,7 @@ from portalab.core.visibility_port import OwnerOnlyVisibility, Redacted, Visibil
 from portalab.modules.media.events import WATCHPARTY_CLOSED, WATCHPARTY_FINISHED, WATCHPARTY_MATCHED
 from portalab.modules.media.models import (
     MediaObject,
+    ObjectMetadata,
     WatchParty,
     WatchPartyMember,
     WatchPartyTitle,
@@ -332,9 +333,20 @@ class WatchParties:
         known = {c.id: c for c in await self.library.candidates(kind)}
         async with self.database.session() as session:
             titles = await _titles(session, ids)
+            described = {
+                object_id: data or {}
+                for object_id, data in (
+                    await session.execute(
+                        select(ObjectMetadata.object_id, ObjectMetadata.data).where(
+                            ObjectMetadata.object_id.in_(list(ids)), ObjectMetadata.status == "found"
+                        )
+                    )
+                ).all()
+            }
         out: dict[UUID, dict[str, Any]] = {}
         for object_id in ids:
             fact, candidate = facts.get(object_id, {}), known.get(object_id)
+            data = described.get(object_id, {})
             out[object_id] = {
                 "id": object_id,
                 "kind": kind,
@@ -347,6 +359,10 @@ class WatchParties:
                 "runtime": candidate.runtime if candidate else None,
                 "seasons": candidate.seasons if candidate else None,
                 "age": candidate.age if candidate else None,
+                # the metadata's own pictures (finer than the library's): poster, backdrop, first roles
+                "poster": _ref(data.get("poster")),
+                "backdrop": _ref(data.get("backdrop")),
+                "cast": _cast(data.get("people")),
             }
         return out
 
@@ -995,3 +1011,22 @@ async def _titles(session: AsyncSession, ids: Sequence[UUID]) -> dict[UUID, str]
         select(MediaObject.id, MediaObject.title).where(MediaObject.id.in_(list(ids)))
     )
     return {object_id: title for object_id, title in rows.all()}
+
+
+CAST_SHOWN = 5  # the first roles shown on a card
+
+
+def _ref(value: Any) -> str | None:
+    """A metadata image's reference (``/abc.jpg``), as the metadata-images route takes it."""
+    return value if isinstance(value, str) and value.startswith("/") and len(value) <= 70 else None
+
+
+def _cast(people: Any) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    for person in people if isinstance(people, list) else []:
+        if not isinstance(person, Mapping) or person.get("department") != "cast" or not person.get("name"):
+            continue
+        out.append({"name": str(person["name"])[:120], "image": _ref(person.get("image"))})
+        if len(out) == CAST_SHOWN:
+            break
+    return out

@@ -1671,5 +1671,8 @@
   "watchparty.manage.cancelTitle": "Cancel this watch party?",
   "watchparty.manage.cancelText": "Everyone is told, and nothing can be swiped any more.",
   "watchparty.line.invited": "Invited",
-  "watchparty.line.left": "{count, plural, one {# to swipe} other {# to swipe}}"
+  "watchparty.line.left": "{count, plural, one {# to swipe} other {# to swipe}}",
+  "watchparty.deck.stampLike": "Yes",
+  "watchparty.deck.stampDislike": "Nope",
+  "watchparty.deck.cast": "Main cast"
 }
