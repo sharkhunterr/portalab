@@ -1,9 +1,10 @@
 /**
  * #68: a full-screen fragment shader drawn on a canvas, made to stay light — drawn at the screen's
  * resolution, at 30 frames a second at most; when frames come late, fewer frames first, then a little
- * resolution (``STEPS``); nothing at all while the tab is hidden. Returns ``null`` when WebGL is not
- * there (the caller falls back to the CSS ambience) and a ``stop`` function otherwise. ``uniforms`` (#88), when
- * given, is asked each frame for the scene's own numbers (``u_<name>``).
+ * resolution (``STEPS``), won back once frames are on time again; nothing at all while the tab is hidden.
+ * Returns ``null`` when WebGL is not there (the caller falls back to the CSS ambience) and a ``stop``
+ * function otherwise. ``uniforms`` (#88), when given, is asked each frame for the scene's own numbers
+ * (``u_<name>``).
  */
 
 export type Uniforms = () => Readonly<Record<string, number>>;
@@ -28,6 +29,20 @@ export const STEPS: ReadonlyArray<{ scale: number; fps: number }> = [
   { scale: 0.62, fps: 12 },
 ];
 const LAST = STEPS[STEPS.length - 1] as { scale: number; fps: number };
+
+/** Calm windows in a row (60 frames each, hardly any late) before a step is won back. */
+export const RECOVER_AFTER = 8;
+
+/**
+ * After each window of 60 frames: many late frames — a step down; calm windows in a row — a step back up
+ * (a page that was busy for a moment, a route loading, must not leave the ambience blurred for the rest
+ * of the visit: it only went down before). ``calm`` counts the calm windows.
+ */
+export function judge(level: number, late: number, calm: number): { level: number; calm: number } {
+  if (late > 20 && level < STEPS.length - 1) return { level: level + 1, calm: 0 };
+  if (late > 2 || level === 0) return { level, calm: 0 };
+  return calm + 1 >= RECOVER_AFTER ? { level: level - 1, calm: 0 } : { level, calm: calm + 1 };
+}
 const DENSITY = Math.min(typeof window === "undefined" ? 1 : window.devicePixelRatio || 1, 1.5);
 
 function compile(gl: WebGLRenderingContext, type: number, source: string): WebGLShader | null {
@@ -85,6 +100,7 @@ export function runShader(
   };
 
   let level = 0;
+  let calm = 0;
   let late = 0;
   let frames = 0;
   let frame = 0;
@@ -115,13 +131,13 @@ export function runShader(
     frames += 1;
     if (gap > interval * 1.6 && gap < 1000) late += 1;
     if (frames >= 60) {
-      if (late > 20 && level < STEPS.length - 1) level += 1;
-      else if (guarded && late > 30 && level === STEPS.length - 1) {
+      if (guarded && late > 30 && level === STEPS.length - 1) {
         // already at its fewest pixels and still far behind: it is given up, the page breathes again
         cancelAnimationFrame(frame);
         canvas.dispatchEvent(new Event("webglcontextlost", { bubbles: true, cancelable: true }));
         return;
       }
+      ({ level, calm } = judge(level, late, calm));
       frames = 0;
       late = 0;
     }
