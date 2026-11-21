@@ -103,7 +103,8 @@ async def test_the_pool_is_library_titles_kept_by_the_filters(
     await users(app, media, "zoe")
     async with as_member(app, "zoe") as zoe:
         facets = (await zoe.get(f"{BASE}/facets", params={"kind": "movie"})).json()
-        assert facets["total"] == 18 and "thriller" in facets["genres"] and "FR" in facets["countries"]
+        assert facets["total"] == 18 and "FR" in facets["countries"]
+        assert {"key": "comedie", "label": "Comédie"} in facets["genres"]
         count = await zoe.post(f"{BASE}/preview", json={"kind": "movie", "filters": {"genres": ["comédie"]}})
         assert count.json() == {"count": 12}
         count = await zoe.post(f"{BASE}/preview", json={"kind": "movie", "filters": {"max_age": 12}})

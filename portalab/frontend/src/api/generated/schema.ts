@@ -23016,9 +23016,9 @@ export interface components {
             /** Countries */
             countries: string[];
             /** Genres */
-            genres: string[];
+            genres: components["schemas"]["WatchPartyOption"][];
             /** Languages */
-            languages: string[];
+            languages: components["schemas"]["WatchPartyOption"][];
             /** Total */
             total: number;
             /** Year Max */
@@ -23103,6 +23103,13 @@ export interface components {
             state: string;
             /** Total */
             total: number;
+        };
+        /** WatchPartyOption */
+        WatchPartyOption: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
         };
         /** WatchPartyParticipant */
         WatchPartyParticipant: {

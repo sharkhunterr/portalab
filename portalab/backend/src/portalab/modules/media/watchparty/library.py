@@ -24,6 +24,7 @@ class Library:
         self.database = database
         self.gate = gate
         self._cache: dict[str, tuple[float, list[Candidate]]] = {}
+        self._labels: dict[str, dict[str, str]] = {}  # a folded genre or language → a name as written
 
     async def candidates(self, kind: str) -> list[Candidate]:
         cached = self._cache.get(kind)
@@ -67,10 +68,16 @@ class Library:
             ):
                 tags.setdefault(object_id, []).append(value)
         out = []
+        labels: dict[str, str] = {}
         for row in rows:
             object_id, title, year, own_genres, own_rating, genres, countries, languages, average = row[:9]
             runtime, seasons = row[9], row[10]
             names = [*_strings(own_genres), *_strings(genres), *tags.get(object_id, [])]
+            for name in names:
+                for key in genre_keys([name]):
+                    labels.setdefault(key, name.strip() if len(genre_keys([name])) == 1 else key.capitalize())
+            for name in _strings(languages):
+                labels.setdefault(fold(name), name.strip())
             rating = average or _number(own_rating)
             out.append(
                 Candidate(
@@ -87,6 +94,7 @@ class Library:
                 )
             )
         self._cache[kind] = (time.monotonic(), out)
+        self._labels[kind] = labels
         return out
 
     async def facets(self, kind: str) -> dict[str, Any]:
@@ -97,11 +105,16 @@ class Library:
         countries: Counter[str] = Counter(x for c in found for x in c.countries)
         languages: Counter[str] = Counter(x for c in found for x in c.languages)
         years = [c.year for c in found if c.year]
+        labels = self._labels.get(kind, {})
+
+        def options(counted: Counter[str], limit: int) -> list[dict[str, str]]:
+            return [{"key": k, "label": labels.get(k, k.capitalize())} for k, _ in counted.most_common(limit)]
+
         return {
             "total": len(found),
-            "genres": [g for g, _ in genres.most_common(60)],
+            "genres": options(genres, 60),
             "countries": [c for c, _ in countries.most_common(40)],
-            "languages": [lang for lang, _ in languages.most_common(30)],
+            "languages": options(languages, 30),
             "year_min": min(years) if years else None,
             "year_max": max(years) if years else None,
         }

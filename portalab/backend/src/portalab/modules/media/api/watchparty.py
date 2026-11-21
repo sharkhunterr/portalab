@@ -38,11 +38,16 @@ class WatchPartyFilters(BaseModel):
     include_seen: bool = False
 
 
+class WatchPartyOption(BaseModel):
+    key: str  # what the filters take
+    label: str  # how the libraries write it
+
+
 class WatchPartyFacets(BaseModel):
     total: int
-    genres: list[str]
+    genres: list[WatchPartyOption]
     countries: list[str]
-    languages: list[str]
+    languages: list[WatchPartyOption]
     year_min: int | None = None
     year_max: int | None = None
 

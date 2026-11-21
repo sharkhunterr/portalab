@@ -56,6 +56,10 @@ const MediaCollection = lazy(() => import("../../features/media/collections/Coll
 const MediaInsights = lazy(() => import("../../features/media/insights/InsightsPage"));
 const MediaFeed = lazy(() => import("../../features/media/feed/FeedPage")); // issue 299
 const MediaTaste = lazy(() => import("../../features/media/taste/TastePage")); // issue 190
+// spec 033: « What are we watching? » — choosing together, by swiping
+const WatchParties = lazy(() => import("../../features/media/watchparty/WatchPartiesPage"));
+const WatchPartyNew = lazy(() => import("../../features/media/watchparty/CreateParty"));
+const WatchParty = lazy(() => import("../../features/media/watchparty/PartyPage"));
 const MediaAccounts = lazy(() => import("../../features/media/links/LinksSettings"));
 const MediaAdmin = lazy(() => import("../../features/media/admin/MatchingScreen"));
 const MediaSourcesAdmin = lazy(() => import("../../features/admin/media/MediaSourcesAdmin"));
@@ -314,6 +318,25 @@ export function routes(shell: RouteObject["element"]): RouteObject[] {
             },
             { path: "insights", element: <MediaInsights />, handle: h({ crumb: "Statistics" }) },
             { path: "taste", element: <MediaTaste />, handle: h({ crumb: "My taste" }) },
+            {
+              path: "watch-parties",
+              element: <WatchParties />,
+              handle: h({ crumb: "What are we watching?", requiredPermission: "media.watchparty.use" }),
+            },
+            {
+              path: "watch-parties/new",
+              element: <WatchPartyNew />,
+              handle: h({ crumb: "New", requiredPermission: "media.watchparty.use" }),
+            },
+            {
+              path: "watch-parties/:partyId",
+              element: <WatchParty />,
+              handle: h({
+                crumb: "A watch party",
+                requiredPermission: "media.watchparty.use",
+                existenceSensitive: true,
+              }),
+            },
             {
               // #4: asking for a film or a series — the search and shelves, then a title's page
               path: "discover",

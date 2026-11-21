@@ -9,6 +9,7 @@
   "category.other": "Other",
   "category.reminder": "Calendar reminders",
   "category.series": "Series",
+  "category.watchparty": "Watch parties",
   "count": "{count, plural, one {# item} other {# items}}",
   "empty": "Nothing scheduled in this period.",
   "filters": "Filter by kind",

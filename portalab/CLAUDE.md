@@ -11,7 +11,7 @@ Auto-generated from all feature plans. Last updated: 2026-11-21
 - Delivery: single Docker image (`serve` / `worker`) + PostgreSQL; GitLab CI stages validate/test/build/publish (001)
 - Visual experience: `lucide-react` icons, self-hosted `@fontsource-variable/inter` + `plus-jakarta-sans`; theme schema v2 (layout/motion/sound profiles, families); dashboard `x`,`y` arrangement (`dashboard_0002`) (027)
 - Visual packs: module `visuals` (schema `visuals`: packs, versions, elements, look claims, scene bindings), built-in packs in `packs/builtin/`, sandboxed pack scripts (opaque-origin iframe), CSS guard, `identity.security_blocks`; no new dependency (028)
-- Watch parties: `modules/media/watchparty/` (pure rules, library reader, service), schema `media` tables `watch_parties`, `watch_party_members`, `watch_party_titles`, `watch_party_votes` (`media_0027`); no new dependency (033)
+- Watch parties: `modules/media/watchparty/` (pure rules, library reader, service), schema `media` tables `watch_parties`, `watch_party_members`, `watch_party_titles`, `watch_party_votes` (`media_0032`); no new dependency (033)
 
 ## Project Structure
 

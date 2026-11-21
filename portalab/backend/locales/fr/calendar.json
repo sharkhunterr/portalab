@@ -9,6 +9,7 @@
   "category.other": "Autres",
   "category.reminder": "Rappels du calendrier",
   "category.series": "Séries",
+  "category.watchparty": "Soirées « On regarde quoi ? »",
   "count": "{count, plural, one {# élément} other {# éléments}}",
   "empty": "Rien de prévu sur cette période.",
   "filters": "Filtrer par type",

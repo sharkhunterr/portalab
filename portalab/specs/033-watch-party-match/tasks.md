@@ -29,12 +29,12 @@
 
 ## Phase 5: Frontend
 
-- [ ] T014 [US1] `frontend/src/features/media/watchparty/api.ts` (queries, mutations, polling) after `npm run gen:api`
-- [ ] T015 [US1] `WatchPartiesPage.tsx` (list) and `CreateParty.tsx` (what / who / when, presets, live count), routes in `frontend/src/shell/router/routes.tsx`
-- [ ] T016 [US2] `PartyPage.tsx` + `PartyDeck.tsx` (Taste deck gesture, buttons, keys, undo, progress), matches and celebration, result
-- [ ] T017 [US4] « Pass the phone » turn screen with `useSwitchProfile`; management (add, move, cancel, close with the one)
-- [ ] T018 Media home card in `frontend/src/features/media/home/MediaHome.tsx`; Games « Together » card and parties in `frontend/src/features/games/GamesPage.tsx`; reward rules in `frontend/src/features/games/rewards.ts`; calendar icon in `frontend/src/features/calendar/MonthGrid.tsx`
-- [ ] T019 Tests `frontend/tests/unit/media/watchparty.test.tsx` and `frontend/tests/a11y/watchparty.test.tsx`
+- [X] T014 [US1] `frontend/src/features/media/watchparty/api.ts` (queries, mutations, polling) after `npm run gen:api`
+- [X] T015 [US1] `WatchPartiesPage.tsx` (list) and `CreateParty.tsx` (what / who / when, presets, live count), routes in `frontend/src/shell/router/routes.tsx`
+- [X] T016 [US2] `PartyPage.tsx` + `PartyDeck.tsx` (Taste deck gesture, buttons, keys, undo, progress), matches and celebration, result
+- [X] T017 [US4] « Pass the phone » turn screen with `useSwitchProfile`; management (add, move, cancel, close with the one)
+- [X] T018 Media home card in `frontend/src/features/media/home/MediaHome.tsx`; Games « Together » card and parties in `frontend/src/features/games/GamesPage.tsx`; reward rules in `frontend/src/features/games/rewards.ts`; calendar icon in `frontend/src/features/calendar/MonthGrid.tsx`
+- [X] T019 Tests `frontend/tests/unit/media/watchparty.test.tsx` and `frontend/tests/a11y/watchparty.test.tsx`
 
 ## Phase 6: Polish
 

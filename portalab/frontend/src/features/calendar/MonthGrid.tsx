@@ -28,6 +28,7 @@ export const CATEGORY_ICONS: Record<string, string> = {
   series: "tv",
   book: "book",
   event: "users",
+  watchparty: "popcorn", // spec 033: my watch parties
   campaign: "star",
   maintenance: "wrench",
   incident: "alert",
@@ -42,6 +43,8 @@ export function categoryOf(entry: Pick<CalEntry, "kind" | "category">): string {
     case "community_event":
     case "event":
       return "event";
+    case "media_watchparty":
+      return "watchparty";
     case "campaign":
     case "maintenance":
     case "incident":

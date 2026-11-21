@@ -17,6 +17,7 @@ import { type ChallengeItem, GAME_ICONS, gamesLeft, type HubGame, useChallenge, 
 import { BingoSection } from "./Bingo";
 import { Board } from "./Boards";
 import "./games.css";
+import { WatchPartyTeaser } from "../media/watchparty/WatchPartyTeaser";
 
 function Wheel() {
   const t = useT();
@@ -431,6 +432,9 @@ export default function GamesPage() {
               ) : null}
             </section>
           ) : null}
+
+          {/* spec 033: a game of choosing together what to watch, at one's own pace (Media's) */}
+          <WatchPartyTeaser headingId="games-watchparty" compact />
 
           <section aria-labelledby="games-boards">
             <h2 id="games-boards">{t("gamification:games.boards")}</h2>

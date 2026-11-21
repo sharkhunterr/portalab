@@ -17,6 +17,7 @@ import { useRadio } from "../radio/api";
 import { RadioCard } from "../radio/RadioCard";
 import { useRecommendations, useTasteList } from "../taste/api";
 import { TasteRail } from "../taste/TasteRail";
+import { WatchPartyTeaser } from "../watchparty/WatchPartyTeaser";
 import "../media.css";
 import { PosterTickets } from "../../support/tickets/MediaTickets";
 
@@ -372,6 +373,8 @@ export function MediaHome() {
         </Row>
       ) : null}
       <Shelf name="trending" icon="trending" />
+      {/* spec 033: choosing together what to watch tonight */}
+      <WatchPartyTeaser headingId="media-watchparty" />
       <TasteRows />
       {/* issue 435: each kind the library holds its own row of what arrived last */}
       {SHELF_KINDS.map((kind) => (

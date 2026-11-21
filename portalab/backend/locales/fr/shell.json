@@ -252,5 +252,8 @@
   "crumb.myHousehold": "Mon foyer",
   "searchMore": "{count, plural, one {Voir le # {kind}} other {Voir les # {kind}}}",
   "searchMoreDates": "{count, plural, one {et # autre date} other {et # autres dates}}",
-  "searchOn": "Le {date}"
+  "searchOn": "Le {date}",
+  "crumb.whatAreWeWatching": "On regarde quoi ?",
+  "crumb.new": "Nouvelle",
+  "crumb.aWatchParty": "Une soirée"
 }

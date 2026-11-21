@@ -50,6 +50,27 @@ export const DEFAULT_GAME_RULES: { key: string; definition: Record<string, unkno
     },
   },
   {
+    // spec 033: « On regarde quoi ? » — a deck answered to the end, a party that ended on a match
+    key: "watchparty_finished",
+    definition: {
+      event_type: "media.watchparty.finished",
+      label: "Une soirée « On regarde quoi ? » swipée jusqu'au bout",
+      predicate: [],
+      grants: [{ value: "xp", amount: 15 }],
+      limits: { caps: [{ period: "day", max_amount: 45, value: "xp" }] },
+    },
+  },
+  {
+    key: "watchparty_matched",
+    definition: {
+      event_type: "media.watchparty.closed",
+      label: "Une soirée « On regarde quoi ? » finie sur un match",
+      predicate: [{ field: "matched", op: "eq", value: true }],
+      grants: [{ value: "xp", amount: 20 }],
+      limits: { caps: [{ period: "day", max_amount: 40, value: "xp" }] },
+    },
+  },
+  {
     key: "games_cinemot",
     definition: {
       event_type: "games.played",

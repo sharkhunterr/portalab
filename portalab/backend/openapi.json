@@ -26539,14 +26539,14 @@
           },
           "genres": {
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/WatchPartyOption"
             },
             "title": "Genres",
             "type": "array"
           },
           "languages": {
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/WatchPartyOption"
             },
             "title": "Languages",
             "type": "array"
@@ -26817,6 +26817,24 @@
           "finished"
         ],
         "title": "WatchPartyMe",
+        "type": "object"
+      },
+      "WatchPartyOption": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label"
+        ],
+        "title": "WatchPartyOption",
         "type": "object"
       },
       "WatchPartyParticipant": {
