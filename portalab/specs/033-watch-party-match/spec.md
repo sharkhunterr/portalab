@@ -241,7 +241,7 @@ notifications, calendar entries and match counts follow.
   creator can reach; nothing outside the libraries can ever be in it.
 - **FR-003**: Filters MUST cover at least: genres (include any of / exclude), countries of production, original
   language, release year range, minimum rating, duration range (films) or number of seasons (series), maximum
-  age rating, libraries, and « include titles everyone has seen ». Every filter is optional; no filter means
+  age rating, and « include titles everyone has seen ». Every filter is optional; no filter means
   all titles of the kind.
 - **FR-004**: Creation MUST offer one-tap presets (at least « Family evening », « Recent hits », « Classics »,
   « Short tonight », « Surprise me ») that fill the filters, which stay editable.

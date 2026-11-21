@@ -1,6 +1,6 @@
 # portalab Development Guidelines
 
-Auto-generated from all feature plans. Last updated: 2026-10-15
+Auto-generated from all feature plans. Last updated: 2026-11-21
 
 ## Active Technologies
 - Backend: Python 3.12 · FastAPI · Pydantic 2 · SQLAlchemy 2 (async) + asyncpg · Alembic · httpx · uv · ruff · mypy · import-linter (001)
@@ -11,6 +11,7 @@ Auto-generated from all feature plans. Last updated: 2026-10-15
 - Delivery: single Docker image (`serve` / `worker`) + PostgreSQL; GitLab CI stages validate/test/build/publish (001)
 - Visual experience: `lucide-react` icons, self-hosted `@fontsource-variable/inter` + `plus-jakarta-sans`; theme schema v2 (layout/motion/sound profiles, families); dashboard `x`,`y` arrangement (`dashboard_0002`) (027)
 - Visual packs: module `visuals` (schema `visuals`: packs, versions, elements, look claims, scene bindings), built-in packs in `packs/builtin/`, sandboxed pack scripts (opaque-origin iframe), CSS guard, `identity.security_blocks`; no new dependency (028)
+- Watch parties: `modules/media/watchparty/` (pure rules, library reader, service), schema `media` tables `watch_parties`, `watch_party_members`, `watch_party_titles`, `watch_party_votes` (`media_0027`); no new dependency (033)
 
 ## Project Structure
 
@@ -55,10 +56,9 @@ portalab/scripts/smoke.sh
 Python 3.12 (backend); TypeScript 5.9 on Node 22 LTS (frontend toolchain): follow standard conventions; layers `core ← capabilities ← modules|connectors ← app`; plugins import only `portalab.sdk`.
 
 ## Recent Changes
+- 033-watch-party-match: choosing a film or a series together by swiping (library titles only, unanimity or a majority, closes at the screening time); home in Media, a card in Games.
 - 032-household-profiles built: profiles under a master account (« Who's there? », PINs), pooled economy (ledger mirror), child restrictions (features withheld, titles above an age hidden), access requests; `identity.household` capability.
 - 028-visual-packs planned: every look as a pack (built-in included), six-step import workflow, pack navigations, booster scenes, pack widgets, no anonymous route but sign-in, persisted intrusion guard.
-- 027-visual-experience planned: personal header, navigation sections, responsive frames, page kit, theme v2, 2D dashboard editor.
-- All 26 specs planned (research, data model, contracts, quickstart, plan, tasks) in roadmap order; audit 2026-10-01 aligned names/ownership (see `decisions/CANONICAL_DECISIONS.md` §7 and `decisions/PLAN_FOLLOWUPS.md`).
 
 <!-- MANUAL ADDITIONS START -->
 <!-- MANUAL ADDITIONS END -->
