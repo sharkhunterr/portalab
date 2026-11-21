@@ -218,8 +218,8 @@ notifications, calendar entries and match counts follow.
   « no longer available » and cannot be « the one »; it is not drawn again.
 - The creator's own restrictions or a participant's restrictions leave fewer than 5 titles: the party cannot
   start, and the creator is told to widen the filters (without naming whose restriction it is).
-- A participant joins late: they get the same pool; titles already matched are shown to them as matches only
-  after they vote on them, so their vote stays uninfluenced.
+- A participant joins late: they get the same pool, matches already announced included (a match is told to
+  everyone); those titles still come in their deck, and their vote only adds to the tally.
 - Nobody but the creator accepts before the screening time: the party closes without result and says so.
 - The screening time is in the past or less than 15 minutes away when creating: refused with a clear message.
 - Two parties at the same time: allowed; each has its own pool and votes.

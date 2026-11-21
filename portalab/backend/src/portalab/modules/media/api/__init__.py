@@ -12,6 +12,7 @@ from portalab.modules.media.api.radio import router as radio_router
 from portalab.modules.media.api.reviews import router as reviews_router
 from portalab.modules.media.api.router import router
 from portalab.modules.media.api.taste import router as taste_router
+from portalab.modules.media.api.watchparty import router as watchparty_router
 
 
 def routers() -> list[APIRouter]:
@@ -23,6 +24,7 @@ def routers() -> list[APIRouter]:
         extras_router,  # issue 465
         radio_router,
         taste_router,
+        watchparty_router,  # spec 033
         reviews_router,
         feed_router,
         router,

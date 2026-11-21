@@ -9749,6 +9749,247 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/watch-parties": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mine
+         * @description My parties: the open ones by screening time, then the last closed or cancelled.
+         */
+        get: operations["mine_api_v1_me_watch_parties_get"];
+        put?: never;
+        /** Create */
+        post: operations["create_api_v1_me_watch_parties_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/watch-parties/facets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Facets
+         * @description The values the filters offer for films or series: what the libraries hold.
+         */
+        get: operations["facets_api_v1_me_watch_parties_facets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/watch-parties/invitable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Invitable
+         * @description The members I can see in the community, and my household's profiles.
+         */
+        get: operations["invitable_api_v1_me_watch_parties_invitable_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/watch-parties/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview
+         * @description How many library titles the filters and every listed participant's restrictions keep.
+         */
+        post: operations["preview_api_v1_me_watch_parties_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/watch-parties/{party_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** View */
+        get: operations["view_api_v1_me_watch_parties__party_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change */
+        patch: operations["change_api_v1_me_watch_parties__party_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/me/watch-parties/{party_id}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Answer */
+        post: operations["answer_api_v1_me_watch_parties__party_id__answer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/watch-parties/{party_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel */
+        post: operations["cancel_api_v1_me_watch_parties__party_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/watch-parties/{party_id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close
+         * @description « We have our title »: the party closes now, with this match as « the one ».
+         */
+        post: operations["close_api_v1_me_watch_parties__party_id__close_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/watch-parties/{party_id}/deck": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Deck
+         * @description The titles I have not answered yet, in my own order.
+         */
+        get: operations["deck_api_v1_me_watch_parties__party_id__deck_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/watch-parties/{party_id}/leave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Leave */
+        post: operations["leave_api_v1_me_watch_parties__party_id__leave_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/watch-parties/{party_id}/participants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Participants */
+        post: operations["participants_api_v1_me_watch_parties__party_id__participants_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/watch-parties/{party_id}/votes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Vote */
+        post: operations["vote_api_v1_me_watch_parties__party_id__votes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/watch-parties/{party_id}/votes/last": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Undo */
+        delete: operations["undo_api_v1_me_watch_parties__party_id__votes_last_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/wheel": {
         parameters: {
             query?: never;
@@ -22651,6 +22892,396 @@ export interface components {
             id?: string | null;
             /** Layout Version */
             layout_version: number;
+        };
+        /** WatchPartyAnswerIn */
+        WatchPartyAnswerIn: {
+            /** Accept */
+            accept: boolean;
+            /**
+             * Profiles
+             * @default []
+             */
+            profiles: string[];
+        };
+        /** WatchPartyCard */
+        WatchPartyCard: {
+            /** Age */
+            age?: number | null;
+            /**
+             * Genres
+             * @default []
+             */
+            genres: string[];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Image Id */
+            image_id?: string | null;
+            /** Kind */
+            kind: string;
+            /** Overview */
+            overview?: string | null;
+            /** Rating */
+            rating?: number | null;
+            /** Runtime */
+            runtime?: number | null;
+            /** Seasons */
+            seasons?: number | null;
+            /** Title */
+            title: string;
+            /** Year */
+            year?: number | null;
+        };
+        /** WatchPartyChangeIn */
+        WatchPartyChangeIn: {
+            /** Chosen Id */
+            chosen_id?: string | null;
+            /** Screening At */
+            screening_at?: string | null;
+        };
+        /** WatchPartyCloseIn */
+        WatchPartyCloseIn: {
+            /**
+             * Chosen Id
+             * Format: uuid
+             */
+            chosen_id: string;
+        };
+        /** WatchPartyCount */
+        WatchPartyCount: {
+            /** Count */
+            count: number;
+        };
+        /** WatchPartyCreateIn */
+        WatchPartyCreateIn: {
+            /**
+             * Deck Size
+             * @default 30
+             */
+            deck_size: number;
+            /**
+             * @default {
+             *       "countries": [],
+             *       "genres": [],
+             *       "include_seen": false,
+             *       "languages": [],
+             *       "without_genres": []
+             *     }
+             */
+            filters: components["schemas"]["WatchPartyFilters"];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "movie" | "series";
+            /**
+             * Members
+             * @default []
+             */
+            members: string[];
+            /**
+             * Profiles
+             * @default []
+             */
+            profiles: string[];
+            /** Rule Min */
+            rule_min?: number | null;
+            /**
+             * Screening At
+             * Format: date-time
+             */
+            screening_at: string;
+        };
+        /** WatchPartyCreated */
+        WatchPartyCreated: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
+        /** WatchPartyDeck */
+        WatchPartyDeck: {
+            /** Answered */
+            answered: number;
+            /** Cards */
+            cards: components["schemas"]["WatchPartyCard"][];
+            /** Total */
+            total: number;
+        };
+        /** WatchPartyFacets */
+        WatchPartyFacets: {
+            /** Countries */
+            countries: string[];
+            /** Genres */
+            genres: string[];
+            /** Languages */
+            languages: string[];
+            /** Total */
+            total: number;
+            /** Year Max */
+            year_max?: number | null;
+            /** Year Min */
+            year_min?: number | null;
+        };
+        /** WatchPartyFilters */
+        WatchPartyFilters: {
+            /**
+             * Countries
+             * @default []
+             */
+            countries: string[];
+            /**
+             * Genres
+             * @default []
+             */
+            genres: string[];
+            /**
+             * Include Seen
+             * @default false
+             */
+            include_seen: boolean;
+            /**
+             * Languages
+             * @default []
+             */
+            languages: string[];
+            /** Max Age */
+            max_age?: number | null;
+            /** Min Rating */
+            min_rating?: number | null;
+            /** Runtime Max */
+            runtime_max?: number | null;
+            /** Runtime Min */
+            runtime_min?: number | null;
+            /** Seasons Max */
+            seasons_max?: number | null;
+            /**
+             * Without Genres
+             * @default []
+             */
+            without_genres: string[];
+            /** Year From */
+            year_from?: number | null;
+            /** Year To */
+            year_to?: number | null;
+        };
+        /** WatchPartyInvitable */
+        WatchPartyInvitable: {
+            /** Members */
+            members: components["schemas"]["WatchPartyPerson"][];
+            /** Profiles */
+            profiles: components["schemas"]["WatchPartyPerson"][];
+        };
+        /** WatchPartyList */
+        WatchPartyList: {
+            /** Items */
+            items: components["schemas"]["WatchPartySummary"][];
+        };
+        /** WatchPartyMatch */
+        WatchPartyMatch: {
+            card: components["schemas"]["WatchPartyCard"];
+            /** Likes */
+            likes: number;
+            /** Matched At */
+            matched_at?: string | null;
+        };
+        /** WatchPartyMe */
+        WatchPartyMe: {
+            /** Answered */
+            answered: number;
+            /** Finished */
+            finished: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** State */
+            state: string;
+            /** Total */
+            total: number;
+        };
+        /** WatchPartyParticipant */
+        WatchPartyParticipant: {
+            /** Display Name */
+            display_name: string;
+            /** Finished */
+            finished: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Profile */
+            profile: boolean;
+            /** State */
+            state: string;
+        };
+        /** WatchPartyParticipantsIn */
+        WatchPartyParticipantsIn: {
+            /**
+             * Members
+             * @default []
+             */
+            members: string[];
+            /**
+             * Profiles
+             * @default []
+             */
+            profiles: string[];
+        };
+        /** WatchPartyPerson */
+        WatchPartyPerson: {
+            /** Display Name */
+            display_name: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
+        /** WatchPartyPreviewIn */
+        WatchPartyPreviewIn: {
+            /**
+             * @default {
+             *       "countries": [],
+             *       "genres": [],
+             *       "include_seen": false,
+             *       "languages": [],
+             *       "without_genres": []
+             *     }
+             */
+            filters: components["schemas"]["WatchPartyFilters"];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "movie" | "series";
+            /**
+             * Members
+             * @default []
+             */
+            members: string[];
+            /**
+             * Profiles
+             * @default []
+             */
+            profiles: string[];
+        };
+        /** WatchPartyResult */
+        WatchPartyResult: {
+            /** Closest */
+            closest: components["schemas"]["WatchPartyTally"][];
+            /** Matches */
+            matches: components["schemas"]["WatchPartyTally"][];
+            /** Nobody */
+            nobody: boolean;
+        };
+        /** WatchPartySummary */
+        WatchPartySummary: {
+            chosen?: components["schemas"]["WatchPartyCard"] | null;
+            creator: components["schemas"]["WatchPartyPerson"];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Invited */
+            invited: number;
+            /** Kind */
+            kind: string;
+            /** Matches */
+            matches: number;
+            me: components["schemas"]["WatchPartyMe"];
+            /** Participants */
+            participants: number;
+            /**
+             * Screening At
+             * Format: date-time
+             */
+            screening_at: string;
+            /** State */
+            state: string;
+        };
+        /** WatchPartyTally */
+        WatchPartyTally: {
+            card: components["schemas"]["WatchPartyCard"];
+            /** Likes */
+            likes: number;
+        };
+        /** WatchPartyUndone */
+        WatchPartyUndone: {
+            /**
+             * Object Id
+             * Format: uuid
+             */
+            object_id: string;
+        };
+        /** WatchPartyView */
+        WatchPartyView: {
+            /** Can Manage */
+            can_manage: boolean;
+            chosen?: components["schemas"]["WatchPartyCard"] | null;
+            creator: components["schemas"]["WatchPartyPerson"];
+            /** Deck Size */
+            deck_size: number;
+            /** Filters */
+            filters: {
+                [key: string]: unknown;
+            };
+            /** Household */
+            household: string[];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Invited */
+            invited: number;
+            /** Kind */
+            kind: string;
+            /** Match List */
+            match_list: components["schemas"]["WatchPartyMatch"][];
+            /** Matches */
+            matches: number;
+            me: components["schemas"]["WatchPartyMe"];
+            /** Participants */
+            participants: number;
+            /** Participants List */
+            participants_list: components["schemas"]["WatchPartyParticipant"][];
+            result?: components["schemas"]["WatchPartyResult"] | null;
+            /** Rule Min */
+            rule_min?: number | null;
+            /**
+             * Screening At
+             * Format: date-time
+             */
+            screening_at: string;
+            /** State */
+            state: string;
+        };
+        /** WatchPartyVoteIn */
+        WatchPartyVoteIn: {
+            /** Liked */
+            liked: boolean;
+            /**
+             * Object Id
+             * Format: uuid
+             */
+            object_id: string;
+        };
+        /** WatchPartyVoteOut */
+        WatchPartyVoteOut: {
+            /** Answered */
+            answered: number;
+            /** Finished */
+            finished: boolean;
+            match?: components["schemas"]["WatchPartyMatch"] | null;
+            /** Total */
+            total: number;
         };
         /** WeatherOut */
         WeatherOut: {
@@ -41703,6 +42334,472 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TicketCard"][];
+                };
+            };
+        };
+    };
+    mine_api_v1_me_watch_parties_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchPartyList"];
+                };
+            };
+        };
+    };
+    create_api_v1_me_watch_parties_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WatchPartyCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchPartyCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    facets_api_v1_me_watch_parties_facets_get: {
+        parameters: {
+            query?: {
+                kind?: "movie" | "series";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchPartyFacets"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    invitable_api_v1_me_watch_parties_invitable_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchPartyInvitable"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_api_v1_me_watch_parties_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WatchPartyPreviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchPartyCount"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    view_api_v1_me_watch_parties__party_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                party_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchPartyView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_api_v1_me_watch_parties__party_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                party_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WatchPartyChangeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    answer_api_v1_me_watch_parties__party_id__answer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                party_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WatchPartyAnswerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_api_v1_me_watch_parties__party_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                party_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    close_api_v1_me_watch_parties__party_id__close_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                party_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WatchPartyCloseIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deck_api_v1_me_watch_parties__party_id__deck_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                party_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchPartyDeck"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    leave_api_v1_me_watch_parties__party_id__leave_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                party_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    participants_api_v1_me_watch_parties__party_id__participants_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                party_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WatchPartyParticipantsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vote_api_v1_me_watch_parties__party_id__votes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                party_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WatchPartyVoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchPartyVoteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    undo_api_v1_me_watch_parties__party_id__votes_last_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                party_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchPartyUndone"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

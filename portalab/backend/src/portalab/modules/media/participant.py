@@ -31,6 +31,9 @@ from portalab.modules.media.models import (
     TasteVerdict,
     UserLink,
     UserProgress,
+    WatchParty,
+    WatchPartyMember,
+    WatchPartyVote,
 )
 
 
@@ -171,6 +174,36 @@ class MediaParticipant:
                         {"title": title, "verdict": verdict.verdict, "at": verdict.updated_at.isoformat()},
                     )
                 )
+            for party, member in await session.execute(
+                select(WatchParty, WatchPartyMember)
+                .join(WatchPartyMember, WatchPartyMember.party_id == WatchParty.id)
+                .where(WatchPartyMember.user_id == user_id)
+                .order_by(WatchParty.created_at)
+            ):
+                records.append(  # spec 033: the watch parties I took part in
+                    ExportRecord(
+                        "media.watch_party",
+                        {
+                            "kind": party.kind,
+                            "screening_at": party.screening_at.isoformat(),
+                            "state": party.state,
+                            "created_by_me": party.creator_id == user_id,
+                            "my_state": member.state,
+                        },
+                    )
+                )
+            for vote, title in await session.execute(
+                select(WatchPartyVote, MediaObject.title)
+                .join(MediaObject, MediaObject.id == WatchPartyVote.object_id)
+                .where(WatchPartyVote.user_id == user_id)
+                .order_by(WatchPartyVote.at)
+            ):
+                records.append(  # spec 033: what I answered in a watch party
+                    ExportRecord(
+                        "media.watch_party_vote",
+                        {"title": title, "liked": vote.liked, "at": vote.at.isoformat()},
+                    )
+                )
             for review, title in await session.execute(
                 select(Review, MediaObject.title)
                 .join(MediaObject, MediaObject.id == Review.object_id)
@@ -227,8 +260,11 @@ class MediaParticipant:
                 FeedSeen,
                 FeedNotified,
                 ScreenBeat,  # 439
+                WatchPartyVote,  # spec 033
+                WatchPartyMember,
             ):
                 await session.execute(delete(model).where(model.user_id == user_id))
+            await session.execute(delete(WatchParty).where(WatchParty.creator_id == user_id))
             await session.execute(
                 update(MediaRequest)
                 .where(MediaRequest.requester_user_id == user_id)

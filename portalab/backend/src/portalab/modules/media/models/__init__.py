@@ -685,3 +685,87 @@ class TaskProgress(MediaBase):
     done: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
     total: Mapped[int | None] = mapped_column(BigInteger)
     updated_at: Mapped[datetime] = mapped_column(TZDateTime, nullable=False)
+
+
+class WatchParty(MediaBase):
+    """Spec 033: a watch party — people choosing together, by swiping, a film or a series of the libraries
+    to watch at its screening time (when it closes). Its pool is drawn once, the same for everyone."""
+
+    __tablename__ = "watch_parties"
+    __table_args__ = (
+        CheckConstraint("kind IN ('movie', 'series')", name="kind"),
+        CheckConstraint("state IN ('open', 'closed', 'cancelled')", name="state"),
+        CheckConstraint("deck_size BETWEEN 10 AND 100", name="deck_size"),
+        CheckConstraint("rule_min IS NULL OR rule_min >= 2", name="rule_min"),
+        Index("ix_watch_parties_due", "state", "screening_at"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=new_id)
+    creator_id: Mapped[UUID] = mapped_column(nullable=False)
+    kind: Mapped[str] = mapped_column(String(8), nullable=False)
+    filters: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    deck_size: Mapped[int] = mapped_column(Integer, nullable=False)
+    rule_min: Mapped[int | None] = mapped_column(Integer)
+    screening_at: Mapped[datetime] = mapped_column(TZDateTime, nullable=False)
+    state: Mapped[str] = mapped_column(String(10), nullable=False, default="open")
+    chosen_id: Mapped[UUID | None] = mapped_column(ForeignKey("media.objects.id", ondelete="SET NULL"))
+    reminded: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    result: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(TZDateTime, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(TZDateTime, nullable=False)
+    closed_at: Mapped[datetime | None] = mapped_column(TZDateTime)
+
+
+class WatchPartyMember(MediaBase):
+    """Spec 033: who takes part — a member or a household profile (``via``: the member it came with)."""
+
+    __tablename__ = "watch_party_members"
+    __table_args__ = (
+        CheckConstraint("state IN ('invited', 'joined', 'declined', 'left')", name="state"),
+        Index("ix_watch_party_members_user", "user_id", "state"),
+    )
+
+    party_id: Mapped[UUID] = mapped_column(
+        ForeignKey("media.watch_parties.id", ondelete="CASCADE"), primary_key=True
+    )
+    user_id: Mapped[UUID] = mapped_column(primary_key=True)
+    state: Mapped[str] = mapped_column(String(10), nullable=False)
+    via: Mapped[UUID | None] = mapped_column()
+    finished_at: Mapped[datetime | None] = mapped_column(TZDateTime)
+    created_at: Mapped[datetime] = mapped_column(TZDateTime, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(TZDateTime, nullable=False)
+
+
+class WatchPartyTitle(MediaBase):
+    """Spec 033: a title of a party's pool — withdrawn when a participant's restrictions keep it from them,
+    unavailable when it left the libraries, matched once it reached the party's rule (a match stays)."""
+
+    __tablename__ = "watch_party_titles"
+
+    party_id: Mapped[UUID] = mapped_column(
+        ForeignKey("media.watch_parties.id", ondelete="CASCADE"), primary_key=True
+    )
+    object_id: Mapped[UUID] = mapped_column(
+        ForeignKey("media.objects.id", ondelete="CASCADE"), primary_key=True
+    )
+    withdrawn: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    unavailable: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    matched_at: Mapped[datetime | None] = mapped_column(TZDateTime)
+
+
+class WatchPartyVote(MediaBase):
+    """Spec 033: a participant's answer on a title of the pool — never shown to the others before it is a
+    match or the party is closed."""
+
+    __tablename__ = "watch_party_votes"
+    __table_args__ = (Index("ix_watch_party_votes_last", "party_id", "user_id", "at"),)
+
+    party_id: Mapped[UUID] = mapped_column(
+        ForeignKey("media.watch_parties.id", ondelete="CASCADE"), primary_key=True
+    )
+    user_id: Mapped[UUID] = mapped_column(primary_key=True)
+    object_id: Mapped[UUID] = mapped_column(
+        ForeignKey("media.objects.id", ondelete="CASCADE"), primary_key=True
+    )
+    liked: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    at: Mapped[datetime] = mapped_column(TZDateTime, nullable=False)

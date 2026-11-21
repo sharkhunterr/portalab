@@ -26221,6 +26221,1033 @@
         "title": "VersionOut",
         "type": "object"
       },
+      "WatchPartyAnswerIn": {
+        "additionalProperties": false,
+        "properties": {
+          "accept": {
+            "title": "Accept",
+            "type": "boolean"
+          },
+          "profiles": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 30,
+            "title": "Profiles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "accept"
+        ],
+        "title": "WatchPartyAnswerIn",
+        "type": "object"
+      },
+      "WatchPartyCard": {
+        "properties": {
+          "age": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age"
+          },
+          "genres": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Genres",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "image_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Id"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "overview": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overview"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
+          },
+          "runtime": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runtime"
+          },
+          "seasons": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seasons"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title"
+        ],
+        "title": "WatchPartyCard",
+        "type": "object"
+      },
+      "WatchPartyChangeIn": {
+        "additionalProperties": false,
+        "properties": {
+          "chosen_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Chosen Id"
+          },
+          "screening_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Screening At"
+          }
+        },
+        "title": "WatchPartyChangeIn",
+        "type": "object"
+      },
+      "WatchPartyCloseIn": {
+        "additionalProperties": false,
+        "properties": {
+          "chosen_id": {
+            "format": "uuid",
+            "title": "Chosen Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "chosen_id"
+        ],
+        "title": "WatchPartyCloseIn",
+        "type": "object"
+      },
+      "WatchPartyCount": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "count"
+        ],
+        "title": "WatchPartyCount",
+        "type": "object"
+      },
+      "WatchPartyCreateIn": {
+        "additionalProperties": false,
+        "properties": {
+          "deck_size": {
+            "default": 30,
+            "maximum": 100.0,
+            "minimum": 10.0,
+            "title": "Deck Size",
+            "type": "integer"
+          },
+          "filters": {
+            "$ref": "#/components/schemas/WatchPartyFilters",
+            "default": {
+              "countries": [],
+              "genres": [],
+              "include_seen": false,
+              "languages": [],
+              "without_genres": []
+            }
+          },
+          "kind": {
+            "enum": [
+              "movie",
+              "series"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "members": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 30,
+            "title": "Members",
+            "type": "array"
+          },
+          "profiles": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 30,
+            "title": "Profiles",
+            "type": "array"
+          },
+          "rule_min": {
+            "anyOf": [
+              {
+                "maximum": 30.0,
+                "minimum": 2.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Min"
+          },
+          "screening_at": {
+            "format": "date-time",
+            "title": "Screening At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "screening_at"
+        ],
+        "title": "WatchPartyCreateIn",
+        "type": "object"
+      },
+      "WatchPartyCreated": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "WatchPartyCreated",
+        "type": "object"
+      },
+      "WatchPartyDeck": {
+        "properties": {
+          "answered": {
+            "title": "Answered",
+            "type": "integer"
+          },
+          "cards": {
+            "items": {
+              "$ref": "#/components/schemas/WatchPartyCard"
+            },
+            "title": "Cards",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "answered",
+          "cards"
+        ],
+        "title": "WatchPartyDeck",
+        "type": "object"
+      },
+      "WatchPartyFacets": {
+        "properties": {
+          "countries": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Countries",
+            "type": "array"
+          },
+          "genres": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Genres",
+            "type": "array"
+          },
+          "languages": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Languages",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "year_max": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year Max"
+          },
+          "year_min": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year Min"
+          }
+        },
+        "required": [
+          "total",
+          "genres",
+          "countries",
+          "languages"
+        ],
+        "title": "WatchPartyFacets",
+        "type": "object"
+      },
+      "WatchPartyFilters": {
+        "additionalProperties": false,
+        "properties": {
+          "countries": {
+            "default": [],
+            "items": {
+              "maxLength": 2,
+              "type": "string"
+            },
+            "maxItems": 30,
+            "title": "Countries",
+            "type": "array"
+          },
+          "genres": {
+            "default": [],
+            "items": {
+              "maxLength": 60,
+              "type": "string"
+            },
+            "maxItems": 30,
+            "title": "Genres",
+            "type": "array"
+          },
+          "include_seen": {
+            "default": false,
+            "title": "Include Seen",
+            "type": "boolean"
+          },
+          "languages": {
+            "default": [],
+            "items": {
+              "maxLength": 60,
+              "type": "string"
+            },
+            "maxItems": 30,
+            "title": "Languages",
+            "type": "array"
+          },
+          "max_age": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Age"
+          },
+          "min_rating": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Rating"
+          },
+          "runtime_max": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runtime Max"
+          },
+          "runtime_min": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runtime Min"
+          },
+          "seasons_max": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seasons Max"
+          },
+          "without_genres": {
+            "default": [],
+            "items": {
+              "maxLength": 60,
+              "type": "string"
+            },
+            "maxItems": 30,
+            "title": "Without Genres",
+            "type": "array"
+          },
+          "year_from": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year From"
+          },
+          "year_to": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year To"
+          }
+        },
+        "title": "WatchPartyFilters",
+        "type": "object"
+      },
+      "WatchPartyInvitable": {
+        "properties": {
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/WatchPartyPerson"
+            },
+            "title": "Members",
+            "type": "array"
+          },
+          "profiles": {
+            "items": {
+              "$ref": "#/components/schemas/WatchPartyPerson"
+            },
+            "title": "Profiles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "members",
+          "profiles"
+        ],
+        "title": "WatchPartyInvitable",
+        "type": "object"
+      },
+      "WatchPartyList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WatchPartySummary"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "WatchPartyList",
+        "type": "object"
+      },
+      "WatchPartyMatch": {
+        "properties": {
+          "card": {
+            "$ref": "#/components/schemas/WatchPartyCard"
+          },
+          "likes": {
+            "title": "Likes",
+            "type": "integer"
+          },
+          "matched_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Matched At"
+          }
+        },
+        "required": [
+          "card",
+          "likes"
+        ],
+        "title": "WatchPartyMatch",
+        "type": "object"
+      },
+      "WatchPartyMe": {
+        "properties": {
+          "answered": {
+            "title": "Answered",
+            "type": "integer"
+          },
+          "finished": {
+            "title": "Finished",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "answered",
+          "total",
+          "finished"
+        ],
+        "title": "WatchPartyMe",
+        "type": "object"
+      },
+      "WatchPartyParticipant": {
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "finished": {
+            "title": "Finished",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "profile": {
+            "title": "Profile",
+            "type": "boolean"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "display_name",
+          "state",
+          "finished",
+          "profile"
+        ],
+        "title": "WatchPartyParticipant",
+        "type": "object"
+      },
+      "WatchPartyParticipantsIn": {
+        "additionalProperties": false,
+        "properties": {
+          "members": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 30,
+            "title": "Members",
+            "type": "array"
+          },
+          "profiles": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 30,
+            "title": "Profiles",
+            "type": "array"
+          }
+        },
+        "title": "WatchPartyParticipantsIn",
+        "type": "object"
+      },
+      "WatchPartyPerson": {
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "display_name"
+        ],
+        "title": "WatchPartyPerson",
+        "type": "object"
+      },
+      "WatchPartyPreviewIn": {
+        "additionalProperties": false,
+        "properties": {
+          "filters": {
+            "$ref": "#/components/schemas/WatchPartyFilters",
+            "default": {
+              "countries": [],
+              "genres": [],
+              "include_seen": false,
+              "languages": [],
+              "without_genres": []
+            }
+          },
+          "kind": {
+            "enum": [
+              "movie",
+              "series"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "members": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 30,
+            "title": "Members",
+            "type": "array"
+          },
+          "profiles": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 30,
+            "title": "Profiles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "WatchPartyPreviewIn",
+        "type": "object"
+      },
+      "WatchPartyResult": {
+        "properties": {
+          "closest": {
+            "items": {
+              "$ref": "#/components/schemas/WatchPartyTally"
+            },
+            "title": "Closest",
+            "type": "array"
+          },
+          "matches": {
+            "items": {
+              "$ref": "#/components/schemas/WatchPartyTally"
+            },
+            "title": "Matches",
+            "type": "array"
+          },
+          "nobody": {
+            "title": "Nobody",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "nobody",
+          "matches",
+          "closest"
+        ],
+        "title": "WatchPartyResult",
+        "type": "object"
+      },
+      "WatchPartySummary": {
+        "properties": {
+          "chosen": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WatchPartyCard"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "creator": {
+            "$ref": "#/components/schemas/WatchPartyPerson"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "invited": {
+            "title": "Invited",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "matches": {
+            "title": "Matches",
+            "type": "integer"
+          },
+          "me": {
+            "$ref": "#/components/schemas/WatchPartyMe"
+          },
+          "participants": {
+            "title": "Participants",
+            "type": "integer"
+          },
+          "screening_at": {
+            "format": "date-time",
+            "title": "Screening At",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "state",
+          "screening_at",
+          "creator",
+          "me",
+          "participants",
+          "invited",
+          "matches"
+        ],
+        "title": "WatchPartySummary",
+        "type": "object"
+      },
+      "WatchPartyTally": {
+        "properties": {
+          "card": {
+            "$ref": "#/components/schemas/WatchPartyCard"
+          },
+          "likes": {
+            "title": "Likes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "card",
+          "likes"
+        ],
+        "title": "WatchPartyTally",
+        "type": "object"
+      },
+      "WatchPartyUndone": {
+        "properties": {
+          "object_id": {
+            "format": "uuid",
+            "title": "Object Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "object_id"
+        ],
+        "title": "WatchPartyUndone",
+        "type": "object"
+      },
+      "WatchPartyView": {
+        "properties": {
+          "can_manage": {
+            "title": "Can Manage",
+            "type": "boolean"
+          },
+          "chosen": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WatchPartyCard"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "creator": {
+            "$ref": "#/components/schemas/WatchPartyPerson"
+          },
+          "deck_size": {
+            "title": "Deck Size",
+            "type": "integer"
+          },
+          "filters": {
+            "additionalProperties": true,
+            "title": "Filters",
+            "type": "object"
+          },
+          "household": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Household",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "invited": {
+            "title": "Invited",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "match_list": {
+            "items": {
+              "$ref": "#/components/schemas/WatchPartyMatch"
+            },
+            "title": "Match List",
+            "type": "array"
+          },
+          "matches": {
+            "title": "Matches",
+            "type": "integer"
+          },
+          "me": {
+            "$ref": "#/components/schemas/WatchPartyMe"
+          },
+          "participants": {
+            "title": "Participants",
+            "type": "integer"
+          },
+          "participants_list": {
+            "items": {
+              "$ref": "#/components/schemas/WatchPartyParticipant"
+            },
+            "title": "Participants List",
+            "type": "array"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WatchPartyResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rule_min": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule Min"
+          },
+          "screening_at": {
+            "format": "date-time",
+            "title": "Screening At",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "state",
+          "screening_at",
+          "creator",
+          "me",
+          "participants",
+          "invited",
+          "matches",
+          "deck_size",
+          "filters",
+          "can_manage",
+          "household",
+          "participants_list",
+          "match_list"
+        ],
+        "title": "WatchPartyView",
+        "type": "object"
+      },
+      "WatchPartyVoteIn": {
+        "additionalProperties": false,
+        "properties": {
+          "liked": {
+            "title": "Liked",
+            "type": "boolean"
+          },
+          "object_id": {
+            "format": "uuid",
+            "title": "Object Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "object_id",
+          "liked"
+        ],
+        "title": "WatchPartyVoteIn",
+        "type": "object"
+      },
+      "WatchPartyVoteOut": {
+        "properties": {
+          "answered": {
+            "title": "Answered",
+            "type": "integer"
+          },
+          "finished": {
+            "title": "Finished",
+            "type": "boolean"
+          },
+          "match": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WatchPartyMatch"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "answered",
+          "total",
+          "finished"
+        ],
+        "title": "WatchPartyVoteOut",
+        "type": "object"
+      },
       "WeatherOut": {
         "properties": {
           "cloud_cover": {
@@ -54610,6 +55637,646 @@
         "summary": "My Tickets",
         "tags": [
           "support"
+        ]
+      }
+    },
+    "/api/v1/me/watch-parties": {
+      "get": {
+        "description": "My parties: the open ones by screening time, then the last closed or cancelled.",
+        "operationId": "mine_api_v1_me_watch_parties_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchPartyList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Mine",
+        "tags": [
+          "media"
+        ]
+      },
+      "post": {
+        "operationId": "create_api_v1_me_watch_parties_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WatchPartyCreateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchPartyCreated"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/me/watch-parties/facets": {
+      "get": {
+        "description": "The values the filters offer for films or series: what the libraries hold.",
+        "operationId": "facets_api_v1_me_watch_parties_facets_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "default": "movie",
+              "enum": [
+                "movie",
+                "series"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchPartyFacets"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Facets",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/me/watch-parties/invitable": {
+      "get": {
+        "description": "The members I can see in the community, and my household's profiles.",
+        "operationId": "invitable_api_v1_me_watch_parties_invitable_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchPartyInvitable"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Invitable",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/me/watch-parties/preview": {
+      "post": {
+        "description": "How many library titles the filters and every listed participant's restrictions keep.",
+        "operationId": "preview_api_v1_me_watch_parties_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WatchPartyPreviewIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchPartyCount"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preview",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/me/watch-parties/{party_id}": {
+      "get": {
+        "operationId": "view_api_v1_me_watch_parties__party_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "party_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Party Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchPartyView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "View",
+        "tags": [
+          "media"
+        ]
+      },
+      "patch": {
+        "operationId": "change_api_v1_me_watch_parties__party_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "party_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Party Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WatchPartyChangeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/me/watch-parties/{party_id}/answer": {
+      "post": {
+        "operationId": "answer_api_v1_me_watch_parties__party_id__answer_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "party_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Party Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WatchPartyAnswerIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Answer",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/me/watch-parties/{party_id}/cancel": {
+      "post": {
+        "operationId": "cancel_api_v1_me_watch_parties__party_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "party_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Party Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/me/watch-parties/{party_id}/close": {
+      "post": {
+        "description": "\u00ab We have our title \u00bb: the party closes now, with this match as \u00ab the one \u00bb.",
+        "operationId": "close_api_v1_me_watch_parties__party_id__close_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "party_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Party Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WatchPartyCloseIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Close",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/me/watch-parties/{party_id}/deck": {
+      "get": {
+        "description": "The titles I have not answered yet, in my own order.",
+        "operationId": "deck_api_v1_me_watch_parties__party_id__deck_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "party_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Party Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchPartyDeck"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Deck",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/me/watch-parties/{party_id}/leave": {
+      "post": {
+        "operationId": "leave_api_v1_me_watch_parties__party_id__leave_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "party_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Party Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Leave",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/me/watch-parties/{party_id}/participants": {
+      "post": {
+        "operationId": "participants_api_v1_me_watch_parties__party_id__participants_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "party_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Party Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WatchPartyParticipantsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Participants",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/me/watch-parties/{party_id}/votes": {
+      "post": {
+        "operationId": "vote_api_v1_me_watch_parties__party_id__votes_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "party_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Party Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WatchPartyVoteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchPartyVoteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Vote",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/me/watch-parties/{party_id}/votes/last": {
+      "delete": {
+        "operationId": "undo_api_v1_me_watch_parties__party_id__votes_last_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "party_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Party Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchPartyUndone"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Undo",
+        "tags": [
+          "media"
         ]
       }
     },

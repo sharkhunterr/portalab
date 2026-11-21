@@ -39,6 +39,9 @@ LABELS = (
     action(
         "DELETE", f"{A}/me/media/taste/titles/{{object_id}}", "Take back your verdict", "Retirer votre avis"
     ),
+    # spec 033: watch parties — choosing together what to watch
+    read(f"{A}/me/watch-parties", "Your watch parties", "Vos soirées « On regarde quoi ? »"),
+    read(f"{A}/me/watch-parties/{{party_id}}", "A watch party", "Une soirée « On regarde quoi ? »"),
     # #299: « Mon fil » — what I follow, and what it brings
     read(f"{A}/me/media/follows", "What you follow", "Ce que vous suivez"),
     action("PUT", f"{A}/me/media/follows", "Follow someone or something", "Suivre une personne, un titre…"),

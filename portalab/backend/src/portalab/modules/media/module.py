@@ -196,6 +196,8 @@ from portalab.modules.media.signals import register_media_signals
 from portalab.modules.media.sink.library import CatalogWriter, LibrarySink
 from portalab.modules.media.taste.service import TasteRecommender, TasteService
 from portalab.modules.media.technical import MediaTechnicalSheets
+from portalab.modules.media.watchparty.calendar import WatchPartyCalendarSource
+from portalab.modules.media.watchparty.service import WatchParties
 
 OWNER = "module:media"
 CATEGORIES = (
@@ -203,6 +205,7 @@ CATEGORIES = (
     ("media.request_updated", "media:category.request_updated", ("portal",)),
     ("media.new_in_library", "media:category.new_in_library", ("portal",)),
     ("media.feed", "media:category.feed", ("portal",)),  # #299: what arrived in « Mon fil »
+    ("media.watchparty", "media:category.watchparty", ("portal",)),  # spec 033: watch parties
 )
 
 
@@ -305,6 +308,10 @@ class MediaModule:
         # #299: « Mon fil »; issue 501: a game the library lacks followed by its sheet
         self.feed = Feed(database, self.people, clock=clock, sheet_title=partial(game_title, capabilities))
         self.recommender = TasteRecommender(self.taste)
+        # spec 033: choosing together, by swiping, a film or a series of the libraries
+        self.watch_parties = WatchParties(
+            database, events, capabilities, self.gate, visibility=visibility, clock=clock
+        )
         self.history_reader = HistoryReader(database, visibility)
         # 027: Telemetra-style statistics, metadata enrichment and release calendars
         self.ingestor = ActivityIngestor(database, capabilities, clock=clock)
@@ -452,6 +459,8 @@ class MediaModule:
         register_baseline(self.types, OWNER)
         if self.calendar.get(MediaReleaseCalendarSource.kind) is None:  # 027: releases in the calendar
             self.calendar.register(MediaReleaseCalendarSource(self.upcoming), owner=OWNER)
+        if self.calendar.get(WatchPartyCalendarSource.kind) is None:  # spec 033: my watch parties
+            self.calendar.register(WatchPartyCalendarSource(self.watch_parties), owner=OWNER)
         if not self.capabilities.system_providers(MENTIONS):  # #299: the news linked to the library
             self.capabilities.provide(
                 MENTIONS, LibraryMentions(self.database), instance_ref="media", owner=OWNER
@@ -639,9 +648,15 @@ class MediaModule:
             if providers:
                 await self.feed.notify_due(providers[0].provider)
 
+        async def watch_parties() -> None:  # spec 033: reminders, and the parties whose screening came
+            await self.watch_parties.tick()
+
         return [
             self.start,
             register_periodic(jobs, self.database, POLL_JOB, timedelta(seconds=15), poll, owner=OWNER),
+            register_periodic(
+                jobs, self.database, "media.watchparty_tick", timedelta(minutes=1), watch_parties, owner=OWNER
+            ),
             register_periodic(
                 jobs, self.database, "media.feed_notices", timedelta(minutes=30), feed_notices, owner=OWNER
             ),

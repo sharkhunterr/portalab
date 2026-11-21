@@ -1538,5 +1538,20 @@
   "journey.open": "Ouvrir sa page dans la médiathèque",
   "myRequests.stage.with_team": "En recherche",
   "moderation.note": "Son mot : « {note} »",
-  "game.otherNames": "Autres titres"
+  "game.otherNames": "Autres titres",
+  "category.watchparty": "On regarde quoi ? — invitations, matchs et séances",
+  "notify.watchparty.invited": "{name} vous invite à choisir {kind, select, series {une série} other {un film}} ensemble",
+  "notify.watchparty.invited.body": "Swipez les titres avant la séance : quand tout le monde aime le même, c’est un match.",
+  "notify.watchparty.answered": "{accepted, select, yes {{name} rejoint votre soirée} other {{name} décline votre soirée}}",
+  "notify.watchparty.answered.body": "{accepted, select, yes {Ses swipes comptent désormais pour les matchs.} other {Les matchs se comptent sans elle ou lui.}}",
+  "notify.watchparty.matched": "C’est un match : « {title} »",
+  "notify.watchparty.matched.body": "Assez d’entre vous l’aiment pour le regarder à la séance.",
+  "notify.watchparty.reminder": "La séance est dans deux heures",
+  "notify.watchparty.reminder.body": "Quelques titres attendent encore votre swipe.",
+  "notify.watchparty.moved": "La séance a changé d’heure",
+  "notify.watchparty.moved.body": "La soirée a une nouvelle heure de séance : ouvrez-la pour la voir.",
+  "notify.watchparty.cancelled": "Une soirée est annulée",
+  "notify.watchparty.cancelled.body": "Elle a été annulée : plus rien à swiper.",
+  "notify.watchparty.closed": "{outcome, select, match {Ce soir : « {title} »} nobody {La soirée est terminée} other {Pas de match cette fois}}",
+  "notify.watchparty.closed.body": "{outcome, select, match {La séance peut commencer.} nobody {Personne d’autre n’a rejoint à temps.} other {Ouvrez-la pour voir les titres les plus proches d’un match.}}"
 }

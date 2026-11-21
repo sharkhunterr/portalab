@@ -36,6 +36,7 @@
   "source.incident": "Incidents",
   "source.maintenance": "Maintenance",
   "source.media_release": "Sorties médias",
+  "source.media_watchparty": "Soirées « On regarde quoi ? »",
   "source.news": "Actualités",
   "sourceUnavailable": "{source} : indisponible pour le moment ; les autres éléments sont affichés.",
   "title": "Calendrier",

@@ -12,6 +12,7 @@ MEDIA_PLAY = "media.play"  # 027 (#2): watch in the portal's own player
 # Marketplace « access » product grants it); administrators have it
 MEDIA_RELEASE_SEARCH = "media.release_search"
 SELF = "users.self.manage"
+MEDIA_WATCHPARTY = "media.watchparty.use"  # spec 033: choosing together, by swiping, what to watch
 
 
 def declare_media_permissions(registry: PermissionRegistry = default_permissions) -> None:
@@ -24,6 +25,13 @@ def declare_media_permissions(registry: PermissionRegistry = default_permissions
     if registry.get(MEDIA_PLAY) is None:
         registry.declare(
             MEDIA_PLAY, "Watch films and series in the portal's player", default_roles=("user",), owner=OWNER
+        )
+    if registry.get(MEDIA_WATCHPARTY) is None:
+        registry.declare(
+            MEDIA_WATCHPARTY,
+            "Start and join watch parties (choose together what to watch)",
+            default_roles=("user",),
+            owner=OWNER,
         )
     if registry.get(MEDIA_MANAGE) is None:
         registry.declare(

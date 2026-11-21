@@ -33,7 +33,7 @@ section listing my open parties. Polling every 3 s while a party page is open (m
 **Language/Version**: Python 3.12 · TypeScript 5.9 (Node 22)
 **Primary Dependencies**: existing only (FastAPI, Pydantic 2, SQLAlchemy 2 async, React 19, TanStack Query,
 Radix). **No new dependency.**
-**Storage**: PostgreSQL — migration `media_0027` (4 tables in schema `media`).
+**Storage**: PostgreSQL — migration `media_0032` (4 tables in schema `media`).
 **Testing**: pytest (unit rules; integration on PostgreSQL with the media harness), Vitest + axe.
 **Constraints**: library titles only; nothing written to Plex/Jellyfin; no vote visible before a match or the
 close; restricted profiles' limits applied to the whole pool.
@@ -56,7 +56,7 @@ close; restricted profiles' limits applied to the whole pool.
 backend/src/portalab/modules/media/watchparty/{rules,library,service,calendar}.py
 backend/src/portalab/modules/media/api/watchparty.py         # /api/v1/me/watch-parties/*
 backend/src/portalab/modules/media/models/__init__.py        # WatchParty, Member, Title, Vote
-backend/migrations/media/versions/20270111_0900_media_0027_watch_parties.py
+backend/migrations/media/versions/20261121_1200_media_0032_watch_parties.py
 backend/locales/{en,fr}/media.json, calendar.json            # watchparty.* , notify.watchparty.*
 backend/tests/unit/media/test_watchparty_rules.py
 backend/tests/integration/media/test_watch_parties.py

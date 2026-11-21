@@ -25,7 +25,7 @@ participants (any state); others get 404 `watchparty.not_found`.
 finished}, participants, matches, chosen?: Card}`.
 
 `PartyView`: `PartySummary` + `{rule_min, deck_size, filters, can_manage, participants[{id, display_name,
-kind: member|profile, state, finished}], matches[MatchOut] (only titles I answered, or all once closed),
+state, finished, profile}] (participants_list), household[] (my household's joined profiles: « Pass the phone »), match_list[MatchOut] (every match, told to all participants),
 result?: {matches[Tally], closest[Tally], nobody}}`. No route tells another participant's vote on a title
 before it is a match or the party is closed; tallies (`likes`) are given for matches and after closing only.
 

@@ -6,26 +6,26 @@
 
 - [X] T001 Pure rules `backend/src/portalab/modules/media/watchparty/rules.py` and `backend/tests/unit/media/test_watchparty_rules.py`
 - [X] T002 Library reader `backend/src/portalab/modules/media/watchparty/library.py` (candidates, facets, seen by all)
-- [X] T003 Models in `backend/src/portalab/modules/media/models/__init__.py` and migration `backend/migrations/media/versions/20270111_0900_media_0027_watch_parties.py`
-- [ ] T004 Permission `media.watchparty.use` in `backend/src/portalab/modules/media/permissions.py`; event types in `backend/src/portalab/modules/media/events.py`; category `media.watchparty` in `backend/src/portalab/modules/media/module.py`
+- [X] T003 Models in `backend/src/portalab/modules/media/models/__init__.py` and migration `backend/migrations/media/versions/20261121_1200_media_0032_watch_parties.py`
+- [X] T004 Permission `media.watchparty.use` in `backend/src/portalab/modules/media/permissions.py`; event types in `backend/src/portalab/modules/media/events.py`; category `media.watchparty` in `backend/src/portalab/modules/media/module.py`
 
 ## Phase 2: US1 + US2 — create, swipe, match (P1)
 
-- [ ] T005 [US1] Integration tests `backend/tests/integration/media/test_watch_parties.py` (create, preview count, library only, restrictions union, too few, draw size, swipe, undo, hidden votes, unanimity, majority, visibility 404)
-- [ ] T006 [US1] Service `backend/src/portalab/modules/media/watchparty/service.py` (create, preview, facets, invitable, view, deck, vote, undo)
-- [ ] T007 [US1] Router `backend/src/portalab/modules/media/api/watchparty.py`, included in the media router; exposure labels in `backend/src/portalab/modules/media/exposure.py`
-- [ ] T008 [US2] Notifications (invited, matched) and events (finished, matched) from the service; templates in `backend/locales/{en,fr}/media.json`
+- [X] T005 [US1] Integration tests `backend/tests/integration/media/test_watch_parties.py` (create, preview count, library only, restrictions union, too few, draw size, swipe, undo, hidden votes, unanimity, majority, visibility 404)
+- [X] T006 [US1] Service `backend/src/portalab/modules/media/watchparty/service.py` (create, preview, facets, invitable, view, deck, vote, undo)
+- [X] T007 [US1] Router `backend/src/portalab/modules/media/api/watchparty.py`, included in the media router; exposure labels in `backend/src/portalab/modules/media/exposure.py`
+- [X] T008 [US2] Notifications (invited, matched) and events (finished, matched) from the service; templates in `backend/locales/{en,fr}/media.json`
 
 ## Phase 3: US3 — screening and closing (P1)
 
-- [ ] T009 [US3] Tests: closing with matches / closest / nobody, reminder once, vote refused after closing, close early with « the one »
-- [ ] T010 [US3] Periodic job `media.watchparty_tick` in `backend/src/portalab/modules/media/module.py`; close and remind in the service; event `media.watchparty.closed`
+- [X] T009 [US3] Tests: closing with matches / closest / nobody, reminder once, vote refused after closing, close early with « the one »
+- [X] T010 [US3] Periodic job `media.watchparty_tick` in `backend/src/portalab/modules/media/module.py`; close and remind in the service; event `media.watchparty.closed`
 
 ## Phase 4: US4 + US5 — household, join, manage (P2)
 
-- [ ] T011 [US4] Tests: child profile restrictions withdrawn on join; profiles brought by an invitee; answer, leave, add, move, cancel
-- [ ] T012 [US5] Answer, leave, participants, move, cancel in service and router; calendar source `backend/src/portalab/modules/media/watchparty/calendar.py`
-- [ ] T013 Privacy: erase and export in `backend/src/portalab/modules/media/participant.py`
+- [X] T011 [US4] Tests: child profile restrictions withdrawn on join; profiles brought by an invitee; answer, leave, add, move, cancel
+- [X] T012 [US5] Answer, leave, participants, move, cancel in service and router; calendar source `backend/src/portalab/modules/media/watchparty/calendar.py`
+- [X] T013 Privacy: erase and export in `backend/src/portalab/modules/media/participant.py`
 
 ## Phase 5: Frontend
 

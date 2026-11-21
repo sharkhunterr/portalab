@@ -1538,5 +1538,20 @@
   "journey.open": "Open its page in the library",
   "myRequests.stage.with_team": "Being looked for",
   "moderation.note": "Their word: « {note} »",
-  "game.otherNames": "Other titles"
+  "game.otherNames": "Other titles",
+  "category.watchparty": "What are we watching? — invitations, matches and screenings",
+  "notify.watchparty.invited": "{name} invites you to choose {kind, select, series {a series} other {a film}} together",
+  "notify.watchparty.invited.body": "Swipe the titles before the screening: when everyone likes the same one, it's a match.",
+  "notify.watchparty.answered": "{accepted, select, yes {{name} joins your watch party} other {{name} declines your watch party}}",
+  "notify.watchparty.answered.body": "{accepted, select, yes {Their swipes now count for the matches.} other {The matches are counted without them.}}",
+  "notify.watchparty.matched": "It's a match: « {title} »",
+  "notify.watchparty.matched.body": "Enough of you like it to watch it at the screening.",
+  "notify.watchparty.reminder": "The screening is in two hours",
+  "notify.watchparty.reminder.body": "A few titles are still waiting for your swipe.",
+  "notify.watchparty.moved": "The screening has moved",
+  "notify.watchparty.moved.body": "The watch party has a new screening time: open it to see when.",
+  "notify.watchparty.cancelled": "A watch party is cancelled",
+  "notify.watchparty.cancelled.body": "Its creator cancelled it: nothing to swipe any more.",
+  "notify.watchparty.closed": "{outcome, select, match {Tonight: « {title} »} nobody {The watch party is over} other {No match this time}}",
+  "notify.watchparty.closed.body": "{outcome, select, match {The screening can start.} nobody {Nobody else joined in time.} other {Open it to see the titles closest to a match.}}"
 }

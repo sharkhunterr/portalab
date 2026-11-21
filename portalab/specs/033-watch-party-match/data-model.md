@@ -1,6 +1,6 @@
 # Data Model: Watch Party Match
 
-All tables live in the `media` schema (migration `media_0027_watch_parties`). Classification for privacy
+All tables live in the `media` schema (migration `media_0032_watch_parties`). Classification for privacy
 (`021`): rows keyed by a member are `personal` and follow the member's deletion (memberships and votes deleted,
 a creator's open parties cancelled).
 

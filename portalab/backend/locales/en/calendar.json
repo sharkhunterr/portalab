@@ -36,6 +36,7 @@
   "source.incident": "Incidents",
   "source.maintenance": "Maintenance",
   "source.media_release": "Media releases",
+  "source.media_watchparty": "Watch parties",
   "source.news": "News",
   "sourceUnavailable": "{source}: not available right now; other items are shown.",
   "title": "Calendar",

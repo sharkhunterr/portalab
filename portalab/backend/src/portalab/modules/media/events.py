@@ -151,6 +151,35 @@ PLAYBACK_TYPES = (
 REQUEST_TYPES = ("media.request_created", "media.request_updated", "media.request_available")
 
 
+class WatchPartyFinished(BaseModel):
+    """Spec 033: a participant answered every title of a party's pool."""
+
+    party: str
+    titles: int
+
+
+class WatchPartyMatched(BaseModel):
+    """Spec 033: a title of a party reached its rule (ids only)."""
+
+    party: str
+    object: str
+    likes: int
+
+
+class WatchPartyClosed(BaseModel):
+    """Spec 033: a party reached its screening time (or was closed with its title), one event per
+    participant who answered at least once — ``matched``: it closed with at least one match."""
+
+    party: str
+    matched: bool
+    matches: int
+
+
+WATCHPARTY_FINISHED = "media.watchparty.finished"
+WATCHPARTY_MATCHED = "media.watchparty.matched"
+WATCHPARTY_CLOSED = "media.watchparty.closed"
+
+
 def register_event_types(registry: EventTypeRegistry) -> None:
     def add(event_type: EventType) -> None:
         if registry.get(event_type.name) is None:
@@ -208,6 +237,10 @@ def register_event_types(registry: EventTypeRegistry) -> None:
         ("media.season_finished", SeasonFinished, ("object",), frozenset({"episodes"})),
         ("media.game_length_reached", GameLengthReached, ("object",), frozenset({"played_s", "length_s"})),
         ("media.reviewed", Reviewed, ("object",), frozenset({"rating", "commented"})),  # #355
+        # spec 033: watch parties — a deck answered, a match, a party closed (each participant's)
+        (WATCHPARTY_FINISHED, WatchPartyFinished, ("party",), frozenset({"titles"})),
+        (WATCHPARTY_MATCHED, WatchPartyMatched, ("party", "object"), frozenset({"likes"})),
+        (WATCHPARTY_CLOSED, WatchPartyClosed, ("party",), frozenset({"matched", "matches"})),
     ):
         add(
             EventType(
