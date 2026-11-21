@@ -9,14 +9,15 @@ The one who starts the event defines whether it is all genres, country, year, ra
 selects the members / guest profiles and a deadline. After that, it matches or not. It must be super intuitive
 and smooth." Refined the same day: "Only titles present (in the libraries); then it is configurable —
 unanimity first, but a configurable majority is possible; the event ends at the screening date defined by the
-creator; selectable for films or series."
+creator; selectable for films or series." Then: "Maybe put it in the Media page and/or the Games page (mini
+game), you decide what fits best."
 
 ## Role of This Document
 
 This spec adds **watch parties** to Media (`024`): a member gathers people — other members and household
 profiles (`032`) — to pick together, by swiping, a film or a series of the libraries to watch at a set date.
 It works with Identity (`002`), Roles & Permissions (`003`), Notifications (`010`), the Calendar (`011`),
-Community (`012`) and Privacy (`021`). It reuses the gesture and feel of the Taste deck (one card at a time,
+Community (`012`), Economy & Progression and its Games (`013`) and Privacy (`021`). It reuses the gesture and feel of the Taste deck (one card at a time,
 swiped or answered with buttons and keys). It changes nothing in any connected service: Plex, Jellyfin and the
 request services are only read, never written.
 
@@ -69,7 +70,17 @@ request services are only read, never written.
   saying whose restriction removed them.
 - Q: Can a vote be changed? → Decided by default: the last swipe can be undone until the next one, unless it
   completed a match (a match announced stays). Earlier votes are final.
-- Q: Rewards? → Decided by default: none in this version (no XP or Coins for a party).
+- Q: Where does it live, Media or Games? → A (owner): « you decide ». Decided: its home is in **Media** (it is
+  about what to watch: library titles, title pages, the Taste deck's gesture), named « On regarde quoi ? » /
+  « What are we watching? »; it is reached from three doors that lead to the same place: a card on the Media
+  home (above the taste rows, with the parties waiting for my swipes), a game card in the « Together » section
+  of **Games** (as a party game played at one's own pace), and the invitation notification. Its invitations
+  and open parties also show on the Games hub's party list, so whoever looks for something to play together
+  finds it. It is not a Games *party* (no join code, no rounds, no live host screen): those stay as they are.
+- Q: Rewards? → Decided (revised with the Games door): small rewards through Games' reward rules (`013`), so
+  administrators change or retire them like any other: XP for a finished deck, a bonus to every participant
+  when the party closes with a match; bounded per day; nothing for creating or for a cancelled party. No Coins
+  by default.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -243,6 +254,14 @@ notifications, calendar entries and match counts follow.
 - **FR-008**: The screening date and time MUST be at least 15 minutes ahead at creation; the creator MAY move
   it while the party is open.
 
+**Where it lives**
+
+- **FR-008a**: The feature MUST have its home in Media, and MUST be reachable from a card on the Media home
+  (showing the parties waiting for my swipes), from a game card in the « Together » section of the Games hub,
+  and from its notifications; every door leads to the same parties.
+- **FR-008b**: The Games hub's list of my parties MUST include my open watch parties, marked as such, next to
+  the game parties.
+
 **Participants**
 
 - **FR-009**: The creator MUST be able to invite members they can see in the community and profiles of their
@@ -292,6 +311,9 @@ notifications, calendar entries and match counts follow.
   « the one » once chosen.
 - **FR-026**: The creator MUST be able to add participants, move the screening date and cancel the party
   while it is open; a cancelled or closed party stays in the participants' history.
+- **FR-026a**: Finishing one's deck and taking part in a party that closes with a match MUST be reported to
+  the economy as game events, rewarded by default rules (XP, bounded per day) that administrators can change or
+  retire; creating, cancelling or a party without match MUST give nothing.
 - **FR-027**: Every party list MUST show only parties the viewer takes part in; nothing of a party is visible
   to non-participants.
 
@@ -343,6 +365,6 @@ notifications, calendar entries and match counts follow.
   administrator; restricted profiles may be kept out of creating parties by their master (« features kept
   out »), while still being invitable.
 - Parties and their votes are kept 90 days after closing, then only the result stays in the history.
-- No economy reward (XP, Coins) in this version; playback itself is not started by the party (the title's page
-  plays it as today).
+- Rewards go through the existing Games reward rules; playback itself is not started by the party (the title's
+  page plays it as today).
 - Swipe gestures, card layout and feedback follow the existing Taste deck so the feature feels familiar.
