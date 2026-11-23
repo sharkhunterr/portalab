@@ -147,7 +147,18 @@ export interface CinemotView {
   won: boolean;
   score: number;
   answer?: { title: string; year: number | null; poster: string | null; id: string; word: string };
+  // issue 518: the level chosen (null: not yet), the clues unlocked, the clue points and the next rung
+  level: CinemotLevel | null;
+  // open: still choosable (before the first guess, no harder than the easiest level whose clues were seen)
+  levels: { key: CinemotLevel; tries: number; factor: number; open: boolean }[];
+  clues: { key: string; value: string | string[] }[];
+  points: number;
+  next_at: number | null;
+  left: number;
+  revealed: Record<string, string>;
 }
+
+export type CinemotLevel = "easy" | "normal" | "hard";
 
 export interface ChallengeItem {
   kind: "game" | "movie" | "book" | "audiobook";
@@ -281,6 +292,16 @@ export function useGuess() {
       client.setQueryData([...KEY, "cinemot"], view);
       if (view.status === "done") void client.invalidateQueries({ queryKey: [...KEY, "hub"] });
     },
+  });
+}
+
+/** Issue 518: the level of my day's title, chosen before my first guess. */
+export function useCinemotLevel() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (level: CinemotLevel) =>
+      (await api.POST("/api/v1/games/cinemot/level", { body: { level } })).data as unknown as CinemotView,
+    onSuccess: (view) => client.setQueryData([...KEY, "cinemot"], view),
   });
 }
 

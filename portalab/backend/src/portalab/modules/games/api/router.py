@@ -34,6 +34,10 @@ class GuessIn(BaseModel):
     guess: str = Field(min_length=1, max_length=60)
 
 
+class LevelIn(BaseModel):
+    level: Literal["easy", "normal", "hard"]
+
+
 class PartyIn(BaseModel):
     game: str = Field(max_length=24)
     rounds: int | None = Field(default=None, ge=1, le=30)
@@ -134,6 +138,12 @@ async def cinemot(principal: Player, module: Module) -> dict[str, Any]:
 @router.post("/games/cinemot/guesses")
 async def cinemot_guess(principal: Player, module: Module, body: GuessIn) -> dict[str, Any]:
     return await module.cinemot.guess(me(principal), body.guess)
+
+
+@router.post("/games/cinemot/level")
+async def cinemot_level(principal: Player, module: Module, body: LevelIn) -> dict[str, Any]:
+    """Issue 518: the level of my day's title (easy, normal, hard), chosen before my first guess."""
+    return await module.cinemot.choose(me(principal), body.level)
 
 
 @router.get("/games/challenge")

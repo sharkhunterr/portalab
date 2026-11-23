@@ -1121,5 +1121,22 @@
   "admin.household.groupedHint": "A profile's figures are shown on its master's row.",
   "admin.household.dispatchedHint": "Each profile has its own row in the charts.",
   "admin.household.saved": "Saved",
-  "admin.streak.profileOf": "Profile of {name}"
+  "admin.streak.profileOf": "Profile of {name}",
+  "games.cinemot.level.title": "Choose your level",
+  "games.cinemot.level.easy": "Easy",
+  "games.cinemot.level.normal": "Normal",
+  "games.cinemot.level.hard": "Hard",
+  "games.cinemot.level.easyText": "The director and two lead actors given, each word's first letter shown.",
+  "games.cinemot.level.normalText": "The director given; the actors unlock with the letters found.",
+  "games.cinemot.level.hardText": "The genre and the year, nothing more: every clue is earned.",
+  "games.cinemot.level.tries": "{count, plural, one {# try} other {# tries}}",
+  "games.cinemot.level.factor": "score ×{factor}",
+  "games.cinemot.level.change": "Change level",
+  "games.cinemot.clue.director": "Directed by",
+  "games.cinemot.clue.creator": "Created by",
+  "games.cinemot.clue.cast": "Starring",
+  "games.cinemot.points": "{count, plural, =0 {No clue points} one {# clue point} other {# clue points}}",
+  "games.cinemot.next": "next clue at {at} points",
+  "games.cinemot.allOpen": "every clue is unlocked",
+  "games.cinemot.pointsHelp": "A letter in its place earns 2 points, a letter elsewhere 1 point (each once)."
 }

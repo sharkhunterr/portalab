@@ -21,6 +21,12 @@ LABELS = (
     action("POST", f"{A}/games/memory/sessions", "Start a memory", "Commencer un memory"),
     read(f"{A}/games/cinemot", "The day's title to find", "Le titre du jour à trouver"),
     action("POST", f"{A}/games/cinemot/guesses", "Guess the day's title", "Proposer le titre du jour"),
+    action(
+        "POST",
+        f"{A}/games/cinemot/level",
+        "Choose the day's title's level",
+        "Choisir le niveau du titre du jour",
+    ),
     read(f"{A}/games/challenge", "The week's challenges", "Les défis de la semaine"),
     read(f"{A}/games/parties", "My parties", "Mes parties à plusieurs"),
     action("POST", f"{A}/games/parties", "Open a party", "Ouvrir une partie à plusieurs"),

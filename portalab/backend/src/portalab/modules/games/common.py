@@ -105,6 +105,7 @@ class Shared:
         at: datetime,
         rank: int = 1,
         players: int = 1,
+        level: str | None = None,
     ) -> None:
         """A game played to its end: what the reward rules and the achievements count."""
         if self.events is None:
@@ -120,6 +121,8 @@ class Shared:
             "rank": rank,
             "players": players,
         }
+        if level is not None:  # issue 518: the day's title's level (easy, normal, hard)
+            payload["level"] = level
         await self.events.publish(
             session,
             PLAYED,

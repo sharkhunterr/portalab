@@ -11142,6 +11142,24 @@
         "title": "LevelCurveIn",
         "type": "object"
       },
+      "LevelIn": {
+        "properties": {
+          "level": {
+            "enum": [
+              "easy",
+              "normal",
+              "hard"
+            ],
+            "title": "Level",
+            "type": "string"
+          }
+        },
+        "required": [
+          "level"
+        ],
+        "title": "LevelIn",
+        "type": "object"
+      },
       "LevelReward": {
         "additionalProperties": false,
         "properties": {
@@ -48367,6 +48385,50 @@
           }
         },
         "summary": "Cinemot Guess",
+        "tags": [
+          "games"
+        ]
+      }
+    },
+    "/api/v1/games/cinemot/level": {
+      "post": {
+        "description": "Issue 518: the level of my day's title (easy, normal, hard), chosen before my first guess.",
+        "operationId": "cinemot_level_api_v1_games_cinemot_level_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LevelIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Cinemot Level Api V1 Games Cinemot Level Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cinemot Level",
         "tags": [
           "games"
         ]

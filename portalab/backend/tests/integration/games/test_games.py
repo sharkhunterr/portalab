@@ -29,7 +29,7 @@ from portalab.capabilities.media_core import (
 from portalab.core.db import Database
 from portalab.core.errors import ValidationFailed
 from portalab.core.time import FixedClock
-from portalab.modules.games.cinemot import marks, word_of
+from portalab.modules.games.cinemot import clue_points, marks, mask, word_of
 from portalab.modules.games.common import GameClosed
 from portalab.modules.games.models import GameSession, Party
 from portalab.modules.games.module import GamesModule
@@ -62,7 +62,7 @@ def work(n: int, kind: str = "movie") -> CardWork:
     cast = [
         CardPerson(f"tmdb:{n}{i}", f"Actor{n} Person{i}", "cast", f"Hero{n}", i, f"/p{n}{i}.jpg")
         for i in range(4)
-    ]
+    ] + [CardPerson(f"tmdb:d{n}", f"Director{n} Maker", "director", "Director", 0, None)]
     return CardWork(
         object_id=uuid4(),
         kind=kind,
@@ -72,7 +72,7 @@ def work(n: int, kind: str = "movie") -> CardWork:
         languages=["French"],
         vote_count=5000,
         vote_average=5.0 + n * 0.3,
-        tagline=None,
+        tagline=f"{title} is back, for good.",
         poster=f"/poster{n}.jpg",
         backdrop=None,
         backdrops=[f"/scene{n}.jpg"],
@@ -286,10 +286,71 @@ async def test_the_day_s_title_to_find(database: Database) -> None:
     first = await module.cinemot.guess(zoe, "Z" * letters)
     assert first["guesses"][0]["marks"] == "a" * letters
     won = await module.cinemot.guess(zoe, word.lower())
-    assert won["status"] == "done" and won["won"] and won["score"] == 500 and won["answer"]["word"] == word
+    # no level chosen: the normal one (7 tries, score doubled)
+    assert won["status"] == "done" and won["won"] and won["level"] == "normal" and won["tries"] == 7
+    assert won["score"] == 1200 and won["answer"]["word"] == word
     with pytest.raises(NotNow):
         await module.cinemot.guess(zoe, word)
     assert [(m["game"], m["mode"], m["won"]) for _, m, _ in events.told] == [("cinemot", "daily", True)]
+
+
+async def test_the_day_s_title_at_three_levels(database: Database) -> None:
+    """Issue 518: a level chosen before the first guess; the letters found earn clue points that unlock
+    clues one after the other — never sent before."""
+    assert clue_points([{"letters": "ABCD", "marks": "ccpa"}, {"letters": "ABDC", "marks": "ccpp"}]) == 6
+    assert mask("Alien is back. Aliens!", "ALIEN") == "… is back. Aliens!"
+    zoe, alex = await _users(database, "zoe", "alex")
+    module, _, events, _ = _module(database, FixedClock(NOW))
+    fresh = await module.cinemot.today(zoe)
+    assert fresh["level"] is None and fresh["clues"] == [] and fresh["revealed"] == {}
+    assert [(lv["key"], lv["tries"], lv["factor"], lv["open"]) for lv in fresh["levels"]] == [
+        ("easy", 8, 1, True), ("normal", 7, 2, True), ("hard", 6, 3, True)
+    ]  # fmt: skip
+    async with database.session() as session:
+        word = (await session.execute(text("SELECT payload->>'word' FROM games.puzzles"))).scalar_one()
+        # a day drawn before the clues gets them when next read
+        await session.execute(text("UPDATE games.puzzles SET payload = payload - 'clues'"))
+        await session.commit()
+    first, second = word.split()
+    letters = word.replace(" ", "")
+    n = letters and len(letters)
+
+    easy = await module.cinemot.choose(zoe, "easy")
+    assert easy["tries"] == 8 and [c["key"] for c in easy["clues"]] == ["director", "actor1", "actor2"]
+    assert easy["clues"][0]["value"][0].startswith("Director") and easy["clues"][1]["value"].endswith(
+        "Person0"
+    )
+    assert easy["revealed"] == {"0": first[0], str(len(first)): second[0]} and easy["next_at"] == 3
+    with pytest.raises(NotNow):
+        await module.cinemot.choose(zoe, "hard")  # the easy clues seen: no harder level (its score)
+    assert [lv["open"] for lv in easy["levels"]] == [True, False, False]
+    await module.cinemot.choose(zoe, "easy")  # the same one again: fine
+
+    hard = await module.cinemot.choose(alex, "hard")
+    assert hard["tries"] == 6 and hard["clues"] == [] and hard["revealed"] == {} and hard["next_at"] == 4
+    assert (await module.cinemot.choose(alex, "normal"))["tries"] == 7  # easier: fine
+    with pytest.raises(NotNow):
+        await module.cinemot.choose(alex, "hard")
+    sam = (await _users(database, "sam"))[0]
+    await module.cinemot.choose(sam, "hard")
+    view = await module.cinemot.guess(sam, letters[:2] + "Z" * (n - 2))  # two places found: 4 points
+    assert view["points"] == 4 and [c["key"] for c in view["clues"]] == ["actor3"] and view["next_at"] == 8
+    assert view["clues"][0]["value"].endswith("Person2") and view["left"] == 4
+    assert not any(lv["open"] for lv in view["levels"])
+    with pytest.raises(NotNow):
+        await module.cinemot.choose(sam, "easy")  # too late
+    won = await module.cinemot.guess(sam, word)
+    assert won["score"] == (6 - 2 + 1) * 100 * 3 and won["left"] == 0
+    tagline = next(c["value"] for c in won["clues"] if c["key"] == "tagline")
+    assert second not in tagline.upper() and "is back" in tagline  # the title masked
+    assert events.told[-1][1]["level"] == "hard"
+
+    view = await module.cinemot.guess(zoe, letters[:5] + "Z" * (n - 5))  # easy, 10 points: a letter given
+    assert [c["key"] for c in view["clues"]][-2:] == ["actor3", "tagline"] and view["next_at"] == 15
+    extra = {k: v for k, v in view["revealed"].items() if k not in ("0", str(len(first)))}
+    assert len(extra) == 1 and all(int(k) >= 5 and letters[int(k)] == v for k, v in extra.items())
+    again = await module.cinemot.today(zoe)
+    assert again["revealed"] == view["revealed"]  # kept
 
 
 async def test_the_memory_of_my_own_cards(database: Database) -> None:

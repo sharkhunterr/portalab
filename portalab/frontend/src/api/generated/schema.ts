@@ -6788,6 +6788,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/games/cinemot/level": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cinemot Level
+         * @description Issue 518: the level of my day's title (easy, normal, hard), chosen before my first guess.
+         */
+        post: operations["cinemot_level_api_v1_games_cinemot_level_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/games/leaderboard": {
         parameters: {
             query?: never;
@@ -17640,6 +17660,14 @@ export interface components {
             definition: {
                 [key: string]: unknown;
             };
+        };
+        /** LevelIn */
+        LevelIn: {
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "easy" | "normal" | "hard";
         };
         /** LevelReward */
         LevelReward: {
@@ -37036,6 +37064,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["GuessIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cinemot_level_api_v1_games_cinemot_level_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LevelIn"];
             };
         };
         responses: {

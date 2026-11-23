@@ -50,6 +50,7 @@ class Item:
     cast: tuple[Person, ...]
     runtime: int | None
     available: bool
+    crew: tuple[Person, ...] = ()  # issue 518: who made it — a film's directors, a series' creators
 
 
 def fold(text: str) -> str:
@@ -63,6 +64,11 @@ def _item(work: CardWork) -> Item:
         Person(p.name, p.role, p.image)
         for p in sorted(work.people, key=lambda p: p.order)
         if p.category == "cast"
+    )
+    crew = tuple(
+        Person(p.name, p.category, p.image)
+        for p in sorted(work.people, key=lambda p: p.order)
+        if p.category in ("director", "creator")
     )
     runtime = work.facts.get("runtime_min") if work.facts else None
     return Item(
@@ -81,6 +87,7 @@ def _item(work: CardWork) -> Item:
         cast=cast,
         runtime=int(runtime) if isinstance(runtime, int) else None,
         available=work.available,
+        crew=crew,
     )
 
 

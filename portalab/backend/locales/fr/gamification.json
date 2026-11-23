@@ -1121,5 +1121,22 @@
   "admin.household.groupedHint": "Les chiffres d'un profil apparaissent sur la ligne de son maître.",
   "admin.household.dispatchedHint": "Chaque profil a sa propre ligne dans les graphiques.",
   "admin.household.saved": "Enregistré",
-  "admin.streak.profileOf": "Profil de {name}"
+  "admin.streak.profileOf": "Profil de {name}",
+  "games.cinemot.level.title": "Choisissez votre niveau",
+  "games.cinemot.level.easy": "Facile",
+  "games.cinemot.level.normal": "Normal",
+  "games.cinemot.level.hard": "Difficile",
+  "games.cinemot.level.easyText": "La réalisation et deux têtes d'affiche données, la première lettre de chaque mot affichée.",
+  "games.cinemot.level.normalText": "La réalisation donnée ; les acteurs se débloquent avec les lettres trouvées.",
+  "games.cinemot.level.hardText": "Le genre et l'année, rien de plus : chaque indice se mérite.",
+  "games.cinemot.level.tries": "{count, plural, one {# essai} other {# essais}}",
+  "games.cinemot.level.factor": "score ×{factor}",
+  "games.cinemot.level.change": "Changer de niveau",
+  "games.cinemot.clue.director": "Réalisation",
+  "games.cinemot.clue.creator": "Création",
+  "games.cinemot.clue.cast": "Avec",
+  "games.cinemot.points": "{count, plural, =0 {Aucun point d'indice} one {# point d'indice} other {# points d'indice}}",
+  "games.cinemot.next": "prochain indice à {at} points",
+  "games.cinemot.allOpen": "tous les indices sont débloqués",
+  "games.cinemot.pointsHelp": "Une lettre bien placée rapporte 2 points, une lettre mal placée 1 point (une seule fois chacune)."
 }
