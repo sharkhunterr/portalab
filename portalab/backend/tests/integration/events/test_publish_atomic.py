@@ -95,20 +95,31 @@ async def test_quarantine(ev: EventsHarness) -> None:
         assert (await conn.execute(text("SELECT count(*) FROM events.dedup_keys"))).scalar() == 0
 
 
-async def test_a_released_event_keeps_its_subject(ev: EventsHarness) -> None:
-    """Issue 518: an event released once its type is fixed is still about its member — the reward rules credit
-    them, not nobody."""
+async def test_released_events_keep_their_subject_and_their_own_key(ev: EventsHarness) -> None:
+    """Issue 519: events released once their type is fixed are still about their member — the reward rules
+    credit them, not nobody — and each is stored, though their keys were masked while kept aside."""
     subject = SubjectRef("user", "0190a4c2-0000-7000-8000-000000000001")
+    held = []
     async with ev.full.database.unit_of_work() as uow:
-        held = await ev.publisher.publish(
-            uow.session, "media.later", {"item_ref": "m1"}, occurred_at=OCCURRED, subject=subject
+        for ref in ("m1", "m2"):
+            held.append(
+                await ev.publisher.publish(
+                    uow.session,
+                    "media.later",
+                    {"item_ref": ref},
+                    occurred_at=OCCURRED,
+                    subject=subject,
+                    dedup_key=f"media.later:{ref}",
+                )
+            )
+    assert all(h.quarantined for h in held)
+    ev.types.register(EventType("media.later", "t", schema=Synced, dedup_fields=("item_ref",)))  # fixed
+    for h in held:
+        released = await ev.module.quarantine.resolve(
+            Principal(user_id=None, channel="system"), h.event_id, "release", ev.publisher
         )
-    assert held.quarantined
-    ev.types.register(EventType("media.later", "t", schema=Synced))  # the type fixed
-    released = await ev.module.quarantine.resolve(
-        Principal(user_id=None, channel="system"), held.event_id, "release", ev.publisher
-    )
-    assert released.status == "released"
+        assert released.status == "released"
     async with ev.full.database.session() as session:
-        event = (await session.execute(select(Event).where(Event.type == "media.later"))).scalar_one()
-    assert (event.subject_type, event.subject_id) == ("user", subject.id)
+        events = (await session.execute(select(Event).where(Event.type == "media.later"))).scalars().all()
+    assert sorted(e.payload["item_ref"] for e in events) == ["m1", "m2"]
+    assert {(e.subject_type, e.subject_id) for e in events} == {("user", subject.id)}

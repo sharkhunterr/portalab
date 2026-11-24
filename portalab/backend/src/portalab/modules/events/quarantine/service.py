@@ -14,7 +14,7 @@ from portalab.core.authz_port import Principal, ResourceRef
 from portalab.core.db import Database
 from portalab.core.errors import Conflict, NotFound
 from portalab.core.event_port import SubjectRef
-from portalab.core.logging import redact
+from portalab.core.logging import MASK, redact
 from portalab.core.time import Clock, utc_now
 from portalab.modules.events.models import Quarantine
 from portalab.modules.events.observability import metrics
@@ -82,7 +82,9 @@ class QuarantineService:
                     source=str(raw.get("source", row.source_system)),
                     version=int(raw.get("version", 1)),
                     source_event_id=raw.get("source_event_id"),
-                    dedup_key=raw.get("dedup_key"),
+                    # its key was masked when kept aside: derived again from the type's fields, else two
+                    # released events would share the mask and the second be taken for a duplicate
+                    dedup_key=None if raw.get("dedup_key") == MASK else raw.get("dedup_key"),
                 )
                 if result.quarantined:
                     raise Conflict(
