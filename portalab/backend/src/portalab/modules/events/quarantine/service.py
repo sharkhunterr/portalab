@@ -13,6 +13,7 @@ from portalab.core.audit_port import AuditRecord, AuditSink
 from portalab.core.authz_port import Principal, ResourceRef
 from portalab.core.db import Database
 from portalab.core.errors import Conflict, NotFound
+from portalab.core.event_port import SubjectRef
 from portalab.core.logging import redact
 from portalab.core.time import Clock, utc_now
 from portalab.modules.events.models import Quarantine
@@ -74,6 +75,10 @@ class QuarantineService:
                     str(raw.get("type", row.event_type)),
                     dict(raw.get("metadata") or {}),
                     occurred_at=datetime.fromisoformat(str(raw["occurred_at"])),
+                    # the member it was about: a released reward event is credited to them
+                    subject=SubjectRef(str(raw["subject_type"]), str(raw["subject_id"]))
+                    if raw.get("subject_type") and raw.get("subject_id")
+                    else None,
                     source=str(raw.get("source", row.source_system)),
                     version=int(raw.get("version", 1)),
                     source_event_id=raw.get("source_event_id"),

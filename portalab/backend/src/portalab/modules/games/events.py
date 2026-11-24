@@ -29,6 +29,7 @@ class Played(BaseModel):
     won: bool
     rank: int
     players: int
+    level: str | None = None  # issue 518: the day's title's level (easy, normal, hard); the others have none
 
 
 class ChallengeCompleted(BaseModel):
@@ -70,7 +71,7 @@ def register_event_types(registry: EventTypeRegistry) -> None:
             PLAYED,
             Played,
             ("session",),
-            frozenset({"game", "mode", "score", "correct", "rounds", "won", "rank", "players"}),
+            frozenset({"game", "mode", "score", "correct", "rounds", "won", "rank", "players", "level"}),
         ),
         (CHALLENGE, ChallengeCompleted, ("week", "kind"), frozenset({"kind", "target"})),
         (

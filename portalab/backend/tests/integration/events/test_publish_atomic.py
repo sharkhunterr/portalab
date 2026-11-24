@@ -93,3 +93,22 @@ async def test_quarantine(ev: EventsHarness) -> None:
     assert rows["pii_detected"].raw["metadata"]["email"] == "a@b.c" or "email" in rows["pii_detected"].detail
     async with ev.full.database.engine.connect() as conn:
         assert (await conn.execute(text("SELECT count(*) FROM events.dedup_keys"))).scalar() == 0
+
+
+async def test_a_released_event_keeps_its_subject(ev: EventsHarness) -> None:
+    """Issue 518: an event released once its type is fixed is still about its member — the reward rules credit
+    them, not nobody."""
+    subject = SubjectRef("user", "0190a4c2-0000-7000-8000-000000000001")
+    async with ev.full.database.unit_of_work() as uow:
+        held = await ev.publisher.publish(
+            uow.session, "media.later", {"item_ref": "m1"}, occurred_at=OCCURRED, subject=subject
+        )
+    assert held.quarantined
+    ev.types.register(EventType("media.later", "t", schema=Synced))  # the type fixed
+    released = await ev.module.quarantine.resolve(
+        Principal(user_id=None, channel="system"), held.event_id, "release", ev.publisher
+    )
+    assert released.status == "released"
+    async with ev.full.database.session() as session:
+        event = (await session.execute(select(Event).where(Event.type == "media.later"))).scalar_one()
+    assert (event.subject_type, event.subject_id) == ("user", subject.id)

@@ -15,6 +15,7 @@ from sqlalchemy import func, select, text
 
 from portalab.capabilities.catalog import new_registry
 from portalab.capabilities.config import CAPABILITY as CONFIG
+from portalab.capabilities.events import EventTypeRegistry
 from portalab.capabilities.media_core import (
     CARD_FACES,
     CARD_SOURCES,
@@ -29,8 +30,10 @@ from portalab.capabilities.media_core import (
 from portalab.core.db import Database
 from portalab.core.errors import ValidationFailed
 from portalab.core.time import FixedClock
+from portalab.modules.events.registry.types import validate
 from portalab.modules.games.cinemot import clue_points, marks, mask, word_of
 from portalab.modules.games.common import GameClosed
+from portalab.modules.games.events import register_event_types
 from portalab.modules.games.models import GameSession, Party
 from portalab.modules.games.module import GamesModule
 from portalab.modules.games.participant import GamesParticipant
@@ -167,9 +170,14 @@ class Config:
 
 class Events:
     def __init__(self) -> None:
+        self.types = EventTypeRegistry()
+        register_event_types(self.types)
         self.told: list[tuple[str, dict[str, Any], str | None]] = []
 
     async def publish(self, session: Any, event_type: str, metadata: Any = None, **kw: Any) -> Any:
+        # issue 518: what the events module would quarantine (an undeclared field…) fails here
+        outcome = validate(self.types, event_type, 1, dict(metadata or {}))
+        assert outcome.reason is None, outcome.detail
         self.told.append((event_type, dict(metadata or {}), kw.get("dedup_key")))
         return SimpleNamespace(duplicate=False)
 
