@@ -690,8 +690,6 @@ async def test_a_contents_boosters_given_each_time_it_is_finished(database: Data
     clock = FixedClock(datetime(2026, 11, 21, 20, 0, tzinfo=UTC))
     packs = Packs(database, capabilities, clock=clock, rng=random.Random(5))  # noqa: S311 — deterministic test data
     boosters = ContentBoosters(packs)
-    for index in range(12):  # an administrator's trial packs are no reward: they leave the day's share whole
-        await packs.give(user, "trial", None, f"trial:{index}")
     assert await boosters.give(user, film.object_id, 2, "rule:films:1") == 2
     assert await boosters.give(user, film.object_id, 2, "rule:films:1") == 0  # the same event told again
     clock.advance(timedelta(minutes=40))
@@ -704,6 +702,23 @@ async def test_a_contents_boosters_given_each_time_it_is_finished(database: Data
     unopened = [p for p in await packs.unopened(user) if p.source == "content"]
     assert len(unopened) == 3 and {p.set_key for p in unopened} == {str(film.object_id)}
     assert unopened[0].detail["object"] == str(film.object_id)
+
+
+async def test_a_contents_boosters_have_no_daily_share(database: Database) -> None:
+    """Issue 521: no limit to the contents' boosters a member is given a day — twelve films finished the same
+    day give twelve boosters."""
+    capabilities = new_registry()
+    films = [work(f"Film {index}", 1000 + index, "US", [f"Actor {index}"]) for index in range(12)]
+    capabilities.provide(CARD_SOURCES, Sources(films), instance_ref="t", owner="test")
+    await CardForge(database, capabilities).sync()
+    user = uuid4()
+    async with database.unit_of_work() as uow:
+        await uow.session.execute(INSERT_USER, {"id": user, "login": f"u{user.hex[:8]}"})
+    packs = Packs(database, capabilities, rng=random.Random(5))  # noqa: S311 — deterministic test data
+    boosters = ContentBoosters(packs)
+    for index, film in enumerate(films):
+        assert await boosters.give(user, film.object_id, 1, f"rule:films:{index}") == 1
+    assert len([p for p in await packs.unopened(user) if p.source == "content"]) == 12
 
 
 async def test_a_shops_booster_draws_among_the_works_it_names(database: Database) -> None:

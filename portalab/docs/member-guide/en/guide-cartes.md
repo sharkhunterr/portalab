@@ -84,7 +84,7 @@ The edition depends on the title's release year:
 
 Cards come in **boosters**: sealed packs whose cards are drawn at random, according to their rarity.
 
-- **By watching**: depending on your portal's rules, a film watched to the end or a finished season gives you a booster of that title. It only holds cards from that title (three cards, never the same one twice while others are left). A film, or a season of a series, gives you one only once, and the number of boosters you can receive per day is limited. A film stopped in the last two minutes before its end credits counts as watched to the end (see [Progress, quests and games](portalab://wiki/guide-progression)).
+- **By watching**: depending on your portal's rules, a film watched to the end or a finished season gives you a booster of that title. It only holds cards from that title (three cards, never the same one twice while others are left). A film, or a season of a series, gives you one again each time you finish it, even seen before, with no daily limit (a same viewing gives only one). A film stopped in the last two minutes before its end credits counts as watched to the end (see [Progress, quests and games](portalab://wiki/guide-progression)).
 - **In the shop**: the « Boosters » department, « Mediacards boosters » shelf, offers boosters of 3 to 10 cards (see below). Once bought, the sealed booster waits for you. It cannot be refunded. See [The shop](portalab://wiki/guide-boutique).
 
 ![Mediacards boosters in the shop's « Boosters » department](shot:cartes-boutique)
