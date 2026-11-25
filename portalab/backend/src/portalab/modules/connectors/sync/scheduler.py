@@ -7,7 +7,7 @@ from datetime import timedelta
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import or_, select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from portalab.core.authz_port import Principal
@@ -23,6 +23,11 @@ OWNER = "module:connectors"
 SYNC_KIND = "connectors.sync_service"
 DUE_KIND = "connectors.sync_due"
 SWEEP_EVERY = timedelta(minutes=1)
+SYNC_TIMEOUT = timedelta(hours=1)  # a sync job's own timeout
+# issue 522: a run that died mid-way (the disk full, the worker killed) never set its service back from
+# « running »; past the job's timeout it is stale and the service is due again — the runner's per-service
+# advisory lock still keeps two runs apart
+STALE_RUNNING = SYNC_TIMEOUT + timedelta(minutes=15)
 
 
 class SyncScheduler:
@@ -65,7 +70,13 @@ class SyncScheduler:
                     .join(SyncState, SyncState.service_id == Service.id)
                     .where(
                         Service.state.in_(("enabled", "error", "unavailable")),
-                        SyncState.status != "running",
+                        or_(
+                            SyncState.status != "running",
+                            and_(
+                                SyncState.last_attempt_at.is_not(None),
+                                SyncState.last_attempt_at < now - STALE_RUNNING,
+                            ),
+                        ),
                         or_(SyncState.next_run_at.is_(None), SyncState.next_run_at <= now),
                     )
                 )
@@ -97,7 +108,7 @@ class SyncScheduler:
             SYNC_KIND,
             self.handle,
             idempotency="per-service advisory lock; sinks upsert by (source_system, external_id)",
-            timeout_seconds=3600,
+            timeout_seconds=int(SYNC_TIMEOUT.total_seconds()),
             owner=OWNER,
         )
         return register_periodic(

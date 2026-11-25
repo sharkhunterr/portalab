@@ -12,6 +12,7 @@ from sqlalchemy import select, text
 from portalab.capabilities.connector_sdk import CapabilityBinding
 from portalab.capabilities.record_sink import Report, ServiceRef, SinkResult
 from portalab.connectors.fake import EPOCH, SPEC
+from portalab.core.time import utc_now
 from portalab.modules.connectors.models import SyncRun, SyncState
 from portalab.modules.connectors.services.common import SyncInProgress
 from portalab.modules.connectors.sync.runner import source_ref
@@ -118,6 +119,34 @@ async def test_scheduler_enqueues_due_and_handles_job(cn: ConnectorsHarness) -> 
     await cn.module.scheduler.handle(payload)
     assert set(cn.sink.stored(await _ref(cn, service_id))) == {"a"}  # type: ignore[arg-type]
     assert await cn.module.scheduler.enqueue_due() == 0  # next run is in the future now
+
+
+async def test_a_run_that_died_mid_way_does_not_stop_the_service_syncing(cn: ConnectorsHarness) -> None:
+    """Issue 522: a run that died before finishing (the disk full) left its service « running » — never
+    scheduled again; past the sync job's timeout the state is stale and the service is due again."""
+    service_id = await cn.enabled()
+    now = utc_now(cn.module.manager.clock)
+
+    async def died(ago: timedelta) -> None:
+        async with cn.full.database.unit_of_work() as uow:
+            state = await uow.session.get(SyncState, service_id)
+            assert state is not None
+            state.status, state.last_attempt_at, state.next_run_at = "running", now - ago, None
+
+    await died(timedelta(minutes=20))
+    assert await cn.module.scheduler.enqueue_due() == 0  # perhaps still running: left alone
+    await died(timedelta(hours=2))
+    assert await cn.module.scheduler.enqueue_due() == 1  # stale: synced again
+    async with cn.full.database.session() as session:
+        payload = await session.scalar(
+            text("SELECT payload FROM core.job WHERE kind = 'connectors.sync_service' LIMIT 1")
+        )
+    cn.remote.put("a", at=1)
+    await cn.module.scheduler.handle(payload)
+    async with cn.full.database.session() as session:
+        state = await session.get(SyncState, service_id)
+        assert state is not None and state.status != "running"
+    assert set(cn.sink.stored(await _ref(cn, service_id))) == {"a"}  # type: ignore[arg-type]
 
 
 async def test_progress_is_visible_while_running_and_cleared_after(cn: ConnectorsHarness) -> None:
