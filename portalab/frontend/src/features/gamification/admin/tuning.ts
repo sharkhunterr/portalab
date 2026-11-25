@@ -40,7 +40,7 @@ export interface RuleDefinition {
   label?: string;
   predicate?: Condition[];
   grants: RuleGrant[];
-  /** Issue 234: boosters of the event's content (a film, a season), once per member and content. */
+  /** Issue 234: boosters of the event's content (a film, a season), each time it is finished (issue 520). */
   boosters?: number;
   multiplier?: number;
   limits?: {

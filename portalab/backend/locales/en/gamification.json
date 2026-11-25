@@ -262,7 +262,7 @@
   "admin.rule.advanced": "Advanced: definition and simulation",
   "admin.rule.boosters": "Mediacards boosters",
   "admin.rule.boostersChip": "{count, plural, one {# booster} other {# boosters}}",
-  "admin.rule.boostersHint": "Mediacards boosters (0 to 3) in the member's inventory: the film's or season's concerned, once per member and content — or, for an event about no content (the bingo's full card), the genre's or era's it names.",
+  "admin.rule.boostersHint": "Mediacards boosters (0 to 3) in the member's inventory: the film's or season's concerned, each time it is finished, even seen before (one for a same viewing) — or, for an event about no content (the bingo's full card), the genre's or era's it names.",
   "admin.rule.cap": "Cap",
   "admin.rule.capChip": "max {amount} {unit} per {period}",
   "admin.rule.capHint": "Empty: no cap",

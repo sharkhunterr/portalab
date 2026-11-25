@@ -218,8 +218,8 @@ class RewardPipeline:
         return outcome
 
     async def _boosters(self, wanted: list[Boosters]) -> None:
-        """Issue 234: the boosters a rule gives (the cards', once per member and content) — given after the
-        reward is committed, then journaled as a value of their own and told to the member."""
+        """Issue 234: the boosters a rule gives (the cards', each time a content is finished) — given after
+        the reward is committed, then journaled as a value of their own and told to the member."""
         for item in wanted:
             reason = f"rule:{item.rule}:{item.envelope.event_id}"
             given = await self.notifier.boosters(item.user, item.content, item.count, reason, item.among)

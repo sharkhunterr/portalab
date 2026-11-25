@@ -4,7 +4,7 @@ revealed when opened; borderless versions only at the high rarities; a member's 
 
 import random
 from dataclasses import replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from typing import Any
 from uuid import UUID, uuid4
@@ -21,6 +21,7 @@ from portalab.capabilities.media import ARTWORK, Artwork
 from portalab.capabilities.media_core import CARD_SOURCES, CardImage, CardPerson, CardWork
 from portalab.core.authz_port import Principal
 from portalab.core.db import Database
+from portalab.core.time import FixedClock
 from portalab.modules.cards.artwork import FanArt
 from portalab.modules.cards.generator import CardForge, plan, set_code
 from portalab.modules.cards.models import VARIANTS, Card, CardSet, Copy
@@ -676,8 +677,9 @@ async def test_a_trial_pack_among_the_works_whose_characters_were_looked_for(dat
     assert await packs.open(user, pack_id) is not None
 
 
-async def test_a_contents_boosters_given_once_per_member(database: Database) -> None:
-    """Issue 234: a reward rule's boosters of a content — its work's, once per member and content."""
+async def test_a_contents_boosters_given_each_time_it_is_finished(database: Database) -> None:
+    """Issue 234: a reward rule's boosters of a content — its work's. Issue 520: each time it is finished,
+    a film seen again too; the same viewing told by two media servers (within hours) gives them once."""
     capabilities = new_registry()
     film = work("Top Gun: Maverick", 11000, "US", ["Tom Cruise"])
     capabilities.provide(CARD_SOURCES, Sources([film]), instance_ref="t", owner="test")
@@ -685,15 +687,22 @@ async def test_a_contents_boosters_given_once_per_member(database: Database) -> 
     user = uuid4()
     async with database.unit_of_work() as uow:
         await uow.session.execute(INSERT_USER, {"id": user, "login": f"u{user.hex[:8]}"})
-    packs = Packs(database, capabilities, rng=random.Random(5))  # noqa: S311 — deterministic test data
+    clock = FixedClock(datetime(2026, 11, 21, 20, 0, tzinfo=UTC))
+    packs = Packs(database, capabilities, clock=clock, rng=random.Random(5))  # noqa: S311 — deterministic test data
     boosters = ContentBoosters(packs)
     for index in range(12):  # an administrator's trial packs are no reward: they leave the day's share whole
         await packs.give(user, "trial", None, f"trial:{index}")
     assert await boosters.give(user, film.object_id, 2, "rule:films:1") == 2
-    assert await boosters.give(user, film.object_id, 2, "rule:films:2") == 0  # watched again: given already
+    assert await boosters.give(user, film.object_id, 2, "rule:films:1") == 0  # the same event told again
+    clock.advance(timedelta(minutes=40))
+    assert (
+        await boosters.give(user, film.object_id, 2, "rule:films:2") == 0
+    )  # the same viewing, another server
     assert await boosters.give(user, uuid4(), 1, "rule:films:3") == 0  # a content without cards
+    clock.advance(timedelta(days=2))
+    assert await boosters.give(user, film.object_id, 1, "rule:films:4") == 1  # watched again: given again
     unopened = [p for p in await packs.unopened(user) if p.source == "content"]
-    assert len(unopened) == 2 and {p.set_key for p in unopened} == {str(film.object_id)}
+    assert len(unopened) == 3 and {p.set_key for p in unopened} == {str(film.object_id)}
     assert unopened[0].detail["object"] == str(film.object_id)
 
 

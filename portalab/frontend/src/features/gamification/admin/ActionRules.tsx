@@ -479,7 +479,7 @@ function RuleForm({
           })}
         </div>
         {aboutContent ? (
-          // issue 234: the content's own boosters (its work's cards), once per member and content
+          // issue 234: the content's own boosters (its work's cards), each time it is finished (issue 520)
           <TextField
             label={t("gamification:admin.rule.boosters")}
             hint={t("gamification:admin.rule.boostersHint")}

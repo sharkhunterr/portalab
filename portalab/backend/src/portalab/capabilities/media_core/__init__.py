@@ -340,7 +340,8 @@ class CardSources(Protocol):
 @runtime_checkable
 class ContentBoosters(Protocol):
     """Issue 234: ``count`` boosters of a content (a film, a season: its work's cards) given to a member —
-    once per member and content, whatever asks; ``0`` when given already, or the content has no cards."""
+    each time it is finished (issue 520: once per ``reason``, a film seen again too, not twice for one
+    viewing told by two media servers); ``0`` when given already, or the content has no cards."""
 
     async def give(self, user: UUID, object_id: UUID, count: int, reason: str) -> int: ...
 

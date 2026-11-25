@@ -24,7 +24,7 @@ class Cards:
 
     async def give(self, user: UUID, object_id: UUID, count: int, reason: str) -> int:
         if (user, object_id) in self.given:
-            return 0  # once per member and content
+            return 0  # the cards decide (issue 520: once per viewing)
         self.given.add((user, object_id))
         return count
 

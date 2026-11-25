@@ -11,6 +11,7 @@ the more often the rarer, foil or not. Issue 255: a legendary of such a work, no
 HD version — a character without the frame around it over the edition's animated backdrop, a work borderless
 and animated — always foil."""
 
+import hashlib
 import random
 import re
 import secrets
@@ -40,6 +41,9 @@ WITHOUT_CARDS = ("progression", "none")  # issue 243: the welcome's answers with
 OWNER = "module:cards"
 SIZE = 3
 PER_DAY = 10  # contents' boosters a member may be given a day
+# issue 520: a content's boosters come with each viewing; finished again within this, it is the same viewing
+# (told by another media server) and gives none
+SAME_VIEWING = timedelta(hours=12)
 RARITY_WEIGHTS = {"common": 60, "rare": 28, "epic": 9, "legendary": 3}
 TRIAL_SIZE = 6  # an administrator's trial pack: more cards, the special versions more often
 TRIAL_FOIL = 0.4
@@ -402,15 +406,17 @@ class Packs:
         return play not in WITHOUT_CARDS
 
     async def give_content(self, user: UUID, object_id: UUID, count: int, reason: str) -> int:
-        """``count`` boosters of this content (a film, a season: its work's cards) — once per member and
-        content; none for a content without cards, nor past the day's share, nor to a member who does not
-        collect the cards."""
+        """``count`` boosters of this content (a film, a season: its work's cards) — issue 520: each time it
+        is finished (once per ``reason``: the rule and its event), a film seen again too, but not twice for
+        one viewing (another media server telling it within ``SAME_VIEWING``); none for a content without
+        cards, nor past the day's share, nor to a member who does not collect the cards."""
         providers = self.capabilities.system_providers(CARD_SOURCES)
         if not providers or count < 1 or not await self.collects(user):
             return 0
         work = await providers[0].provider.work_of(object_id)
         if work is None:
             return 0
+        now = utc_now(self.clock)
         async with self.database.session() as session:
             known = await session.get(CardSet, str(work))
             given = await session.scalar(
@@ -419,18 +425,29 @@ class Packs:
                 .where(
                     Pack.user_id == user,
                     Pack.source == "content",  # a trial or a bought booster is not a reward
-                    Pack.given_at >= utc_now(self.clock) - timedelta(days=1),
+                    Pack.given_at >= now - timedelta(days=1),
                 )
             )
-        if known is None or not known.present or int(given or 0) >= PER_DAY:
+            viewing = await session.scalar(
+                select(func.count())
+                .select_from(Pack)
+                .where(
+                    Pack.user_id == user,
+                    Pack.source == "content",
+                    Pack.detail["object"].astext == str(object_id),
+                    Pack.given_at > now - SAME_VIEWING,
+                )
+            )
+        if known is None or not known.present or int(given or 0) >= PER_DAY or viewing:
             return 0
         season = await providers[0].provider.season_of(object_id)
         detail: dict[str, Any] = {"object": str(object_id), "reason": reason[:200]}
         if season is not None:
             detail["season"] = season  # its booster says which
+        told = hashlib.sha256(reason.encode()).hexdigest()[:24]  # the key stays within its 200 characters
         out = 0
         for index in range(min(count, 3)):
-            key = f"content:{user}:{object_id}:{index}"
+            key = f"content:{user}:{object_id}:{told}:{index}"
             if await self.give(user, "content", str(work), key, detail) is not None:
                 out += 1
         return out

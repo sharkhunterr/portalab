@@ -4,7 +4,7 @@
 predicates and per-unit fields may only use attributes the event type declares ``rewardable`` (007);
 grants are a fixed amount, ``per_unit(field, factor, max)`` or both (027: e.g. 10 XP per play
 plus 1 XP per minute watched); rules can only produce ledger grants — and (issue 234) boosters of the
-event's content (a film, a season), given once per member and content by the cards."""
+event's content (a film, a season), given each time it is finished by the cards (issue 520)."""
 
 from collections.abc import Iterable, Mapping
 from typing import Any, Literal
