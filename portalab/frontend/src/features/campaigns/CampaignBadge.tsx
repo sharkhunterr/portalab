@@ -8,6 +8,8 @@ import "./campaigns.css";
 export interface CampaignTag {
   key: string;
   names?: Record<string, string> | null;
+  /** its name as the server said it, when no name fits the interface's language */
+  name?: string | null;
 }
 
 /** The campaign's name in the interface's language, else English, else any, else its key. */
@@ -18,6 +20,7 @@ export function useCampaignName() {
     return (
       names[language] ??
       names[language.split("-")[0] ?? ""] ??
+      campaign.name ??
       names.en ??
       Object.values(names)[0] ??
       campaign.key

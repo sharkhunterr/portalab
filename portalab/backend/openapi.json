@@ -4594,6 +4594,14 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "names": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "title": "Names",
+            "type": "object"
           }
         },
         "required": [
@@ -12304,6 +12312,44 @@
         "title": "MarketplaceGrantIn",
         "type": "object"
       },
+      "MarketplaceLentOut": {
+        "description": "Issue 525: a theme a running campaign lends the member free, for a limited time.",
+        "properties": {
+          "campaign": {
+            "title": "Campaign",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "names": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Names",
+            "type": "object"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until"
+          }
+        },
+        "required": [
+          "campaign",
+          "name"
+        ],
+        "title": "MarketplaceLentOut",
+        "type": "object"
+      },
       "MarketplaceOwnershipOut": {
         "properties": {
           "acquired_at": {
@@ -12537,6 +12583,16 @@
           "key": {
             "title": "Key",
             "type": "string"
+          },
+          "lent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MarketplaceLentOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "limit_count": {
             "anyOf": [

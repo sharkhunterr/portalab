@@ -118,6 +118,11 @@ function Tile({ product, onOpen }: { product: Product; onOpen: (p: Product) => v
               <Icon name="flame" size={12} />
               {t("marketplace:deal.percent", { percent: product.discount.percent })}
             </span>
+          ) : product.lent && !mine ? (
+            <span className="vitrine-deal" data-lent>
+              <Icon name="gift" size={12} />
+              {t("marketplace:lent.free")}
+            </span>
           ) : null}
         </span>
         {soldOut(product) ? (

@@ -8,6 +8,7 @@ export type Campaign = components["schemas"]["CampaignOut"];
 export interface CampaignView {
   key: string;
   name: string;
+  names?: Record<string, string>;
   description: string;
   state: string;
   timezone: string;

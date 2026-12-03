@@ -133,5 +133,7 @@
   "lent.while": "Free during {name}",
   "page.free": "Free",
   "page.freeThemes": "{count, plural, one {The {themes} interface} other {The {themes} interfaces}} free while the campaign runs (taken back after unless bought or won).",
-  "page.toAppearance": "Change the look"
+  "page.toAppearance": "Change the look",
+  "editor.freeThemes": "Interfaces lent during the campaign",
+  "editor.freeThemesHint": "Its members may wear them free while it runs; they are taken back after from those who neither bought nor won them. Appearance and the shop say so."
 }

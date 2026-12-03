@@ -7,7 +7,7 @@ import { FunctionalState } from "../../../design-system/state/FunctionalState";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
 import { useActiveCampaigns } from "../../campaigns/api";
-import { CampaignBadge } from "../../campaigns/CampaignBadge";
+import { CampaignBadge, useCampaignName } from "../../campaigns/CampaignBadge";
 import { Leaderboard, PeriodSelect, useLeaderboardPeriod } from "../../gamification/leaderboards/Leaderboard";
 import { type QuestItem, useQuestText } from "../../gamification/quests/QuestList";
 import { useFeed } from "../api";
@@ -159,6 +159,7 @@ function QuestsPanel() {
 /** The campaigns running now: what they boost and until when. */
 function CampaignsPanel() {
   const t = useT();
+  const campaignName = useCampaignName();
   const format = useFormat();
   const active = useActiveCampaigns().data;
   const campaigns = Array.isArray(active) ? active : [];
@@ -169,7 +170,7 @@ function CampaignsPanel() {
           {campaigns.map((campaign) => (
             <li key={campaign.key}>
               <Link to={`/campaigns/${campaign.key}`}>
-                <strong>{campaign.name}</strong>
+                <strong>{campaignName(campaign)}</strong>
                 {(campaign.boosts ?? []).map((boost) => (
                   <span key={boost.value} className="community-campaigns__boost">
                     ×{Number(boost.factor.toFixed(2))} {t(`gamification:value.${boost.value}`)}

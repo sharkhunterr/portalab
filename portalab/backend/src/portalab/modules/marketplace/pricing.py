@@ -4,8 +4,16 @@ module, or when it fails, the price is the catalog price (a failure never blocks
 
 from collections.abc import Sequence
 from datetime import datetime
+from uuid import UUID
 
-from portalab.capabilities.campaigns import DISCOUNTS, ShopDiscount, best_discount, discounted
+from portalab.capabilities.campaigns import (
+    DISCOUNTS,
+    LENDS,
+    LentTheme,
+    ShopDiscount,
+    best_discount,
+    discounted,
+)
 from portalab.capabilities.registry import CapabilityRegistry
 from portalab.modules.marketplace.observability import log
 
@@ -19,6 +27,18 @@ async def active_discounts(capabilities: CapabilityRegistry, at: datetime) -> Se
     except Exception:
         log.warning("campaign discounts unavailable")
         return []
+
+
+async def lent_themes(capabilities: CapabilityRegistry, user: UUID) -> dict[str, LentTheme]:
+    """Issue 525: the themes the campaigns running for this member lend them free (by theme key)."""
+    try:
+        providers = capabilities.system_providers(LENDS)
+        if not providers:
+            return {}
+        return {lend.theme: lend for lend in await providers[0].provider.lent_themes(user)}
+    except Exception:
+        log.warning("campaign lends unavailable")
+        return {}
 
 
 def price_now(

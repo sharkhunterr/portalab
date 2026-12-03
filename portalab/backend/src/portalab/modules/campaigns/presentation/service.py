@@ -103,6 +103,7 @@ class Presentation:
             return None
         definition = CampaignDefinition.model_validate(version.definition)
         return {
+            "names": dict(definition.names),  # issue 523: the member's language picks its name
             "description": definition.description,
             "modifiers": [
                 {"value": g.value, "factor": g.factor} for m in definition.modifiers for g in m.all_gains()

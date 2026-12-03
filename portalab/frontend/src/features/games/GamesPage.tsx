@@ -9,6 +9,7 @@ import { Skeleton } from "../../design-system/components/Placeholders";
 import { useFormat } from "../../i18n/format/useFormat";
 import { useT } from "../../i18n/hooks/useT";
 import { useActiveCampaigns } from "../campaigns/api";
+import { useCampaignName } from "../campaigns/CampaignBadge";
 import type { WidgetPayload } from "../dashboard/api";
 import { AdventCalendar } from "../gamification/advent/AdventCalendar";
 import { useAdvent } from "../gamification/advent/api";
@@ -152,6 +153,7 @@ function QuestReminder() {
 /** Issue 313: the campaigns running now — what they boost (each boost once) and until when — each leading to its page. */
 function CampaignReminders() {
   const t = useT();
+  const campaignName = useCampaignName();
   const format = useFormat();
   const active = useActiveCampaigns();
   return (active.data ?? []).map((campaign) => (
@@ -166,7 +168,7 @@ function CampaignReminders() {
       </span>
       <span className="games-reminder__body">
         <span className="games-reminder__head">
-          <b>{campaign.name}</b>
+          <b>{campaignName(campaign)}</b>
           {campaign.ends_at ? (
             <span>{t("campaigns:banner.ends", { date: format.date(campaign.ends_at) })}</span>
           ) : null}

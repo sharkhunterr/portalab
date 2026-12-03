@@ -198,6 +198,9 @@ export function ProductSheet({ product }: { product: Product }) {
         <dl className="product-sheet__facts">
           <Fact icon="coins" label={t("marketplace:sheet.price")}>
             {product.price_coins ? <Price product={product} /> : t("marketplace:purchase.free")}
+            {product.lent && !product.owned ? (
+              <p className="product-sheet__lent">{t("marketplace:lent.keep")}</p>
+            ) : null}
           </Fact>
           <Fact icon="star" label={t("marketplace:sheet.copies")}>
             {supply === null || remaining === null ? (

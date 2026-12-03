@@ -15401,6 +15401,13 @@ export interface components {
             key: string;
             /** Name */
             name: string;
+            /**
+             * Names
+             * @default {}
+             */
+            names: {
+                [key: string]: string;
+            };
         };
         /** CampaignUpdateIn */
         CampaignUpdateIn: {
@@ -18137,6 +18144,22 @@ export interface components {
              */
             user_id: string;
         };
+        /**
+         * MarketplaceLentOut
+         * @description Issue 525: a theme a running campaign lends the member free, for a limited time.
+         */
+        MarketplaceLentOut: {
+            /** Campaign */
+            campaign: string;
+            /** Name */
+            name: string;
+            /** Names */
+            names?: {
+                [key: string]: string;
+            };
+            /** Until */
+            until?: string | null;
+        };
         /** MarketplaceOwnershipOut */
         MarketplaceOwnershipOut: {
             /**
@@ -18225,6 +18248,7 @@ export interface components {
             icon?: string | null;
             /** Key */
             key: string;
+            lent?: components["schemas"]["MarketplaceLentOut"] | null;
             /** Limit Count */
             limit_count?: number | null;
             /** Limit Days */

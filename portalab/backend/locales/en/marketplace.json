@@ -942,5 +942,10 @@
   "notify.project.beta.body": "A first version is there to try: your feedback helps.",
   "notify.project.released.body": "It is out: go and discover it.",
   "notify.project.rejected.body": "The team decided not to take it further.",
-  "notify.project.abandoned.body": "The project stops here."
+  "notify.project.abandoned.body": "The project stops here.",
+  "lent.free": "Free",
+  "lent.short": "Free until {date}",
+  "lent.until": "Free with {name} until {date}",
+  "lent.while": "Free during {name}",
+  "lent.keep": "Free for a limited time: wear it now from Appearance. Buy it to keep it after the campaign."
 }

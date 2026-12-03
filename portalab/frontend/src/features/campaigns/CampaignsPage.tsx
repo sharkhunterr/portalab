@@ -9,6 +9,7 @@ import { useT } from "../../i18n/hooks/useT";
 import { AdventCalendar } from "../gamification/advent/AdventCalendar";
 import { useAdvent } from "../gamification/advent/api";
 import { type CampaignView, discountScope, useActiveCampaigns, useCampaign } from "./api";
+import { useCampaignName } from "./CampaignBadge";
 import { CampaignObjectives } from "./CampaignObjectives";
 import { WindowProgress } from "./WindowProgress";
 import "./campaigns.css";
@@ -46,11 +47,13 @@ function CampaignCard({
   full?: boolean;
 }) {
   const t = useT();
+  const campaignName = useCampaignName();
   const format = useFormat();
   const campaign = useCampaign(campaignKey);
   if (campaign.isPending) return <Skeleton shape="tile" count={1} label={campaignKey} />;
   if (!campaign.data) return null;
   const view = campaign.data;
+  const title = campaignName({ key: view.key, names: view.names ?? null, name: view.name });
   const live = view.windows.some(
     (w) => Date.parse(w.start_at) <= Date.now() && Date.parse(w.end_at) > Date.now(),
   );
@@ -67,7 +70,7 @@ function CampaignCard({
           </span>
           <div className="campaign-card__title">
             {live ? <span className="campaign-card__live">{t("campaigns:page.live")}</span> : null}
-            <h2>{full ? view.name : <Link to={`/campaigns/${view.key}`}>{view.name}</Link>}</h2>
+            <h2>{full ? title : <Link to={`/campaigns/${view.key}`}>{title}</Link>}</h2>
           </div>
         </header>
         {view.description ? <p className="campaign-card__pitch">{view.description}</p> : null}
@@ -264,11 +267,23 @@ function ActiveList() {
           }
         />
       ) : null}
+      {/* issue 523: each running campaign with what it asks — its objectives, its Advent calendar */}
+      {(active.data ?? []).map((c) => (
+        <CampaignGroup key={c.key} campaignKey={c.key} endsAt={c.ends_at} />
+      ))}
+    </div>
+  );
+}
+
+function CampaignGroup({ campaignKey, endsAt }: { campaignKey: string; endsAt: string | null }) {
+  const campaign = useCampaign(campaignKey);
+  return (
+    <div className="campaign-group">
       <div className="campaign-list">
-        {(active.data ?? []).map((c) => (
-          <CampaignCard key={c.key} campaignKey={c.key} endsAt={c.ends_at} />
-        ))}
+        <CampaignCard campaignKey={campaignKey} endsAt={endsAt} />
       </div>
+      <CampaignAdvent campaignKey={campaignKey} />
+      {campaign.data ? <CampaignObjectives view={campaign.data} /> : null}
     </div>
   );
 }

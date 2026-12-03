@@ -5,7 +5,7 @@ import { CurrencyShort } from "../../design-system/site/SiteLook";
 import { useFormat } from "../../i18n/format/useFormat";
 import { useT } from "../../i18n/hooks/useT";
 import { useActiveCampaigns } from "../campaigns/api";
-import { CampaignBadge } from "../campaigns/CampaignBadge";
+import { CampaignBadge, useCampaignName } from "../campaigns/CampaignBadge";
 import { registerWidgetComponent, type WidgetProps } from "../dashboard/widgets/registry";
 import { toQuestItem, useProgression } from "./api";
 import { BoostTag, GainsNow, useMyStreak } from "./boost";
@@ -24,6 +24,7 @@ const factor = (value: number) => `×${Number(value.toFixed(2))}`;
  * when none is on. */
 export function ProgressBoosts() {
   const t = useT();
+  const campaignName = useCampaignName();
   const streak = useMyStreak().data;
   const boost = useProgression().data?.boost;
   const active = useActiveCampaigns().data;
@@ -54,10 +55,10 @@ export function ProgressBoosts() {
         </li>
       ) : null}
       {campaigns.map((campaign) => (
-        <li key={campaign.key} data-boost="campaign" title={campaign.name}>
+        <li key={campaign.key} data-boost="campaign" title={campaignName(campaign)}>
           <Link to={`/campaigns/${campaign.key}`}>
             <Icon name="star" size={13} />
-            <span>{campaign.name}</span>
+            <span>{campaignName(campaign)}</span>
             {(campaign.boosts ?? []).map((boost) => (
               <strong key={boost.value}>
                 {factor(boost.factor)} {t(`gamification:value.${boost.value}`)}

@@ -1759,3 +1759,12 @@ a.mk-kpi__link:hover {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
   gap: var(--space-3);
 }
+/* issue 525: a theme lent free for now by a running campaign */
+.price-deal__badge[data-lent] {
+  background: color-mix(in srgb, var(--color-accent) 18%, transparent);
+}
+.product-sheet__lent {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}

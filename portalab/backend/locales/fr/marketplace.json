@@ -942,5 +942,10 @@
   "notify.project.beta.body": "Une première version est à essayer : vos retours aident.",
   "notify.project.released.body": "Il est sorti : allez le découvrir.",
   "notify.project.rejected.body": "L'équipe a décidé de ne pas aller plus loin.",
-  "notify.project.abandoned.body": "Le projet s'arrête ici."
+  "notify.project.abandoned.body": "Le projet s'arrête ici.",
+  "lent.free": "Offert",
+  "lent.short": "Offert jusqu'au {date}",
+  "lent.until": "Offert par {name} jusqu'au {date}",
+  "lent.while": "Offert pendant {name}",
+  "lent.keep": "Offert pour une durée limitée : vous pouvez le porter dès maintenant dans Apparence. Achetez-le pour le garder après la campagne."
 }

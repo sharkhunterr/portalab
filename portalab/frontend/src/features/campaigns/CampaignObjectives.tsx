@@ -3,6 +3,7 @@ import { useT } from "../../i18n/hooks/useT";
 import { useQuests } from "../gamification/api";
 import { ordered, QuestCard, type QuestItem, useNow } from "../gamification/quests/QuestList";
 import type { CampaignView } from "./api";
+import { useCampaignName } from "./CampaignBadge";
 
 /**
  * Issue 523: a campaign's objectives on its page — each as the quests page shows it, with the member's
@@ -11,6 +12,7 @@ import type { CampaignView } from "./api";
  */
 export function CampaignObjectives({ view }: { view: CampaignView }) {
   const t = useT();
+  const campaignName = useCampaignName();
   const now = useNow();
   const mine = useQuests();
   const quests = view.quests ?? [];
@@ -54,7 +56,11 @@ export function CampaignObjectives({ view }: { view: CampaignView }) {
           </p>
         ) : null}
       </header>
-      <p className="campaign-objectives__intro">{t("campaigns:objectives.intro", { name: view.name })}</p>
+      <p className="campaign-objectives__intro">
+        {t("campaigns:objectives.intro", {
+          name: campaignName({ key: view.key, names: view.names ?? null, name: view.name }),
+        })}
+      </p>
       <ul className="quest-grid">
         {[...todo, ...done].map((quest) => (
           <QuestCard key={quest.key} quest={quest} now={now} />

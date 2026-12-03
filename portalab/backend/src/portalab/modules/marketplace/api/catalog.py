@@ -12,7 +12,7 @@ from fastapi import APIRouter, Header, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
-from portalab.capabilities.campaigns import ShopDiscount
+from portalab.capabilities.campaigns import LentTheme, ShopDiscount
 from portalab.core.authorization import require
 from portalab.core.authz_port import Principal
 from portalab.core.time import utc_now
@@ -23,7 +23,7 @@ from portalab.modules.marketplace.integrations import name_of
 from portalab.modules.marketplace.models import Ownership, Product, ProductVersion
 from portalab.modules.marketplace.module import MarketplaceModule
 from portalab.modules.marketplace.permissions import PURCHASE, READ
-from portalab.modules.marketplace.pricing import active_discounts, price_now
+from portalab.modules.marketplace.pricing import active_discounts, lent_themes, price_now
 from portalab.modules.marketplace.products.service import ProductNotFound
 from portalab.modules.marketplace.types.registry import offered
 
@@ -52,6 +52,15 @@ class MarketplaceDiscountOut(BaseModel):
     name: str
     names: dict[str, str] = Field(default_factory=dict)
     ends_at: datetime | None = None
+
+
+class MarketplaceLentOut(BaseModel):
+    """Issue 525: a theme a running campaign lends the member free, for a limited time."""
+
+    campaign: str
+    name: str
+    names: dict[str, str] = Field(default_factory=dict)
+    until: datetime | None = None
 
 
 class MarketplaceProductOut(BaseModel):
@@ -91,6 +100,7 @@ class MarketplaceProductOut(BaseModel):
     # 027: the price now and the campaign reduction behind it (None: the catalog price applies)
     price_now: int | None = None
     discount: MarketplaceDiscountOut | None = None
+    lent: MarketplaceLentOut | None = None  # issue 525: free for now, lent by a running campaign
 
 
 # 027: the payload fields a product's preview may show (never configuration or extension details)
@@ -175,11 +185,14 @@ def product_out(
     discounts: Sequence[ShopDiscount] = (),
     locked: bool = False,
     today: date | None = None,
+    lent: Mapping[str, LentTheme] | None = None,
 ) -> MarketplaceProductOut:
     supply, remaining = (stock or {}).get(product.id, (None, None))
     category = (categories or {}).get(product.category_id) if product.category_id else None
     now, discount = price_now(discounts, product.key, category, version.price_coins, product.season)
     levels = [int(c["level"]) for c in version.conditions if c.get("kind") == "min_level"]
+    theme = str(version.payload.get("theme")) if product.type == "theme" and version.payload else None
+    lend = (lent or {}).get(theme) if theme and not owned else None
     return MarketplaceProductOut(
         key=product.key,
         type=product.type,
@@ -199,7 +212,15 @@ def product_out(
         poster_effect=product.poster_effect,
         icon=product.icon,
         category=category,
-        theme=str(version.payload.get("theme")) if product.type == "theme" and version.payload else None,
+        theme=theme,
+        lent=MarketplaceLentOut(
+            campaign=lend.campaign,
+            name=lend.names.get(language) or lend.names.get("en") or lend.campaign,
+            names=dict(lend.names),
+            until=lend.until,
+        )
+        if lend
+        else None,
         preview={
             field: (version.payload or {})[field]
             for field in PREVIEW_FIELDS.get(product.type, ())
@@ -310,6 +331,7 @@ async def products(
     keys = await category_keys(module)
     stock = await module.availability.stock(p for p, _ in rows)
     discounts = await active_discounts(module.capabilities, utc_now(module.clock))
+    lent = await lent_themes(module.capabilities, user)
     return [
         product_out(
             p,
@@ -320,6 +342,7 @@ async def products(
             discounts=discounts,
             locked=p.id in locked,
             today=today,
+            lent=lent,
         )
         for p, v in rows
     ]
@@ -343,6 +366,7 @@ async def product_detail(principal: Reader, key: str, module: Module) -> Marketp
         discounts=discounts,
         locked=product.id in await locked_ids(module, user),
         today=module.openings.today(),
+        lent=await lent_themes(module.capabilities, user),
     )
     checks = await module.eligibility.checks(user, list(version.conditions), out.price_now)
     if product.id not in mine or product.repeatable:

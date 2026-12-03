@@ -62,6 +62,7 @@ export interface CampaignDef {
   };
   modifiers?: Bonus[];
   discounts?: Discount[];
+  free_themes?: string[]; // issue 525: interface themes lent while it runs
   ending_soon_hours?: number | null;
   [key: string]: unknown;
 }
@@ -439,6 +440,54 @@ function DiscountEditor({
 
 const local = (value?: string | null) => (value ? value.slice(0, 16) : "");
 
+/** Issue 525: the interfaces a campaign may lend — one per family (its variants follow), by name. */
+function useInterfaces() {
+  return useQuery({
+    queryKey: ["admin", "ui", "themes", "families"],
+    retry: false,
+    queryFn: async () => {
+      const items =
+        (
+          (await api.GET("/api/v1/admin/ui/themes")).data as unknown as {
+            items?: Array<{ key: string; name: string; family?: string | null; enabled?: boolean }>;
+          }
+        ).items ?? [];
+      const out = new Map<string, string>();
+      for (const theme of items) {
+        if (theme.enabled === false) continue;
+        const key = theme.family ?? theme.key;
+        if (!out.has(key)) out.set(key, theme.name);
+      }
+      return [...out.entries()].sort((a, b) => a[1].localeCompare(b[1]));
+    },
+  });
+}
+
+function FreeThemes({ value, onChange }: { value: string[]; onChange: (next: string[]) => void }) {
+  const t = useT();
+  const interfaces = useInterfaces();
+  const known = new Set((interfaces.data ?? []).map(([key]) => key));
+  const extra = value.filter((key) => !known.has(key)); // a key no interface carries any more: kept, said
+  return (
+    <fieldset className="gam-fieldset">
+      <legend>{t("campaigns:editor.freeThemes")}</legend>
+      <p className="admin-muted">{t("campaigns:editor.freeThemesHint")}</p>
+      <div className="campaign-checks">
+        {[...(interfaces.data ?? []), ...extra.map((key) => [key, key] as [string, string])].map(
+          ([key, name]) => (
+            <CheckboxField
+              key={key}
+              label={name}
+              checked={value.includes(key)}
+              onChange={(e) => onChange(e.target.checked ? [...value, key] : value.filter((x) => x !== key))}
+            />
+          ),
+        )}
+      </div>
+    </fieldset>
+  );
+}
+
 export function CampaignEditor({ campaign, onDone }: { campaign?: Campaign; onDone: () => void }) {
   const t = useT();
   const admin = useCampaignAdmin();
@@ -608,6 +657,10 @@ export function CampaignEditor({ campaign, onDone }: { campaign?: Campaign; onDo
           {t("campaigns:editor.addBonus")}
         </Button>
       </fieldset>
+      <FreeThemes
+        value={def.free_themes ?? []}
+        onChange={(next) => patch({ free_themes: next.slice(0, 10) })}
+      />
       <fieldset className="gam-fieldset">
         <legend>{t("campaigns:editor.discounts")}</legend>
         <p className="admin-muted">{t("campaigns:editor.discountsHint")}</p>

@@ -44,6 +44,7 @@ class CampaignSummaryOut(BaseModel):
     key: str
     name: str
     ends_at: datetime | None
+    names: dict[str, str] = {}  # issue 523: its names per language (the member's picks it)
     # 027: what it multiplies (XP, Coins…) and by how much — shown with the member's progression
     boosts: list[CampaignBoostOut] = []
 
@@ -65,7 +66,8 @@ async def active(principal: Me, module: Module) -> list[CampaignSummaryOut]:
     for c in await module.presentation.active_for_user(_user(principal)):
         view = await module.presentation.public_view(c.key)
         boosts = [CampaignBoostOut.model_validate(m) for m in (view or {}).get("modifiers") or []]
-        out.append(CampaignSummaryOut(key=c.key, name=c.name, ends_at=c.ends_at, boosts=boosts))
+        names = dict((view or {}).get("names") or {})
+        out.append(CampaignSummaryOut(key=c.key, name=c.name, names=names, ends_at=c.ends_at, boosts=boosts))
     return out
 
 
@@ -99,6 +101,7 @@ async def campaign(_: Reader, key: str, module: Module) -> dict[str, Any]:
     return {
         "key": row.key,
         "name": definition.name(),
+        "names": dict(definition.names),  # issue 523: named in the member's language
         "description": definition.description,
         "state": row.state,
         "timezone": row.timezone,

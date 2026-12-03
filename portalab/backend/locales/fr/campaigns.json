@@ -133,5 +133,7 @@
   "lent.while": "Offert pendant {name}",
   "page.free": "Offert",
   "page.freeThemes": "{count, plural, one {L'interface {themes} offerte} other {Les interfaces {themes} offertes}} tant que dure la campagne (reprise ensuite si elle n'est ni achetée ni gagnée).",
-  "page.toAppearance": "Changer d'apparence"
+  "page.toAppearance": "Changer d'apparence",
+  "editor.freeThemes": "Interfaces offertes pendant la campagne",
+  "editor.freeThemesHint": "Ses membres peuvent les porter gratuitement tant qu'elle dure ; elles sont reprises ensuite à ceux qui ne les ont ni achetées ni gagnées. Apparence et la boutique l'indiquent."
 }

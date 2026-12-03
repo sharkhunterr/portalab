@@ -612,3 +612,7 @@ a.campaign-badge:focus-visible {
   color: var(--color-text-muted);
   border: 1px solid var(--color-border);
 }
+.campaign-group {
+  display: grid;
+  gap: var(--space-4);
+}
