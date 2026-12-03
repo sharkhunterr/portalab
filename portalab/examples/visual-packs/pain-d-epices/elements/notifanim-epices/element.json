@@ -1,0 +1,26 @@
+{
+  "type": "notification_animation",
+  "look": "epices-fournee",
+  "product": "notifanim_epices_fournee",
+  "names": {
+    "fr": "Animation de notification sortie du four",
+    "en": "Fresh-from-the-oven notification animation"
+  },
+  "descriptions": {
+    "fr": "Les notifications glissent de la plaque de cuisson, un peu penchées, dépassent à peine et se posent avec un petit rebond, tout juste sorties du four.",
+    "en": "Notifications slide up off the baking tray, slightly tilted, overshoot a touch and settle with a little bounce, fresh from the oven."
+  },
+  "render": {
+    "kind": "css",
+    "css": [
+      "batch.css"
+    ]
+  },
+  "economy": {
+    "price": 300,
+    "rarity": "common",
+    "collection": "looks",
+    "icon": "bell-ring",
+    "season": "christmas"
+  }
+}

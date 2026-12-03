@@ -1,0 +1,36 @@
+/* the pack's own font, next to this sheet (OFL-1.1, see OFL.txt) */
+@font-face {
+  font-family: "Epices Sniglet";
+  src: url("Sniglet.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+/* the name piped in royal icing: rounded white letters outlined in gingerbread brown (readable on a light
+   page as on a dark one), a sugar glint sliding across them now and then */
+.name-style[data-name="epices-glacage"] {
+  font-family: "Epices Sniglet", Sniglet, "Plus Jakarta Sans Variable", sans-serif;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: #fffdf8;
+  background: linear-gradient(100deg, #fffdf8 0 42%, #fff1bf 50%, #fffdf8 58%) 100% 0 / 260% 100% no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(1px 0 0 #7a4019) drop-shadow(-1px 0 0 #7a4019) drop-shadow(0 -1px 0 #7a4019)
+    drop-shadow(0 1.5px 0 #5a2e12);
+  animation: epices-glacage-brille 7s ease-in-out infinite;
+}
+@keyframes epices-glacage-brille {
+  0%,
+  62% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: 0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .name-style[data-name="epices-glacage"] {
+    animation: none;
+  }
+}

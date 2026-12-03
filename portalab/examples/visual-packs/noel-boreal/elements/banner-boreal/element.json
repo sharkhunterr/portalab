@@ -1,0 +1,26 @@
+{
+  "type": "profile_banner",
+  "look": "boreal-village",
+  "product": "banner_boreal_village",
+  "names": {
+    "fr": "Bannière village sous l'aurore",
+    "en": "Village under the aurora banner"
+  },
+  "descriptions": {
+    "fr": "Un village enneigé sous l'aurore : ses maisons aux fenêtres allumées, sa chapelle, un sapin décoré, la lune, l'aurore qui chatoie lentement et la neige qui tombe.",
+    "en": "A snowy village under the northern lights: its houses with lit windows, its chapel, a decorated fir, the moon, the aurora slowly shimmering and the snow falling."
+  },
+  "render": {
+    "kind": "css",
+    "css": [
+      "village.css"
+    ]
+  },
+  "economy": {
+    "price": 500,
+    "rarity": "rare",
+    "collection": "profile",
+    "icon": "image",
+    "season": "christmas"
+  }
+}

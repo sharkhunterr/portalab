@@ -1,0 +1,38 @@
+{
+  "type": "bundle",
+  "product": "ultimate_epices",
+  "names": {
+    "fr": "Pack de thème Pain d'épices",
+    "en": "Gingerbread theme pack"
+  },
+  "descriptions": {
+    "fr": "Toute la pâtisserie de Noël, en version légère : son interface et tous ses looks, moins cher qu'un par un.",
+    "en": "The whole Christmas bakery, light version: its interface and all its looks, cheaper than one by one."
+  },
+  "payload": {
+    "products": [
+      "theme_epices",
+      "palette_epices",
+      "ambient_epices_sucre",
+      "frame_epices_couronne",
+      "level_epices_biscuit",
+      "levelup_epices_four",
+      "effect_epices_vermicelles",
+      "name_epices_glacage",
+      "banner_epices_village",
+      "notif_epices_recette",
+      "notifanim_epices_fournee",
+      "badge_epices_bonhomme",
+      "title_epices_patissier"
+    ]
+  },
+  "economy": {
+    "price": 4200,
+    "rarity": "legendary",
+    "level": 20,
+    "collection": "ultimate",
+    "icon": "crown",
+    "supply": 10,
+    "season": "christmas"
+  }
+}

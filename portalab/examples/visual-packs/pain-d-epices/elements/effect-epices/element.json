@@ -1,0 +1,26 @@
+{
+  "type": "effect",
+  "look": "epices-vermicelles",
+  "product": "effect_epices_vermicelles",
+  "names": {
+    "fr": "Gerbe de vermicelles",
+    "en": "Burst of sprinkles"
+  },
+  "descriptions": {
+    "fr": "Version légère : la bulle « +XP » devient un biscuit de pain d'épices cerclé de glace royale, et deux gerbes de vermicelles de couleur et de perles de sucre éclatent autour, l'une après l'autre.",
+    "en": "Light version: the « +XP » bubble becomes a gingerbread cookie rimmed with royal icing, and two bursts of coloured sprinkles and sugar pearls pop round it, one after the other."
+  },
+  "render": {
+    "kind": "css",
+    "css": [
+      "sprinkles.css"
+    ]
+  },
+  "economy": {
+    "price": 400,
+    "rarity": "rare",
+    "collection": "celebrations",
+    "icon": "party",
+    "season": "christmas"
+  }
+}

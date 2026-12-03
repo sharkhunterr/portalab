@@ -1,0 +1,35 @@
+/* the pack's own font, next to this sheet (Cinzel Decorative, OFL-1.1, see OFL.txt) */
+@font-face {
+  font-family: "Noel Boreal Display";
+  src: url("CinzelDecorative-Bold.woff2") format("woff2");
+  font-weight: 400 900;
+  font-display: swap;
+}
+/* your name in gold leaf, a frosty edge, a candle-warm sheen sliding over the gold */
+.name-style[data-name="boreal-feuille-or"] {
+  font-family: "Noel Boreal Display", "Cinzel Decorative", Georgia, serif;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  background:
+    linear-gradient(105deg, transparent 38%, #fff8e1 48%, transparent 58%) 0 0 / 250% 100% no-repeat,
+    linear-gradient(180deg, #fff0bf 0%, #f2c75c 38%, #c48a22 62%, #f6d27a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 1px #dff1ffcc) drop-shadow(0 1px 0.35rem #e8b84a55);
+  animation: boreal-gold-sheen 5.5s ease-in-out infinite;
+}
+@keyframes boreal-gold-sheen {
+  0%,
+  55% {
+    background-position: 160% 0, 0 0;
+  }
+  100% {
+    background-position: -60% 0, 0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .name-style[data-name="boreal-feuille-or"] {
+    animation: none;
+  }
+}

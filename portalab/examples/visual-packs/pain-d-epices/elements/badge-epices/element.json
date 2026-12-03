@@ -1,0 +1,30 @@
+{
+  "type": "badge",
+  "look": "epices-bonhomme",
+  "product": "badge_epices_bonhomme",
+  "names": {
+    "fr": "Badge Bonhomme en pain d'épices",
+    "en": "Gingerbread man badge"
+  },
+  "descriptions": {
+    "fr": "Un jeton de pain d'épices doré sur votre profil, cerclé d'un pointillé de glace royale.",
+    "en": "A golden gingerbread token on your profile, rimmed with a dotted line of royal icing."
+  },
+  "render": {
+    "kind": "css",
+    "css": [
+      "look.css"
+    ]
+  },
+  "payload": {
+    "label": "Gingerbread man",
+    "icon": "cookie"
+  },
+  "economy": {
+    "price": 180,
+    "rarity": "common",
+    "collection": "badges",
+    "icon": "cookie",
+    "season": "christmas"
+  }
+}

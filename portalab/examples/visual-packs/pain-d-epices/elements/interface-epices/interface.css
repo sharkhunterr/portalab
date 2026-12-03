@@ -1,0 +1,53 @@
+/* the Gingerbread interface's own touches: rounded headings as if piped in icing (the pack's own font,
+   OFL-1.1, see OFL.txt), a candy-cane ribbon and sugar sparkles on the header, cards as gingerbread cookies
+   rimmed with a dotted line of royal icing, candy-striped main buttons */
+@font-face {
+  font-family: "Epices Sniglet";
+  src: url("Sniglet.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+/* the header: sugar sparkles scattered on the cream, a candy-cane ribbon along its foot */
+[data-theme="epices"] .shell-header {
+  border-block-end: 0;
+  background-image:
+    radial-gradient(circle, #d9a44188 0 1px, transparent 1.6px),
+    radial-gradient(circle, #b3261e33 0 1px, transparent 1.6px),
+    radial-gradient(circle, #2f7a3533 0 1px, transparent 1.6px),
+    repeating-linear-gradient(-45deg, #c62828 0 7px, #fffaf2 7px 14px);
+  background-size: 37px 23px, 53px 29px, 61px 41px, 100% 5px;
+  background-position: 0 0, 17px 9px, 31px 21px, bottom;
+  background-repeat: repeat, repeat, repeat, no-repeat;
+}
+
+/* headings: chocolate letters with a sugar-glaze edge */
+[data-theme="epices"] :is(h1, h2) {
+  color: #6b3518;
+  letter-spacing: 0.01em;
+  text-shadow: 0 1px 0 #fffaf2, 0 2px 0 #e8c9a2;
+}
+
+/* cards: a gingerbread rim inside the edge, a dotted line of royal icing piped along it */
+[data-theme="epices"] :is(.ds-card:not([data-variant]), .widget) {
+  border: 1px solid #8a4f22;
+  box-shadow:
+    inset 0 0 0 4px #c98a4f,
+    inset 0 0 0 5px #a8652e,
+    0 0.5rem 1.1rem -0.7rem #5a2e1266;
+}
+[data-theme="epices"] :is(.ds-card:not([data-variant]), .widget):not(:focus-visible) {
+  outline: 2px dotted #fffdf8;
+  outline-offset: -4px;
+}
+
+/* the main buttons: a candy cane's stripes over the red */
+[data-theme="epices"] .ds-button--primary {
+  background-image: repeating-linear-gradient(-45deg, #ffffff1c 0 6px, transparent 6px 12px);
+}
+
+/* selected text: a strawberry-icing pink */
+[data-theme="epices"] ::selection {
+  background: #f6c9c3;
+  color: #3a2214;
+}

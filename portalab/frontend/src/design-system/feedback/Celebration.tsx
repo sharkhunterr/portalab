@@ -198,7 +198,11 @@ export function CelebrationScene({
   const gpu = drawn ? { effect: drawn.effect, from: drawn.start } : undefined;
   const spec = gpu
     ? { count: 0, layer: "badge" as const }
-    : (EFFECTS[effect] ?? { count: 0, layer: "badge" as const });
+    : (EFFECTS[effect] ??
+      // issue 526: a pack's CSS celebration gets particles to style, over the page
+      (imported?.kind === "css"
+        ? { count: 30, layer: "screen" as const }
+        : { count: 0, layer: "badge" as const }));
   const count = Math.round((event.kind === "level" ? spec.count * 1.5 : spec.count) * (contained ? 0.6 : 1));
   const particles = Array.from({ length: count }, (_, i) => ({
     key: `${effect}-${i}`,

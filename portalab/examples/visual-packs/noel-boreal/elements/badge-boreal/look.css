@@ -1,0 +1,20 @@
+/* the fir's gold star on a night-blue token, a frosted rim, a candle glow breathing */
+.cosmetic-badge[data-style="boreal-etoile"] {
+  border-color: #e8b84a;
+  color: #1a1204;
+  background:
+    radial-gradient(circle at 35% 28%, #fff6d6 0 8%, transparent 26%),
+    radial-gradient(circle at 50% 50%, #ffe08a, #e8b84a 48%, #9a6a18 78%, #5a3c0c);
+  box-shadow: 0 0 0 1px #dff1ffaa, 0 0 0 3px #0b1a30, 0 0 0.7rem #e8b84a77;
+  animation: boreal-candle 3.6s ease-in-out infinite;
+}
+@keyframes boreal-candle {
+  50% {
+    box-shadow: 0 0 0 1px #dff1ffcc, 0 0 0 3px #0b1a30, 0 0 1.1rem #ffd36baa;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cosmetic-badge[data-style="boreal-etoile"] {
+    animation: none;
+  }
+}

@@ -1,0 +1,25 @@
+/* a recipe card: cream card stock ruled with faint lines, a candy-cane ribbon down its left edge, a sugar
+   pearl pinned in its corner, its foot cut with a cookie cutter's scallops; the bakery's own colours whatever
+   the interface, so the words always read */
+.ds-notifications[data-style="epices-recette"] .ds-notification {
+  --color-text: #3a2214;
+  --color-text-muted: #6b4630;
+  --color-border: #e2c9a6;
+  border: 1px solid #e2c9a6;
+  border-radius: 0.6rem 0.6rem 0.2rem 0.2rem;
+  padding-inline-start: calc(var(--space-3, 0.75rem) + 8px);
+  background:
+    radial-gradient(closest-side, #ffffff 0 35%, transparent 75%) calc(100% - 14px) 10px / 4px 4px no-repeat,
+    radial-gradient(closest-side, #ef5350 0 50%, #a31d1d 82%, transparent 100%) calc(100% - 8px) 8px / 11px 11px no-repeat,
+    repeating-linear-gradient(-45deg, #c62828 0 5px, #fffaf2 5px 10px) 0 0 / 7px 100% no-repeat,
+    repeating-linear-gradient(180deg, transparent 0 1.45rem, #e9d5b866 1.45rem calc(1.45rem + 1px)),
+    linear-gradient(180deg, #fffdf7, #fbf1e1);
+  color: #3a2214;
+  box-shadow:
+    0 1px 0 #ffffff inset,
+    0 0.6rem 1.4rem -0.6rem #5a2e1266;
+  -webkit-mask:
+    radial-gradient(circle at 6px 100%, transparent 4px, #000 4.6px) 0 0 / 12px 100% repeat-x;
+  mask:
+    radial-gradient(circle at 6px 100%, transparent 4px, #000 4.6px) 0 0 / 12px 100% repeat-x;
+}

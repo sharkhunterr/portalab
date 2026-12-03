@@ -1,0 +1,26 @@
+{
+  "type": "level_badge",
+  "look": "epices-biscuit",
+  "product": "level_epices_biscuit",
+  "names": {
+    "fr": "Badge de niveau biscuit glacé",
+    "en": "Iced cookie level badge"
+  },
+  "descriptions": {
+    "fr": "Votre niveau écrit en glace blanche sur un biscuit de pain d'épices bien doré, un pointillé de glace royale le long du bord, un grain de sucre qui scintille de temps en temps.",
+    "en": "Your level written in white icing on a golden gingerbread cookie, a dotted line of royal icing along its edge, a grain of sugar glinting now and then."
+  },
+  "render": {
+    "kind": "css",
+    "css": [
+      "cookie.css"
+    ]
+  },
+  "economy": {
+    "price": 600,
+    "rarity": "rare",
+    "collection": "levels",
+    "icon": "trophy",
+    "season": "christmas"
+  }
+}

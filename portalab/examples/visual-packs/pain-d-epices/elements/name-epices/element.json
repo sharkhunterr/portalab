@@ -1,0 +1,26 @@
+{
+  "type": "name_style",
+  "look": "epices-glacage",
+  "product": "name_epices_glacage",
+  "names": {
+    "fr": "Nom à la poche à douille",
+    "en": "Piped icing name"
+  },
+  "descriptions": {
+    "fr": "Votre nom écrit à la poche à douille : de grosses lettres rondes en glace royale blanche, cernées de pain d'épices, un reflet de sucre qui passe de temps en temps.",
+    "en": "Your name piped in icing: big round letters of white royal icing outlined in gingerbread, a glint of sugar passing now and then."
+  },
+  "render": {
+    "kind": "css",
+    "css": [
+      "name.css"
+    ]
+  },
+  "economy": {
+    "price": 380,
+    "rarity": "rare",
+    "collection": "names",
+    "icon": "feather",
+    "season": "christmas"
+  }
+}

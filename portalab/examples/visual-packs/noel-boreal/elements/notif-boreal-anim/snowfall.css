@@ -1,0 +1,26 @@
+/* notifications drift down like a snowflake: a little sway, the frost clearing, then at rest */
+.ds-notifications[data-animation="boreal-flocon"] .ds-notification {
+  animation-name: boreal-drift;
+  animation-duration: 0.9s;
+  animation-timing-function: cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+@keyframes boreal-drift {
+  0% {
+    opacity: 0;
+    transform: translate(-0.6rem, -1.4rem) rotate(-2.5deg);
+    filter: blur(4px) brightness(1.5) saturate(0.6);
+  }
+  45% {
+    opacity: 1;
+    transform: translate(0.35rem, -0.3rem) rotate(1.2deg);
+    filter: blur(1px) brightness(1.2);
+  }
+  75% {
+    transform: translate(-0.1rem, 0.1rem) rotate(-0.3deg);
+    filter: none;
+  }
+  100% {
+    transform: none;
+    filter: none;
+  }
+}

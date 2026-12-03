@@ -1,0 +1,27 @@
+{
+  "type": "level_badge",
+  "look": "boreal-boule",
+  "product": "level_boreal_boule",
+  "names": {
+    "fr": "Boule de Noël",
+    "en": "Christmas bauble"
+  },
+  "descriptions": {
+    "fr": "Votre niveau sur une boule de verre bleu nuit, l'aurore qui s'y reflète, deux guirlandes d'or, une attache dorée, des paillettes de givre et un reflet qui passe (HD).",
+    "en": "Your level on a night-blue glass bauble, the aurora mirrored in it, two gold garlands, a gold cap, frost glitter and a passing glint (HD)."
+  },
+  "render": {
+    "kind": "glsl",
+    "file": "bauble.glsl",
+    "radius": "50%"
+  },
+  "economy": {
+    "price": 1100,
+    "rarity": "epic",
+    "level": 10,
+    "collection": "levels",
+    "icon": "star",
+    "season": "christmas"
+  },
+  "preview": "preview.png"
+}

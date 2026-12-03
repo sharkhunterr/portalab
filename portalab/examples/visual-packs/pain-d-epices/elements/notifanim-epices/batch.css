@@ -1,0 +1,24 @@
+/* fresh from the oven: the notification slides up off the baking tray, tilted, overshoots a little and
+   settles with a soft bounce */
+.ds-notifications[data-animation="epices-fournee"] .ds-notification {
+  animation-name: epices-fournee-sort;
+  animation-duration: 0.65s;
+  animation-timing-function: cubic-bezier(0.25, 0.9, 0.35, 1.15);
+  transform-origin: 20% 100%;
+}
+@keyframes epices-fournee-sort {
+  0% {
+    opacity: 0;
+    transform: translateY(1.6rem) rotate(-3deg) scale(0.92);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(-0.3rem) rotate(1deg) scale(1.02);
+  }
+  78% {
+    transform: translateY(0.08rem) scale(0.995, 1.005);
+  }
+  100% {
+    transform: none;
+  }
+}

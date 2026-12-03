@@ -1,0 +1,15 @@
+/* a gingerbread man's token: golden-brown gingerbread speckled with spice, a dotted line of royal icing piped
+   round it, white icing letters */
+.cosmetic-badge[data-style="epices-bonhomme"] {
+  border-color: #5a2e12;
+  color: #fffdf8;
+  text-shadow: 0 1px 0 #5a2e12;
+  background:
+    radial-gradient(circle, #5a2e1230 0 0.7px, transparent 1.2px) 0 0 / 6px 5px,
+    linear-gradient(160deg, #c27c40, #9a5a2b 60%, #8a4f22);
+  box-shadow:
+    0 2px 0 #5a2e12,
+    0 0 10px #f3c96955;
+  outline: 1.5px dotted #fffdf8;
+  outline-offset: -4px;
+}

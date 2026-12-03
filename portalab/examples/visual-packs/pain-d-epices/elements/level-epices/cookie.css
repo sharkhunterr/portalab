@@ -1,0 +1,55 @@
+/* the level on a round gingerbread cookie: golden in the middle, baked darker at its edge, speckled with
+   spice, a dotted ring of royal icing piped inside its rim, the number in white icing; now and then a grain
+   of sugar glints at its shoulder */
+.ds-level[data-look="epices-biscuit"] {
+  position: relative;
+  overflow: visible;
+  border-radius: 999px;
+  background:
+    radial-gradient(circle, #5a2e1233 0 0.7px, transparent 1.2px) 0 0 / 6px 5px,
+    radial-gradient(circle at 38% 30%, #e6aa6c, #c58042 55%, #9a5a2b 88%);
+  color: #fffdf8;
+  text-shadow:
+    0 1px 0 #5a2e12,
+    1px 0 0 #5a2e12,
+    -1px 0 0 #5a2e12,
+    0 -1px 0 #5a2e12;
+  box-shadow:
+    0 0 0 1px #7a4019,
+    0 2px 0 1px #5a2e12;
+  outline: 1.5px dotted #fffdf8;
+  outline-offset: -3.5px;
+}
+.ds-level[data-look="epices-biscuit"]::after {
+  content: "";
+  position: absolute;
+  inset-block-start: -0.28rem;
+  inset-inline-end: -0.22rem;
+  inline-size: 0.6rem;
+  block-size: 0.6rem;
+  background:
+    radial-gradient(circle, #ffffff 0 16%, transparent 24%),
+    linear-gradient(90deg, transparent 44%, #fff3c4 44% 56%, transparent 56%),
+    linear-gradient(0deg, transparent 44%, #fff3c4 44% 56%, transparent 56%);
+  -webkit-mask: radial-gradient(circle, #000 0 26%, transparent 70%);
+  mask: radial-gradient(circle, #000 0 26%, transparent 70%);
+  opacity: 0;
+  animation: epices-biscuit-scintille 4.2s ease-in-out infinite;
+}
+@keyframes epices-biscuit-scintille {
+  0%,
+  72%,
+  100% {
+    opacity: 0;
+    transform: scale(0.3) rotate(0deg);
+  }
+  84% {
+    opacity: 1;
+    transform: scale(1) rotate(45deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-level[data-look="epices-biscuit"]::after {
+    animation: none;
+  }
+}

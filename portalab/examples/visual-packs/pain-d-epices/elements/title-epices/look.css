@@ -1,0 +1,13 @@
+/* candy-cane letters: red sugar outlined in white icing, a soft shadow beneath — readable on a light page as
+   on a dark one */
+.cosmetic-title[data-style="epices-patissier"] {
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #c62828;
+  text-shadow:
+    1px 0 0 #fffdf8,
+    -1px 0 0 #fffdf8,
+    0 1px 0 #fffdf8,
+    0 -1px 0 #fffdf8,
+    0 2px 3px #3a221466;
+}

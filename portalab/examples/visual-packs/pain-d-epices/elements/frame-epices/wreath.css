@@ -1,0 +1,55 @@
+/* an iced cookie wreath round the avatar: a ring of gingerbread, golden at its crest and darker at its edges,
+   eight candy pearls set in it, and a beaded line of royal icing piped along it, turning slowly */
+.avatar-frame[data-frame="epices-couronne"] {
+  background: #fffaf2;
+  box-shadow: 0 0 0 1px #8a4f22;
+}
+.avatar-frame[data-frame="epices-couronne"]::before {
+  content: "";
+  position: absolute;
+  inset: -18%;
+  z-index: -1;
+  border-radius: 50%;
+  background:
+    radial-gradient(3.4% 3.4% at 91.81% 67.32%, #ef5350 0 45%, #a31d1d 85%, transparent 100%),
+    radial-gradient(3.4% 3.4% at 67.32% 91.81%, #9ccc65 0 45%, #4e8a2a 85%, transparent 100%),
+    radial-gradient(3.4% 3.4% at 32.68% 91.81%, #fffdf8 0 45%, #c9b79c 85%, transparent 100%),
+    radial-gradient(3.4% 3.4% at 8.19% 67.32%, #ef5350 0 45%, #a31d1d 85%, transparent 100%),
+    radial-gradient(3.4% 3.4% at 8.19% 32.68%, #f3c969 0 45%, #a8741c 85%, transparent 100%),
+    radial-gradient(3.4% 3.4% at 32.68% 8.19%, #9ccc65 0 45%, #4e8a2a 85%, transparent 100%),
+    radial-gradient(3.4% 3.4% at 67.32% 8.19%, #fffdf8 0 45%, #c9b79c 85%, transparent 100%),
+    radial-gradient(3.4% 3.4% at 91.81% 32.68%, #f3c969 0 45%, #a8741c 85%, transparent 100%),
+    radial-gradient(
+      circle closest-side,
+      transparent 0 71%,
+      #6b3518 71.5%,
+      #a8652e 74%,
+      #d89a5c 81%,
+      #c27c40 89%,
+      #9a5a2b 95%,
+      #6b3518 98.5%,
+      transparent 99.5%
+    );
+  filter: drop-shadow(0 0.12rem 0.16rem #5a2e1255);
+}
+.avatar-frame[data-frame="epices-couronne"]::after {
+  content: "";
+  position: absolute;
+  inset: -18%;
+  z-index: -1;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, #fffdf8 0 5deg, transparent 5deg 9deg);
+  -webkit-mask: radial-gradient(circle closest-side, transparent 0 78.5%, #000 79.5% 82.5%, transparent 83.5%);
+  mask: radial-gradient(circle closest-side, transparent 0 78.5%, #000 79.5% 82.5%, transparent 83.5%);
+  animation: epices-couronne-tourne 48s linear infinite;
+}
+@keyframes epices-couronne-tourne {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .avatar-frame[data-frame="epices-couronne"]::after {
+    animation: none;
+  }
+}

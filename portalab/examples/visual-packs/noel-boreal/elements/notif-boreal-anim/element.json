@@ -1,0 +1,26 @@
+{
+  "type": "notification_animation",
+  "look": "boreal-flocon",
+  "product": "notifanim_boreal_flocon",
+  "names": {
+    "fr": "Animation de notification flocon",
+    "en": "Snowflake notification animation"
+  },
+  "descriptions": {
+    "fr": "Les notifications descendent comme un flocon, en se balançant un peu, le givre qui s'efface, puis se posent.",
+    "en": "Notifications drift down like a snowflake, swaying a little, the frost clearing, then settle."
+  },
+  "render": {
+    "kind": "css",
+    "css": [
+      "snowfall.css"
+    ]
+  },
+  "economy": {
+    "price": 500,
+    "rarity": "rare",
+    "collection": "looks",
+    "icon": "bell-ring",
+    "season": "christmas"
+  }
+}

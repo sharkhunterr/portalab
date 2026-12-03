@@ -1,0 +1,28 @@
+{
+  "type": "theme",
+  "look": "boreal-noel",
+  "product": "theme_boreal_noel",
+  "names": {
+    "fr": "Interface Noël boréal",
+    "en": "Northern Christmas interface"
+  },
+  "descriptions": {
+    "fr": "Une nuit de Noël au pôle Nord : bleu nuit, vert sapin et or à la lueur des bougies, titres en capitales ornées, une guirlande de lumières sous l'en-tête, des cartes givrées cerclées d'or, la navigation en lanceur, la nuit boréale derrière le portail, et le vocabulaire des fêtes (le chalet, la veillée, l'agenda des fêtes, la boutique du pôle, des flocons d'or pour monnaie) (HD).",
+    "en": "A Christmas night at the North Pole: night blue, fir green and candle gold, ornate capital headings, a garland of lights under the header, frosted gold-rimmed cards, the launcher navigation, the northern night behind the portal, and the holidays' words (the chalet, fireside evenings, the holiday diary, the North Pole shop, gold flakes as coins) (HD)."
+  },
+  "render": {
+    "kind": "theme",
+    "file": "interface.json",
+    "css": [
+      "interface.css"
+    ]
+  },
+  "economy": {
+    "price": 2400,
+    "rarity": "legendary",
+    "level": 20,
+    "collection": "themes",
+    "icon": "palette",
+    "season": "christmas"
+  }
+}

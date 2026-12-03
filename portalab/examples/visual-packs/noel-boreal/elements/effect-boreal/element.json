@@ -1,0 +1,28 @@
+{
+  "type": "effect",
+  "look": "boreal-etincelles",
+  "product": "effect_boreal_etincelles",
+  "names": {
+    "fr": "Neige et étincelles d'or",
+    "en": "Snow and gold sparks"
+  },
+  "descriptions": {
+    "fr": "Un éclat de lumière chaude, puis une gerbe de flocons qui tournoient et d'étincelles d'or qui jaillissent de la récompense et retombent en scintillant, un anneau d'aurore qui s'élargit (HD).",
+    "en": "A flash of warm light, then a spray of turning snowflakes and gold sparks bursting from the reward and falling back twinkling, a ring of aurora spreading (HD)."
+  },
+  "render": {
+    "kind": "glsl",
+    "file": "sparkles.glsl",
+    "stage": true,
+    "duration": 3.0
+  },
+  "economy": {
+    "price": 950,
+    "rarity": "epic",
+    "level": 9,
+    "collection": "celebrations",
+    "icon": "party",
+    "season": "christmas"
+  },
+  "preview": "preview.png"
+}

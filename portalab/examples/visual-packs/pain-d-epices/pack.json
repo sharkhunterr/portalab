@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "id": "pain-d-epices",
+  "version": "1.0.0",
+  "names": {
+    "fr": "Pain d'épices — univers Noël gourmand",
+    "en": "Gingerbread — a sweet Christmas universe"
+  },
+  "descriptions": {
+    "fr": "Une maison en pain d'épices, une pâtisserie de Noël, en version légère (CSS seulement, douce pour les téléphones) : une interface claire couleur biscuit, des cartes cerclées de glace royale, un ruban sucre d'orge sous l'en-tête, du sucre et des vermicelles qui tombent derrière le portail, une couronne de biscuit glacée, un badge de niveau biscuit, un four qui sonne à chaque niveau, une gerbe de vermicelles, un nom écrit à la poche à douille, un village en pain d'épices et des notifications en fiches recettes.",
+    "en": "A gingerbread house, a Christmas bakery, in a light version (CSS only, easy on phones): a bright cookie-coloured interface, cards edged with royal icing, a candy-cane ribbon under the header, sugar and sprinkles falling behind the portal, an iced cookie wreath, a cookie level badge, an oven that rings at every level, a burst of sprinkles, a name piped in icing, a gingerbread village and recipe-card notifications."
+  },
+  "author": "Portalab (example)",
+  "license": "CC0-1.0"
+}

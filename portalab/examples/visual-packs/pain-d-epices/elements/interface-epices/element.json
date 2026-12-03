@@ -1,0 +1,28 @@
+{
+  "type": "theme",
+  "look": "epices",
+  "product": "theme_epices",
+  "names": {
+    "fr": "Interface Pain d'épices",
+    "en": "Gingerbread interface"
+  },
+  "descriptions": {
+    "fr": "Une pâtisserie de Noël claire et chaleureuse : crème, biscuit, rouge sucre d'orge et vert pistache, des titres arrondis comme écrits à la poche à douille, les cartes cerclées de pain d'épices et d'un pointillé de glace royale, un ruban sucre d'orge et des paillettes de sucre sur l'en-tête, la navigation en onglets de carnet de recettes, une nappe vichy derrière, et le vocabulaire de la boulangerie (la cuisine, la confiserie, des biscuits pour monnaie…).",
+    "en": "A bright, cosy Christmas bakery: cream, cookie, candy-cane red and pistachio green, rounded headings as if piped in icing, cards rimmed with gingerbread and a dotted line of royal icing, a candy-cane ribbon and sugar sparkles on the header, the navigation as recipe-book tabs, a gingham tablecloth behind, and the bakery's words (the kitchen, the sweet shop, cookies as coins…)."
+  },
+  "render": {
+    "kind": "theme",
+    "file": "interface.json",
+    "css": [
+      "interface.css"
+    ]
+  },
+  "economy": {
+    "price": 1400,
+    "rarity": "epic",
+    "level": 10,
+    "collection": "themes",
+    "icon": "palette",
+    "season": "christmas"
+  }
+}

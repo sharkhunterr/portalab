@@ -1,0 +1,31 @@
+{
+  "type": "level_up",
+  "look": "boreal-aurore",
+  "product": "levelup_boreal_aurore",
+  "names": {
+    "fr": "L'aurore de Noël",
+    "en": "The Christmas aurora"
+  },
+  "descriptions": {
+    "fr": "La nuit polaire tombe, des voiles d'aurore descendent en ondulant, puis l'aurore éclate depuis le centre en rayons verts et violets avec un anneau d'or ; des étoiles d'or s'envolent en tournoyant et une neige dorée retombe autour de votre nouveau niveau (HD).",
+    "en": "The polar night falls, curtains of aurora come down rippling, then the aurora bursts from the middle in green and violet rays with a ring of gold; gold stars fly out turning and a golden snow drifts down round your new level (HD)."
+  },
+  "render": {
+    "kind": "glsl",
+    "file": "aurora.glsl",
+    "css": [
+      "card.css"
+    ],
+    "stage": true,
+    "reveal": 2.4
+  },
+  "economy": {
+    "price": 1800,
+    "rarity": "legendary",
+    "level": 20,
+    "collection": "levels",
+    "icon": "trophy",
+    "season": "christmas"
+  },
+  "preview": "preview.png"
+}

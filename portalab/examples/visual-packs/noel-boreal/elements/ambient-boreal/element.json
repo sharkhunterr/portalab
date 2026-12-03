@@ -1,0 +1,26 @@
+{
+  "type": "ambient",
+  "look": "boreal-nuit",
+  "product": "ambient_boreal_nuit",
+  "names": {
+    "fr": "Nuit boréale de Noël",
+    "en": "Northern Christmas night"
+  },
+  "descriptions": {
+    "fr": "Derrière le portail, la nuit de Noël au pôle Nord : des aurores qui ondulent sous les étoiles, la lune, un village enneigé aux fenêtres qui vacillent, un grand sapin décoré et son étoile d'or, la neige qui tombe en trois profondeurs — et de temps en temps le traîneau qui passe devant la lune (HD).",
+    "en": "Behind the portal, Christmas night at the North Pole: northern lights rippling under the stars, the moon, a snowy village with flickering windows, a great decorated fir and its gold star, snow falling in three depths — and now and then the sleigh crossing the moon (HD)."
+  },
+  "render": {
+    "kind": "glsl",
+    "file": "boreal.glsl"
+  },
+  "economy": {
+    "price": 1400,
+    "rarity": "epic",
+    "level": 12,
+    "collection": "ambients",
+    "icon": "snowflake",
+    "season": "christmas"
+  },
+  "preview": "preview.png"
+}

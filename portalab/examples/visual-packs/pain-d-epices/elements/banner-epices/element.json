@@ -1,0 +1,26 @@
+{
+  "type": "profile_banner",
+  "look": "epices-village",
+  "product": "banner_epices_village",
+  "names": {
+    "fr": "Bannière village en pain d'épices",
+    "en": "Gingerbread village banner"
+  },
+  "descriptions": {
+    "fr": "Un village en pain d'épices au crépuscule : des toits ourlés de glace royale, des stalactites de glace aux avant-toits, des fenêtres dorées, des portes en sucre d'orge, deux sapins pistache, la lune et des étoiles de sucre ; une neige de sucre tombe doucement et une étoile filante passe de temps en temps.",
+    "en": "A gingerbread village at dusk: roofs edged with royal icing, icing dripping from the eaves, golden windows, candy-cane doorways, two pistachio trees, the moon and sugar stars; sugar snow falls softly and a shooting star passes now and then."
+  },
+  "render": {
+    "kind": "css",
+    "css": [
+      "village.css"
+    ]
+  },
+  "economy": {
+    "price": 500,
+    "rarity": "rare",
+    "collection": "profile",
+    "icon": "image",
+    "season": "christmas"
+  }
+}

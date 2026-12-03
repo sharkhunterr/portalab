@@ -1,0 +1,90 @@
+/* Sprinkles: the « +XP » bubble becomes an iced gingerbread cookie (a dotted line of royal icing piped
+   inside its rim), and two bursts of candy sprinkles and sugar pearls pop round it, one after the other,
+   flying out and fading (the bubble's own ::before and ::after, each a handful of small gradients) */
+[data-effect="epices-vermicelles"] .ds-celebration__badge {
+  position: relative;
+  isolation: isolate;
+  border: 1px solid #5a2e12;
+  background:
+    radial-gradient(circle, #5a2e1233 0 0.8px, transparent 1.3px) 0 0 / 8px 7px,
+    linear-gradient(180deg, #b0682f, #8f4f1f);
+  color: #fffdf8;
+  text-shadow: 0 1px 0 #5a2e12;
+  box-shadow:
+    inset 0 0 0 1px #c98a4f,
+    0 0.4rem 1.2rem #5a2e1255,
+    0 0 1.6rem #f3c96955;
+  outline: 2px dotted #fffdf8;
+  outline-offset: -5px;
+}
+[data-effect="epices-vermicelles"] .ds-celebration__badge::before,
+[data-effect="epices-vermicelles"] .ds-celebration__badge::after {
+  content: "";
+  position: absolute;
+  inset: -3.2rem -4.5rem;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(8px 3px at 87.6% 48.5%, #e53935 80%, transparent 100%),
+    radial-gradient(3px 8px at 84.1% 62.7%, #7cb342 80%, transparent 100%),
+    radial-gradient(4px 4px at 80.4% 73.9%, #fffdf8 80%, #c98a4f 96%, transparent 100%),
+    radial-gradient(8px 3px at 74.5% 80.9%, #f3c969 80%, transparent 100%),
+    radial-gradient(3px 8px at 61.5% 86.0%, #f48fb1 80%, transparent 100%),
+    radial-gradient(4px 4px at 47.4% 84.0%, #e53935 80%, transparent 100%),
+    radial-gradient(8px 3px at 28.2% 86.3%, #7cb342 80%, transparent 100%),
+    radial-gradient(3px 8px at 22.9% 75.1%, #4fa3e0 80%, transparent 100%),
+    radial-gradient(4px 4px at 5.9% 63.4%, #e53935 80%, transparent 100%),
+    radial-gradient(8px 3px at 9.6% 49.3%, #7cb342 80%, transparent 100%),
+    radial-gradient(3px 8px at 17.3% 35.0%, #fffdf8 80%, #c98a4f 96%, transparent 100%),
+    radial-gradient(4px 4px at 22.3% 24.5%, #f3c969 80%, transparent 100%),
+    radial-gradient(8px 3px at 28.7% 21.9%, #f48fb1 80%, transparent 100%),
+    radial-gradient(3px 8px at 40.2% 9.6%, #e53935 80%, transparent 100%),
+    radial-gradient(4px 4px at 54.1% 11.2%, #7cb342 80%, transparent 100%),
+    radial-gradient(8px 3px at 71.2% 18.7%, #4fa3e0 80%, transparent 100%),
+    radial-gradient(3px 8px at 78.4% 28.6%, #e53935 80%, transparent 100%),
+    radial-gradient(4px 4px at 84.4% 34.5%, #7cb342 80%, transparent 100%);
+  background-repeat: no-repeat;
+  opacity: 0;
+  animation: epices-vermicelles-eclat 1.5s cubic-bezier(0.1, 0.8, 0.3, 1) 0.15s both;
+}
+[data-effect="epices-vermicelles"] .ds-celebration__badge::after {
+  rotate: 172deg;
+  scale: 0.82;
+  animation-delay: 0.55s;
+}
+[data-effect="epices-vermicelles"][data-kind="level"] .ds-celebration__badge::after {
+  animation-iteration-count: 2;
+}
+@keyframes epices-vermicelles-eclat {
+  0% {
+    opacity: 0;
+    transform: scale(0.3) rotate(-14deg);
+  }
+  18% {
+    opacity: 1;
+  }
+  62% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.18) rotate(10deg) translateY(0.9rem);
+  }
+}
+/* still: the cookie keeps a few sprinkles round it */
+[data-effect="epices-vermicelles"][data-reduced] .ds-celebration__badge::before {
+  animation: none;
+  opacity: 0.9;
+}
+[data-effect="epices-vermicelles"][data-reduced] .ds-celebration__badge::after {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-effect="epices-vermicelles"] .ds-celebration__badge::before {
+    animation: none;
+    opacity: 0.9;
+  }
+  [data-effect="epices-vermicelles"] .ds-celebration__badge::after {
+    animation: none;
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "type": "palette",
+  "look": "epices",
+  "product": "palette_epices",
+  "names": {
+    "fr": "Palette sucre d'orge et pistache",
+    "en": "Candy cane and pistachio palette"
+  },
+  "descriptions": {
+    "fr": "Le rouge sucre d'orge et le vert pistache de la pâtisserie de Noël sur n'importe quelle interface.",
+    "en": "The Christmas bakery's candy-cane red and pistachio green over any interface."
+  },
+  "palette": {
+    "dark": {
+      "accent": "#ff6f61",
+      "accentAlt": "#a5d66b",
+      "contrast": "#2a0b07"
+    },
+    "light": {
+      "accent": "#b3261e",
+      "accentAlt": "#2f7a35",
+      "contrast": "#ffffff"
+    }
+  },
+  "economy": {
+    "price": 250,
+    "rarity": "common",
+    "collection": "palettes",
+    "icon": "palette",
+    "season": "christmas"
+  }
+}

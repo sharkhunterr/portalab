@@ -1,0 +1,26 @@
+{
+  "type": "name_style",
+  "look": "boreal-feuille-or",
+  "product": "name_boreal_feuille_or",
+  "names": {
+    "fr": "Feuille d'or givrée",
+    "en": "Frosted gold leaf"
+  },
+  "descriptions": {
+    "fr": "Votre nom en capitales ornées, en feuille d'or au liseré de givre, un reflet de bougie qui glisse dessus.",
+    "en": "Your name in ornate capitals, in gold leaf edged with frost, a candle-warm sheen sliding over it."
+  },
+  "render": {
+    "kind": "css",
+    "css": [
+      "name.css"
+    ]
+  },
+  "economy": {
+    "price": 420,
+    "rarity": "rare",
+    "collection": "names",
+    "icon": "feather",
+    "season": "christmas"
+  }
+}

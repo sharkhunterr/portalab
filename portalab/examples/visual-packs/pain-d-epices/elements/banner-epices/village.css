@@ -1,0 +1,143 @@
+/* a gingerbread village at dusk: four little houses of gingerbread, their roofs edged with royal icing,
+   icing dripping from the eaves, candy pearls on their corners, warm windows framed in icing, candy-cane
+   doorways; two pistachio cookie trees with a sugar star, a snowy ground in icing scallops, a gold moon and
+   sugar-grain stars — the middle kept calm. Sugar snow falls slowly (::after) and, now and then, a shooting
+   star crosses the sky (::before). Every shape is a sized, placed background layer: Portalab places the
+   banner itself. */
+.profile-banner[data-banner="epices-village"] {
+  background:
+    radial-gradient(circle at 50% 100%, #fffdf8 0 62%, transparent 64%) 0% 88.02% / 1.6rem 4.00% repeat-x,
+    linear-gradient(#fffdf8, #f1e4d2) 0% 100.00% / 100.00% 12.50% no-repeat,
+    linear-gradient(90deg, transparent 45%, #fffdf8 45% 55%, transparent 55%) 6.95% 76.81% / 3.60% 7.20% no-repeat,
+    linear-gradient(0deg, transparent 44%, #fffdf8 44% 56%, transparent 56%) 6.95% 76.81% / 3.60% 7.20% no-repeat,
+    radial-gradient(ellipse at 50% 60%, #fff1b8, #f6b84a 70%, #e08a2a) 6.95% 76.81% / 3.60% 7.20% no-repeat,
+    linear-gradient(#fffdf8, #fffdf8) 6.50% 78.34% / 4.60% 12.20% no-repeat,
+    radial-gradient(closest-side, #e53935 0 70%, #9e1c1c 85%, transparent) 2.94% 74.74% / 1.20% 5.00% no-repeat,
+    radial-gradient(closest-side, #7cb342 0 70%, #3f6f1f 85%, transparent) 13.06% 74.74% / 1.20% 5.00% no-repeat,
+    repeating-linear-gradient(90deg, #fffdf8 0 3px, transparent 3px 7px) 2.32% 68.39% / 12.96% 3.50% no-repeat,
+    repeating-linear-gradient(90deg, transparent 0 7px, #fffdf8 7px 10px, transparent 10px 21px) 2.32% 70.21% / 12.96% 6.00% no-repeat,
+    linear-gradient(#fffdf8, #fffdf8) 1.79% 66.46% / 13.92% 2.50% no-repeat,
+    linear-gradient(to bottom right, transparent 50%, #8a4f22 50.5%) 1.66% 57.50% / 6.96% 20.00% no-repeat,
+    linear-gradient(to bottom left, transparent 50%, #8a4f22 50.5%) 9.14% 57.50% / 6.96% 20.00% no-repeat,
+    linear-gradient(to bottom right, transparent 50%, #fffdf8 50.5%) 0.80% 55.56% / 7.76% 23.50% no-repeat,
+    linear-gradient(to bottom left, transparent 50%, #fffdf8 50.5%) 9.22% 55.56% / 7.76% 23.50% no-repeat,
+    linear-gradient(180deg, #c98a4f, #a8652e) 2.84% 86.84% / 12.00% 24.00% no-repeat,
+    linear-gradient(90deg, transparent 45%, #fffdf8 45% 55%, transparent 55%) 21.60% 71.32% / 4.80% 9.90% no-repeat,
+    linear-gradient(0deg, transparent 44%, #fffdf8 44% 56%, transparent 56%) 21.60% 71.32% / 4.80% 9.90% no-repeat,
+    radial-gradient(ellipse at 50% 60%, #fff1b8, #f6b84a 70%, #e08a2a) 21.60% 71.32% / 4.80% 9.90% no-repeat,
+    linear-gradient(#fffdf8, #fffdf8) 21.30% 72.57% / 5.80% 14.90% no-repeat,
+    radial-gradient(circle at 78% 55%, #f3c969 0 7%, transparent 9%) 29.27% 88.21% / 3.52% 15.18% no-repeat,
+    linear-gradient(#7a4019, #5a2e12) 29.27% 88.21% / 3.52% 15.18% no-repeat,
+    repeating-linear-gradient(-45deg, #d32f2f 0 3px, #fffdf8 3px 6px) 29.01% 87.78% / 4.72% 18.18% no-repeat,
+    radial-gradient(closest-side, #e53935 0 70%, #9e1c1c 85%, transparent) 18.62% 65.26% / 1.20% 5.00% no-repeat,
+    radial-gradient(closest-side, #7cb342 0 70%, #3f6f1f 85%, transparent) 32.79% 65.26% / 1.20% 5.00% no-repeat,
+    repeating-linear-gradient(90deg, #fffdf8 0 3px, transparent 3px 7px) 20.99% 59.07% / 17.28% 3.50% no-repeat,
+    repeating-linear-gradient(90deg, transparent 0 7px, #fffdf8 7px 10px, transparent 10px 21px) 20.99% 60.64% / 17.28% 6.00% no-repeat,
+    linear-gradient(#fffdf8, #fffdf8) 20.53% 57.23% / 18.56% 2.50% no-repeat,
+    linear-gradient(to bottom right, transparent 50%, #8a4f22 50.5%) 18.43% 42.67% / 9.28% 25.00% no-repeat,
+    linear-gradient(to bottom left, transparent 50%, #8a4f22 50.5%) 28.66% 42.67% / 9.28% 25.00% no-repeat,
+    linear-gradient(to bottom right, transparent 50%, #fffdf8 50.5%) 17.70% 39.86% / 10.08% 28.50% no-repeat,
+    linear-gradient(to bottom left, transparent 50%, #fffdf8 50.5%) 28.91% 39.86% / 10.08% 28.50% no-repeat,
+    linear-gradient(180deg, #c98a4f, #a8652e) 21.43% 85.07% / 16.00% 33.00% no-repeat,
+    linear-gradient(90deg, transparent 45%, #fffdf8 45% 55%, transparent 55%) 71.62% 73.80% / 4.50% 8.70% no-repeat,
+    linear-gradient(0deg, transparent 44%, #fffdf8 44% 56%, transparent 56%) 71.62% 73.80% / 4.50% 8.70% no-repeat,
+    radial-gradient(ellipse at 50% 60%, #fff1b8, #f6b84a 70%, #e08a2a) 71.62% 73.80% / 4.50% 8.70% no-repeat,
+    linear-gradient(#fffdf8, #fffdf8) 71.85% 75.18% / 5.50% 13.70% no-repeat,
+    radial-gradient(circle at 78% 55%, #f3c969 0 7%, transparent 9%) 78.18% 88.46% / 3.30% 13.34% no-repeat,
+    linear-gradient(#7a4019, #5a2e12) 78.18% 88.46% / 3.30% 13.34% no-repeat,
+    repeating-linear-gradient(-45deg, #d32f2f 0 3px, #fffdf8 3px 6px) 78.53% 88.05% / 4.50% 16.34% no-repeat,
+    radial-gradient(closest-side, #e53935 0 70%, #9e1c1c 85%, transparent) 67.21% 69.47% / 1.20% 5.00% no-repeat,
+    radial-gradient(closest-side, #7cb342 0 70%, #3f6f1f 85%, transparent) 80.36% 69.47% / 1.20% 5.00% no-repeat,
+    repeating-linear-gradient(90deg, #fffdf8 0 3px, transparent 3px 7px) 78.04% 63.21% / 16.20% 3.50% no-repeat,
+    repeating-linear-gradient(90deg, transparent 0 7px, #fffdf8 7px 10px, transparent 10px 21px) 78.04% 64.89% / 16.20% 6.00% no-repeat,
+    linear-gradient(#fffdf8, #fffdf8) 78.45% 61.33% / 17.40% 2.50% no-repeat,
+    linear-gradient(to bottom right, transparent 50%, #8a4f22 50.5%) 70.97% 49.35% / 8.70% 23.00% no-repeat,
+    linear-gradient(to bottom left, transparent 50%, #8a4f22 50.5%) 80.50% 49.35% / 8.70% 23.00% no-repeat,
+    linear-gradient(to bottom right, transparent 50%, #fffdf8 50.5%) 70.72% 46.94% / 9.50% 26.50% no-repeat,
+    linear-gradient(to bottom left, transparent 50%, #fffdf8 50.5%) 81.22% 46.94% / 9.50% 26.50% no-repeat,
+    linear-gradient(180deg, #c98a4f, #a8652e) 77.65% 85.92% / 15.00% 29.00% no-repeat,
+    linear-gradient(90deg, transparent 45%, #fffdf8 45% 55%, transparent 55%) 92.92% 77.99% / 3.30% 6.60% no-repeat,
+    linear-gradient(0deg, transparent 44%, #fffdf8 44% 56%, transparent 56%) 92.92% 77.99% / 3.30% 6.60% no-repeat,
+    radial-gradient(ellipse at 50% 60%, #fff1b8, #f6b84a 70%, #e08a2a) 92.92% 77.99% / 3.30% 6.60% no-repeat,
+    linear-gradient(#fffdf8, #fffdf8) 93.36% 79.57% / 4.30% 11.60% no-repeat,
+    radial-gradient(closest-side, #e53935 0 70%, #9e1c1c 85%, transparent) 87.45% 76.84% / 1.20% 5.00% no-repeat,
+    radial-gradient(closest-side, #7cb342 0 70%, #3f6f1f 85%, transparent) 96.56% 76.84% / 1.20% 5.00% no-repeat,
+    repeating-linear-gradient(90deg, #fffdf8 0 3px, transparent 3px 7px) 97.09% 70.47% / 11.88% 3.50% no-repeat,
+    repeating-linear-gradient(90deg, transparent 0 7px, #fffdf8 7px 10px, transparent 10px 21px) 97.09% 72.34% / 11.88% 6.00% no-repeat,
+    linear-gradient(#fffdf8, #fffdf8) 97.57% 68.51% / 12.76% 2.50% no-repeat,
+    linear-gradient(to bottom right, transparent 50%, #8a4f22 50.5%) 90.92% 60.98% / 6.38% 18.00% no-repeat,
+    linear-gradient(to bottom left, transparent 50%, #8a4f22 50.5%) 97.74% 60.98% / 6.38% 18.00% no-repeat,
+    linear-gradient(to bottom right, transparent 50%, #fffdf8 50.5%) 90.84% 59.24% / 7.18% 21.50% no-repeat,
+    linear-gradient(to bottom left, transparent 50%, #fffdf8 50.5%) 98.58% 59.24% / 7.18% 21.50% no-repeat,
+    linear-gradient(180deg, #c98a4f, #a8652e) 96.63% 87.18% / 11.00% 22.00% no-repeat,
+    radial-gradient(closest-side, #fff6d8 0 25%, #f3c969 50%, transparent 75%) 40.35% 58.70% / 1.60% 8.00% no-repeat,
+    linear-gradient(to bottom right, transparent 50%, #5f9b34 50.5%) 39.23% 68.21% / 2.09% 13.50% no-repeat,
+    linear-gradient(to bottom left, transparent 50%, #5f9b34 50.5%) 41.36% 68.21% / 2.09% 13.50% no-repeat,
+    linear-gradient(to bottom right, transparent 50%, #4e8a2a 50.5%) 38.82% 82.82% / 2.75% 15.00% no-repeat,
+    linear-gradient(to bottom left, transparent 50%, #4e8a2a 50.5%) 41.65% 82.82% / 2.75% 15.00% no-repeat,
+    linear-gradient(to bottom right, transparent 50%, #fffdf8 50.5%) 38.56% 82.41% / 3.15% 17.00% no-repeat,
+    linear-gradient(to bottom left, transparent 50%, #fffdf8 50.5%) 41.82% 82.41% / 3.15% 17.00% no-repeat,
+    linear-gradient(#6b3518, #6b3518) 40.42% 88.55% / 0.80% 3.90% no-repeat,
+    radial-gradient(closest-side, #fff6d8 0 25%, #f3c969 50%, transparent 75%) 58.64% 65.22% / 1.60% 8.00% no-repeat,
+    linear-gradient(to bottom right, transparent 50%, #5f9b34 50.5%) 57.78% 72.87% / 1.71% 10.80% no-repeat,
+    linear-gradient(to bottom left, transparent 50%, #5f9b34 50.5%) 59.52% 72.87% / 1.71% 10.80% no-repeat,
+    linear-gradient(to bottom right, transparent 50%, #4e8a2a 50.5%) 57.54% 84.23% / 2.25% 12.00% no-repeat,
+    linear-gradient(to bottom left, transparent 50%, #4e8a2a 50.5%) 59.85% 84.23% / 2.25% 12.00% no-repeat,
+    linear-gradient(to bottom right, transparent 50%, #fffdf8 50.5%) 57.37% 83.86% / 2.65% 14.00% no-repeat,
+    linear-gradient(to bottom left, transparent 50%, #fffdf8 50.5%) 60.09% 83.86% / 2.65% 14.00% no-repeat,
+    linear-gradient(#6b3518, #6b3518) 58.57% 88.65% / 0.80% 3.12% no-repeat,
+    radial-gradient(2.4rem 2.4rem at 84% 22%, #fff8e1 0 42%, #fff8e166 50%, transparent 100%),
+    radial-gradient(circle, #fffdf8 0 1px, transparent 1.6px) 0 0 / 47px 31px,
+    radial-gradient(circle, #ffe9a8bb 0 0.8px, transparent 1.4px) 21px 13px / 71px 43px,
+    linear-gradient(180deg, #27355f 0%, #4f4580 40%, #b77a8a 68%, #f0b98a 86%, #f7d9b0 100%);
+}
+.profile-banner[data-banner="epices-village"]::after {
+  content: "";
+  position: absolute;
+  inset: -186px 0 0 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle, #fffdf8dd 0 1.6px, transparent 2.2px) 0 0 / 62px 62px,
+    radial-gradient(circle, #fffdf899 0 1.1px, transparent 1.7px) 23px 31px / 41px 93px;
+  animation: epices-village-neige 16s linear infinite;
+}
+.profile-banner[data-banner="epices-village"]::before {
+  content: "";
+  position: absolute;
+  inset-block-start: 12%;
+  inset-inline-start: 18%;
+  inline-size: 3.4rem;
+  block-size: 2px;
+  border-radius: 2px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, #fff8e1);
+  rotate: 14deg;
+  opacity: 0;
+  animation: epices-village-etoile 11s ease-in 3s infinite;
+}
+@keyframes epices-village-neige {
+  to {
+    transform: translateY(186px);
+  }
+}
+@keyframes epices-village-etoile {
+  0%,
+  88% {
+    opacity: 0;
+    transform: translateX(0);
+  }
+  91% {
+    opacity: 1;
+  }
+  97%,
+  100% {
+    opacity: 0;
+    transform: translateX(9rem);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .profile-banner[data-banner="epices-village"]::after,
+  .profile-banner[data-banner="epices-village"]::before {
+    animation: none;
+  }
+}

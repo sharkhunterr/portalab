@@ -1,7 +1,7 @@
 import { type CSSProperties, memo } from "react";
 import type { Ambient } from "../a11y/preferences";
 import "./ambient.css";
-import { useExternalRevision } from "../visuals/registry";
+import { externalLook, useExternalRevision } from "../visuals/registry";
 import { isPremiumAmbient, PremiumAmbient, premiumFallback } from "./premium/PremiumAmbient";
 import { WeatherAmbient } from "./premium/WeatherAmbient";
 
@@ -102,6 +102,15 @@ function particles(kind: Ambient, count: number) {
   });
 }
 
+/** Issue 526: a pack's CSS ambience gets particles too (its stylesheet draws them) — as many as a busy
+ * built-in one. */
+const PACK_PARTICLES = 36;
+
+function packCount(kind: string): number | undefined {
+  const element = externalLook("ambient", kind) ?? externalLook("profile_background", kind);
+  return element?.kind === "css" ? PACK_PARTICLES : undefined;
+}
+
 export const AmbientLayer = memo(function AmbientLayer({
   kind,
   contained = false,
@@ -131,7 +140,7 @@ export const AmbientLayer = memo(function AmbientLayer({
       />
     );
   }
-  const count = COUNTS[kind];
+  const count = COUNTS[kind] ?? packCount(kind);
   if (kind === "none" || !count) return null;
   return (
     <div className="ambient" data-ambient={kind} data-contained={contained || undefined} aria-hidden="true">

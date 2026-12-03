@@ -1,0 +1,26 @@
+{
+  "type": "ambient",
+  "look": "epices-sucre",
+  "product": "ambient_epices_sucre",
+  "names": {
+    "fr": "Sucre et vermicelles",
+    "en": "Sugar and sprinkles"
+  },
+  "descriptions": {
+    "fr": "Version légère : des vermicelles de couleur, des perles et des paillettes de sucre tombent doucement derrière le portail en tournoyant, dans la lueur chaude d'un four au pied de l'écran.",
+    "en": "Light version: coloured sprinkles, sugar pearls and sugar sparkles drift down behind the portal, turning, in the warm glow of an oven at the foot of the screen."
+  },
+  "render": {
+    "kind": "css",
+    "css": [
+      "sugar.css"
+    ]
+  },
+  "economy": {
+    "price": 450,
+    "rarity": "rare",
+    "collection": "ambients",
+    "icon": "snowflake",
+    "season": "christmas"
+  }
+}

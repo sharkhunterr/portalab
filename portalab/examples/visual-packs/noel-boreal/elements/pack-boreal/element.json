@@ -1,0 +1,38 @@
+{
+  "type": "bundle",
+  "product": "ultimate_boreal_noel",
+  "names": {
+    "fr": "Pack de thème Noël boréal",
+    "en": "Northern Christmas theme pack"
+  },
+  "descriptions": {
+    "fr": "Tout l'univers Noël boréal en HD : son interface et tout ce qui va avec — la nuit boréale, la couronne d'or givrée, la boule de Noël, l'aurore de Noël, la neige et les étincelles d'or, le nom en feuille d'or, la bannière du village, les notifications en étiquette de cadeau et leur flocon, la palette, le titre et le badge.",
+    "en": "The whole Northern Christmas universe in HD: its interface and everything that goes with it — the northern night, the frosted gold wreath, the Christmas bauble, the Christmas aurora, the snow and gold sparks, the gold-leaf name, the village banner, the gift-tag notifications and their snowflake, the palette, the title and the badge."
+  },
+  "payload": {
+    "products": [
+      "theme_boreal_noel",
+      "ambient_boreal_nuit",
+      "frame_boreal_couronne",
+      "level_boreal_boule",
+      "levelup_boreal_aurore",
+      "effect_boreal_etincelles",
+      "name_boreal_feuille_or",
+      "banner_boreal_village",
+      "notif_boreal_etiquette",
+      "notifanim_boreal_flocon",
+      "palette_boreal_noel",
+      "title_gardien_des_lumieres",
+      "badge_boreal_etoile"
+    ]
+  },
+  "economy": {
+    "price": 5900,
+    "rarity": "legendary",
+    "level": 20,
+    "collection": "ultimate",
+    "icon": "crown",
+    "supply": 10,
+    "season": "christmas"
+  }
+}

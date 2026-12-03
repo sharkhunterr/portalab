@@ -8,6 +8,15 @@ data contracts of widgets, the analysis codes, the workflow). Complete examples:
 - `nordlys/`: an interface (on a built-in navigation), a GPU level-up, GPU and CSS frames, a name style with its
   own font, a JavaScript celebration, a GPU ambience, a palette, a title, a badge, the theme pack and a booster;
 - `abysses/`: the same, and **a navigation of its own** (`nav-sonar/`: a sonar bar that opens on the depths);
+- `noel-boreal/` (`boreal-noel`): **a Christmas universe in HD** — a night at the North Pole: a GPU ambience
+  (aurora over the stars and the moon, a snowy village with flickering windows, a decorated fir, snow on three
+  depths, Santa's sleigh crossing the moon now and then), a gold and frost interface on the launcher with a
+  garland under its header, GPU frame, level bauble, aurora level-up and gold-spark celebration, a frosted gift-tag
+  notification, its name, banner, badge, title, palette and ultimate pack;
+- `pain-d-epices/` (`epices`): **a light Christmas universe, CSS only** — a gingerbread bakery in warm light
+  colours: cards rimmed with gingerbread and royal icing, a candy-cane ribbon header, sugar flakes, an oven that
+  « dings » a cookie at each level, sprinkles, an iced-letter name, a gingerbread village banner, recipe-card
+  notifications, its badge, title, palette and ultimate pack;
 - `booster-scene/` (`maree`): **a whole booster scene** (spec 028, US5) — the deep as the stage's background, the
   booster as a cursed pirate's chest (its strip becomes the lid, its emblem a skull on the lock), an opening
   of its own that replaces Portalab's tear (the lid swings open, light, bubbles and coins, the cards escaping),

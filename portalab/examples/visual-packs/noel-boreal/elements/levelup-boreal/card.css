@@ -1,0 +1,14 @@
+/* the level's card as a night-blue glass plaque rimmed in gold, a frosted top (only this look's card) */
+.levelup[data-look="boreal-aurore"] .levelup__card {
+  border: 1px solid #e8b84acc;
+  background:
+    radial-gradient(ellipse 60% 12% at 50% 0, #eef6ff40, transparent 70%),
+    linear-gradient(180deg, #0b1a30f2, #07111ff2);
+  color: #f4efe3;
+  box-shadow: 0 0 0 3px #07111f, 0 0 0 4px #e8b84a66, 0 0 2.6rem #5cc99a44, 0 0 4rem #e8b84a33;
+}
+.levelup[data-look="boreal-aurore"] .levelup__title {
+  color: #ffd98a;
+  letter-spacing: 0.08em;
+  text-shadow: 0 0 0.8rem #e8b84a99, 0 0 1.6rem #5cc99a55;
+}

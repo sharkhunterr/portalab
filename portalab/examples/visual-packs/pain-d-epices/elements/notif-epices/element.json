@@ -1,0 +1,26 @@
+{
+  "type": "notification_style",
+  "look": "epices-recette",
+  "product": "notif_epices_recette",
+  "names": {
+    "fr": "Notifications fiche recette",
+    "en": "Recipe card notifications"
+  },
+  "descriptions": {
+    "fr": "Des notifications écrites sur une fiche recette crème lignée, un ruban sucre d'orge le long du bord, une perle de sucre en guise d'épingle et le bas découpé à l'emporte-pièce.",
+    "en": "Notifications written on a ruled cream recipe card, a candy-cane ribbon along its edge, a sugar pearl as its pin and its foot cut with a cookie cutter."
+  },
+  "render": {
+    "kind": "css",
+    "css": [
+      "recipe.css"
+    ]
+  },
+  "economy": {
+    "price": 500,
+    "rarity": "rare",
+    "collection": "looks",
+    "icon": "bell",
+    "season": "christmas"
+  }
+}

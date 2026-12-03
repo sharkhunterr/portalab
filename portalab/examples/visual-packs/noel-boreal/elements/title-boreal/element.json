@@ -1,0 +1,29 @@
+{
+  "type": "title",
+  "look": "boreal-gardien",
+  "product": "title_gardien_des_lumieres",
+  "names": {
+    "fr": "Titre : Gardien des lumières de Noël",
+    "en": "Title: Keeper of the Christmas lights"
+  },
+  "descriptions": {
+    "fr": "« Gardien des lumières de Noël » en capitales d'or sous votre nom, une lueur d'aurore derrière.",
+    "en": "« Keeper of the Christmas lights » in gold capitals under your name, an aurora glow behind."
+  },
+  "render": {
+    "kind": "css",
+    "css": [
+      "look.css"
+    ]
+  },
+  "payload": {
+    "label": "Keeper of the Christmas lights"
+  },
+  "economy": {
+    "price": 300,
+    "rarity": "rare",
+    "collection": "titles",
+    "icon": "trophy",
+    "season": "christmas"
+  }
+}

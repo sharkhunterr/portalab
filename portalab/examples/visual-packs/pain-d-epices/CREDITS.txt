@@ -1,0 +1,6 @@
+Gingerbread (Pain d'épices) — a sweet Christmas universe — an example visual pack for Portalab (CC0-1.0), light
+version: every look is a stylesheet (no GPU shader, no script), every stylesheet and drawing original.
+
+Font: Sniglet ExtraBold by Haley Fiege (with Brenda Gallo and Pablo Impallari) — SIL Open Font License 1.1
+(https://openfontlicense.org), from Google Fonts (latin subset); embedded unmodified as Sniglet.woff2 in the
+interface (its headings) and the name style, each with its licence (OFL.txt).

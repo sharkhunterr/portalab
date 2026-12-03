@@ -1,0 +1,65 @@
+/* sugar and sprinkles drifting down in a warm kitchen (Portalab's spans: --size, --duration, --delay,
+   --drift): candy sprinkles, sugar pearls and sugar sparkles turning as they fall; the layer itself keeps
+   the middle clear — only an oven's warm glow rising from the foot of the screen and the corners */
+[data-ambient="epices-sucre"] {
+  background:
+    radial-gradient(ellipse 80% 34% at 50% 108%, #ffb45a30, transparent 72%),
+    radial-gradient(ellipse 34% 40% at 0 100%, #e8a04a1c, transparent 70%),
+    radial-gradient(ellipse 34% 40% at 100% 100%, #e8a04a1c, transparent 70%);
+}
+[data-ambient="epices-sucre"] > span {
+  top: -4vh;
+  inline-size: calc(0.8rem * var(--size));
+  block-size: calc(0.26rem * var(--size));
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ef5a5f, #c62828);
+  box-shadow: 0 1px 0 #5a2e1226;
+  opacity: 0.8;
+  animation-name: epices-sucre-tombe;
+}
+/* pistachio sprinkles */
+[data-ambient="epices-sucre"] > span:nth-child(5n + 1) {
+  background: linear-gradient(180deg, #a5d66b, #5f9b34);
+}
+/* white sprinkles, a cookie-brown edge so they show on a light page */
+[data-ambient="epices-sucre"] > span:nth-child(5n + 2) {
+  background: linear-gradient(180deg, #ffffff, #f1e6d6);
+  box-shadow: 0 0 0 1px #c98a4f66;
+}
+/* sugar pearls, gold and round */
+[data-ambient="epices-sucre"] > span:nth-child(5n + 3) {
+  inline-size: calc(0.34rem * var(--size));
+  block-size: calc(0.34rem * var(--size));
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff6d8 0 18%, #e8b04a 45%, #a8741c);
+}
+/* sugar sparkles: a little four-pointed glint */
+[data-ambient="epices-sucre"] > span:nth-child(5n + 4) {
+  inline-size: calc(0.7rem * var(--size));
+  block-size: calc(0.7rem * var(--size));
+  border-radius: 0;
+  background:
+    radial-gradient(circle, #fffdf4 0 14%, transparent 22%),
+    linear-gradient(90deg, transparent 45%, #f3c969 45% 55%, transparent 55%),
+    linear-gradient(0deg, transparent 45%, #f3c969 45% 55%, transparent 55%);
+  -webkit-mask: radial-gradient(circle, #000 0 22%, transparent 70%);
+  mask: radial-gradient(circle, #000 0 22%, transparent 70%);
+  box-shadow: none;
+  opacity: 0.9;
+}
+@keyframes epices-sucre-tombe {
+  from {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(calc(var(--drift) * 0.5), 54vh, 0) rotate(220deg);
+  }
+  to {
+    transform: translate3d(var(--drift), 108vh, 0) rotate(440deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-ambient="epices-sucre"] > span {
+    animation: none;
+  }
+}

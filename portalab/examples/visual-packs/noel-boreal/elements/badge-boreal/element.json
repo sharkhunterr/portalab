@@ -1,0 +1,30 @@
+{
+  "type": "badge",
+  "look": "boreal-etoile",
+  "product": "badge_boreal_etoile",
+  "names": {
+    "fr": "Badge Étoile du sapin",
+    "en": "Fir star badge"
+  },
+  "descriptions": {
+    "fr": "L'étoile d'or du sapin sur un jeton bleu nuit, un liseré de givre, une lueur de bougie qui respire.",
+    "en": "The fir's gold star on a night-blue token, a rim of frost, a candle glow breathing."
+  },
+  "render": {
+    "kind": "css",
+    "css": [
+      "look.css"
+    ]
+  },
+  "payload": {
+    "label": "Fir star",
+    "icon": "star"
+  },
+  "economy": {
+    "price": 320,
+    "rarity": "rare",
+    "collection": "badges",
+    "icon": "star",
+    "season": "christmas"
+  }
+}

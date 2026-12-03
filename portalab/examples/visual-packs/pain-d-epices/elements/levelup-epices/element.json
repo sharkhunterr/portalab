@@ -1,0 +1,26 @@
+{
+  "type": "level_up",
+  "look": "epices-four",
+  "product": "levelup_epices_four",
+  "names": {
+    "fr": "Ding ! Le four",
+    "en": "Ding! The oven"
+  },
+  "descriptions": {
+    "fr": "Version légère : un four émaillé crème monte au pied de l'écran dans une lueur chaude, sonne « Ding ! » en tremblant, souffle une bouffée de chaleur, une gerbe de vermicelles et de perles de sucre jaillit de sa porte, puis la carte du niveau — un biscuit cerclé de glace royale — sort du four et atterrit en s'écrasant un peu.",
+    "en": "Light version: a cream enamel oven rises at the foot of the screen in a warm glow, rings « Ding! » with a shake, breathes out a puff of heat, a fan of sprinkles and sugar pearls bursts from its door, then the level's card — a cookie rimmed with royal icing — pops out of the oven and lands with a little squash."
+  },
+  "render": {
+    "kind": "css",
+    "css": [
+      "oven.css"
+    ]
+  },
+  "economy": {
+    "price": 650,
+    "rarity": "rare",
+    "collection": "levels",
+    "icon": "trophy",
+    "season": "christmas"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "type": "title",
+  "look": "epices-patissier",
+  "product": "title_epices_patissier",
+  "names": {
+    "fr": "Titre : Maître pâtissier de Noël",
+    "en": "Title: Christmas master baker"
+  },
+  "descriptions": {
+    "fr": "« Maître pâtissier de Noël » en lettres sucre d'orge cernées de glace sous votre nom.",
+    "en": "« Christmas master baker » in candy-cane letters outlined in icing under your name."
+  },
+  "render": {
+    "kind": "css",
+    "css": [
+      "look.css"
+    ]
+  },
+  "payload": {
+    "label": "Christmas master baker"
+  },
+  "economy": {
+    "price": 300,
+    "rarity": "rare",
+    "collection": "titles",
+    "icon": "trophy",
+    "season": "christmas"
+  }
+}

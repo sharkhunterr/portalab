@@ -1,0 +1,26 @@
+{
+  "type": "avatar_frame",
+  "look": "epices-couronne",
+  "product": "frame_epices_couronne",
+  "names": {
+    "fr": "Couronne de biscuit glacée",
+    "en": "Iced cookie wreath"
+  },
+  "descriptions": {
+    "fr": "Un anneau de pain d'épices doré autour de votre avatar, serti de perles de sucre rouges, vertes, blanches et dorées, et un cordon de glace royale qui tourne lentement.",
+    "en": "A ring of golden gingerbread round your avatar, set with red, green, white and gold sugar pearls, and a beaded line of royal icing turning slowly."
+  },
+  "render": {
+    "kind": "css",
+    "css": [
+      "wreath.css"
+    ]
+  },
+  "economy": {
+    "price": 450,
+    "rarity": "rare",
+    "collection": "profile",
+    "icon": "user",
+    "season": "christmas"
+  }
+}

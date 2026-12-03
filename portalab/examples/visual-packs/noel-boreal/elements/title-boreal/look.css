@@ -1,0 +1,15 @@
+/* the pack's own font, next to this sheet (Cinzel Decorative, OFL-1.1, see OFL.txt) */
+@font-face {
+  font-family: "Noel Boreal Display";
+  src: url("CinzelDecorative-Bold.woff2") format("woff2");
+  font-weight: 400 900;
+  font-display: swap;
+}
+/* the title in gold capitals, a cold aurora glow behind it */
+.cosmetic-title[data-style="boreal-gardien"] {
+  font-family: "Noel Boreal Display", "Cinzel Decorative", Georgia, serif;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #f2c75c;
+  text-shadow: 0 0 1px #fff3cf, 0 0 0.6rem #5cc99a66;
+}

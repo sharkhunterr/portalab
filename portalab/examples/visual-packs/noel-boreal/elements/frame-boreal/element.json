@@ -1,0 +1,27 @@
+{
+  "type": "avatar_frame",
+  "look": "boreal-couronne",
+  "product": "frame_boreal_couronne",
+  "names": {
+    "fr": "Couronne d'or givrée",
+    "en": "Frosted gold wreath"
+  },
+  "descriptions": {
+    "fr": "Un anneau d'or ciselé autour de votre avatar, couvert de givre et de neige sur le dessus, un nœud de velours rouge en bas, une guirlande de petites lumières qui s'allument tour à tour, un reflet qui fait le tour (HD).",
+    "en": "A chased gold ring round your avatar, rimed with frost and snow on top, a red velvet bow below, a string of little lights glowing in turn, a glint running round (HD)."
+  },
+  "render": {
+    "kind": "glsl",
+    "file": "wreath.glsl",
+    "radius": "50%"
+  },
+  "economy": {
+    "price": 1300,
+    "rarity": "epic",
+    "level": 14,
+    "collection": "profile",
+    "icon": "user",
+    "season": "christmas"
+  },
+  "preview": "preview.png"
+}

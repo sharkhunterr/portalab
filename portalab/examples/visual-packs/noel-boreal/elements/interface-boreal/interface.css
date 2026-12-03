@@ -1,0 +1,63 @@
+/* the Northern Christmas interface's own touches: its display font, a garland of lights hanging under the
+   header, frosted cards rimmed in gold with a rime of snow along their top */
+@font-face {
+  font-family: "Noel Boreal Display";
+  src: url("CinzelDecorative-Bold.woff2") format("woff2");
+  font-weight: 400 900;
+  font-display: swap;
+}
+[data-theme="boreal-noel"] .shell-header {
+  box-shadow: 0 1px 0 #e8b84a55, 0 0.8rem 1.8rem -1.2rem #5cc99a55;
+}
+/* the garland: a gold wire sagging between hooks, warm-white and gold bulbs (::after), red and green ones
+   (::before) answering them, each set glowing in turn */
+[data-theme="boreal-noel"] .shell-header::after,
+[data-theme="boreal-noel"] .shell-header::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: -11px;
+  block-size: 13px;
+  pointer-events: none;
+}
+[data-theme="boreal-noel"] .shell-header::after {
+  background:
+    radial-gradient(circle at 50% 70%, #ffd36b 0 2.5px, #ffd36b66 3.5px, transparent 6px) -36px 0 / 96px 13px repeat-x,
+    radial-gradient(circle at 50% 70%, #fff3d6 0 2.5px, #fff3d666 3.5px, transparent 6px) 12px 0 / 96px 13px repeat-x,
+    radial-gradient(ellipse 13px 7px at 50% 0, transparent 80%, #b8903a 85% 96%, transparent 100%) 0 0 / 24px 9px repeat-x;
+  animation: boreal-garland 2.6s ease-in-out infinite alternate;
+}
+[data-theme="boreal-noel"] .shell-header::before {
+  background:
+    radial-gradient(circle at 50% 70%, #ff7f6e 0 2.5px, #ff7f6e66 3.5px, transparent 6px) -12px 0 / 96px 13px repeat-x,
+    radial-gradient(circle at 50% 70%, #7fe0b0 0 2.5px, #7fe0b066 3.5px, transparent 6px) 36px 0 / 96px 13px repeat-x;
+  animation: boreal-garland 2.6s ease-in-out -1.3s infinite alternate;
+}
+@keyframes boreal-garland {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.45;
+  }
+}
+[data-theme="boreal-noel"] .ds-card,
+[data-theme="boreal-noel"] .admin-section {
+  border-color: #e8b84a45;
+  box-shadow: inset 0 1px 0 #fff3d61f, inset 0 0 1.6rem #5cc99a0a, 0 0.6rem 1.6rem -0.9rem #000d;
+  background-image:
+    radial-gradient(ellipse 0.75rem 0.22rem at 50% 0, #e6f0ff38 50%, transparent 66%),
+    linear-gradient(180deg, #e6f0ff0f, transparent 3rem);
+  background-size: 1.3rem 0.3rem, auto;
+  background-repeat: repeat-x, no-repeat;
+}
+[data-theme="boreal-noel"] .ds-page-header__title {
+  color: #f6d27a;
+  text-shadow: 0 0 1.2rem #e8b84a44;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="boreal-noel"] .shell-header::after,
+  [data-theme="boreal-noel"] .shell-header::before {
+    animation: none;
+  }
+}

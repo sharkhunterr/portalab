@@ -1,0 +1,230 @@
+{
+  "schemaVersion": 2,
+  "key": "epices",
+  "name": "Pain d'épices",
+  "colorScheme": "light",
+  "colors": {
+    "surface": "#fbf3e6",
+    "surfaceRaised": "#fffaf2",
+    "text": "#3a2214",
+    "textMuted": "#6b4630",
+    "border": "#e4cba8",
+    "accent": "#b3261e",
+    "accentContrast": "#ffffff",
+    "focus": "#1f5fa8",
+    "accentAlt": "#2f7a35",
+    "rarity": {
+      "common": "#6f5a48",
+      "rare": "#1f5fa8",
+      "epic": "#7a3a9a",
+      "legendary": "#946200"
+    }
+  },
+  "states": {
+    "loading": {
+      "fg": "#3b3f4a",
+      "bg": "#ece7dc",
+      "icon": "spinner"
+    },
+    "available": {
+      "fg": "#1f6b3a",
+      "bg": "#e3efe4",
+      "icon": "check"
+    },
+    "partial": {
+      "fg": "#7a4b00",
+      "bg": "#f6ead2",
+      "icon": "half"
+    },
+    "stale": {
+      "fg": "#6e5300",
+      "bg": "#f3ecd4",
+      "icon": "clock"
+    },
+    "error": {
+      "fg": "#8f1d24",
+      "bg": "#f6e0e0",
+      "icon": "warning"
+    },
+    "unavailable": {
+      "fg": "#7a2a3a",
+      "bg": "#f1e2e6",
+      "icon": "blocked"
+    },
+    "maintenance": {
+      "fg": "#4b3a8a",
+      "bg": "#e8e4f4",
+      "icon": "wrench"
+    },
+    "unauthorized": {
+      "fg": "#7a2a5a",
+      "bg": "#f1e2ec",
+      "icon": "lock"
+    },
+    "no-data": {
+      "fg": "#4a4f5a",
+      "bg": "#ebe8e1",
+      "icon": "lines"
+    },
+    "syncing": {
+      "fg": "#1f4f7a",
+      "bg": "#e1eaf3",
+      "icon": "sync"
+    }
+  },
+  "typography": {
+    "fontFamily": "\"Plus Jakarta Sans Variable\", \"Inter Variable\", sans-serif",
+    "headingFamily": "\"Epices Sniglet\", Sniglet, \"Plus Jakarta Sans Variable\", sans-serif",
+    "headingCase": "none",
+    "headingEffect": "none"
+  },
+  "radii": {
+    "sm": 0.5,
+    "md": 0.9
+  },
+  "motion": {
+    "profile": "playful",
+    "celebration": "epices-vermicelles",
+    "fastMs": 160,
+    "normalMs": 320,
+    "levelUp": "epices-four"
+  },
+  "layout": {
+    "nav": {
+      "desktop": "tabs",
+      "tablet": "tabs",
+      "phone": "bottom-bar"
+    },
+    "header": "centered",
+    "headerPosition": "top",
+    "cards": "paper",
+    "content": "wide",
+    "corners": "round",
+    "widgetFrame": "card"
+  },
+  "icons": {
+    "set": "outline",
+    "overrides": {
+      "home": "cake",
+      "media": "sofa",
+      "film": "tv",
+      "compass": "candy-cane",
+      "server": "flame",
+      "users": "smile",
+      "shop": "candy",
+      "lifebuoy": "coffee",
+      "trophy": "star",
+      "search": "eye",
+      "coins": "cookie"
+    }
+  },
+  "background": {
+    "fallback": "#fbf3e6",
+    "pattern": "plaid",
+    "ambient": "epices-sucre"
+  },
+  "sounds": {
+    "notification": "asset:magic/notification.wav",
+    "alert": "asset:magic/alert.wav",
+    "success": "asset:magic/success.wav",
+    "reward": "asset:magic/reward.wav",
+    "levelUp": "asset:magic/level-up.wav",
+    "ui": "asset:magic/ui.wav"
+  },
+  "notification": {
+    "style": "epices-recette",
+    "animation": "epices-fournee"
+  },
+  "vocabulary": {
+    "fr": {
+      "nav:nav.home": "La cuisine",
+      "nav:nav.section.home": "La cuisine",
+      "dashboard:title": "La cuisine",
+      "nav:nav.media": "Le salon",
+      "nav:nav.section.media": "Le salon",
+      "media:home.title": "Le salon",
+      "nav:nav.media_requests": "Ma liste de gourmandises",
+      "nav:nav.media_insights": "Le bilan des fournées",
+      "media:insights.title": "Le bilan des fournées",
+      "nav:nav.section.content": "Les recettes",
+      "nav:nav.news": "La gazette du fournil",
+      "news:title": "La gazette du fournil",
+      "nav:nav.wiki": "Le grand livre de recettes",
+      "wiki:title": "Le grand livre de recettes",
+      "nav:nav.search": "Fouiller le garde-manger",
+      "search:title": "Fouiller le garde-manger",
+      "nav:nav.calendar": "Agenda des fêtes",
+      "calendar:title": "Agenda des fêtes",
+      "nav:nav.services": "Le fournil",
+      "nav:nav.section.services": "Le fournil",
+      "nav:nav.statistics": "Le carnet des fournées",
+      "statistics:title": "Le carnet des fournées",
+      "nav:nav.community": "Le village en pain d'épices",
+      "nav:nav.section.community": "Le village en pain d'épices",
+      "community:title": "Le village en pain d'épices",
+      "nav:nav.progression": "Mon tablier de pâtissier",
+      "gamification:progression.title": "Mon tablier de pâtissier",
+      "nav:nav.campaigns": "Les festivités",
+      "campaigns:page.title": "Les festivités",
+      "nav:nav.marketplace": "La confiserie",
+      "nav:nav.section.marketplace": "La confiserie",
+      "marketplace:catalog.title": "La confiserie",
+      "nav:nav.projects": "Fournées en préparation",
+      "marketplace:projects.title": "Fournées en préparation",
+      "marketplace:owned.title": "Ma boîte à biscuits",
+      "nav:nav.support": "Le comptoir du pâtissier",
+      "nav:nav.section.support": "Le comptoir du pâtissier",
+      "nav:nav.incidents": "Fournées brûlées",
+      "support:incident.title": "Fournées brûlées",
+      "nav:nav.feedback": "Le livre d'or des gourmands",
+      "support:feedback.title": "Le livre d'or des gourmands",
+      "gamification:value.coins": "Biscuits",
+      "gamification:value.xp": "Sucre"
+    },
+    "en": {
+      "nav:nav.home": "The kitchen",
+      "nav:nav.section.home": "The kitchen",
+      "dashboard:title": "The kitchen",
+      "nav:nav.media": "The parlour",
+      "nav:nav.section.media": "The parlour",
+      "media:home.title": "The parlour",
+      "nav:nav.media_requests": "My treat list",
+      "nav:nav.media_insights": "The batch review",
+      "media:insights.title": "The batch review",
+      "nav:nav.section.content": "The recipes",
+      "nav:nav.news": "The bakehouse gazette",
+      "news:title": "The bakehouse gazette",
+      "nav:nav.wiki": "The big recipe book",
+      "wiki:title": "The big recipe book",
+      "nav:nav.search": "Raid the pantry",
+      "search:title": "Raid the pantry",
+      "nav:nav.calendar": "Holiday planner",
+      "calendar:title": "Holiday planner",
+      "nav:nav.services": "The bakehouse",
+      "nav:nav.section.services": "The bakehouse",
+      "nav:nav.statistics": "The baking log",
+      "statistics:title": "The baking log",
+      "nav:nav.community": "Gingerbread village",
+      "nav:nav.section.community": "Gingerbread village",
+      "community:title": "Gingerbread village",
+      "nav:nav.progression": "My baker's apron",
+      "gamification:progression.title": "My baker's apron",
+      "nav:nav.campaigns": "Festivities",
+      "campaigns:page.title": "Festivities",
+      "nav:nav.marketplace": "The sweet shop",
+      "nav:nav.section.marketplace": "The sweet shop",
+      "marketplace:catalog.title": "The sweet shop",
+      "nav:nav.projects": "Batches in the oven",
+      "marketplace:projects.title": "Batches in the oven",
+      "marketplace:owned.title": "My cookie tin",
+      "nav:nav.support": "The baker's counter",
+      "nav:nav.section.support": "The baker's counter",
+      "nav:nav.incidents": "Burnt batches",
+      "support:incident.title": "Burnt batches",
+      "nav:nav.feedback": "The tasters' guestbook",
+      "support:feedback.title": "The tasters' guestbook",
+      "gamification:value.coins": "Cookies",
+      "gamification:value.xp": "Sugar"
+    }
+  }
+}

@@ -1,0 +1,92 @@
+/* a snowy village under the northern lights: houses with lit windows, a chapel, a decorated fir, the moon;
+   the aurora shimmering slowly (::before) and the snow falling in two depths (::after) */
+.profile-banner[data-banner="boreal-village"] {
+  background:
+    /* the fir's gold star and its lights */
+    radial-gradient(circle, #ffe7a3 0 2px, #e8b84a88 3px, transparent 7px) 12.1% 31% / 16px 16px no-repeat,
+    radial-gradient(circle, #ffd36b 0 1.5px, transparent 2.5px) 11% 56% / 6px 6px no-repeat,
+    radial-gradient(circle, #ff8a7a 0 1.5px, transparent 2.5px) 13.4% 63% / 6px 6px no-repeat,
+    radial-gradient(circle, #fff3d6 0 1.5px, transparent 2.5px) 10.4% 72% / 6px 6px no-repeat,
+    radial-gradient(circle, #9fe3ff 0 1.5px, transparent 2.5px) 14% 77% / 6px 6px no-repeat,
+    /* the fir: three tiers, snow on their edges */
+    conic-gradient(from 152deg at 50% 0, #0f2a1f 0 56deg, transparent 0) 12% 38% / 5% 22% no-repeat,
+    conic-gradient(from 148deg at 50% 0, #0d2a1d 0 64deg, transparent 0) 12% 56% / 7% 24% no-repeat,
+    conic-gradient(from 146deg at 50% 0, #0b261a 0 68deg, transparent 0) 12% 78% / 9% 26% no-repeat,
+    linear-gradient(#1a120c, #1a120c) 12% 88% / 0.8% 8% no-repeat,
+    /* windows: warm, a few dark */
+    repeating-linear-gradient(90deg, #ffc66e 0 5px, transparent 5px 14px) 27.2% 76% / 4% 5% no-repeat,
+    repeating-linear-gradient(90deg, #ffb85a 0 5px, transparent 5px 13px) 41.5% 79% / 3% 5% no-repeat,
+    radial-gradient(circle, #ffd88a 0 4px, transparent 5px) 55% 64% / 12px 12px no-repeat,
+    repeating-linear-gradient(90deg, #ffc66e 0 5px, transparent 5px 14px) 55% 80% / 2.6% 6% no-repeat,
+    repeating-linear-gradient(90deg, #ffcf80 0 5px, transparent 5px 13px) 69.5% 77% / 3.4% 5% no-repeat,
+    repeating-linear-gradient(90deg, #ffb85a 0 5px, transparent 5px 14px) 83.5% 79% / 3% 5% no-repeat,
+    repeating-linear-gradient(90deg, #ffc66e 0 5px, transparent 5px 14px) 95% 78% / 2.6% 5% no-repeat,
+    /* snowy roofs (a wedge from the ridge down) */
+    conic-gradient(from 122deg at 50% 0, #dfe8f5 0 116deg, transparent 0) 27% 62% / 9% 12% no-repeat,
+    conic-gradient(from 118deg at 50% 0, #d6e1f1 0 124deg, transparent 0) 41.5% 68% / 7% 10% no-repeat,
+    conic-gradient(from 160deg at 50% 0, #dfe8f5 0 9deg, #222d47 9deg 40deg, transparent 0) 55% 30% / 4.4% 30% no-repeat,
+    radial-gradient(circle, #ffd36b 0 2px, transparent 3px) 55% 15.5% / 8px 8px no-repeat,
+    conic-gradient(from 122deg at 50% 0, #dbe5f3 0 116deg, transparent 0) 69.5% 64% / 8% 11% no-repeat,
+    conic-gradient(from 120deg at 50% 0, #d6e1f1 0 120deg, transparent 0) 83.5% 68% / 7% 10% no-repeat,
+    conic-gradient(from 122deg at 50% 0, #dfe8f5 0 116deg, transparent 0) 95% 66% / 6% 10% no-repeat,
+    /* the houses and the chapel */
+    linear-gradient(#0e1628, #0b1222) 27% 100% / 8% 30% no-repeat,
+    linear-gradient(#0d1526, #0a1120) 41.5% 100% / 6% 24% no-repeat,
+    linear-gradient(#101a2e, #0b1222) 55% 100% / 4% 46% no-repeat,
+    linear-gradient(#0e1628, #0b1222) 69.5% 100% / 7% 28% no-repeat,
+    linear-gradient(#0d1526, #0a1120) 83.5% 100% / 6% 24% no-repeat,
+    linear-gradient(#0e1628, #0b1222) 95% 100% / 5% 26% no-repeat,
+    /* the snow in front, the village's warm glow on it */
+    radial-gradient(ellipse 60% 30% at 55% 100%, #ffb85a22, transparent 70%),
+    radial-gradient(ellipse 80% 22% at 30% 104%, #c9d6ea 0 60%, transparent 62%),
+    radial-gradient(ellipse 70% 20% at 85% 104%, #bccbe2 0 60%, transparent 62%),
+    /* far hills, pale under the moon */
+    radial-gradient(ellipse 45% 30% at 20% 86%, #33415e 0 60%, transparent 62%),
+    radial-gradient(ellipse 55% 32% at 75% 88%, #2c3a56 0 60%, transparent 62%),
+    /* the moon and its halo */
+    radial-gradient(circle at 84% 26%, #fff6dc 0 14px, #ffe7b066 16px, #ffe7b014 40px, transparent 70px),
+    /* stars */
+    radial-gradient(circle, #ffffffcc 0 1px, transparent 1.5px) 0 0 / 53px 37px,
+    radial-gradient(circle, #ffffff88 0 0.8px, transparent 1.3px) 17px 11px / 31px 23px,
+    /* the aurora band and the night */
+    linear-gradient(172deg, transparent 18%, #2fd58a33 30%, #5cc99a22 38%, #8a6cff1f 46%, transparent 60%),
+    linear-gradient(180deg, #050b18, #0b1a33 55%, #142847);
+}
+.profile-banner[data-banner="boreal-village"]::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 45% 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(95deg, transparent 0 18px, #3cf0a01a 22px, transparent 30px 44px),
+    linear-gradient(170deg, transparent 20%, #2fd58a26 34%, #9a7bff1c 48%, transparent 64%);
+  background-size: 220% 100%, 100% 100%;
+  mask-image: linear-gradient(180deg, transparent, #000 25%, #000 60%, transparent);
+  animation: boreal-shimmer 18s ease-in-out infinite alternate;
+}
+.profile-banner[data-banner="boreal-village"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle, #f2f7ffdd 0 1.6px, transparent 2.2px) 0 0 / 64px 58px,
+    radial-gradient(circle, #f2f7ff88 0 1px, transparent 1.5px) 21px 13px / 37px 31px;
+  animation: boreal-banner-snow 14s linear infinite;
+}
+@keyframes boreal-shimmer {
+  to {
+    background-position: 100% 0, 0 0;
+  }
+}
+@keyframes boreal-banner-snow {
+  to {
+    background-position: 64px 580px, 0 310px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .profile-banner[data-banner="boreal-village"]::before,
+  .profile-banner[data-banner="boreal-village"]::after {
+    animation: none;
+  }
+}

@@ -1,0 +1,227 @@
+{
+  "schemaVersion": 2,
+  "key": "boreal-noel",
+  "name": "Noël boréal",
+  "colorScheme": "dark",
+  "colors": {
+    "surface": "#07111f",
+    "surfaceRaised": "#0e1e33",
+    "text": "#f4efe3",
+    "textMuted": "#b3c0cf",
+    "border": "#2a3f58",
+    "accent": "#e8b84a",
+    "accentContrast": "#1a1204",
+    "focus": "#ffe08a",
+    "accentAlt": "#5cc99a",
+    "rarity": {
+      "common": "#b3c0cf",
+      "rare": "#7cc8f0",
+      "epic": "#c9a6ff",
+      "legendary": "#ffd36b"
+    }
+  },
+  "states": {
+    "loading": {
+      "fg": "#d8dee9",
+      "bg": "#1d2a3d",
+      "icon": "spinner"
+    },
+    "available": {
+      "fg": "#8fe0b0",
+      "bg": "#16302a",
+      "icon": "check"
+    },
+    "partial": {
+      "fg": "#ffd08a",
+      "bg": "#2e2a24",
+      "icon": "half"
+    },
+    "stale": {
+      "fg": "#f2d27a",
+      "bg": "#2c2a22",
+      "icon": "clock"
+    },
+    "error": {
+      "fg": "#ffadb3",
+      "bg": "#33232c",
+      "icon": "warning"
+    },
+    "unavailable": {
+      "fg": "#f0b8c6",
+      "bg": "#2f2535",
+      "icon": "blocked"
+    },
+    "maintenance": {
+      "fg": "#c9b6ff",
+      "bg": "#262640",
+      "icon": "wrench"
+    },
+    "unauthorized": {
+      "fg": "#f7b2d6",
+      "bg": "#30253a",
+      "icon": "lock"
+    },
+    "no-data": {
+      "fg": "#c4cad4",
+      "bg": "#1f2a3a",
+      "icon": "lines"
+    },
+    "syncing": {
+      "fg": "#9ed2f5",
+      "bg": "#1a2c40",
+      "icon": "sync"
+    }
+  },
+  "typography": {
+    "fontFamily": "Nunito, \"Plus Jakarta Sans Variable\", sans-serif",
+    "headingFamily": "\"Noel Boreal Display\", \"Cinzel Decorative\", Georgia, serif",
+    "headingCase": "none",
+    "headingEffect": "glow"
+  },
+  "radii": {
+    "sm": 0.5,
+    "md": 0.9
+  },
+  "motion": {
+    "profile": "subtle",
+    "celebration": "boreal-etincelles",
+    "fastMs": 170,
+    "normalMs": 360,
+    "levelUp": "boreal-aurore"
+  },
+  "layout": {
+    "nav": {
+      "desktop": "launcher",
+      "tablet": "launcher",
+      "phone": "launcher"
+    },
+    "header": "full",
+    "headerPosition": "top",
+    "cards": "glass",
+    "content": "wide",
+    "corners": "round",
+    "widgetFrame": "card"
+  },
+  "icons": {
+    "set": "outline",
+    "overrides": {
+      "home": "home",
+      "media": "tv",
+      "film": "tv",
+      "compass": "snowflake",
+      "shop": "gift",
+      "lifebuoy": "bell-ring",
+      "trophy": "star",
+      "search": "telescope"
+    }
+  },
+  "background": {
+    "fallback": "#07111f",
+    "pattern": "none",
+    "ambient": "boreal-nuit"
+  },
+  "sounds": {
+    "notification": "asset:magic/notification.wav",
+    "alert": "asset:magic/alert.wav",
+    "success": "asset:magic/success.wav",
+    "reward": "asset:magic/reward.wav",
+    "levelUp": "asset:magic/level-up.wav",
+    "ui": "asset:magic/ui.wav"
+  },
+  "notification": {
+    "style": "boreal-etiquette",
+    "animation": "boreal-flocon"
+  },
+  "vocabulary": {
+    "fr": {
+      "nav:nav.home": "Le chalet",
+      "nav:nav.section.home": "Le chalet",
+      "dashboard:title": "Le chalet",
+      "nav:nav.media": "La veillée",
+      "nav:nav.section.media": "La veillée",
+      "media:home.title": "La veillée",
+      "nav:nav.media_requests": "Ma lettre au pôle Nord",
+      "nav:nav.media_insights": "Le bilan de l'année",
+      "media:insights.title": "Le bilan de l'année",
+      "nav:nav.section.content": "Le marché de Noël",
+      "nav:nav.news": "La gazette du pôle",
+      "news:title": "La gazette du pôle",
+      "nav:nav.wiki": "Le livre des traditions",
+      "wiki:title": "Le livre des traditions",
+      "nav:nav.search": "La longue-vue",
+      "search:title": "La longue-vue",
+      "nav:nav.calendar": "Agenda des fêtes",
+      "calendar:title": "Agenda des fêtes",
+      "nav:nav.services": "L'atelier du pôle",
+      "nav:nav.section.services": "L'atelier du pôle",
+      "nav:nav.statistics": "Le registre des étoiles",
+      "statistics:title": "Le registre des étoiles",
+      "nav:nav.community": "Le village",
+      "nav:nav.section.community": "Le village",
+      "community:title": "Le village",
+      "nav:nav.progression": "Mon traîneau",
+      "gamification:progression.title": "Mon traîneau",
+      "nav:nav.campaigns": "Les festivités",
+      "campaigns:page.title": "Les festivités",
+      "nav:nav.marketplace": "La boutique du pôle",
+      "nav:nav.section.marketplace": "La boutique du pôle",
+      "marketplace:catalog.title": "La boutique du pôle",
+      "nav:nav.projects": "Présents en préparation",
+      "marketplace:projects.title": "Présents en préparation",
+      "marketplace:owned.title": "Au pied du sapin",
+      "nav:nav.support": "Le refuge des secours",
+      "nav:nav.section.support": "Le refuge des secours",
+      "nav:nav.incidents": "Tempêtes de neige",
+      "support:incident.title": "Tempêtes de neige",
+      "nav:nav.feedback": "La boîte aux lettres du pôle",
+      "support:feedback.title": "La boîte aux lettres du pôle",
+      "gamification:value.coins": "Flocons d'or",
+      "gamification:value.xp": "Lumière"
+    },
+    "en": {
+      "nav:nav.home": "The chalet",
+      "nav:nav.section.home": "The chalet",
+      "dashboard:title": "The chalet",
+      "nav:nav.media": "Fireside evenings",
+      "nav:nav.section.media": "Fireside evenings",
+      "media:home.title": "Fireside evenings",
+      "nav:nav.media_requests": "My letter to the North Pole",
+      "nav:nav.media_insights": "Year in review",
+      "media:insights.title": "Year in review",
+      "nav:nav.section.content": "Christmas market",
+      "nav:nav.news": "North Pole gazette",
+      "news:title": "North Pole gazette",
+      "nav:nav.wiki": "Book of traditions",
+      "wiki:title": "Book of traditions",
+      "nav:nav.search": "The spyglass",
+      "search:title": "The spyglass",
+      "nav:nav.calendar": "Holiday diary",
+      "calendar:title": "Holiday diary",
+      "nav:nav.services": "North Pole workshop",
+      "nav:nav.section.services": "North Pole workshop",
+      "nav:nav.statistics": "The star ledger",
+      "statistics:title": "The star ledger",
+      "nav:nav.community": "The village",
+      "nav:nav.section.community": "The village",
+      "community:title": "The village",
+      "nav:nav.progression": "My sleigh",
+      "gamification:progression.title": "My sleigh",
+      "nav:nav.campaigns": "Festivities",
+      "campaigns:page.title": "Festivities",
+      "nav:nav.marketplace": "North Pole shop",
+      "nav:nav.section.marketplace": "North Pole shop",
+      "marketplace:catalog.title": "North Pole shop",
+      "nav:nav.projects": "Gifts in the making",
+      "marketplace:projects.title": "Gifts in the making",
+      "marketplace:owned.title": "Under the fir",
+      "nav:nav.support": "Rescue lodge",
+      "nav:nav.section.support": "Rescue lodge",
+      "nav:nav.incidents": "Snowstorms",
+      "support:incident.title": "Snowstorms",
+      "nav:nav.feedback": "North Pole mailbox",
+      "support:feedback.title": "North Pole mailbox",
+      "gamification:value.coins": "Gold flakes",
+      "gamification:value.xp": "Glow"
+    }
+  }
+}
