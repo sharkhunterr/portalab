@@ -1,8 +1,11 @@
 // Northern Christmas night — an ambience behind the whole portal. Portalab puts its common helpers first
 // (u_res, u_time, hash, noise, fbm, over); the shader writes premultiplied colour: what is not lit stays
 // see-through. Mostly transparent in the middle: the aurora and the moon at the top, the snowy village and the
-// decorated fir along the bottom, the snow falling in three depths over everything. Cheap on phones: plain
-// value noise (no 6-octave fbm), one cell per snow layer, the sleigh only drawn near its path.
+// decorated fir along the bottom, the snow falling in three depths over everything — and presents: wrapped
+// gifts floating down under little striped parachutes (far ones small and pale, near ones bigger), landing on
+// the hills or the snow with a soft bounce, others gliding along the snowbank with a hop now and then, a pile
+// of them under the fir. Cheap on phones: plain value noise (no 6-octave fbm), one cell per snow layer and per
+// gift layer (each pixel looks at one gift at most), the sleigh and the gifts only drawn near themselves.
 
 // a soft 2-octave noise: enough for edges and rays
 float soft2(vec2 q) {
@@ -15,6 +18,88 @@ float starMask(vec2 q, float r) {
   float spoke = 0.5 + 0.5 * cos(ang * 5.0);
   float reach = mix(r * 0.45, r, pow(spoke, 3.0));
   return smoothstep(reach, reach * 0.7, length(q));
+}
+
+// the distance from pt to the segment a–b (a parachute's cords)
+float segment(vec2 pt, vec2 a, vec2 b) {
+  vec2 pa = pt - a;
+  vec2 ba = b - a;
+  float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+  return length(pa - ba * h);
+}
+
+// a wrapped gift, q relative to its centre, s its half width: its paper in one of six colours, a ribbon
+// crossing it, a lid a little wider, a bow on top, the moonlight from the top left; laid over col
+vec4 drawGift(vec4 col, vec2 q, float s, float seed, float alpha) {
+  vec3 paper = seed < 0.2 ? vec3(0.62, 0.08, 0.12) : seed < 0.4 ? vec3(0.06, 0.42, 0.27) : seed < 0.58 ? vec3(0.13, 0.25, 0.62)
+    : seed < 0.74 ? vec3(0.8, 0.58, 0.17) : seed < 0.88 ? vec3(0.4, 0.2, 0.56) : vec3(0.82, 0.88, 0.95);
+  vec3 ribbon = seed >= 0.58 && seed < 0.74 ? vec3(0.66, 0.08, 0.12) : seed >= 0.88 ? vec3(0.7, 0.1, 0.14)
+    : fract(seed * 7.0) > 0.5 ? vec3(1.0, 0.82, 0.4) : vec3(0.96, 0.93, 0.86);
+  float hb = s * 0.85;
+  float soft = s * 0.12;
+  vec2 bq = abs(q) - vec2(s, hb);
+  float box = smoothstep(soft, 0.0, max(bq.x, bq.y));
+  vec2 lq = abs(q - vec2(0.0, hb * 0.78)) - vec2(s * 1.1, hb * 0.24);
+  float lid = smoothstep(soft, 0.0, max(lq.x, lq.y));
+  float body = max(box, lid);
+  vec3 tint = paper * (0.72 + 0.4 * smoothstep(s, -s, q.x + q.y * 0.3));
+  tint *= 1.0 - 0.1 * step(0.5, fract((q.x + q.y) / (s * 0.55))) * step(0.5, fract(seed * 13.0));
+  tint *= 1.0 - 0.3 * step(abs(q.y - hb * 0.53), s * 0.05) * step(abs(q.x), s * 1.1);
+  float rib = max(step(abs(q.x), s * 0.17), step(abs(q.y - hb * 0.05), s * 0.15) * step(q.y, hb * 0.5));
+  tint = mix(tint, ribbon * (0.82 + 0.3 * smoothstep(s * 0.2, -s * 0.2, q.x)), rib);
+  tint += vec3(0.9, 0.95, 1.0) * 0.18 * smoothstep(s * 0.15, 0.0, abs(q.y - hb * 1.02)) * step(abs(q.x), s * 1.1);
+  col = over(col, tint, body * alpha);
+  vec2 bw = vec2(abs(q.x), q.y - hb * 1.04);
+  float loop = length((bw - vec2(s * 0.36, s * 0.2)) / vec2(s * 0.38, s * 0.24));
+  float knot = smoothstep(s * 0.16, s * 0.08, length(q - vec2(0.0, hb * 1.08)));
+  col = over(col, ribbon * (0.75 + 0.35 * smoothstep(1.0, 0.3, loop)), max(smoothstep(1.0, 0.75, loop), knot) * alpha);
+  return col;
+}
+
+// a parachute over a falling gift (q relative to the gift, s its half width), sinking and fading once landed
+vec4 drawChute(vec4 col, vec2 q, float s, float seed, float open, float alpha) {
+  float cy = s * (1.2 + 2.3 * open);
+  vec2 cq = (q - vec2(0.0, cy)) / vec2(s * 2.3, s * 1.45 * (0.4 + 0.6 * open));
+  float wave = 0.14 * cos(cq.x * 7.85) - 0.08;
+  float dome = smoothstep(1.0, 0.9, length(cq)) * smoothstep(wave - 0.06, wave + 0.04, cq.y);
+  vec3 cloth = mix(vec3(0.94, 0.92, 0.88), seed < 0.5 ? vec3(0.72, 0.1, 0.14) : vec3(0.1, 0.45, 0.3), step(0.5, fract(cq.x * 1.5 + 0.25)));
+  cloth *= 0.7 + 0.35 * smoothstep(-0.2, 0.9, cq.y) + 0.12 * smoothstep(0.5, -0.8, cq.x);
+  float cords = min(segment(q, vec2(-s * 2.2, cy), vec2(-s * 0.85, s * 0.85)), segment(q, vec2(s * 2.2, cy), vec2(s * 0.85, s * 0.85)));
+  cords = min(cords, segment(q, vec2(0.0, cy - s * 0.1), vec2(0.0, s * 1.0)));
+  col = over(col, vec3(0.78, 0.82, 0.88), smoothstep(s * 0.09, s * 0.03, cords) * 0.75 * alpha * open);
+  col = over(col, cloth, dome * alpha * smoothstep(0.0, 0.25, open));
+  return col;
+}
+
+// one layer of gifts under parachutes: the screen in columns, at most one gift per column at a time, each
+// floating down, swaying, landing on its ground with a bounce, resting a few seconds, then fading
+vec4 chuteLayer(vec4 col, vec2 c, float tm, float layer, float alpha) {
+  float colW = mix(0.17, 0.26, layer);
+  float s = mix(0.0085, 0.0145, layer);
+  float id = floor(c.x / colW);
+  float h1 = hash(vec2(id, 31.0 + layer * 7.0));
+  float period = mix(30.0, 20.0, layer) * (0.8 + 0.4 * h1);
+  float ph = tm / period + h1 * 7.0;
+  float cyc = floor(ph);
+  float u = fract(ph);
+  if (hash(vec2(id + layer * 50.0, cyc)) < 0.45) return col;
+  float seed = hash(vec2(id * 1.3 + layer, cyc + 2.0));
+  float x0 = (id + 0.5 + (seed - 0.5) * 0.35) * colW;
+  float land = layer > 0.5 ? 0.05 + 0.012 * noise(vec2(x0 * 5.0, 3.0)) + s * 0.8
+    : 0.121 + 0.03 * soft2(vec2(x0 * 2.2, 1.0)) + 0.015 * sin(x0 * 1.4 + 1.0) + s * 0.7;
+  float fallU = clamp(u / 0.7, 0.0, 1.0);
+  float after = max(u - 0.7, 0.0) * period;
+  float landed = step(0.7, u);
+  float y = mix(1.1, land, fallU) + landed * abs(sin(after * 4.5)) * 0.022 * exp(-after * 2.4);
+  float sway = sin(tm * 0.7 + seed * 20.0) * 0.012 * (1.0 - smoothstep(0.62, 0.7, u));
+  vec2 q = c - vec2(x0 + sway, y);
+  if (abs(q.x) > s * 3.0 || q.y < -s * 1.4 || q.y > s * 5.4) return col;
+  float tilt = -sway * 6.0;
+  q = mat2(cos(tilt), -sin(tilt), sin(tilt), cos(tilt)) * q;
+  float fade = smoothstep(1.0, 0.93, u) * alpha;
+  float open = 1.0 - smoothstep(0.0, 1.2, after);
+  col = drawChute(col, q, s, seed, open, fade);
+  return drawGift(col, q, s, seed, fade);
 }
 
 void main() {
@@ -122,6 +207,8 @@ void main() {
   vec2 fpos = vec2((fid + 0.5) / 70.0, hill - 0.012 - 0.02 * hash(vec2(fid, 5.0)));
   float flick = 0.7 + 0.3 * sin(tm * (2.0 + 3.0 * hash(vec2(fid, 6.0))) + fid);
   col = over(col, vec3(1.0, 0.7, 0.35), farm * exp(-length((c - fpos) * vec2(1.0, 1.4)) * 900.0) * 1.6 * flick);
+  // far gifts under parachutes, small and pale in the haze, coming down onto the hills
+  col = chuteLayer(col, c, tm, 0.0, 0.62);
 
   // the village: a snowbank, houses with snowy roofs, warm windows flickering, now and then a light going out
   float ground = 0.05 + 0.012 * noise(vec2(c.x * 5.0, 3.0));
@@ -164,6 +251,25 @@ void main() {
   float bank = smoothstep(ground + 0.002, ground - 0.002, uv.y);
   col = over(col, mix(vec3(0.2, 0.25, 0.36), vec3(0.5, 0.57, 0.7), smoothstep(ground - 0.03, ground, uv.y)), bank * 0.88);
 
+  // gifts gliding right to left along the snowbank, a little hop now and then, their shadow on the snow
+  float glideS = 0.0125;
+  float glideX = c.x + tm * 0.028;
+  float gid = floor(glideX / 0.34);
+  if (hash(vec2(gid, 77.0)) > 0.4) {
+    float gx = (gid + 0.5 + (hash(vec2(gid, 78.0)) - 0.5) * 0.4) * 0.34 - tm * 0.028;
+    float gGround = 0.05 + 0.012 * noise(vec2(gx * 5.0, 3.0));
+    float hop = pow(max(sin(tm * 0.9 + gid * 2.7), 0.0), 14.0) * 0.02;
+    vec2 gq = c - vec2(gx, gGround + glideS * 0.8 + hop);
+    if (abs(gq.x) < glideS * 2.0 && gq.y > -glideS * 2.5 - hop && gq.y < glideS * 2.2) {
+      col = over(col, vec3(0.05, 0.08, 0.15), smoothstep(1.0, 0.6, length((gq + vec2(0.0, glideS * 0.85 + hop)) / vec2(glideS * 1.3, glideS * 0.25))) * 0.35);
+      float lean = -0.06 * sin(tm * 2.0 + gid);
+      gq = mat2(cos(lean), -sin(lean), sin(lean), cos(lean)) * gq;
+      col = drawGift(col, gq, glideS, hash(vec2(gid, 5.0)), 0.95);
+    }
+  }
+  // near gifts under parachutes, landing in the snow in front of the houses
+  col = chuteLayer(col, c, tm, 1.0, 0.92);
+
   // the great decorated fir, on the left: drooping tiers dusted with snow, its lights, its gold star
   float ts = clamp(aspect * 0.75, 0.6, 1.0);
   float tx = min(0.2, aspect * 0.2);
@@ -204,6 +310,13 @@ void main() {
   col = over(col, vec3(1.0, 0.8, 0.4), exp(-length(sq) * 38.0) * 0.45 * pulse);
   col = over(col, vec3(1.0, 0.85, 0.45), (exp(-abs(sq.x) * 900.0) * exp(-abs(sq.y) * 40.0) + exp(-abs(sq.y) * 900.0) * exp(-abs(sq.x) * 40.0)) * 0.5 * pulse);
   col = over(col, vec3(1.0, 0.86, 0.45), starMask(sq, 0.02));
+  // the pile of presents under the fir
+  if (abs(c.x - tx) < 0.16 * ts && uv.y < tBase + 0.06) {
+    col = drawGift(col, (c - vec2(tx + 0.085 * ts, tBase + 0.0105 * ts)) , 0.0125 * ts, 0.5, 1.0);
+    col = drawGift(col, (c - vec2(tx - 0.06 * ts, tBase + 0.014 * ts)), 0.0165 * ts, 0.1, 1.0);
+    col = drawGift(col, (c - vec2(tx + 0.045 * ts, tBase + 0.0145 * ts)), 0.017 * ts, 0.8, 1.0);
+    col = drawGift(col, (c - vec2(tx - 0.098 * ts, tBase + 0.009 * ts)), 0.0105 * ts, 0.65, 1.0);
+  }
 
   // the snow, in three depths: far flakes small, dense and slow; near ones big, soft and quick
   for (int l = 0; l < 3; l++) {

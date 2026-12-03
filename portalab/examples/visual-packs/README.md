@@ -8,11 +8,14 @@ data contracts of widgets, the analysis codes, the workflow). Complete examples:
 - `nordlys/`: an interface (on a built-in navigation), a GPU level-up, GPU and CSS frames, a name style with its
   own font, a JavaScript celebration, a GPU ambience, a palette, a title, a badge, the theme pack and a booster;
 - `abysses/`: the same, and **a navigation of its own** (`nav-sonar/`: a sonar bar that opens on the depths);
-- `noel-boreal/` (`boreal-noel`): **a Christmas universe in HD** — a night at the North Pole: a GPU ambience
-  (aurora over the stars and the moon, a snowy village with flickering windows, a decorated fir, snow on three
-  depths, Santa's sleigh crossing the moon now and then), a gold and frost interface on the launcher with a
-  garland under its header, GPU frame, level bauble, aurora level-up and gold-spark celebration, a frosted gift-tag
-  notification, its name, banner, badge, title, palette and ultimate pack;
+- `noel-boreal/` (`boreal-noel`): **a Christmas universe in HD** — a night at the North Pole: **a navigation of
+  its own** (`nav-sapin/`: a bar with a little lit fir that opens on a great decorated fir — its star leads home,
+  each section a bauble hung on its tiers, the current one glowing gold, the pages as gift tags; a list of
+  baubles when the screen is too narrow), a GPU ambience (aurora over the stars and the moon, a snowy village
+  with flickering windows, a decorated fir, presents floating down under parachutes and gliding over the snow,
+  snow on three depths, Santa's sleigh crossing the moon now and then), a gold and frost interface with a
+  garland under its header, GPU frame, level bauble, aurora level-up and gold-spark celebration, a frosted
+  gift-tag notification, its name, banner, badge, title, palette and ultimate pack;
 - `pain-d-epices/` (`epices`): **a light Christmas universe, CSS only** — a gingerbread bakery in warm light
   colours: cards rimmed with gingerbread and royal icing, a candy-cane ribbon header, sugar flakes, an oven that
   « dings » a cookie at each level, sprinkles, an iced-letter name, a gingerbread village banner, recipe-card

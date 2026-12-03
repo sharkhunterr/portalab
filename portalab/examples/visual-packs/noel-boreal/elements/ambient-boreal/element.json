@@ -3,12 +3,12 @@
   "look": "boreal-nuit",
   "product": "ambient_boreal_nuit",
   "names": {
-    "fr": "Nuit boréale de Noël",
-    "en": "Northern Christmas night"
+    "fr": "Nuit boréale de Noël et ses cadeaux",
+    "en": "Northern Christmas night and its presents"
   },
   "descriptions": {
-    "fr": "Derrière le portail, la nuit de Noël au pôle Nord : des aurores qui ondulent sous les étoiles, la lune, un village enneigé aux fenêtres qui vacillent, un grand sapin décoré et son étoile d'or, la neige qui tombe en trois profondeurs — et de temps en temps le traîneau qui passe devant la lune (HD).",
-    "en": "Behind the portal, Christmas night at the North Pole: northern lights rippling under the stars, the moon, a snowy village with flickering windows, a great decorated fir and its gold star, snow falling in three depths — and now and then the sleigh crossing the moon (HD)."
+    "fr": "Derrière le portail, la nuit de Noël au pôle Nord : des aurores qui ondulent sous les étoiles, la lune, un village enneigé aux fenêtres qui vacillent, un grand sapin décoré avec ses cadeaux au pied ; des paquets enrubannés de toutes les couleurs descendent doucement sous de petits parachutes rayés et se posent dans la neige avec un rebond, d'autres glissent le long de la congère en sautillant ; la neige tombe en trois profondeurs, et de temps en temps le traîneau passe devant la lune (HD).",
+    "en": "Behind the portal, Christmas night at the North Pole: northern lights rippling under the stars, the moon, a snowy village with flickering windows, a great decorated fir with presents at its foot; ribboned parcels of every colour float gently down under little striped parachutes and land in the snow with a bounce, others glide along the snowbank with a hop; snow falls in three depths, and now and then the sleigh crosses the moon (HD)."
   },
   "render": {
     "kind": "glsl",

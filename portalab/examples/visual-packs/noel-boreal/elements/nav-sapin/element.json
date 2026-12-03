@@ -1,0 +1,11 @@
+{
+  "type": "navigation",
+  "look": "boreal-sapin",
+  "product": "nav_boreal_sapin",
+  "names": { "fr": "Navigation sapin de Noël", "en": "Christmas fir navigation" },
+  "descriptions": {
+    "fr": "Une barre en bas de l'écran avec un petit sapin illuminé ; ouverte, un grand sapin décoré sous la nuit : son étoile d'or mène à l'accueil, chaque rubrique est une boule accrochée à ses branches (la rubrique où l'on est brille d'or), la guirlande scintille, et les pages d'une rubrique arrivent en étiquettes de cadeau. Trop étroit pour un sapin : la même chose en liste de boules.",
+    "en": "A bar along the bottom with a little lit fir; open, a great decorated fir under the night: its gold star leads home, each section is a bauble hung on its branches (the current one glowing gold), the garland twinkles, and a section's pages come as gift tags. Too narrow for a tree: the same as a list of baubles."
+  },
+  "render": { "kind": "js", "file": "sapin.js", "nav": { "position": "bottom", "size": 76, "expands": true } }
+}

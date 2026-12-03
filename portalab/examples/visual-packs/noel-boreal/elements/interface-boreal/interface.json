@@ -91,9 +91,9 @@
   },
   "layout": {
     "nav": {
-      "desktop": "launcher",
-      "tablet": "launcher",
-      "phone": "launcher"
+      "desktop": "boreal-sapin",
+      "tablet": "boreal-sapin",
+      "phone": "boreal-sapin"
     },
     "header": "full",
     "headerPosition": "top",

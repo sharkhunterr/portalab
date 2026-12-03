@@ -1,14 +1,14 @@
 {
   "format": 1,
   "id": "noel-boreal",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "names": {
     "fr": "Noël boréal — univers HD",
     "en": "Northern Christmas — an HD universe"
   },
   "descriptions": {
-    "fr": "Une nuit de Noël au pôle Nord, tout en HD : une interface bleu nuit, vert sapin et or à la lueur des bougies, des aurores qui ondulent au-dessus d'un village enneigé aux fenêtres allumées, la neige qui tombe en profondeur et un traîneau qui passe devant la lune ; une couronne d'or givrée, une boule de Noël pour le niveau, une aurore qui éclate à chaque passage de niveau, une gerbe de neige et d'étincelles d'or, un nom en feuille d'or, une bannière du village, des notifications en étiquette de cadeau.",
-    "en": "A Christmas night at the North Pole, all in HD: a night-blue, fir-green and candle-gold interface, northern lights rippling above a snowy village with lit windows, snow falling in depth and a sleigh crossing the moon; a frosted gold wreath, a Christmas bauble for the level, an aurora bursting at every level-up, a spray of snow and gold sparks, a gold-foil name, a village banner, gift-tag notifications."
+    "fr": "Une nuit de Noël au pôle Nord, tout en HD : une interface bleu nuit, vert sapin et or à la lueur des bougies, avec sa propre navigation en grand sapin décoré (l'étoile mène à l'accueil, chaque rubrique est une boule, les pages arrivent en étiquettes de cadeau) ; derrière le portail, des aurores au-dessus d'un village enneigé aux fenêtres allumées, des cadeaux qui descendent en parachute et glissent sur la neige, la neige en profondeur et un traîneau qui passe devant la lune ; une couronne d'or givrée, une boule de Noël pour le niveau, une aurore qui éclate à chaque passage de niveau, une gerbe de neige et d'étincelles d'or, un nom en feuille d'or, une bannière du village, des notifications en étiquette de cadeau.",
+    "en": "A Christmas night at the North Pole, all in HD: a night-blue, fir-green and candle-gold interface with a navigation of its own as a great decorated fir (its star leads home, each section a bauble, the pages coming as gift tags); behind the portal, northern lights above a snowy village with lit windows, presents floating down under parachutes and gliding over the snow, snow falling in depth and a sleigh crossing the moon; a frosted gold wreath, a Christmas bauble for the level, an aurora bursting at every level-up, a spray of snow and gold sparks, a gold-foil name, a village banner, gift-tag notifications."
   },
   "author": "Portalab (example)",
   "license": "CC0-1.0 (code) · OFL-1.1 (Cinzel Decorative)",

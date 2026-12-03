@@ -7,8 +7,8 @@
     "en": "Northern Christmas interface"
   },
   "descriptions": {
-    "fr": "Une nuit de Noël au pôle Nord : bleu nuit, vert sapin et or à la lueur des bougies, titres en capitales ornées, une guirlande de lumières sous l'en-tête, des cartes givrées cerclées d'or, la navigation en lanceur, la nuit boréale derrière le portail, et le vocabulaire des fêtes (le chalet, la veillée, l'agenda des fêtes, la boutique du pôle, des flocons d'or pour monnaie) (HD).",
-    "en": "A Christmas night at the North Pole: night blue, fir green and candle gold, ornate capital headings, a garland of lights under the header, frosted gold-rimmed cards, the launcher navigation, the northern night behind the portal, and the holidays' words (the chalet, fireside evenings, the holiday diary, the North Pole shop, gold flakes as coins) (HD)."
+    "fr": "Une nuit de Noël au pôle Nord : bleu nuit, vert sapin et or à la lueur des bougies, titres en capitales ornées, une guirlande de lumières sous l'en-tête, des cartes givrées cerclées d'or, sa propre navigation en sapin de Noël (une barre avec un petit sapin illuminé qui s'ouvre sur un grand sapin : l'étoile pour l'accueil, une boule par rubrique, les pages en étiquettes de cadeau), la nuit boréale et ses cadeaux derrière le portail, et le vocabulaire des fêtes (le chalet, la veillée, l'agenda des fêtes, la boutique du pôle, des flocons d'or pour monnaie) (HD).",
+    "en": "A Christmas night at the North Pole: night blue, fir green and candle gold, ornate capital headings, a garland of lights under the header, frosted gold-rimmed cards, a navigation of its own as a Christmas fir (a bar with a little lit fir opening on a great one: the star for home, a bauble per section, the pages as gift tags), the northern night and its presents behind the portal, and the holidays' words (the chalet, fireside evenings, the holiday diary, the North Pole shop, gold flakes as coins) (HD)."
   },
   "render": {
     "kind": "theme",
