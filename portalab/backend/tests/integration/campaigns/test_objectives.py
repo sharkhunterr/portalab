@@ -22,7 +22,9 @@ WITH_QUEST = {
                 "period": "day",
                 "steps": [{"kind": "event_count", "event_type": "media.played", "count": 1}],
                 "rewards": [{"value": "coins", "amount": 15}, {"value": "xp", "amount": 10}],
-                "unlocks": [{"kind": "booster", "label": "Booster d'Halloween", "product": "booster_halloween"}],
+                "unlocks": [
+                    {"kind": "booster", "label": "Booster d'Halloween", "product": "booster_halloween"}
+                ],
                 "translations": {"en": {"label": "Spooky night", "description": "A horror film tonight."}},
             },
         }

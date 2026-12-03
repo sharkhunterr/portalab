@@ -2,13 +2,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { api } from "../../api/client";
 import { Button } from "../../design-system/components/Button";
-import { CheckboxField, SelectField, TextAreaField, TextField } from "../../design-system/components/Field";
+import { CheckboxField, SelectField, TextField } from "../../design-system/components/Field";
 import { Icon } from "../../design-system/components/Icon";
 import { useFormat } from "../../i18n/format/useFormat";
 import { useT } from "../../i18n/hooks/useT";
 import { saveSetting } from "./adminConfig";
 
-type Kind = "coins" | "xp" | "product";
+type Kind = "coins" | "xp" | "product" | "cards";
 
 interface Gift {
   key: string;
@@ -18,6 +18,7 @@ interface Gift {
   labels?: Record<string, string>;
   weight?: number;
   fallback?: number;
+  genre?: string | null;
 }
 
 interface AdventSettings {
@@ -28,6 +29,7 @@ interface AdventSettings {
   seed: number | string;
   pool: Gift[];
   fixed: Record<string, Gift>;
+  messages_enabled: boolean;
   messages: Array<Record<string, string>>;
 }
 
@@ -42,7 +44,7 @@ interface PreviewDoor {
   opened_by: number;
 }
 
-const KINDS: Kind[] = ["coins", "xp", "product"];
+const KINDS: Kind[] = ["coins", "xp", "cards", "product"];
 
 function settingsOf(raw: Partial<AdventSettings> | undefined): AdventSettings {
   return {
@@ -53,6 +55,7 @@ function settingsOf(raw: Partial<AdventSettings> | undefined): AdventSettings {
     seed: raw?.seed ?? 0,
     pool: raw?.pool ?? [],
     fixed: raw?.fixed ?? {},
+    messages_enabled: raw?.messages_enabled ?? true,
     messages: raw?.messages ?? [],
   };
 }
@@ -65,15 +68,32 @@ function GiftCells({ gift, onChange }: { gift: Gift; onChange: (change: Partial<
       <select
         aria-label={t("gamification:games.admin.segKind")}
         value={gift.kind}
-        onChange={(e) => onChange({ kind: e.target.value as Kind })}
+        onChange={(e) => {
+          const kind = e.target.value as Kind;
+          onChange(
+            kind === "cards" ? { kind, amount: 1, fallback: 60 } : { kind, amount: Math.max(1, gift.amount) },
+          );
+        }}
       >
         {KINDS.map((kind) => (
           <option key={kind} value={kind}>
-            {t(`gamification:games.admin.kind.${kind}`)}
+            {t(`gamification:advent.admin.kind.${kind}`)}
           </option>
         ))}
       </select>
-      {gift.kind === "product" ? (
+      {gift.kind === "cards" ? (
+        <select
+          aria-label={t("gamification:advent.admin.cardsCount")}
+          value={Math.min(3, Math.max(1, gift.amount))}
+          onChange={(e) => onChange({ amount: Number(e.target.value) })}
+        >
+          {[1, 2, 3].map((n) => (
+            <option key={n} value={n}>
+              {t("gamification:advent.admin.cardsN", { count: n })}
+            </option>
+          ))}
+        </select>
+      ) : gift.kind === "product" ? (
         <input
           aria-label={t("gamification:advent.admin.product")}
           value={gift.product ?? ""}
@@ -92,6 +112,7 @@ function GiftCells({ gift, onChange }: { gift: Gift; onChange: (change: Partial<
       <input
         aria-label={t("gamification:advent.admin.giftName")}
         value={gift.labels?.fr ?? gift.labels?.en ?? ""}
+        disabled={gift.kind === "cards"}
         placeholder={gift.kind === "product" ? t("gamification:advent.admin.giftNameHint") : "—"}
         onChange={(e) => onChange({ labels: { ...(gift.labels ?? {}), fr: e.target.value } })}
       />
@@ -106,7 +127,99 @@ function useDoorWords() {
   return (door: PreviewDoor) =>
     door.kind === "product"
       ? (door.label ?? door.product ?? "")
-      : `+${format.number(door.amount)} ${t(`gamification:value.${door.kind}`)}`;
+      : door.kind === "cards"
+        ? t("gamification:advent.gift.cards", { count: door.amount })
+        : `+${format.number(door.amount)} ${t(`gamification:value.${door.kind}`)}`;
+}
+
+const MAX_WORDS = 60;
+
+/** The doors' little words, written here (French and English) — on or off; Portalab's own to start again. */
+function AnecdotesEditor({
+  enabled,
+  messages,
+  onChange,
+}: {
+  enabled: boolean;
+  messages: Array<Record<string, string>>;
+  onChange: (change: Partial<AdventSettings>) => void;
+}) {
+  const t = useT();
+  const defaults = useMutation({
+    mutationFn: async () =>
+      ((await api.GET("/api/v1/admin/gamification/advent/messages")).data ?? []) as Array<
+        Record<string, string>
+      >,
+    onSuccess: (words) => onChange({ messages: words }),
+  });
+  const edit = (at: number, lang: "fr" | "en", text: string) =>
+    onChange({ messages: messages.map((m, i) => (i === at ? { ...m, [lang]: text } : m)) });
+  return (
+    <section className="advent-admin__words" aria-labelledby="advent-words">
+      <h3 id="advent-words">{t("gamification:advent.admin.messages")}</h3>
+      <CheckboxField
+        label={t("gamification:advent.admin.messagesOn")}
+        hint={t("gamification:advent.admin.messagesHint")}
+        checked={enabled}
+        onChange={(e) => onChange({ messages_enabled: e.target.checked })}
+      />
+      {enabled ? (
+        <>
+          <ol className="advent-admin__word-list">
+            {messages.map((message, at) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: the words in order
+              <li key={at}>
+                <span className="advent-admin__word-n" aria-hidden="true">
+                  {at + 1}
+                </span>
+                <textarea
+                  aria-label={t("gamification:advent.admin.wordFr", { n: at + 1 })}
+                  rows={2}
+                  maxLength={400}
+                  value={message.fr ?? ""}
+                  placeholder="Français"
+                  onChange={(e) => edit(at, "fr", e.target.value)}
+                />
+                <textarea
+                  aria-label={t("gamification:advent.admin.wordEn", { n: at + 1 })}
+                  rows={2}
+                  maxLength={400}
+                  value={message.en ?? ""}
+                  placeholder="English"
+                  onChange={(e) => edit(at, "en", e.target.value)}
+                />
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={t("gamification:advent.admin.wordRemove", { n: at + 1 })}
+                  onClick={() => onChange({ messages: messages.filter((_, i) => i !== at) })}
+                >
+                  <Icon name="trash" size={16} />
+                </Button>
+              </li>
+            ))}
+          </ol>
+          {messages.length === 0 ? (
+            <p className="games-muted">{t("gamification:advent.admin.noWords")}</p>
+          ) : null}
+          <div className="games-actions">
+            <Button
+              variant="ghost"
+              disabled={messages.length >= MAX_WORDS}
+              onClick={() => onChange({ messages: [...messages, { fr: "", en: "" }] })}
+            >
+              <Icon name="plus" size={16} />
+              {t("gamification:advent.admin.addWord")}
+            </Button>
+            <Button variant="ghost" disabled={defaults.isPending} onClick={() => defaults.mutate()}>
+              <Icon name="sync" size={16} />
+              {t("gamification:advent.admin.defaultWords")}
+            </Button>
+          </div>
+        </>
+      ) : null}
+    </section>
+  );
 }
 
 /**
@@ -170,7 +283,6 @@ export function AdventEditor() {
     if (gift && !advent.fixed[String(to)]) set({ fixed: { ...rest, [String(to)]: gift } });
   };
   const freeDay = Array.from({ length: advent.days }, (_, i) => i + 1).find((d) => !advent.fixed[String(d)]);
-  const messages = advent.messages.map((m) => m.fr ?? m.en ?? Object.values(m)[0] ?? "").join("\n");
   return (
     <section className="games-panel advent-admin">
       <h2>
@@ -317,21 +429,10 @@ export function AdventEditor() {
         </Button>
       </div>
 
-      <TextAreaField
-        label={t("gamification:advent.admin.messages")}
-        hint={t("gamification:advent.admin.messagesHint")}
-        rows={4}
-        value={messages}
-        onChange={(e) =>
-          set({
-            messages: e.target.value
-              .split("\n")
-              .map((line) => line.trim())
-              .filter(Boolean)
-              .slice(0, 60)
-              .map((fr) => ({ fr })),
-          })
-        }
+      <AnecdotesEditor
+        enabled={advent.messages_enabled}
+        messages={advent.messages}
+        onChange={(change) => set(change)}
       />
 
       <h3>{t("gamification:advent.admin.preview")}</h3>

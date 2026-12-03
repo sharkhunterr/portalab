@@ -34,6 +34,11 @@ function useGiftWords() {
   return (door: AdventDoor): string => {
     const gift = door.gift;
     if (!gift) return "";
+    if (gift.kind === "cards") {
+      return gift.given
+        ? t("gamification:advent.gift.cards", { count: gift.amount })
+        : t("gamification:advent.gift.cardsFallback", { amount: format.number(gift.delta) });
+    }
     if (gift.kind === "product") {
       const name = gift.label ?? gift.product ?? "";
       return gift.given
@@ -48,6 +53,7 @@ function useGiftWords() {
 }
 
 function giftIcon(door: AdventDoor): string {
+  if (door.gift?.kind === "cards") return door.gift.given ? "layers" : "coins";
   if (door.gift?.kind === "product") return door.gift.given ? "gift" : "coins";
   return door.gift?.kind === "xp" ? "sparkles" : "coins";
 }
@@ -109,8 +115,12 @@ function Door({ door, onOpen, onShow, opening, selected, big, mini }: DoorProps)
           <>
             {mini ? null : <span className="advent-door__day">{door.day}</span>}
             <Icon name={giftIcon(door)} size={mini ? 12 : big ? 26 : 16} />
-            {mini || door.gift?.kind === "product" ? null : (
-              <span className="advent-door__amount">+{format.number(door.gift?.delta ?? 0)}</span>
+            {mini || (door.gift?.kind === "product" && door.gift.given) ? null : (
+              <span className="advent-door__amount">
+                {door.gift?.kind === "cards" && door.gift.given
+                  ? `×${format.number(door.gift.amount)}`
+                  : `+${format.number(door.gift?.delta ?? 0)}`}
+              </span>
             )}
           </>
         ) : (
@@ -146,6 +156,12 @@ function Reveal({ door }: { door: AdventDoor | undefined }) {
             <>
               {" "}
               <Link to="/marketplace/reserve">{t("gamification:wheel.reserve")}</Link>
+            </>
+          ) : null}
+          {door.gift.kind === "cards" && door.gift.given ? (
+            <>
+              {" "}
+              <Link to="/cards">{t("gamification:advent.toCards")}</Link>
             </>
           ) : null}
         </p>
@@ -329,7 +345,7 @@ export function AdventCalendar({
 
 function AdventWidget({ payload, compact }: WidgetProps) {
   const state = payload.data as unknown as AdventState | undefined;
-  if (!state?.doors) return null;
+  if (!state?.doors || !state.playing) return null;
   return <AdventCalendar state={state} variant="widget" compact={compact} />;
 }
 

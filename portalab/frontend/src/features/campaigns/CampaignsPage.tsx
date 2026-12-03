@@ -237,7 +237,9 @@ function ActiveList() {
 function CampaignAdvent({ campaignKey }: { campaignKey: string }) {
   const advent = useAdvent();
   const state = advent.data;
-  if (!state?.enabled || state.season === "off" || state.campaign !== campaignKey) return null;
+  if (!state?.enabled || !state.playing || state.season === "off" || state.campaign !== campaignKey) {
+    return null;
+  }
   return <AdventCalendar state={state} />;
 }
 

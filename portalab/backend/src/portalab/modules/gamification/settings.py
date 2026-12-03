@@ -29,32 +29,142 @@ DEFAULT_SEGMENTS: list[dict[str, Any]] = [
 
 # issue 524: the Advent calendar's gifts — drawn again each year from this pool (by weight)
 DEFAULT_ADVENT_POOL: list[dict[str, Any]] = [
-    {"key": "coins_10", "kind": "coins", "amount": 10, "weight": 8},
-    {"key": "coins_20", "kind": "coins", "amount": 20, "weight": 8},
-    {"key": "coins_30", "kind": "coins", "amount": 30, "weight": 5},
-    {"key": "coins_50", "kind": "coins", "amount": 50, "weight": 3},
-    {"key": "xp_25", "kind": "xp", "amount": 25, "weight": 6},
-    {"key": "xp_50", "kind": "xp", "amount": 50, "weight": 4},
-    {"key": "xp_100", "kind": "xp", "amount": 100, "weight": 2},
+    {"key": "coins_25", "kind": "coins", "amount": 25, "weight": 6},
+    {"key": "coins_50", "kind": "coins", "amount": 50, "weight": 6},
+    {"key": "coins_75", "kind": "coins", "amount": 75, "weight": 4},
+    {"key": "coins_100", "kind": "coins", "amount": 100, "weight": 3},
+    {"key": "coins_150", "kind": "coins", "amount": 150, "weight": 1},
+    {"key": "xp_50", "kind": "xp", "amount": 50, "weight": 5},
+    {"key": "xp_100", "kind": "xp", "amount": 100, "weight": 4},
+    {"key": "xp_200", "kind": "xp", "amount": 200, "weight": 2},
+    # Mediacards boosters (Coins instead for a member who does not collect the cards)
+    {"key": "cards_1", "kind": "cards", "amount": 1, "weight": 6, "fallback": 60},
+    {"key": "cards_2", "kind": "cards", "amount": 2, "weight": 3, "fallback": 120},
     {
         "key": "booster",
         "kind": "product",
         "product": "booster_discovery",
         "labels": {"fr": "Booster Découverte", "en": "Discovery booster"},
-        "weight": 2,
-        "fallback": 40,
+        "weight": 4,
+        "fallback": 80,
     },
 ]
 # and the days set by hand: the 24th's big gift
 DEFAULT_ADVENT_FIXED: dict[str, dict[str, Any]] = {
+    "12": {"key": "cards_mid", "kind": "cards", "amount": 3, "fallback": 180},
     "24": {
         "key": "christmas_booster",
         "kind": "product",
         "product": "booster_christmas",
         "labels": {"fr": "Booster de Noël", "en": "Christmas booster"},
-        "fallback": 150,
-    }
+        "fallback": 300,
+    },
 }
+
+
+# and the doors' little words — Portalab's own until the administrator writes theirs (or switches them off)
+DEFAULT_ADVENT_MESSAGES: list[dict[str, str]] = [
+    {
+        "fr": "Le premier sapin décoré dans une maison remonterait au XVIe siècle, en Alsace.",
+        "en": "The first decorated Christmas tree in a home is said to date from 16th-century Alsace.",
+    },
+    {
+        "fr": "« Maman, j'ai raté l'avion » a été tourné en grande partie dans un lycée désaffecté.",
+        "en": "Much of « Home Alone » was shot in an empty high school.",
+    },
+    {
+        "fr": "Pourquoi le Père Noël est-il si doué en musique ? Il a le sens du rythme… des rennes.",
+        "en": "Why does Santa love music? Because he always gets into the sleigh-ride rhythm.",
+    },
+    {
+        "fr": "« La vie est belle » (1946), un échec à sa sortie, est devenu le film de Noël par excellence.",
+        "en": "« It's a Wonderful Life » (1946) flopped on release before becoming the Christmas classic.",
+    },
+    {
+        "fr": "Rudolph, le renne au nez rouge, est né en 1939 dans le livret d'un grand magasin.",
+        "en": "Rudolph the red-nosed reindeer was born in 1939, in a department store's colouring book.",
+    },
+    {
+        "fr": "Que dit un bonhomme de neige à un autre ? « Ça sent la carotte ! »",
+        "en": "What did one snowman say to the other? « Smells like carrots around here! »",
+    },
+    {
+        "fr": "« Love Actually » entremêle dix histoires d'amour pendant les cinq semaines avant Noël.",
+        "en": "« Love Actually » weaves ten love stories through the five weeks before Christmas.",
+    },
+    {
+        "fr": "La bûche de Noël rappelle la grosse bûche qui brûlait toute la nuit du réveillon.",
+        "en": "The Yule log cake recalls the big log that used to burn all through Christmas Eve.",
+    },
+    {
+        "fr": "« L'Étrange Noël de monsieur Jack » a demandé trois ans d'animation image par image.",
+        "en": "« The Nightmare Before Christmas » took three years of stop-motion animation.",
+    },
+    {
+        "fr": "En Islande, treize lutins farceurs descendent des montagnes, un par nuit, avant Noël.",
+        "en": "In Iceland, thirteen prankster Yule Lads come down from the mountains, one a night.",
+    },
+    {
+        "fr": "« Piège de cristal » se passe la veille de Noël : film de Noël ou pas ? Le débat continue.",
+        "en": "« Die Hard » takes place on Christmas Eve: a Christmas film or not? The debate goes on.",
+    },
+    {
+        "fr": "Le chant « Douce nuit » a été traduit dans plus de 300 langues.",
+        "en": "« Silent Night » has been translated into more than 300 languages.",
+    },
+    {
+        "fr": "Quel est le comble pour un lutin ? Avoir une petite mine en plein atelier.",
+        "en": "What do elves learn at school? The elf-abet.",
+    },
+    {
+        "fr": "Les papillotes lyonnaises cachent une blague ou une citation dans leur papier.",
+        "en": "Christmas crackers were invented in London in the 1840s by a sweet maker.",
+    },
+    {
+        "fr": "« Le Grinch » de Jim Carrey : quatre heures de maquillage chaque matin de tournage.",
+        "en": "Jim Carrey's « Grinch » took four hours of make-up every shooting day.",
+    },
+    {
+        "fr": "Au Japon, un repas de poulet frit est devenu une tradition de Noël depuis les années 1970.",
+        "en": "In Japan, a fried-chicken dinner has been a Christmas tradition since the 1970s.",
+    },
+    {
+        "fr": "« Un conte de Noël » de Dickens a été écrit en six semaines, en 1843.",
+        "en": "Dickens wrote « A Christmas Carol » in six weeks, in 1843.",
+    },
+    {
+        "fr": "Pourquoi les rennes ont-ils des bois ? Parce que le Père Noël n'a pas trouvé de guidon.",
+        "en": "Why does Santa's sleigh need reindeer? Because the sleigh has no horse-power of its own.",
+    },
+    {
+        "fr": "La tradition des calendriers de l'Avent est née en Allemagne au XIXe siècle.",
+        "en": "Advent calendars were born in 19th-century Germany.",
+    },
+    {
+        "fr": "« Elfe » : Will Ferrell a vraiment mangé tous ces bonbons au tournage… et l'a regretté.",
+        "en": "« Elf »: Will Ferrell really ate all that candy on set — and regretted it.",
+    },
+    {
+        "fr": "Le houx et le gui étaient déjà suspendus en hiver bien avant que Noël existe.",
+        "en": "Holly and mistletoe were hung in winter long before Christmas existed.",
+    },
+    {
+        "fr": "« Le Pôle Express » a été l'un des premiers films entièrement en capture de mouvement.",
+        "en": "« The Polar Express » was one of the first films made entirely with motion capture.",
+    },
+    {
+        "fr": "Les treize desserts de Provence représentent le Christ et les douze apôtres.",
+        "en": "Provence's thirteen desserts stand for Christ and the twelve apostles.",
+    },
+    {
+        "fr": "Ce soir, c'est le réveillon : bonnes fêtes à toute la maison !",
+        "en": "Tonight is Christmas Eve: happy holidays to the whole household!",
+    },
+    {
+        "fr": "Joyeux Noël ! Un bon film, un plaid, et le tour est joué.",
+        "en": "Merry Christmas! A good film, a blanket, and you're all set.",
+    },
+]
 
 
 @dataclass(frozen=True, slots=True)
@@ -116,7 +226,8 @@ class EconomyConfig:
             "seed": 0,
             "pool": [dict(g) for g in DEFAULT_ADVENT_POOL],
             "fixed": {day: dict(g) for day, g in DEFAULT_ADVENT_FIXED.items()},
-            "messages": [],
+            "messages_enabled": True,
+            "messages": [dict(m) for m in DEFAULT_ADVENT_MESSAGES],
         }
     )
 
@@ -165,9 +276,9 @@ _DESCRIPTIONS = {
     "wheel": "Daily wheel: {enabled, segments: [{key, kind: coins|xp|product|nothing, amount, product, "
     "labels, weight}]} — one spin a day; it never takes anything (a segment of lost Coins is left out).",
     "advent": "Advent calendar: {enabled, days: 24|25, catch_up, campaign, seed, pool: [{key, kind: "
-    "coins|xp|product, amount, product, labels, weight, fallback}], fixed: {day: gift}, "
-    "messages: [{fr, en}]} — a door a day in December, the same calendar for everyone, drawn again each "
-    "year (change seed to redraw).",
+    "coins|xp|product|cards, amount, product, genre, labels, weight, fallback}], fixed: {day: gift}, "
+    "messages_enabled, messages: [{fr, en}]} — a door a day in December, the same calendar for everyone, "
+    "drawn again each year (change seed to redraw).",
 }
 
 

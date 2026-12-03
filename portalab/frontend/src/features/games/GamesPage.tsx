@@ -55,7 +55,7 @@ function Wheel() {
 /** Issue 524: the Advent calendar, in its season — today's door first thing on the Games page. */
 function Advent() {
   const advent = useAdvent();
-  if (!advent.data?.enabled || advent.data.season === "off") return null;
+  if (!advent.data?.enabled || !advent.data.playing || advent.data.season === "off") return null;
   return <AdventCalendar state={advent.data} />;
 }
 

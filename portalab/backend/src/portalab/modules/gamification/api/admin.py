@@ -31,6 +31,7 @@ from portalab.modules.gamification.models import (
 )
 from portalab.modules.gamification.permissions import ECONOMY_MANAGE, GRANT, MANAGE
 from portalab.modules.gamification.rules.simulate import simulate
+from portalab.modules.gamification.settings import DEFAULT_ADVENT_MESSAGES
 from portalab.modules.gamification.verify.verifier import verify
 
 router = APIRouter(prefix="/api/v1", tags=["gamification-admin"])
@@ -503,6 +504,12 @@ class AdventPreviewIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     year: int = Field(ge=2000, le=2100)
     settings: dict[str, Any] | None = None  # the form's settings, before they are saved (else those in force)
+
+
+@router.get("/admin/gamification/advent/messages")
+async def advent_default_messages(_: Manager) -> list[dict[str, str]]:
+    """Portalab's own little words for the doors (the administration may start again from them)."""
+    return [dict(m) for m in DEFAULT_ADVENT_MESSAGES]
 
 
 @router.post("/admin/gamification/advent/preview")

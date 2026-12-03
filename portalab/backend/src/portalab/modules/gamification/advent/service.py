@@ -1,15 +1,18 @@
 """The Advent calendar (issue 524): from the 1st of December, a door a day — a day of the economy's time
-zone — up to the 24th (or the 25th). Each door gives what it holds — Coins, XP or a shop product offered (a
-booster, into the member's reserve) — and a little Christmas word. Opening is the member's gesture; the
-server alone knows what a door holds until it is opened.
+zone — up to the 24th (or the 25th). Each door gives what it holds — Coins, XP, a shop product offered (a
+booster, into the member's reserve) or Mediacards boosters — and, when the administrator keeps them on, a
+little Christmas word they wrote. Opening is the member's gesture; the server alone knows what a door holds
+until it is opened. A member who chose « just the media » (no game at all) does not see it; one who does not
+collect the cards gets Coins instead of a Mediacards booster.
 
 The calendar is the same for every member in a year and drawn again each year: each day's gift is drawn
 from the administrator's pool (weighted), with the days the administrator fixed by hand (the 24th's big
 gift by default), from a seed made of the year and the administrator's ``seed`` (changed to draw another
 calendar). A missed door can still be opened later in the season when ``catch_up`` allows it.
 
-A product is offered through ``marketplace.gifts`` once the door is recorded; when the shop cannot offer it
-(unknown, switched off) its ``fallback`` Coins are given instead, so a door never holds nothing by mistake.
+A product is offered through ``marketplace.gifts``, Mediacards boosters through ``media.content_boosters``,
+once the door is recorded; when they cannot be given (unknown, switched off, a member who does not collect)
+the gift's ``fallback`` Coins are given instead, so a door never holds nothing by mistake.
 """
 
 import random
@@ -24,7 +27,9 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
+from portalab.capabilities.config import CAPABILITY as CONFIG
 from portalab.capabilities.marketplace import GIFTS
+from portalab.capabilities.media_core import CONTENT_BOOSTERS
 from portalab.capabilities.registry import CapabilityRegistry
 from portalab.core.db import Database
 from portalab.core.errors import Conflict, Unavailable, ValidationFailed
@@ -32,7 +37,11 @@ from portalab.core.time import Clock, utc_now
 from portalab.modules.gamification.ledger.writer import Entry, LedgerWriter, lock_user
 from portalab.modules.gamification.models import AdventDoor
 from portalab.modules.gamification.observability import log
-from portalab.modules.gamification.settings import DEFAULT_ADVENT_FIXED, DEFAULT_ADVENT_POOL
+from portalab.modules.gamification.settings import (
+    DEFAULT_ADVENT_FIXED,
+    DEFAULT_ADVENT_MESSAGES,
+    DEFAULT_ADVENT_POOL,
+)
 
 SOURCE = "advent"  # its own source in the histories (issue 524)
 MAX_GIFTS = 24
@@ -42,6 +51,10 @@ DECEMBER = 12
 TEASE_DAYS = 14  # the calendar shows, closed, this many days before the 1st of December
 
 Season = Literal["off", "before", "open", "after"]
+PLAY = "shell.onboarding.play"  # issue 347: how far a member plays
+WITHOUT_ANY_GAME = "none"  # « just the media »: no calendar
+WITHOUT_CARDS = ("progression", "none")  # issue 243: no Mediacards — Coins instead
+MAX_CARD_BOOSTERS = 3
 
 
 class AlreadyOpened(Conflict):
@@ -54,6 +67,11 @@ class NotYet(Conflict):
     default_title = "This door does not open yet"
 
 
+class NotPlaying(Conflict):
+    default_code = "gamification.advent_not_playing"
+    default_title = "You chose not to play"
+
+
 class Missed(Conflict):
     default_code = "gamification.advent_missed"
     default_title = "This door can no longer be opened"
@@ -62,12 +80,14 @@ class Missed(Conflict):
 class Gift(BaseModel):
     model_config = ConfigDict(extra="ignore", frozen=True)
     key: str = Field(default="gift", pattern=r"^[a-z0-9][a-z0-9_-]{0,47}$")
-    kind: Literal["coins", "xp", "product"]
-    amount: int = Field(default=0, ge=0, le=10_000)  # a door never takes anything
+    kind: Literal["coins", "xp", "product", "cards"]
+    # a door never takes anything; for Mediacards, how many boosters (1 to 3)
+    amount: int = Field(default=0, ge=0, le=10_000)
     product: str | None = Field(default=None, max_length=96)
     labels: dict[str, str] = Field(default_factory=dict)
     weight: int = Field(default=1, ge=1, le=1000)
     fallback: int = Field(default=50, ge=0, le=10_000)  # Coins when the product cannot be offered
+    genre: str | None = Field(default=None, max_length=32)  # Mediacards: a genre's works, else any
 
     @model_validator(mode="after")
     def _coherent(self) -> "Gift":
@@ -75,115 +95,15 @@ class Gift(BaseModel):
             raise ValueError("a Coins or XP gift gives some")
         if self.kind == "product" and not self.product:
             raise ValueError("a product gift names its product")
+        if self.kind == "cards" and not 1 <= self.amount <= MAX_CARD_BOOSTERS:
+            raise ValueError("a Mediacards gift gives 1 to 3 boosters")
         return self
 
     def label(self, language: str) -> str | None:
         return self.labels.get(language.split("-")[0]) or self.labels.get("en") or None
 
 
-# A word for each door, drawn again each year (the administrator may write their own)
-DEFAULT_MESSAGES: list[dict[str, str]] = [
-    {
-        "fr": "Le premier sapin décoré dans une maison remonterait au XVIe siècle, en Alsace.",
-        "en": "The first decorated Christmas tree in a home is said to date from 16th-century Alsace.",
-    },
-    {
-        "fr": "« Maman, j'ai raté l'avion » a été tourné en grande partie dans un lycée désaffecté.",
-        "en": "Much of « Home Alone » was shot in an empty high school.",
-    },
-    {
-        "fr": "Pourquoi le Père Noël est-il si doué en musique ? Il a le sens du rythme… des rennes.",
-        "en": "Why does Santa love music? Because he always gets into the sleigh-ride rhythm.",
-    },
-    {
-        "fr": "« La vie est belle » (1946), un échec à sa sortie, est devenu le film de Noël par excellence.",
-        "en": "« It's a Wonderful Life » (1946) flopped on release before becoming the Christmas classic.",
-    },
-    {
-        "fr": "Rudolph, le renne au nez rouge, est né en 1939 dans le livret d'un grand magasin.",
-        "en": "Rudolph the red-nosed reindeer was born in 1939, in a department store's colouring book.",
-    },
-    {
-        "fr": "Que dit un bonhomme de neige à un autre ? « Ça sent la carotte ! »",
-        "en": "What did one snowman say to the other? « Smells like carrots around here! »",
-    },
-    {
-        "fr": "« Love Actually » entremêle dix histoires d'amour pendant les cinq semaines avant Noël.",
-        "en": "« Love Actually » weaves ten love stories through the five weeks before Christmas.",
-    },
-    {
-        "fr": "La bûche de Noël rappelle la grosse bûche qui brûlait toute la nuit du réveillon.",
-        "en": "The Yule log cake recalls the big log that used to burn all through Christmas Eve.",
-    },
-    {
-        "fr": "« L'Étrange Noël de monsieur Jack » a demandé trois ans d'animation image par image.",
-        "en": "« The Nightmare Before Christmas » took three years of stop-motion animation.",
-    },
-    {
-        "fr": "En Islande, treize lutins farceurs descendent des montagnes, un par nuit, avant Noël.",
-        "en": "In Iceland, thirteen prankster Yule Lads come down from the mountains, one a night.",
-    },
-    {
-        "fr": "« Piège de cristal » se passe la veille de Noël : film de Noël ou pas ? Le débat continue.",
-        "en": "« Die Hard » takes place on Christmas Eve: a Christmas film or not? The debate goes on.",
-    },
-    {
-        "fr": "Le chant « Douce nuit » a été traduit dans plus de 300 langues.",
-        "en": "« Silent Night » has been translated into more than 300 languages.",
-    },
-    {
-        "fr": "Quel est le comble pour un lutin ? Avoir une petite mine en plein atelier.",
-        "en": "What do elves learn at school? The elf-abet.",
-    },
-    {
-        "fr": "Les papillotes lyonnaises cachent une blague ou une citation dans leur papier.",
-        "en": "Christmas crackers were invented in London in the 1840s by a sweet maker.",
-    },
-    {
-        "fr": "« Le Grinch » de Jim Carrey : quatre heures de maquillage chaque matin de tournage.",
-        "en": "Jim Carrey's « Grinch » took four hours of make-up every shooting day.",
-    },
-    {
-        "fr": "Au Japon, un repas de poulet frit est devenu une tradition de Noël depuis les années 1970.",
-        "en": "In Japan, a fried-chicken dinner has been a Christmas tradition since the 1970s.",
-    },
-    {
-        "fr": "« Un conte de Noël » de Dickens a été écrit en six semaines, en 1843.",
-        "en": "Dickens wrote « A Christmas Carol » in six weeks, in 1843.",
-    },
-    {
-        "fr": "Pourquoi les rennes ont-ils des bois ? Parce que le Père Noël n'a pas trouvé de guidon.",
-        "en": "Why does Santa's sleigh need reindeer? Because the sleigh has no horse-power of its own.",
-    },
-    {
-        "fr": "La tradition des calendriers de l'Avent est née en Allemagne au XIXe siècle.",
-        "en": "Advent calendars were born in 19th-century Germany.",
-    },
-    {
-        "fr": "« Elfe » : Will Ferrell a vraiment mangé tous ces bonbons au tournage… et l'a regretté.",
-        "en": "« Elf »: Will Ferrell really ate all that candy on set — and regretted it.",
-    },
-    {
-        "fr": "Le houx et le gui étaient déjà suspendus en hiver bien avant que Noël existe.",
-        "en": "Holly and mistletoe were hung in winter long before Christmas existed.",
-    },
-    {
-        "fr": "« Le Pôle Express » a été l'un des premiers films entièrement en capture de mouvement.",
-        "en": "« The Polar Express » was one of the first films made entirely with motion capture.",
-    },
-    {
-        "fr": "Les treize desserts de Provence représentent le Christ et les douze apôtres.",
-        "en": "Provence's thirteen desserts stand for Christ and the twelve apostles.",
-    },
-    {
-        "fr": "Ce soir, c'est le réveillon : bonnes fêtes à toute la maison !",
-        "en": "Tonight is Christmas Eve: happy holidays to the whole household!",
-    },
-    {
-        "fr": "Joyeux Noël ! Un bon film, un plaid, et le tour est joué.",
-        "en": "Merry Christmas! A good film, a blanket, and you're all set.",
-    },
-]
+DEFAULT_MESSAGES = DEFAULT_ADVENT_MESSAGES
 
 
 def parse_gifts(raw: Any, fallback: list[dict[str, Any]]) -> list[Gift]:
@@ -213,20 +133,22 @@ def parse_fixed(raw: Any) -> dict[int, Gift]:
 
 
 def parse_messages(raw: Any) -> list[dict[str, str]]:
+    """The administrator's words, as they wrote them (none left: no word); Portalab's own when never set."""
+    if raw is None:
+        return [dict(m) for m in DEFAULT_MESSAGES]
     out = [
         {str(k): str(v)[:400] for k, v in item.items() if isinstance(v, str) and v.strip()}
         for item in (raw if isinstance(raw, list) else [])[:MAX_MESSAGES]
         if isinstance(item, Mapping)
     ]
-    out = [m for m in out if m]
-    return out or [dict(m) for m in DEFAULT_MESSAGES]
+    return [m for m in out if m]
 
 
 @dataclass(frozen=True, slots=True)
 class Door:
     day: int
     gift: Gift
-    message: dict[str, str]
+    message: dict[str, str] | None
     fixed: bool = False
 
 
@@ -237,7 +159,9 @@ def _zone(name: str) -> ZoneInfo:
         return ZoneInfo("UTC")
 
 
-def _text(message: Mapping[str, str], language: str) -> str:
+def _text(message: Mapping[str, str] | None, language: str) -> str | None:
+    if not message:
+        return None
     return message.get(language.split("-")[0]) or message.get("en") or next(iter(message.values()), "")
 
 
@@ -282,13 +206,15 @@ class Advent:
         pool = parse_gifts(settings.get("pool"), DEFAULT_ADVENT_POOL)
         fixed = parse_fixed(settings.get("fixed", DEFAULT_ADVENT_FIXED))
         messages = parse_messages(settings.get("messages"))
+        if not settings.get("messages_enabled", True):
+            messages = []
         seed = str(settings.get("seed", 0))[:40]
         rng = random.Random(f"advent:{year}:{seed}")  # noqa: S311 — a festive draw, not a secret
         words = list(messages)
         rng.shuffle(words)
         doors: list[Door] = []
         for day in range(1, self.days() + 1):
-            message = words[(day - 1) % len(words)]
+            message = words[(day - 1) % len(words)] if words else None
             drawn = rng.choices(pool, weights=[g.weight for g in pool], k=1)[0]
             if day in fixed:
                 doors.append(Door(day, fixed[day], message, fixed=True))
@@ -302,6 +228,17 @@ class Advent:
         days = list(range(1, self.days() + 1))
         random.Random(f"advent-order:{year}:{seed}").shuffle(days)  # noqa: S311 — a layout
         return days
+
+    async def _play(self, user: UUID) -> str | None:
+        """How far the member plays (the welcome's gauge, issue 347); unknown: as one who plays."""
+        try:
+            providers = self.capabilities.system_providers(CONFIG)
+            if not providers:
+                return None
+            value = (await providers[0].provider.get(PLAY, user_id=user)).value
+        except Exception:
+            return None
+        return value if isinstance(value, str) else None
 
     # --- where we are ------------------------------------------------------------------------------------
     def _local(self, at: datetime) -> tuple[date, ZoneInfo]:
@@ -324,6 +261,7 @@ class Advent:
         now = utc_now(self.clock)
         today, zone = self._local(now)
         season, year = self.season(today)
+        play = await self._play(user)
         doors = self.calendar(year)
         async with self.database.session() as session:
             opened = {
@@ -369,6 +307,9 @@ class Advent:
         )
         return {
             "enabled": self.enabled(),
+            # « just the media »: no game, no calendar; without the cards: Coins for its Mediacards
+            "playing": play != WITHOUT_ANY_GAME,
+            "collects": play not in WITHOUT_CARDS,
             "season": season,
             "year": year,
             "today": current if season == "open" else None,
@@ -411,6 +352,8 @@ class Advent:
         season, year = self.season(today)
         if not 1 <= day <= self.days():
             raise ValidationFailed("No such door.", code="gamification.advent_no_door")
+        if await self._play(user) == WITHOUT_ANY_GAME:
+            raise NotPlaying("You chose just the media: the calendar is not shown to you.")
         if season != "open" or day > today.day:
             raise NotYet("Come back on the day to open this door.")
         if day < today.day and not self.catch_up():
@@ -444,7 +387,7 @@ class Advent:
                 await session.flush()
         except IntegrityError as exc:  # the same door opened twice at the same moment
             raise AlreadyOpened("This door is already open.") from exc
-        if door.gift.kind == "product":
+        if door.gift.kind in ("product", "cards"):
             await self._offer(user, door.gift, year, day, now)
         return await self.state(user, language)
 
@@ -468,10 +411,29 @@ class Advent:
         )
         return gift.amount
 
+    async def _give_cards(self, user: UUID, gift: Gift, year: int, day: int) -> bool:
+        """Mediacards boosters (a genre's works, else the whole library's) — none to one who does not collect
+        (the cards say so themselves too)."""
+        if await self._play(user) in WITHOUT_CARDS:
+            return False
+        boosters = self.capabilities.system_providers(CONTENT_BOOSTERS)
+        if not boosters:
+            return False
+        among = {"genre": gift.genre} if gift.genre else {}
+        try:
+            given = await boosters[0].provider.give_among(
+                user, among, gift.amount, f"advent:{year}-{day:02d}"
+            )
+        except Exception:
+            return False
+        return int(given or 0) > 0
+
     async def _offer(self, user: UUID, gift: Gift, year: int, day: int, now: datetime) -> None:
         given = False
         gifts = self.capabilities.system_providers(GIFTS)
-        if gifts and gift.product:
+        if gift.kind == "cards":
+            given = await self._give_cards(user, gift, year, day)
+        elif gifts and gift.product:
             try:
                 given = bool(await gifts[0].provider.gift(user, gift.product, f"advent {year}-{day:02d}"))
             except Exception:
@@ -486,7 +448,7 @@ class Advent:
                 return
             row.given = given
             if not given and gift.fallback > 0:
-                log.warning("advent product not offered, Coins instead")
+                log.info("advent gift not given, Coins instead")
                 await lock_user(uow.session, user)
                 await self.writer.record(
                     uow.session,

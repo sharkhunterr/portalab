@@ -750,6 +750,10 @@
             "title": "Christmas At",
             "type": "string"
           },
+          "collects": {
+            "title": "Collects",
+            "type": "boolean"
+          },
           "days": {
             "title": "Days",
             "type": "integer"
@@ -793,6 +797,10 @@
             "title": "Order",
             "type": "array"
           },
+          "playing": {
+            "title": "Playing",
+            "type": "boolean"
+          },
           "season": {
             "enum": [
               "off",
@@ -821,6 +829,8 @@
         },
         "required": [
           "enabled",
+          "playing",
+          "collects",
           "season",
           "year",
           "today",
@@ -33183,6 +33193,35 @@
           }
         },
         "summary": "Save Achievement",
+        "tags": [
+          "gamification-admin"
+        ]
+      }
+    },
+    "/api/v1/admin/gamification/advent/messages": {
+      "get": {
+        "description": "Portalab's own little words for the doors (the administration may start again from them).",
+        "operationId": "advent_default_messages_api_v1_admin_gamification_advent_messages_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": {
+                      "type": "string"
+                    },
+                    "type": "object"
+                  },
+                  "title": "Response Advent Default Messages Api V1 Admin Gamification Advent Messages Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Advent Default Messages",
         "tags": [
           "gamification-admin"
         ]

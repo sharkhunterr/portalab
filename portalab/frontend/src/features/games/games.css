@@ -2258,3 +2258,45 @@ a.games-bingo__by:focus-visible {
 .advent-admin__preview small {
   color: var(--color-text-muted);
 }
+.advent-admin__words {
+  display: grid;
+  gap: var(--space-2);
+}
+.advent-admin__word-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.advent-admin__word-list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-2);
+}
+.advent-admin__word-n {
+  min-inline-size: 1.6rem;
+  padding-block-start: 0.4rem;
+  color: var(--color-text-muted);
+  font-weight: 700;
+  text-align: end;
+}
+.advent-admin__word-list textarea {
+  inline-size: 100%;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font: inherit;
+  resize: vertical;
+}
+@media (max-width: 40rem) {
+  .advent-admin__word-list li {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .advent-admin__word-list li textarea:nth-of-type(2) {
+    grid-column: 2;
+  }
+}

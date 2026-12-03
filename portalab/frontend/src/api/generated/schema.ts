@@ -1343,6 +1343,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/gamification/advent/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Advent Default Messages
+         * @description Portalab's own little words for the doors (the administration may start again from them).
+         */
+        get: operations["advent_default_messages_api_v1_admin_gamification_advent_messages_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/gamification/advent/preview": {
         parameters: {
             query?: never;
@@ -14056,6 +14076,8 @@ export interface components {
              * Format: date-time
              */
             christmas_at: string;
+            /** Collects */
+            collects: boolean;
             /** Days */
             days: number;
             /** Doors */
@@ -14073,6 +14095,8 @@ export interface components {
             opens_at: string;
             /** Order */
             order: number[];
+            /** Playing */
+            playing: boolean;
             /**
              * Season
              * @enum {string}
@@ -26784,6 +26808,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    advent_default_messages_api_v1_admin_gamification_advent_messages_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    }[];
                 };
             };
         };

@@ -375,6 +375,8 @@ class AdventDoorOut(BaseModel):
 
 class AdventOut(BaseModel):
     enabled: bool
+    playing: bool  # « just the media » (no game at all): the calendar is not shown
+    collects: bool  # without the cards: Coins instead of Mediacards boosters
     season: Literal["off", "before", "open", "after"]
     year: int
     today: int | None
