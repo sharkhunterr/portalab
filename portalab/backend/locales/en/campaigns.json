@@ -135,5 +135,12 @@
   "page.freeThemes": "{count, plural, one {The {themes} interface} other {The {themes} interfaces}} free while the campaign runs (taken back after unless bought or won).",
   "page.toAppearance": "Change the look",
   "editor.freeThemes": "Interfaces lent during the campaign",
-  "editor.freeThemesHint": "Its members may wear them free while it runs; they are taken back after from those who neither bought nor won them. Appearance and the shop say so."
+  "editor.freeThemesHint": "Its members may wear them free while it runs; they are taken back after from those who neither bought nor won them. Appearance and the shop say so.",
+  "editor.adventOn": "An Advent calendar with this campaign",
+  "editor.adventHint": "A door a day in December, on the Games page, the campaign's page and as a widget. Applied on publishing.",
+  "editor.adventOther": "The calendar goes with the « {campaign} » campaign today: ticking it here moves it to this one.",
+  "editor.adventSettings": "Set the calendar: gifts, fixed days, little words, preview (saved apart)",
+  "editor.freeThemeAdd": "Add an interface",
+  "editor.freeThemePick": "Pick an interface sold in the shop…",
+  "editor.freeThemeRemove": "Stop lending {name}"
 }

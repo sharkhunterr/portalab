@@ -1,4 +1,4 @@
-import { useQueries, useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { api } from "../../../api/client";
 import { FormActions, FormGrid, SearchBox } from "../../../design-system/admin/AdminKit";
@@ -7,6 +7,8 @@ import { CheckboxField, SelectField, TextField } from "../../../design-system/co
 import { Icon } from "../../../design-system/components/Icon";
 import { useT } from "../../../i18n/hooks/useT";
 import { ApiError, problemErrors } from "../../../state/regions";
+import { AdventEditor } from "../../games/AdventEditor";
+import { saveSetting } from "../../games/adminConfig";
 import { type Campaign, useCampaignAdmin } from "../api";
 
 /**
@@ -440,21 +442,23 @@ function DiscountEditor({
 
 const local = (value?: string | null) => (value ? value.slice(0, 16) : "");
 
-/** Issue 525: the interfaces a campaign may lend — one per family (its variants follow), by name. */
+/** Issue 525: the interfaces a campaign may lend — those the shop sells (a free one needs no lending), one
+ * per family (its variants follow), by name. */
 function useInterfaces() {
   return useQuery({
-    queryKey: ["admin", "ui", "themes", "families"],
+    queryKey: ["ui", "themes", "sold"],
     retry: false,
     queryFn: async () => {
-      const items =
-        (
-          (await api.GET("/api/v1/admin/ui/themes")).data as unknown as {
-            items?: Array<{ key: string; name: string; family?: string | null; enabled?: boolean }>;
-          }
-        ).items ?? [];
+      const catalog = (await api.GET("/api/v1/ui/themes")).data as unknown as {
+        themes?: Array<{ key: string; name: string; family?: string | null; price?: number | null }>;
+        locked?: Array<{ key: string; name: string; family?: string | null }>;
+      };
+      const sold = [
+        ...(catalog.locked ?? []),
+        ...(catalog.themes ?? []).filter((theme) => theme.price != null || "lent" in theme),
+      ];
       const out = new Map<string, string>();
-      for (const theme of items) {
-        if (theme.enabled === false) continue;
+      for (const theme of sold) {
         const key = theme.family ?? theme.key;
         if (!out.has(key)) out.set(key, theme.name);
       }
@@ -466,24 +470,99 @@ function useInterfaces() {
 function FreeThemes({ value, onChange }: { value: string[]; onChange: (next: string[]) => void }) {
   const t = useT();
   const interfaces = useInterfaces();
-  const known = new Set((interfaces.data ?? []).map(([key]) => key));
-  const extra = value.filter((key) => !known.has(key)); // a key no interface carries any more: kept, said
+  const names = new Map(interfaces.data ?? []);
+  const left = (interfaces.data ?? []).filter(([key]) => !value.includes(key));
   return (
     <fieldset className="gam-fieldset">
       <legend>{t("campaigns:editor.freeThemes")}</legend>
       <p className="admin-muted">{t("campaigns:editor.freeThemesHint")}</p>
-      <div className="campaign-checks">
-        {[...(interfaces.data ?? []), ...extra.map((key) => [key, key] as [string, string])].map(
-          ([key, name]) => (
-            <CheckboxField
-              key={key}
-              label={name}
-              checked={value.includes(key)}
-              onChange={(e) => onChange(e.target.checked ? [...value, key] : value.filter((x) => x !== key))}
-            />
-          ),
-        )}
-      </div>
+      {value.length ? (
+        <ul className="campaign-free-themes">
+          {value.map((key) => (
+            <li key={key}>
+              <Icon name="palette" size={14} />
+              {names.get(key) ?? key}
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={t("campaigns:editor.freeThemeRemove", { name: names.get(key) ?? key })}
+                onClick={() => onChange(value.filter((x) => x !== key))}
+              >
+                <Icon name="close" size={14} />
+              </Button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <SelectField
+        label={t("campaigns:editor.freeThemeAdd")}
+        value=""
+        disabled={!left.length || value.length >= 10}
+        onChange={(e) => e.target.value && onChange([...value, e.target.value])}
+      >
+        <option value="">{t("campaigns:editor.freeThemePick")}</option>
+        {left.map(([key, name]) => (
+          <option key={key} value={key}>
+            {name}
+          </option>
+        ))}
+      </SelectField>
+    </fieldset>
+  );
+}
+
+type AdventValue = Record<string, unknown> & { enabled?: boolean; campaign?: string };
+
+/** Issue 524: the Advent calendar's settings as they are saved (``economy.advent``). */
+function useAdventSetting() {
+  return useQuery({
+    queryKey: ["admin", "config"],
+    queryFn: async () =>
+      (
+        (await api.GET("/api/v1/admin/config")).data as unknown as {
+          settings: { key: string; value: unknown }[];
+        }
+      ).settings,
+    select: (settings) => settings.find((s) => s.key === "economy.advent")?.value as AdventValue | undefined,
+  });
+}
+
+/** Issue 524: the Advent calendar with this campaign — on (shown on its page) or off — and its settings (the
+ * gifts, the fixed days, the little words), saved apart. */
+function AdventSection({
+  campaignKey,
+  value,
+  onChange,
+}: {
+  campaignKey: string;
+  value: boolean | null;
+  onChange: (on: boolean) => void;
+}) {
+  const t = useT();
+  const setting = useAdventSetting();
+  const current = setting.data;
+  const linked = Boolean(current && current.enabled !== false && current.campaign === campaignKey);
+  const other = current?.enabled !== false && current?.campaign && current.campaign !== campaignKey;
+  return (
+    <fieldset className="gam-fieldset campaign-advent">
+      <legend>
+        <Icon name="tree-pine" size={16} /> {t("gamification:advent.title")}
+      </legend>
+      <CheckboxField
+        label={t("campaigns:editor.adventOn")}
+        hint={
+          other
+            ? t("campaigns:editor.adventOther", { campaign: String(current?.campaign) })
+            : t("campaigns:editor.adventHint")
+        }
+        checked={value ?? linked}
+        disabled={!campaignKey || !current}
+        onChange={(e) => onChange(e.target.checked)}
+      />
+      <details className="campaign-advent__settings">
+        <summary>{t("campaigns:editor.adventSettings")}</summary>
+        <AdventEditor />
+      </details>
     </fieldset>
   );
 }
@@ -491,6 +570,7 @@ function FreeThemes({ value, onChange }: { value: string[]; onChange: (next: str
 export function CampaignEditor({ campaign, onDone }: { campaign?: Campaign; onDone: () => void }) {
   const t = useT();
   const admin = useCampaignAdmin();
+  const client = useQueryClient();
   const initial = (campaign?.definition as unknown as CampaignDef | undefined) ?? {
     names: { fr: "", en: "" },
     timezone: "Europe/Paris",
@@ -501,6 +581,8 @@ export function CampaignEditor({ campaign, onDone }: { campaign?: Campaign; onDo
   const [def, setDef] = useState<CampaignDef>(initial);
   const [key, setKey] = useState(campaign?.key ?? "");
   const [error, setError] = useState<string | null>(null);
+  const adventSetting = useAdventSetting();
+  const [advent, setAdvent] = useState<boolean | null>(null); // null: as it is
   const bonuses = def.modifiers ?? [];
   const discounts = def.discounts ?? [];
   const patch = (next: Partial<CampaignDef>) => setDef({ ...def, ...next });
@@ -547,6 +629,20 @@ export function CampaignEditor({ campaign, onDone }: { campaign?: Campaign; onDo
               confirmation: String(failure.extensions.confirmation ?? ""),
             });
           } else throw failure;
+        }
+      }
+      // issue 524: this campaign's Advent calendar, on or off with it
+      const current = adventSetting.data;
+      if (advent !== null && current) {
+        const linked = current.enabled !== false && current.campaign === key;
+        if (advent !== linked) {
+          await saveSetting(
+            "economy.advent",
+            advent ? { ...current, enabled: true, campaign: key } : { ...current, enabled: false },
+            `campaign ${key}: the Advent calendar`,
+          );
+          void client.invalidateQueries({ queryKey: ["admin", "config"] });
+          void client.invalidateQueries({ queryKey: ["gamification", "advent"] });
         }
       }
       onDone();
@@ -634,6 +730,11 @@ export function CampaignEditor({ campaign, onDone }: { campaign?: Campaign; onDo
           />
         </FormGrid>
       </fieldset>
+      <FreeThemes
+        value={def.free_themes ?? []}
+        onChange={(next) => patch({ free_themes: next.slice(0, 10) })}
+      />
+      <AdventSection campaignKey={key} value={advent} onChange={setAdvent} />
       <fieldset className="gam-fieldset">
         <legend>{t("campaigns:editor.bonuses")}</legend>
         <p className="admin-muted">{t("campaigns:editor.bonusesHint")}</p>
@@ -657,10 +758,6 @@ export function CampaignEditor({ campaign, onDone }: { campaign?: Campaign; onDo
           {t("campaigns:editor.addBonus")}
         </Button>
       </fieldset>
-      <FreeThemes
-        value={def.free_themes ?? []}
-        onChange={(next) => patch({ free_themes: next.slice(0, 10) })}
-      />
       <fieldset className="gam-fieldset">
         <legend>{t("campaigns:editor.discounts")}</legend>
         <p className="admin-muted">{t("campaigns:editor.discountsHint")}</p>
