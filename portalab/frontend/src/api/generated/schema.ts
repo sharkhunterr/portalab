@@ -1343,6 +1343,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/gamification/advent/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Advent Preview
+         * @description A year's calendar as the members will see it once opened — every door and what it holds — with the
+         *     settings being edited (nothing saved), and how many members opened each door that year.
+         */
+        post: operations["advent_preview_api_v1_admin_gamification_advent_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/gamification/event-types": {
         parameters: {
             query?: never;
@@ -7995,6 +8016,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/advent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Advent
+         * @description This year's Advent calendar as I see it: which doors are open, today's, those still to come — and
+         *     what each opened door gave me.
+         */
+        get: operations["my_advent_api_v1_me_advent_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/advent/{day}/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open My Advent Door
+         * @description Open a door (today's, or a missed one when catching up is allowed): the server gives what it holds.
+         */
+        post: operations["open_my_advent_door_api_v1_me_advent__day__open_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/attention": {
         parameters: {
             query?: never;
@@ -13953,6 +14015,83 @@ export interface components {
              */
             target_user_id: string;
         };
+        /** AdventDoorOut */
+        AdventDoorOut: {
+            /** Day */
+            day: number;
+            gift?: components["schemas"]["AdventGiftOut"] | null;
+            /** Message */
+            message?: string | null;
+            /** Opened At */
+            opened_at?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "locked" | "today" | "ready" | "missed" | "opened";
+        };
+        /** AdventGiftOut */
+        AdventGiftOut: {
+            /** Amount */
+            amount: number;
+            /** Delta */
+            delta: number;
+            /** Given */
+            given: boolean;
+            /** Kind */
+            kind: string;
+            /** Label */
+            label?: string | null;
+            /** Product */
+            product?: string | null;
+        };
+        /** AdventOut */
+        AdventOut: {
+            /** Campaign */
+            campaign?: string | null;
+            /** Catch Up */
+            catch_up: boolean;
+            /**
+             * Christmas At
+             * Format: date-time
+             */
+            christmas_at: string;
+            /** Days */
+            days: number;
+            /** Doors */
+            doors: components["schemas"]["AdventDoorOut"][];
+            /** Enabled */
+            enabled: boolean;
+            /** Next At */
+            next_at?: string | null;
+            /** Opened */
+            opened: number;
+            /**
+             * Opens At
+             * Format: date-time
+             */
+            opens_at: string;
+            /** Order */
+            order: number[];
+            /**
+             * Season
+             * @enum {string}
+             */
+            season: "off" | "before" | "open" | "after";
+            /** Today */
+            today: number | null;
+            /** Year */
+            year: number;
+        };
+        /** AdventPreviewIn */
+        AdventPreviewIn: {
+            /** Settings */
+            settings?: {
+                [key: string]: unknown;
+            } | null;
+            /** Year */
+            year: number;
+        };
         /**
          * AgeRating
          * @description 032: a title's age ratings and the age they stand for (a household profile's limit) — issue 438: its
@@ -19674,6 +19813,15 @@ export interface components {
             /** Passphrase */
             passphrase: string;
         };
+        /** OperationCampaignOut */
+        OperationCampaignOut: {
+            /** Key */
+            key: string;
+            /** Names */
+            names?: {
+                [key: string]: string;
+            };
+        };
         /** OperationIn */
         OperationIn: {
             /** Confirmation */
@@ -19689,6 +19837,7 @@ export interface components {
             balance: number;
             /** Bonuses */
             bonuses?: components["schemas"]["BonusOut"][];
+            campaign?: components["schemas"]["OperationCampaignOut"] | null;
             /** Delta */
             delta: number;
             /**
@@ -26627,6 +26776,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    advent_preview_api_v1_admin_gamification_advent_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdventPreviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
             };
             /** @description Validation Error */
             422: {
@@ -39360,6 +39544,57 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     }[];
+                };
+            };
+        };
+    };
+    my_advent_api_v1_me_advent_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdventOut"];
+                };
+            };
+        };
+    };
+    open_my_advent_door_api_v1_me_advent__day__open_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                day: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdventOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

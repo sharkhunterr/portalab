@@ -11,7 +11,7 @@ emitted with the same dedup. Redelivered events never reach here (the pipeline's
 import asyncio
 import time
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 from uuid import UUID
@@ -40,6 +40,15 @@ from portalab.modules.gamification.quests.periods import period_end, period_key
 from portalab.modules.gamification.rules.definition import matches
 
 CACHE_SECONDS = 10.0
+CAMPAIGN = "campaign:"  # a campaign's objective: ``campaign:<key>:<version>`` (014)
+
+
+def campaign_of(source_ref: str | None, names: Mapping[str, str] | None = None) -> dict[str, Any] | None:
+    """Issue 523: the campaign a quest comes from — its key and its names per language — else None."""
+    if not (source_ref or "").startswith(CAMPAIGN):
+        return None
+    key = (source_ref or "")[len(CAMPAIGN) :].split(":", 1)[0]
+    return {"key": key, "names": dict(names or {})} if key else None
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,6 +59,8 @@ class QuestVersion:
     effective_from: datetime
     ends_at: datetime | None = None
     source_ref: str = ""
+    # issue 523: the campaign that contributes it, by its names per language (empty: Portalab's own)
+    source_names: Mapping[str, str] = field(default_factory=dict)
     # #307: the first version counting as this one does — a progress made since still holds (a new version
     # that only changes texts, icon or rewards keeps where members stand)
     counts_since: int = 0
@@ -224,11 +235,35 @@ class Quests:
                     continue
                 found.append(
                     QuestVersion(
-                        item.key, item.version, definition, item.effective_from, item.ends_at, item.source_ref
+                        item.key,
+                        item.version,
+                        definition,
+                        item.effective_from,
+                        item.ends_at,
+                        item.source_ref,
+                        dict(getattr(item, "source_names", None) or {}),
                     )
                 )
                 known.add(item.key)
         return sorted(found, key=lambda d: d.key)
+
+    async def campaign_quests(self) -> dict[str, dict[str, Any]]:
+        """Issue 523: every campaign's objectives — active or ended — by key: their label, texts and
+        campaign (key, names), from the sources that know them."""
+        out: dict[str, dict[str, Any]] = {}
+        try:
+            sources = self.capabilities.system_providers(DEFINITION_SOURCES)
+        except Exception:
+            return out
+        for registration in sources:
+            names = getattr(registration.provider, "quest_names", None)
+            if names is None:
+                continue
+            try:
+                out |= await asyncio.wait_for(names(), 2)
+            except Exception:
+                log.warning("campaign objectives unavailable")
+        return out
 
     async def tracks(self, event_type: str, at: datetime) -> bool:
         return any(
@@ -438,6 +473,8 @@ class Quests:
             "gifts": [u.label for u in definition.unlocks],  # 027: what it gives from the shop (a booster…)
             "complete_on": definition.complete_on,
             "translations": {lang: text.model_dump() for lang, text in definition.translations.items()},
+            # issue 523: a campaign's objective says which campaign it belongs to
+            "campaign": campaign_of(quest.source_ref, quest.source_names),
         }
 
     async def catalog(self) -> list[dict[str, Any]]:

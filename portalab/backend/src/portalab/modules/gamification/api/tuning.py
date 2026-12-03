@@ -4,6 +4,7 @@ progress over time (daily gains, the members who progress most, where the gains 
 
 import math
 import types
+from collections.abc import Collection
 from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Any, Literal, Union, get_args, get_origin
 from uuid import UUID
@@ -42,6 +43,8 @@ from portalab.modules.gamification.progression.sources import (
     factors,
     is_wheel,
     play_source,
+    quest_key,
+    quest_source,
     since_days,
     split,
 )
@@ -506,6 +509,7 @@ async def my_sources(
         value,
         since_days(utc_now(module.clock), days),
         module.config.timezone or "UTC",
+        campaign_quests=await _campaign_quests(module),
     )
     return MySourcesOut.model_validate(result)
 
@@ -617,11 +621,20 @@ async def members_progress(
             )
         ).all()
     members: list[MemberProgressOut] = []
+    campaigns = await _campaign_quests(module)
     for user_id, balance in balances:
         name = await _name_of(module, user_id)
         if name is GONE:
             continue  # issue 450: a deleted account leaves the administration's charts
-        gains = await gain_sources(module.database, user_id, value, since, zone, whose=scope.whose(user_id))
+        gains = await gain_sources(
+            module.database,
+            user_id,
+            value,
+            since,
+            zone,
+            whose=scope.whose(user_id),
+            campaign_quests=campaigns,
+        )
         running = int(before.get(user_id) or 0)
         points = [MemberPointOut(day=since.astimezone(UTC).date().isoformat(), total=running)]
         for owner, when, delta in moves:
@@ -828,6 +841,11 @@ class WorkOut(BaseModel):
     number: int | None = None
 
 
+class OperationCampaignOut(BaseModel):
+    key: str
+    names: dict[str, str] = Field(default_factory=dict)
+
+
 class OperationOut(BaseModel):
     id: UUID
     occurred_at: datetime
@@ -839,6 +857,7 @@ class OperationOut(BaseModel):
     source_kind: str  # reward_rule, quest, achievement, marketplace, manual…
     source: str  # what made it, as on the progression charts: media, quests, achievements, shop, levels…
     label: str | None  # the rule's, achievement's or quest's name
+    campaign: OperationCampaignOut | None = None  # issue 523: the campaign a campaign's objective belongs to
     reason: str | None  # an administrator's justification
     balance: int  # the member's balance of this value right after
     level: int | None  # for XP: the level right after
@@ -869,13 +888,16 @@ def _source(
     event_type: str | None,
     played: str | None = None,
     source_ref: str | None = None,
+    campaign_quests: Collection[str] = (),
 ) -> str:
     if is_wheel(source_kind, source_ref):
         return "wheel"  # issue 225: the daily wheel, won or lost
+    if source_kind == "advent":
+        return "advent"  # issue 524: a door of the Advent calendar
     if source_kind == "reward_rule":
         return action_of(event_type, played)
     if source_kind in QUESTS:
-        return "quests"
+        return quest_source(source_ref, campaign_quests)
     if source_kind == "achievement":
         return "achievements"
     if source_kind == "level_reward":
@@ -899,6 +921,20 @@ async def _labels(session: Any) -> dict[tuple[str, str], str]:
             if label:
                 out[(kind, key)] = str(label)
     return out
+
+
+async def _campaign_quests(module: Any) -> dict[str, dict[str, Any]]:
+    """Issue 523: every campaign's objectives (label, campaign), ended campaigns' included."""
+    try:
+        found: dict[str, dict[str, Any]] = await module.quests.campaign_quests()
+        return found
+    except Exception:
+        return {}
+
+
+def _campaign_of(campaigns: dict[str, dict[str, Any]], source_ref: str | None) -> OperationCampaignOut | None:
+    found = campaigns.get(quest_key(source_ref))
+    return OperationCampaignOut.model_validate(found["campaign"]) if found else None
 
 
 def _label_of(labels: dict[tuple[str, str], str], source_ref: str | None, rule_key: str | None) -> str | None:
@@ -994,6 +1030,8 @@ async def _operations(
         ).all()
         total = int((await session.execute(counted)).scalar_one())
         labels = await _labels(session)
+        campaigns = await _campaign_quests(module)
+        labels |= {("quest", key): str(found["label"]) for key, found in campaigns.items()}
         events = {
             key: event_type
             for key, event_type in (
@@ -1057,6 +1095,7 @@ async def _operations(
             events.get(t.rule_key or ""),
             played[0] if (played := plays.get(t.trigger_event_id)) else None,
             t.source_ref,
+            campaigns,
         )
         shares = split(t.source_kind, int(t.delta), int(t.base_amount or 0), t.modifiers or {}, action)
         multipliers = factors(t.modifiers or {})
@@ -1081,7 +1120,10 @@ async def _operations(
                     or ""
                 )
                 or None,
-                reason=None if action == "wheel" else t.reason,  # the interface says what the wheel gave
+                campaign=_campaign_of(campaigns, t.source_ref),
+                reason=None
+                if action in ("wheel", "advent")
+                else t.reason,  # the interface says what the wheel gave
                 balance=after_it,
                 level=level,
                 level_up=level is not None and before is not None and level > before,

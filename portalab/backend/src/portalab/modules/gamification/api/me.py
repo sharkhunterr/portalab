@@ -353,3 +353,61 @@ async def spin_my_wheel(principal: Reader, module: Module) -> Any:
     if user is None:
         raise NotFound("No member.", code="gamification.no_user")
     return await module.wheel.spin(user, await _language(module, user))
+
+
+# --- issue 524: the Advent calendar ----------------------------------------------------------------------
+class AdventGiftOut(BaseModel):
+    kind: str
+    amount: int
+    delta: int
+    product: str | None = None
+    given: bool
+    label: str | None = None
+
+
+class AdventDoorOut(BaseModel):
+    day: int
+    status: Literal["locked", "today", "ready", "missed", "opened"]
+    gift: AdventGiftOut | None = None  # only once opened: what a door holds is never said before
+    message: str | None = None
+    opened_at: datetime | None = None
+
+
+class AdventOut(BaseModel):
+    enabled: bool
+    season: Literal["off", "before", "open", "after"]
+    year: int
+    today: int | None
+    days: int
+    catch_up: bool
+    campaign: str | None = None
+    opens_at: datetime
+    christmas_at: datetime
+    next_at: datetime | None = None
+    order: list[int]
+    opened: int
+    doors: list[AdventDoorOut]
+
+
+def _member(principal: Principal) -> UUID:
+    user = principal.acting_for or principal.user_id
+    if user is None:
+        raise NotFound("No member.", code="gamification.no_user")
+    return user
+
+
+@router.get("/me/advent", response_model=AdventOut)
+async def my_advent(principal: Reader, module: Module) -> Any:
+    """This year's Advent calendar as I see it: which doors are open, today's, those still to come — and
+    what each opened door gave me."""
+    user = _member(principal)
+    return await module.advent.state(user, await _language(module, user))
+
+
+@router.post("/me/advent/{day}/open", response_model=AdventOut)
+async def open_my_advent_door(
+    principal: Reader, module: Module, day: Annotated[int, Path(ge=1, le=25)]
+) -> Any:
+    """Open a door (today's, or a missed one when catching up is allowed): the server gives what it holds."""
+    user = _member(principal)
+    return await module.advent.open(user, day, await _language(module, user))

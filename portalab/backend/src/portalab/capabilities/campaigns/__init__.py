@@ -41,6 +41,7 @@ class ScopedDefinition:
     version: int
     definition: dict[str, Any] = field(default_factory=dict)
     active_from: datetime | None = None
+    names: dict[str, str] = field(default_factory=dict)  # issue 523: the campaign's names, per language
 
 
 @runtime_checkable

@@ -10,6 +10,8 @@ import { useFormat } from "../../i18n/format/useFormat";
 import { useT } from "../../i18n/hooks/useT";
 import { useActiveCampaigns } from "../campaigns/api";
 import type { WidgetPayload } from "../dashboard/api";
+import { AdventCalendar } from "../gamification/advent/AdventCalendar";
+import { useAdvent } from "../gamification/advent/api";
 import { ordered, type QuestItem, useQuestText } from "../gamification/quests/QuestList";
 import { WheelWidget } from "../gamification/wheel/WheelWidget";
 import { imageUrl } from "../media/api";
@@ -48,6 +50,13 @@ function Wheel() {
       </div>
     </article>
   );
+}
+
+/** Issue 524: the Advent calendar, in its season — today's door first thing on the Games page. */
+function Advent() {
+  const advent = useAdvent();
+  if (!advent.data?.enabled || advent.data.season === "off") return null;
+  return <AdventCalendar state={advent.data} />;
 }
 
 function Cinemot({ status }: { status: { status: string; won: boolean } | null }) {
@@ -377,6 +386,7 @@ export default function GamesPage() {
         <>
           <section className="games-today" aria-labelledby="games-today">
             <h2 id="games-today">{t("gamification:games.today")}</h2>
+            <Advent />
             <div className="games-today__grid">
               <Wheel />
               {games.some((g) => g.key === "cinemot") ? <Cinemot status={hub.data.cinemot} /> : null}

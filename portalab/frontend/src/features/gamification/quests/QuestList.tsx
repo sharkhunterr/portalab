@@ -3,6 +3,7 @@ import { Icon } from "../../../design-system/components/Icon";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
 import { useLocaleContext } from "../../../i18n/provider/I18nProvider";
+import { CampaignBadge, type CampaignTag } from "../../campaigns/CampaignBadge";
 import "../gamification.css";
 
 /** A quest, daily objective or challenge as both the 013 and 012 APIs describe it. */
@@ -25,6 +26,8 @@ export interface QuestItem {
   resets_at?: string | null;
   /** issue 121: done by any one of its steps (its guided tour or the thing itself). */
   complete_on?: "all" | "any" | string | null;
+  /** issue 523: the campaign it belongs to (a campaign's own objective), else none. */
+  campaign?: CampaignTag | null;
 }
 
 /** issue 307: a quest's label and description in the interface's language, else as written. */
@@ -39,7 +42,7 @@ export function useQuestText() {
 }
 
 /** The time now, again each minute — so the countdowns move. */
-function useNow(): number {
+export function useNow(): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 60_000);
@@ -127,20 +130,32 @@ function QuestTime({ quest, now }: { quest: QuestItem; now: number }) {
   );
 }
 
-function QuestCard({ quest, now }: { quest: QuestItem; now: number }) {
+export function QuestCard({ quest, now, upcoming }: { quest: QuestItem; now: number; upcoming?: boolean }) {
   const t = useT();
   const format = useFormat();
   const text = useQuestText()(quest);
   const kind =
     quest.kind === "daily" && quest.period && quest.period !== "day" ? `daily_${quest.period}` : quest.kind;
   return (
-    <li className="quest-card" id={quest.key} data-state={quest.completed ? "completed" : "open"}>
+    <li
+      className="quest-card"
+      id={quest.key}
+      data-state={quest.completed ? "completed" : "open"}
+      data-campaign={quest.campaign?.key}
+      data-upcoming={upcoming || undefined}
+    >
       <div className="quest-card__head">
         <span className="quest-card__icon" aria-hidden="true">
           <Icon name={quest.completed ? "check" : (quest.icon ?? "target")} size={18} />
         </span>
         <span className="quest-card__kind">{t(`gamification:quests.kind.${kind}`)}</span>
-        {quest.completed ? (
+        {quest.campaign ? <CampaignBadge campaign={quest.campaign} /> : null}
+        {upcoming ? (
+          <span className="quest-card__seal" data-tone="upcoming">
+            <Icon name="clock" size={14} />
+            {t("gamification:quests.notOpen")}
+          </span>
+        ) : quest.completed ? (
           <span className="quest-card__seal">
             <Icon name="badge-check" size={14} />
             {t("gamification:quests.validated")}

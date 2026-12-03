@@ -1,0 +1,479 @@
+/* Issue 524: the Advent calendar — its own festive colours (red, fir green, night blue, gold) blended with
+   the look's surfaces (tokens ``--season-*``), so it reads as a calendar in every theme, light or dark.
+   Numbers stay white on the leaves (contrast ≥ 4.5:1 on each of the three leaf colours). */
+.advent {
+  --advent-red: var(--season-red);
+  --advent-green: var(--season-green);
+  --advent-night: var(--season-night);
+  --advent-gold: var(--season-gold);
+  --advent-ink: var(--season-ink);
+  position: relative;
+  display: grid;
+  gap: var(--space-3);
+  overflow: hidden;
+  padding: var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--advent-red) 35%, var(--color-border));
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(circle at 0% 0%, color-mix(in srgb, var(--advent-red) 18%, transparent), transparent 55%),
+    radial-gradient(
+      circle at 100% 100%,
+      color-mix(in srgb, var(--advent-green) 20%, transparent),
+      transparent 60%
+    ),
+    var(--color-surface);
+  color: var(--color-text);
+}
+.advent[data-variant="widget"] {
+  block-size: 100%;
+  padding: var(--space-3);
+  border: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(circle at 0% 0%, color-mix(in srgb, var(--advent-red) 14%, transparent), transparent 55%),
+    radial-gradient(
+      circle at 100% 100%,
+      color-mix(in srgb, var(--advent-green) 16%, transparent),
+      transparent 60%
+    );
+  align-content: start;
+}
+
+/* --- falling snow (decoration only; still when motion is reduced) --- */
+.advent__snow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.advent__snow span {
+  position: absolute;
+  inset-block-start: -0.5rem;
+  inset-inline-start: var(--flake-x);
+  inline-size: 0.3rem;
+  block-size: 0.3rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-text) 35%, transparent);
+  opacity: 0.5;
+  animation: advent-snow 9s linear infinite;
+  animation-delay: var(--flake-d);
+}
+@keyframes advent-snow {
+  to {
+    transform: translateY(40rem) translateX(1.5rem);
+  }
+}
+
+/* --- head --- */
+.advent__head {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+.advent__mark {
+  display: grid;
+  place-items: center;
+  inline-size: 2.4rem;
+  block-size: 2.4rem;
+  border-radius: 50%;
+  background: var(--advent-green);
+  color: var(--advent-ink);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--advent-gold) 55%, transparent);
+  flex: none;
+}
+.advent__titles {
+  flex: 1 1 10rem;
+  min-inline-size: 0;
+}
+.advent__title {
+  margin: 0;
+  font-size: var(--font-size-lg, 1.1rem);
+  line-height: 1.2;
+}
+.advent__status {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+.advent__progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0.2rem 0.65rem;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--advent-gold) 22%, var(--color-surface));
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* --- the doors --- */
+.advent__grid,
+.advent__strip {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.advent__grid {
+  grid-template-columns: repeat(auto-fill, minmax(3.6rem, 1fr));
+  grid-auto-flow: dense;
+}
+.advent__grid li[data-day="24"],
+.advent__grid li[data-day="25"] {
+  grid-column: span 2;
+  grid-row: span 2;
+}
+.advent__grid li:nth-child(3n + 1) .advent-door {
+  --leaf: var(--advent-red);
+}
+.advent__grid li:nth-child(3n + 2) .advent-door {
+  --leaf: var(--advent-green);
+}
+.advent__grid li:nth-child(3n) .advent-door {
+  --leaf: var(--advent-night);
+}
+.advent__strip {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.advent__strip li:nth-child(odd) .advent-door {
+  --leaf: var(--advent-red);
+}
+.advent__strip li:nth-child(even) .advent-door {
+  --leaf: var(--advent-green);
+}
+
+.advent-door {
+  --leaf: var(--advent-red);
+  position: relative;
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md, 0.6rem);
+  background: color-mix(in srgb, var(--color-surface-raised) 85%, var(--advent-gold));
+  color: var(--color-text);
+  font: inherit;
+  cursor: default;
+  perspective: 40rem;
+}
+.advent-door:not(:disabled) {
+  cursor: pointer;
+}
+.advent-door:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.advent-door__inside,
+.advent-door__leaf {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.15rem;
+  border-radius: inherit;
+}
+.advent-door__inside {
+  box-shadow: inset 0 2px 6px color-mix(in srgb, black 25%, transparent);
+  color: var(--color-text);
+}
+.advent-door__inside svg {
+  color: var(--advent-red);
+}
+.advent-door[data-status="opened"] .advent-door__inside svg {
+  color: color-mix(in srgb, var(--advent-gold) 55%, var(--advent-red));
+}
+.advent-door__amount {
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.advent-door__leaf {
+  background:
+    radial-gradient(circle at 30% 20%, color-mix(in srgb, white 18%, transparent), transparent 55%),
+    var(--leaf);
+  color: var(--advent-ink);
+  box-shadow:
+    inset 0 0 0 2px color-mix(in srgb, var(--advent-gold) 70%, transparent),
+    0 2px 4px color-mix(in srgb, black 25%, transparent);
+  transform-origin: left center;
+  transition:
+    transform 0.9s cubic-bezier(0.3, 0.7, 0.2, 1),
+    opacity 0.3s 0.6s;
+  backface-visibility: hidden;
+}
+.advent-door__number {
+  font-family: var(--font-display, inherit);
+  font-size: 1.15rem;
+  font-weight: 800;
+  line-height: 1;
+  text-shadow: 0 1px 2px color-mix(in srgb, black 45%, transparent);
+}
+.advent-door[data-big] .advent-door__number {
+  font-size: 2rem;
+}
+.advent-door__hint {
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.advent-door__leaf svg {
+  opacity: 0.85;
+}
+
+/* states */
+.advent-door[data-status="today"] .advent-door__leaf {
+  animation: advent-glow 2.4s ease-in-out infinite;
+}
+@keyframes advent-glow {
+  0%,
+  100% {
+    box-shadow:
+      inset 0 0 0 2px var(--advent-gold),
+      0 0 0 0 color-mix(in srgb, var(--advent-gold) 60%, transparent);
+  }
+  50% {
+    box-shadow:
+      inset 0 0 0 2px var(--advent-gold),
+      0 0 0 6px color-mix(in srgb, var(--advent-gold) 0%, transparent);
+  }
+}
+.advent-door[data-status="today"]:hover .advent-door__leaf,
+.advent-door[data-status="ready"]:hover .advent-door__leaf {
+  transform: rotateY(-18deg);
+}
+.advent-door[data-status="locked"] .advent-door__leaf {
+  filter: saturate(0.55) brightness(0.92);
+}
+.advent-door[data-status="missed"] .advent-door__leaf {
+  filter: grayscale(0.8);
+  opacity: 0.7;
+}
+.advent-door[data-status="opened"] .advent-door__leaf,
+.advent-door[data-flipping] .advent-door__leaf {
+  transform: rotateY(-110deg);
+  opacity: 0;
+  pointer-events: none;
+}
+.advent-door[data-status="opened"] {
+  cursor: pointer;
+}
+.advent-door[data-selected] {
+  outline: 2px solid var(--advent-gold);
+  outline-offset: 2px;
+}
+.advent-door[data-mini] .advent-door__number {
+  font-size: 0.85rem;
+}
+
+/* --- what a door held --- */
+.advent__live {
+  position: relative;
+}
+.advent__help {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+.advent-reveal {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: var(--space-3);
+  border-radius: var(--radius-md, 0.6rem);
+  background: color-mix(in srgb, var(--advent-gold) 16%, var(--color-surface));
+  border: 1px solid color-mix(in srgb, var(--advent-gold) 50%, var(--color-border));
+  animation: advent-pop 0.4s ease-out;
+}
+@keyframes advent-pop {
+  from {
+    transform: scale(0.96);
+    opacity: 0;
+  }
+}
+.advent-reveal__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 2.4rem;
+  block-size: 2.4rem;
+  border-radius: 50%;
+  background: var(--advent-red);
+  color: var(--advent-ink);
+}
+.advent-reveal__body {
+  min-inline-size: 0;
+  display: grid;
+  gap: 0.25rem;
+}
+.advent-reveal__gift,
+.advent-reveal__word {
+  margin: 0;
+}
+.advent-reveal__word {
+  color: var(--color-text-muted);
+  font-style: italic;
+  font-size: var(--font-size-sm);
+}
+
+/* --- the dashboard block: one shape each, by the room it has --- */
+.advent-host {
+  container-type: size;
+  block-size: 100%;
+  min-block-size: 3rem;
+}
+.advent__line {
+  position: relative;
+  display: none;
+  align-items: center;
+  gap: 0.5rem;
+  min-inline-size: 0;
+  block-size: 100%;
+}
+.advent__line > svg {
+  flex: none;
+  color: var(--advent-green);
+}
+.advent__line-text {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: var(--font-size-sm);
+}
+.advent__line-go {
+  flex: none;
+  padding-block: 0.2rem;
+}
+.advent__chip {
+  flex: none;
+  padding: 0.1rem 0.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--advent-red);
+  color: var(--advent-ink);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.advent__block {
+  position: relative;
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+}
+.advent__body {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: minmax(0, 1fr);
+}
+.advent__hero {
+  inline-size: min(100%, 9rem);
+  justify-self: center;
+}
+.advent[data-variant="widget"] .advent__hero .advent-door {
+  --leaf: var(--advent-red);
+}
+.advent[data-variant="widget"] .advent__strip,
+.advent[data-variant="widget"] .advent__grid {
+  display: none;
+}
+.advent[data-variant="widget"] .advent__live:empty {
+  display: none;
+}
+
+/* one row, or forced compact: the line only */
+.advent[data-compact] .advent__line {
+  display: flex;
+}
+.advent[data-compact] .advent__block {
+  display: none;
+}
+@container (max-height: 7rem) {
+  .advent[data-variant="widget"] .advent__line {
+    display: flex;
+  }
+  .advent[data-variant="widget"] .advent__block {
+    display: none;
+  }
+}
+/* short blocks: no word under the doors, the head on one line */
+@container (max-height: 15rem) {
+  .advent[data-variant="widget"] .advent__live,
+  .advent[data-variant="widget"] .advent__status {
+    display: none;
+  }
+  .advent[data-variant="widget"] .advent__mark {
+    display: none;
+  }
+}
+@container (max-height: 11rem) {
+  .advent[data-variant="widget"] .advent__hero {
+    inline-size: 4.5rem;
+  }
+}
+/* wide: today's door beside the week's strip */
+@container (min-width: 24rem) {
+  .advent[data-variant="widget"] .advent__body {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+  }
+  .advent[data-variant="widget"] .advent__hero {
+    inline-size: 7rem;
+  }
+  .advent[data-variant="widget"] .advent__strip {
+    display: grid;
+  }
+}
+@container (min-width: 24rem) and (max-height: 11rem) {
+  .advent[data-variant="widget"] .advent__hero {
+    inline-size: 4.5rem;
+  }
+}
+/* large: every door */
+@container (min-width: 30rem) and (min-height: 22rem) {
+  .advent[data-variant="widget"] .advent__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .advent[data-variant="widget"] .advent__hero,
+  .advent[data-variant="widget"] .advent__strip {
+    display: none;
+  }
+  .advent[data-variant="widget"] .advent__grid {
+    display: grid;
+  }
+}
+/* narrow and tall: today's door, then the week in a 7-wide strip under it */
+@container (max-width: 24rem) and (min-height: 18rem) {
+  .advent[data-variant="widget"] .advent__strip {
+    display: grid;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .advent__snow span,
+  .advent-door[data-status="today"] .advent-door__leaf,
+  .advent-reveal {
+    animation: none;
+  }
+  .advent-door__leaf {
+    transition: opacity 0.15s;
+  }
+  .advent-door[data-status="opened"] .advent-door__leaf,
+  .advent-door[data-flipping] .advent-door__leaf {
+    transform: none;
+  }
+}
+@media (forced-colors: active) {
+  .advent-door__leaf {
+    border: 2px solid CanvasText;
+  }
+}

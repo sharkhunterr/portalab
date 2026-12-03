@@ -620,6 +620,249 @@
         "title": "AdminTransferRequest",
         "type": "object"
       },
+      "AdventDoorOut": {
+        "properties": {
+          "day": {
+            "title": "Day",
+            "type": "integer"
+          },
+          "gift": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdventGiftOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "opened_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opened At"
+          },
+          "status": {
+            "enum": [
+              "locked",
+              "today",
+              "ready",
+              "missed",
+              "opened"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "status"
+        ],
+        "title": "AdventDoorOut",
+        "type": "object"
+      },
+      "AdventGiftOut": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "integer"
+          },
+          "delta": {
+            "title": "Delta",
+            "type": "integer"
+          },
+          "given": {
+            "title": "Given",
+            "type": "boolean"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "product": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product"
+          }
+        },
+        "required": [
+          "kind",
+          "amount",
+          "delta",
+          "given"
+        ],
+        "title": "AdventGiftOut",
+        "type": "object"
+      },
+      "AdventOut": {
+        "properties": {
+          "campaign": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Campaign"
+          },
+          "catch_up": {
+            "title": "Catch Up",
+            "type": "boolean"
+          },
+          "christmas_at": {
+            "format": "date-time",
+            "title": "Christmas At",
+            "type": "string"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "doors": {
+            "items": {
+              "$ref": "#/components/schemas/AdventDoorOut"
+            },
+            "title": "Doors",
+            "type": "array"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "next_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next At"
+          },
+          "opened": {
+            "title": "Opened",
+            "type": "integer"
+          },
+          "opens_at": {
+            "format": "date-time",
+            "title": "Opens At",
+            "type": "string"
+          },
+          "order": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Order",
+            "type": "array"
+          },
+          "season": {
+            "enum": [
+              "off",
+              "before",
+              "open",
+              "after"
+            ],
+            "title": "Season",
+            "type": "string"
+          },
+          "today": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Today"
+          },
+          "year": {
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled",
+          "season",
+          "year",
+          "today",
+          "days",
+          "catch_up",
+          "opens_at",
+          "christmas_at",
+          "order",
+          "opened",
+          "doors"
+        ],
+        "title": "AdventOut",
+        "type": "object"
+      },
+      "AdventPreviewIn": {
+        "additionalProperties": false,
+        "properties": {
+          "settings": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Settings"
+          },
+          "year": {
+            "maximum": 2100.0,
+            "minimum": 2000.0,
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "year"
+        ],
+        "title": "AdventPreviewIn",
+        "type": "object"
+      },
       "AgeRating": {
         "description": "032: a title's age ratings and the age they stand for (a household profile's limit) \u2014 issue 438: its\nrating in the portal's country (``country``, listed first), else the strictest of the others.",
         "properties": {
@@ -16623,6 +16866,26 @@
         "title": "OpenIn",
         "type": "object"
       },
+      "OperationCampaignOut": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "names": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Names",
+            "type": "object"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "title": "OperationCampaignOut",
+        "type": "object"
+      },
       "OperationIn": {
         "additionalProperties": false,
         "properties": {
@@ -16659,6 +16922,16 @@
             },
             "title": "Bonuses",
             "type": "array"
+          },
+          "campaign": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OperationCampaignOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "delta": {
             "title": "Delta",
@@ -32910,6 +33183,50 @@
           }
         },
         "summary": "Save Achievement",
+        "tags": [
+          "gamification-admin"
+        ]
+      }
+    },
+    "/api/v1/admin/gamification/advent/preview": {
+      "post": {
+        "description": "A year's calendar as the members will see it once opened \u2014 every door and what it holds \u2014 with the\nsettings being edited (nothing saved), and how many members opened each door that year.",
+        "operationId": "advent_preview_api_v1_admin_gamification_advent_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdventPreviewIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Advent Preview Api V1 Admin Gamification Advent Preview Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Advent Preview",
         "tags": [
           "gamification-admin"
         ]
@@ -51551,6 +51868,73 @@
           }
         },
         "summary": "My Achievements",
+        "tags": [
+          "gamification"
+        ]
+      }
+    },
+    "/api/v1/me/advent": {
+      "get": {
+        "description": "This year's Advent calendar as I see it: which doors are open, today's, those still to come \u2014 and\nwhat each opened door gave me.",
+        "operationId": "my_advent_api_v1_me_advent_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdventOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Advent",
+        "tags": [
+          "gamification"
+        ]
+      }
+    },
+    "/api/v1/me/advent/{day}/open": {
+      "post": {
+        "description": "Open a door (today's, or a missed one when catching up is allowed): the server gives what it holds.",
+        "operationId": "open_my_advent_door_api_v1_me_advent__day__open_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "day",
+            "required": true,
+            "schema": {
+              "maximum": 25,
+              "minimum": 1,
+              "title": "Day",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdventOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Open My Advent Door",
         "tags": [
           "gamification"
         ]

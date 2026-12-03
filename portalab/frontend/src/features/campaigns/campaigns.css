@@ -530,3 +530,85 @@
   outline: 2px solid var(--color-focus);
   outline-offset: 1px;
 }
+
+/* issue 523: an objective (or a gain) of a campaign says so */
+.campaign-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  max-inline-size: 100%;
+  padding: 0.15rem 0.55rem;
+  border: 1px solid color-mix(in srgb, var(--color-accent) 45%, var(--color-border));
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface));
+  color: var(--color-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-decoration: none;
+}
+.campaign-badge svg {
+  flex: none;
+  color: var(--color-accent);
+}
+.campaign-badge[data-size="sm"] {
+  padding: 0.05rem 0.4rem;
+  font-size: 0.68rem;
+}
+a.campaign-badge:hover {
+  border-color: var(--color-accent);
+}
+a.campaign-badge:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.daily-objective__label .campaign-badge,
+.community-quests__label .campaign-badge,
+.gam-ops__label .campaign-badge {
+  margin-inline-start: 0.4rem;
+  vertical-align: middle;
+}
+
+/* issue 523: a campaign's objectives on its page */
+.campaign-objectives {
+  display: grid;
+  gap: var(--space-3);
+  scroll-margin-block-start: 5rem;
+}
+.campaign-objectives__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.campaign-objectives__head h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+}
+.campaign-objectives__head h2 svg {
+  color: var(--color-accent);
+}
+.campaign-objectives__count {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+.campaign-objectives__intro {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+.quest-card[data-upcoming] {
+  opacity: 0.85;
+  border-style: dashed;
+}
+.quest-card__seal[data-tone="upcoming"] {
+  background: var(--color-surface-raised);
+  color: var(--color-text-muted);
+  border: 1px solid var(--color-border);
+}

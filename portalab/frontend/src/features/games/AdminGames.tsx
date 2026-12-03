@@ -8,6 +8,8 @@ import { Icon } from "../../design-system/components/Icon";
 import { Skeleton } from "../../design-system/components/Placeholders";
 import { useFormat } from "../../i18n/format/useFormat";
 import { useT } from "../../i18n/hooks/useT";
+import { AdventEditor } from "./AdventEditor";
+import { saveSetting } from "./adminConfig";
 import { type ChallengeItem, GAME_ICONS, useChallenge } from "./api";
 import { GameRulesLink } from "./RewardRules";
 import "./games.css";
@@ -60,12 +62,6 @@ interface WheelSegment {
 }
 
 const ADMIN = ["admin", "games"] as const;
-
-async function saveSetting(key: string, value: unknown, reason: string) {
-  await api.PUT("/api/v1/admin/config", {
-    body: { changes: [{ key, value, scope: "global", scope_ref: "", unset: false }], reason } as never,
-  });
-}
 
 function Num({
   label,
@@ -625,6 +621,7 @@ export default function AdminGames() {
 
           <GameRulesLink />
           <WheelEditor />
+          <AdventEditor />
         </div>
       )}
     </AdminPage>

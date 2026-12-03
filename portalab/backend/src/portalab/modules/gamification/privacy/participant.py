@@ -17,6 +17,7 @@ from portalab.core.db import Database
 from portalab.core.time import Clock, utc_now
 from portalab.modules.gamification.ledger.writer import Entry, LedgerWriter, lock_user
 from portalab.modules.gamification.models import (
+    AdventDoor,
     AnomalyFlag,
     AppliedEvent,
     Balance,
@@ -67,6 +68,9 @@ class GamificationParticipant:
             spins = list(
                 (await session.execute(select(WheelSpin).where(WheelSpin.user_id == user_id))).scalars()
             )
+            doors = list(
+                (await session.execute(select(AdventDoor).where(AdventDoor.user_id == user_id))).scalars()
+            )
         records = [
             ExportRecord(
                 "gamification.transaction",
@@ -93,6 +97,13 @@ class GamificationParticipant:
                 {"day": w.day.isoformat(), "segment": w.segment, "kind": w.kind, "delta": w.delta},
             )
             for w in spins
+        ]
+        records += [  # issue 524: the Advent calendar's doors
+            ExportRecord(
+                "gamification.advent_door",
+                {"year": d.year, "day": d.day, "kind": d.kind, "delta": d.delta, "product": d.product},
+            )
+            for d in doors
         ]
         return records
 
@@ -158,6 +169,7 @@ class GamificationParticipant:
                 StreakDay,
                 PlayKind,
                 WheelSpin,
+                AdventDoor,
             ):
                 await session.execute(delete(model).where(model.user_id == user_id))
             # issue 450: its rows stay (append-only) but no administration screen shows them any more

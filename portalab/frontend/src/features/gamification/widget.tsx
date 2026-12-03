@@ -5,6 +5,7 @@ import { CurrencyShort } from "../../design-system/site/SiteLook";
 import { useFormat } from "../../i18n/format/useFormat";
 import { useT } from "../../i18n/hooks/useT";
 import { useActiveCampaigns } from "../campaigns/api";
+import { CampaignBadge } from "../campaigns/CampaignBadge";
 import { registerWidgetComponent, type WidgetProps } from "../dashboard/widgets/registry";
 import { toQuestItem, useProgression } from "./api";
 import { BoostTag, GainsNow, useMyStreak } from "./boost";
@@ -223,7 +224,10 @@ function Objective({ quest }: { quest: QuestItem }) {
         <Icon name={quest.completed ? "check" : "target"} size={16} />
       </span>
       <span className="daily-objective__body">
-        <span className="daily-objective__label">{text.label}</span>
+        <span className="daily-objective__label">
+          {text.label}
+          {quest.campaign ? <CampaignBadge campaign={quest.campaign} size="sm" link={false} /> : null}
+        </span>
         <span className="daily-objective__bar" aria-hidden="true">
           <span style={{ inlineSize: `${Math.round(ratio * 100)}%` }} />
         </span>
@@ -316,3 +320,4 @@ function DailyObjectivesWidget({ payload, compact }: WidgetProps) {
 registerWidgetComponent("gamification.daily_objectives", DailyObjectivesWidget);
 
 import "./wheel/WheelWidget"; // issue 225: the daily wheel
+import "./advent/AdventCalendar"; // issue 524: the Advent calendar

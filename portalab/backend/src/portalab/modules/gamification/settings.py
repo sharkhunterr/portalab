@@ -27,6 +27,36 @@ DEFAULT_SEGMENTS: list[dict[str, Any]] = [
 ]
 
 
+# issue 524: the Advent calendar's gifts — drawn again each year from this pool (by weight)
+DEFAULT_ADVENT_POOL: list[dict[str, Any]] = [
+    {"key": "coins_10", "kind": "coins", "amount": 10, "weight": 8},
+    {"key": "coins_20", "kind": "coins", "amount": 20, "weight": 8},
+    {"key": "coins_30", "kind": "coins", "amount": 30, "weight": 5},
+    {"key": "coins_50", "kind": "coins", "amount": 50, "weight": 3},
+    {"key": "xp_25", "kind": "xp", "amount": 25, "weight": 6},
+    {"key": "xp_50", "kind": "xp", "amount": 50, "weight": 4},
+    {"key": "xp_100", "kind": "xp", "amount": 100, "weight": 2},
+    {
+        "key": "booster",
+        "kind": "product",
+        "product": "booster_discovery",
+        "labels": {"fr": "Booster Découverte", "en": "Discovery booster"},
+        "weight": 2,
+        "fallback": 40,
+    },
+]
+# and the days set by hand: the 24th's big gift
+DEFAULT_ADVENT_FIXED: dict[str, dict[str, Any]] = {
+    "24": {
+        "key": "christmas_booster",
+        "kind": "product",
+        "product": "booster_christmas",
+        "labels": {"fr": "Booster de Noël", "en": "Christmas booster"},
+        "fallback": 150,
+    }
+}
+
+
 @dataclass(frozen=True, slots=True)
 class EconomyConfig:
     max_total_boost: float = 5.0
@@ -76,6 +106,19 @@ class EconomyConfig:
     wheel: dict[str, Any] = field(
         default_factory=lambda: {"enabled": True, "segments": [dict(s) for s in DEFAULT_SEGMENTS]}
     )
+    # issue 524: the Advent calendar — a door a day from the 1st of December, gifts drawn again each year
+    advent: dict[str, Any] = field(
+        default_factory=lambda: {
+            "enabled": True,
+            "days": 24,
+            "catch_up": True,
+            "campaign": "christmas",
+            "seed": 0,
+            "pool": [dict(g) for g in DEFAULT_ADVENT_POOL],
+            "fixed": {day: dict(g) for day, g in DEFAULT_ADVENT_FIXED.items()},
+            "messages": [],
+        }
+    )
 
 
 SETTINGS: dict[str, str] = {
@@ -97,6 +140,7 @@ SETTINGS: dict[str, str] = {
     "reward_bonuses": "economy.rewardBonuses",
     "pace": "economy.pace",
     "wheel": "economy.wheel",
+    "advent": "economy.advent",
 }
 _DESCRIPTIONS = {
     "max_total_boost": "Maximum combined multiplier (rule x campaign modifiers).",
@@ -120,6 +164,10 @@ _DESCRIPTIONS = {
     "pace": "Overall pace: {factor, values} — multiplies every rule's gains of these values.",
     "wheel": "Daily wheel: {enabled, segments: [{key, kind: coins|xp|product|nothing, amount, product, "
     "labels, weight}]} — one spin a day; it never takes anything (a segment of lost Coins is left out).",
+    "advent": "Advent calendar: {enabled, days: 24|25, catch_up, campaign, seed, pool: [{key, kind: "
+    "coins|xp|product, amount, product, labels, weight, fallback}], fixed: {day: gift}, "
+    "messages: [{fr, en}]} — a door a day in December, the same calendar for everyone, drawn again each "
+    "year (change seed to redraw).",
 }
 
 
@@ -134,6 +182,7 @@ def declare_economy_settings(catalog: SettingCatalog = default_catalog) -> None:
         "reward_bonuses": list[str],
         "pace": dict[str, Any],
         "wheel": dict[str, Any],
+        "advent": dict[str, Any],
     }
     for name, key in SETTINGS.items():
         if key not in known:

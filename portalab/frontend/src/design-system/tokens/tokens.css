@@ -113,6 +113,16 @@ body {
 }
 
 /* --- spec 022: user preferences applied on <html> after the theme (they always win) --------------- */
+/* issue 524: the season's own colours (the Advent calendar) — the same in every look, light or dark; white
+   text keeps ≥ 4.5:1 on red, fir green and night blue */
+:root {
+  --season-red: #a8231c;
+  --season-green: #1d6b47;
+  --season-night: #1f3a68;
+  --season-gold: #e0b44c;
+  --season-ink: #ffffff;
+}
+
 :root {
   --space-unit: 1; /* density multiplier (spacing only, never content) */
   --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.12);

@@ -122,5 +122,11 @@
   "widget.active.description": "Les événements thématiques du moment",
   "widget.active.title": "Campagnes en cours",
   "widget.next": "Aucune campagne en cours · prochaine : {name} le {when}",
-  "widget.none": "Aucune campagne en cours ni prévue."
+  "widget.none": "Aucune campagne en cours ni prévue.",
+  "badge.prefix": "Campagne :",
+  "badge.title": "Objectif de la campagne {name}",
+  "objectives.title": "Ses objectifs",
+  "objectives.done": "{done} / {count, plural, one {# objectif validé} other {# objectifs validés}}",
+  "objectives.intro": "Des objectifs propres à la campagne {name} : ils comptent seulement tant qu'elle dure.",
+  "objectives.see": "Voir les objectifs"
 }

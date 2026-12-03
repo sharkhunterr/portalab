@@ -116,7 +116,9 @@ async def campaign(_: Reader, key: str, module: Module) -> dict[str, Any]:
             for d in definition.discounts
         ],
         "achievements": [_nested(n) for n in definition.achievements],
-        "quests": [_nested(n) for n in definition.quests],
+        # issue 523: its objectives as the member sees them — texts, rewards, period — keyed as Gamification
+        # knows them (``<campaign>.<key>``), so the page joins the member's progress
+        "quests": [_quest(row.key, n) for n in definition.quests],
     }
 
 
@@ -136,6 +138,31 @@ def _modifier(m: Any) -> list[dict[str, Any]]:
         }
         for gain in m.all_gains()
     ]
+
+
+def _quest(campaign: str, n: Any) -> dict[str, Any]:
+    definition = n.definition if isinstance(n.definition, dict) else {}
+    rewards = [
+        {"value": str(r.get("value")), "amount": int(r.get("amount") or 0)}
+        for r in definition.get("rewards") or []
+        if isinstance(r, dict) and r.get("value") in ("xp", "coins", "contribution")
+    ]
+    translations = {
+        str(lang): {"label": str(text.get("label") or ""), "description": str(text.get("description") or "")}
+        for lang, text in (definition.get("translations") or {}).items()
+        if isinstance(text, dict)
+    }
+    return {
+        **_nested(n),
+        "id": f"{campaign}.{n.key}",
+        "kind": str(definition.get("kind") or "quest"),
+        "description": str(definition.get("description") or ""),
+        "icon": definition.get("icon") if isinstance(definition.get("icon"), str) else None,
+        "period": definition.get("period") if isinstance(definition.get("period"), str) else None,
+        "rewards": rewards,
+        "gifts": [str(u.get("label")) for u in definition.get("unlocks") or [] if isinstance(u, dict)],
+        "translations": translations,
+    }
 
 
 def _nested(n: Any) -> dict[str, Any]:

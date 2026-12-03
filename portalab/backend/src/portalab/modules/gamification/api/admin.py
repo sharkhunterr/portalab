@@ -5,6 +5,7 @@ verification and anomaly review. ``gamification.manage`` / ``rewards.grant`` / `
 import re
 import uuid
 from datetime import date, datetime, timedelta
+from types import SimpleNamespace
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
@@ -18,8 +19,10 @@ from portalab.core.authorization import require
 from portalab.core.authz_port import Principal, ResourceRef
 from portalab.core.errors import Conflict, Forbidden, Unavailable, ValidationFailed
 from portalab.core.time import utc_now
+from portalab.modules.gamification.advent.service import Advent
 from portalab.modules.gamification.api.me import EconomyTransactionPage, Module, transaction_out
 from portalab.modules.gamification.models import (
+    AdventDoor,
     Balance,
     ErasedMember,
     LedgerTransaction,
@@ -493,3 +496,41 @@ async def confirm_abuse(
     return {
         "corrections": [str(t) for t in await module.anomalies.confirm_abuse(principal, flag_id, body.reason)]
     }
+
+
+# --- issue 524: the Advent calendar ----------------------------------------------------------------------
+class AdventPreviewIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    year: int = Field(ge=2000, le=2100)
+    settings: dict[str, Any] | None = None  # the form's settings, before they are saved (else those in force)
+
+
+@router.post("/admin/gamification/advent/preview")
+async def advent_preview(_: Manager, body: AdventPreviewIn, module: Module) -> dict[str, Any]:
+    """A year's calendar as the members will see it once opened — every door and what it holds — with the
+    settings being edited (nothing saved), and how many members opened each door that year."""
+    advent = module.advent
+    if body.settings is not None:
+        current = module.config
+        advent = Advent(
+            module.database,
+            module.writer,
+            module.capabilities,
+            lambda: SimpleNamespace(advent=body.settings, timezone=current.timezone),
+            clock=module.clock,
+        )
+    preview = advent.preview(body.year, "fr")
+    async with module.database.session() as session:
+        counts: dict[int, int] = {
+            int(day): int(count)
+            for day, count in (
+                await session.execute(
+                    select(AdventDoor.day, func.count())
+                    .where(AdventDoor.year == body.year)
+                    .group_by(AdventDoor.day)
+                )
+            ).all()
+        }
+    for door in preview["doors"]:
+        door["opened_by"] = int(counts.get(door["day"], 0))
+    return preview

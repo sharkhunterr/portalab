@@ -6,6 +6,7 @@ import { Icon } from "../../../design-system/components/Icon";
 import { FunctionalState } from "../../../design-system/state/FunctionalState";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
+import { CampaignBadge } from "../../campaigns/CampaignBadge";
 import type { LedgerValue } from "../api";
 import { SOURCES } from "../progression/GainSources";
 import { reckoning, workOf } from "./reckoning";
@@ -220,7 +221,10 @@ export function Operations({
                       <td className="gam-ops__what">
                         {work ? <strong>{work.name}</strong> : null}
                         {work?.part ? <span>{work.part}</span> : null}
-                        <span className={work ? "admin-muted" : undefined}>{what(row)}</span>
+                        <span className={work ? "admin-muted gam-ops__label" : "gam-ops__label"}>
+                          {what(row)}
+                          {row.campaign ? <CampaignBadge campaign={row.campaign} size="sm" /> : null}
+                        </span>
                         {reckoned ? <span className="gam-ops__reckoning">{reckoned}</span> : null}
                         {row.count > 1 ? (
                           <span className="admin-muted">

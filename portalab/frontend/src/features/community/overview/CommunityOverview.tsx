@@ -7,8 +7,9 @@ import { FunctionalState } from "../../../design-system/state/FunctionalState";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
 import { useActiveCampaigns } from "../../campaigns/api";
+import { CampaignBadge } from "../../campaigns/CampaignBadge";
 import { Leaderboard, PeriodSelect, useLeaderboardPeriod } from "../../gamification/leaderboards/Leaderboard";
-import type { QuestItem } from "../../gamification/quests/QuestList";
+import { type QuestItem, useQuestText } from "../../gamification/quests/QuestList";
 import { useFeed } from "../api";
 import { DiscoveryHome } from "../discovery/DiscoveryHome";
 import { FEED_ICONS, FeedText } from "../feed/FeedText";
@@ -109,6 +110,7 @@ function TopPanel() {
 /** My open quests, the closest to done first. */
 function QuestsPanel() {
   const t = useT();
+  const text = useQuestText();
   const format = useFormat();
   const quests = useQuery({
     queryKey: ["community", "quests"],
@@ -133,7 +135,10 @@ function QuestsPanel() {
           const step = quest.steps[0];
           return (
             <li key={quest.key}>
-              <span className="community-quests__label">{quest.label}</span>
+              <span className="community-quests__label">
+                {text(quest).label}
+                {quest.campaign ? <CampaignBadge campaign={quest.campaign} size="sm" /> : null}
+              </span>
               <span className="community-quests__bar" aria-hidden="true">
                 <span style={{ inlineSize: `${Math.round(ratio(quest) * 100)}%` }} />
               </span>

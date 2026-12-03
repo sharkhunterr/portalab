@@ -187,6 +187,40 @@ class WheelWidget:
         return WidgetPayload("available", as_of=utc_now(self.clock), data=state)
 
 
+ADVENT_WIDGET = WidgetDefinition(
+    key="gamification.advent",
+    owner=OWNER,
+    title_key="gamification:widget.advent.title",
+    description_key="gamification:widget.advent.description",
+    icon="gift",
+    required_permission=READ,
+    size=SizeLimits(default=Size(4, 3), min=Size(2, 1), max=Size(12, 6)),
+    refresh=Refresh(mode="event", events=("reward.granted",)),
+    stale_after_s=900,
+    component_id="gamification.advent",
+)
+
+
+class AdventWidget:
+    """Issue 524: the Advent calendar — today's door, those opened and what they gave, the days to Christmas;
+    teased closed in the fortnight before December, gone the rest of the year."""
+
+    def __init__(self, advent: Any, clock: Clock | None = None) -> None:
+        self.advent = advent
+        self.clock = clock
+
+    async def load(
+        self, principal: Principal, config: Mapping[str, Any], ctx: LocaleContext
+    ) -> WidgetPayload:
+        user = principal.acting_for or principal.user_id
+        if user is None:
+            return WidgetPayload("no-data", as_of=utc_now(self.clock))
+        state = await self.advent.state(user, ctx.language)
+        if not state["enabled"] or state["season"] == "off":
+            return WidgetPayload("unavailable", as_of=utc_now(self.clock))
+        return WidgetPayload("available", as_of=utc_now(self.clock), data=state)
+
+
 def progression_tool(progression: ProgressionService, clock: Clock | None = None) -> AITool:
     async def handler(principal: Principal, params: Mapping[str, Any]) -> ToolResult:
         user = principal.acting_for or principal.user_id

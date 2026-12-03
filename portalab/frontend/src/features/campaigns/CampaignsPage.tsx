@@ -4,7 +4,10 @@ import { PageHeader } from "../../design-system/components/PageHeader";
 import { EmptyState, Skeleton } from "../../design-system/components/Placeholders";
 import { useFormat } from "../../i18n/format/useFormat";
 import { useT } from "../../i18n/hooks/useT";
+import { AdventCalendar } from "../gamification/advent/AdventCalendar";
+import { useAdvent } from "../gamification/advent/api";
 import { type CampaignView, discountScope, useActiveCampaigns, useCampaign } from "./api";
+import { CampaignObjectives } from "./CampaignObjectives";
 import { WindowProgress } from "./WindowProgress";
 import "./campaigns.css";
 
@@ -176,7 +179,8 @@ function Brings({ view }: { view: CampaignView }) {
               <strong>{quests.length}</strong>
             </span>
             <span className="campaign-brings__what">
-              {t("campaigns:page.quests", { count: quests.length })} : {quests.map((q) => q.label).join(", ")}
+              {t("campaigns:page.quests", { count: quests.length })} : {quests.map((q) => q.label).join(", ")}{" "}
+              <Link to={`/campaigns/${view.key}#objectives`}>{t("campaigns:objectives.see")}</Link>
             </span>
           </li>
         ) : null}
@@ -229,8 +233,17 @@ function ActiveList() {
   );
 }
 
+/** Issue 524: the Advent calendar on the page of the campaign it goes with (Christmas), in its season. */
+function CampaignAdvent({ campaignKey }: { campaignKey: string }) {
+  const advent = useAdvent();
+  const state = advent.data;
+  if (!state?.enabled || state.season === "off" || state.campaign !== campaignKey) return null;
+  return <AdventCalendar state={state} />;
+}
+
 function CampaignDetail({ campaignKey }: { campaignKey: string }) {
   const t = useT();
+  const campaign = useCampaign(campaignKey);
   return (
     <div className="ds-stack">
       <Link to="/campaigns" className="campaign-back">
@@ -240,6 +253,8 @@ function CampaignDetail({ campaignKey }: { campaignKey: string }) {
       <div className="campaign-list">
         <CampaignCard campaignKey={campaignKey} full />
       </div>
+      <CampaignAdvent campaignKey={campaignKey} />
+      {campaign.data ? <CampaignObjectives view={campaign.data} /> : null}
     </div>
   );
 }

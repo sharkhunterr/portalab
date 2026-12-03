@@ -5,6 +5,7 @@ quests, achievements, level rewards, manual grants — and the **bonuses** on to
 modifiers; per day and in all. Own data only."""
 
 from collections import defaultdict
+from collections.abc import Collection
 from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID
@@ -16,6 +17,17 @@ from portalab.modules.gamification.models import LedgerTransaction, PlayKind, Re
 
 GAINS = ("grant", "manual", "refund", "correction")
 QUESTS = {"quest", "daily", "challenge", "discovery"}  # #104: discovery missions are quests too
+
+
+def quest_key(source_ref: str | None) -> str:
+    """The quest a quest's gain came from (``quest:<key>:<period>``)."""
+    head, _, rest = (source_ref or "").partition(":")
+    return rest.split(":", 1)[0] if head == "quest" else ""
+
+
+def quest_source(source_ref: str | None, campaign_quests: Collection[str] = ()) -> str:
+    """Issue 523: a campaign's objective is not one of Portalab's own quests — its own source."""
+    return "campaign_quests" if quest_key(source_ref) in campaign_quests else "quests"
 
 
 def is_wheel(source_kind: str, source_ref: str | None) -> bool:
@@ -123,9 +135,17 @@ def split(row_kind: str, delta: int, base: int, modifiers: dict[str, Any], actio
 
 
 async def sources(
-    database: Database, user: UUID, value: str, since: datetime, zone: str, *, whose: Any = None
+    database: Database,
+    user: UUID,
+    value: str,
+    since: datetime,
+    zone: str,
+    *,
+    whose: Any = None,
+    campaign_quests: Collection[str] = (),
 ) -> dict[str, Any]:
-    """``whose``: the rows to count (issue 443: a household's, as an administration chart groups it)."""
+    """``whose``: the rows to count (issue 443: a household's, as an administration chart groups it);
+    ``campaign_quests``: the campaigns' objectives, counted apart (issue 523)."""
     day = cast(func.timezone(zone, LedgerTransaction.occurred_at), Date)
     async with database.session() as session:
         events = {
@@ -162,10 +182,12 @@ async def sources(
     for when, kind, rule_key, delta, base, modifiers, played, ref in rows:
         if is_wheel(kind, ref):
             action = "wheel"
+        elif kind == "advent":
+            action = "advent"  # issue 524: the Advent calendar's doors
         elif kind == "reward_rule":
             action = action_of(events.get(rule_key or ""), played)
         elif kind in QUESTS:
-            action = "quests"
+            action = quest_source(ref, campaign_quests)
         elif kind == "achievement":
             action = "achievements"
         elif kind == "level_reward":

@@ -217,6 +217,7 @@ interface QuestOut {
   translations?: QuestItem["translations"];
   resets_at?: string | null;
   complete_on?: string | null;
+  campaign?: QuestItem["campaign"];
 }
 
 export function toQuestItem(quest: QuestOut): QuestItem {
@@ -235,6 +236,7 @@ export function toQuestItem(quest: QuestOut): QuestItem {
     translations: quest.translations ?? null,
     resets_at: quest.resets_at ?? null,
     complete_on: quest.complete_on ?? null,
+    campaign: quest.campaign ?? null,
   };
 }
 

@@ -55,15 +55,18 @@ from portalab.core.time import Clock, utc_now
 from portalab.core.visibility_port import OwnerOnlyVisibility, VisibilityFilter
 from portalab.modules.gamification import permissions as _permissions  # noqa: F401 — declares permissions
 from portalab.modules.gamification.achievements.evaluator import Achievements
+from portalab.modules.gamification.advent.service import Advent
 from portalab.modules.gamification.anomaly.service import AnomalyService
 from portalab.modules.gamification.antiabuse.guards import Guards
 from portalab.modules.gamification.consumers.reward import CONSUMER, RewardPipeline
 from portalab.modules.gamification.economy.service import EconomyServiceImpl
 from portalab.modules.gamification.events import register_event_types
 from portalab.modules.gamification.integrations import (
+    ADVENT_WIDGET,
     DAILY_WIDGET,
     PROGRESS_WIDGET,
     WHEEL_WIDGET,
+    AdventWidget,
     CatalogFacade,
     DailyObjectivesWidget,
     ProgressionPreferences,
@@ -199,6 +202,7 @@ class GamificationModule:
         self.quests.bonuses = self.achievements.bonuses = self.level_rewards.bonuses = self.bonuses
         self.rewards.bonuses = self.bonuses  # contributions and automations' gains
         self.wheel = Wheel(database, self.writer, capabilities, config, clock=clock)  # issue 225
+        self.advent = Advent(database, self.writer, capabilities, config, clock=clock)  # issue 524
         self.leaderboards = LeaderboardService(
             database, self.levels, self.visibility, capabilities, config, clock=clock
         )
@@ -285,6 +289,8 @@ class GamificationModule:
             self.widgets.register(DAILY_WIDGET, DailyObjectivesWidget(self.quests, self.clock), owner=OWNER)
         if self.widgets.get(WHEEL_WIDGET.key) is None:
             self.widgets.register(WHEEL_WIDGET, WheelWidget(self.wheel, self.clock), owner=OWNER)
+        if self.widgets.get(ADVENT_WIDGET.key) is None:
+            self.widgets.register(ADVENT_WIDGET, AdventWidget(self.advent, self.clock), owner=OWNER)
         if not any(p.kind == "progression" for p in self.widgets.summaries()):  # 027: since last visit
             self.widgets.register_summary(ProgressionChanges(self.database, self.progression), owner=OWNER)
         if self.search.provider("gamification") is None:  # #84: achievements and quests in the search

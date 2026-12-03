@@ -31,6 +31,9 @@ export const SOURCES: Record<string, { color: string; icon: string }> = {
   reviews: { color: "color-mix(in oklab, var(--chart-5) 55%, var(--chart-3))", icon: "message" }, // issue 393
   minigames: { color: "color-mix(in oklab, var(--chart-10) 55%, var(--chart-6))", icon: "dices" }, // issue 265
   quests: { color: "var(--chart-8)", icon: "target" },
+  // issue 523: a campaign's own objectives; issue 524: the Advent calendar's doors
+  campaign_quests: { color: "color-mix(in oklab, var(--chart-8) 50%, var(--chart-9))", icon: "sparkles" },
+  advent: { color: "color-mix(in oklab, var(--chart-9) 60%, var(--chart-2))", icon: "gift" },
   streak: { color: "var(--chart-2)", icon: "flame" },
   campaigns: { color: "var(--chart-9)", icon: "star" },
   achievements: { color: "var(--chart-5)", icon: "trophy" },

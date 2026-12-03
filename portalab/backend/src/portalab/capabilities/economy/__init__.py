@@ -222,6 +222,8 @@ class ExternalDefinition:
     effective_from: datetime
     ends_at: datetime | None = None
     source_ref: str = ""
+    # issue 523: the names of what contributes it (a campaign's, per language) — said on its objectives
+    source_names: Mapping[str, str] = field(default_factory=dict)
 
 
 @runtime_checkable

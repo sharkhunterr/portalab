@@ -30,7 +30,21 @@ export interface CampaignView {
     everything?: boolean;
   }>;
   achievements?: Array<{ key: string; label: string }>;
-  quests?: Array<{ key: string; label: string }>;
+  quests?: CampaignQuest[];
+}
+
+/** Issue 523: a campaign's objective as its page shows it — keyed as Gamification knows it (``id``). */
+export interface CampaignQuest {
+  key: string;
+  label: string;
+  id?: string;
+  kind?: string;
+  description?: string;
+  icon?: string | null;
+  period?: string | null;
+  rewards?: Array<{ value: string; amount: number }>;
+  gifts?: string[];
+  translations?: Record<string, { label: string; description?: string }>;
 }
 
 export interface CampaignHistory {

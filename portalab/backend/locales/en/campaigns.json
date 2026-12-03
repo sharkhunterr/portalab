@@ -122,5 +122,11 @@
   "widget.active.description": "Themed events running now",
   "widget.active.title": "Active campaigns",
   "widget.next": "No campaign running · next: {name} on {when}",
-  "widget.none": "No campaign running or planned."
+  "widget.none": "No campaign running or planned.",
+  "badge.prefix": "Campaign:",
+  "badge.title": "An objective of the {name} campaign",
+  "objectives.title": "Its objectives",
+  "objectives.done": "{done} / {count, plural, one {# objective done} other {# objectives done}}",
+  "objectives.intro": "Objectives of the {name} campaign: they only count while it runs.",
+  "objectives.see": "See the objectives"
 }

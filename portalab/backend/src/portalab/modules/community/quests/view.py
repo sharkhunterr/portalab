@@ -25,6 +25,7 @@ FIELDS = (
     "complete_on",
     "completed_at",
     "gifts",
+    "campaign",  # issue 523: the campaign a campaign's objective belongs to
 )
 
 

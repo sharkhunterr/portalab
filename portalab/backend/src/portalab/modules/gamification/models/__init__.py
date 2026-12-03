@@ -415,3 +415,26 @@ class WheelSpin(GamificationBase):
     product: Mapped[str | None] = mapped_column(String(96))
     given: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
     spun_at: Mapped[datetime] = mapped_column(TZDateTime, nullable=False)
+
+
+class AdventDoor(GamificationBase):
+    """Issue 524: a door of the Advent calendar a member opened — one per member, year and day; what it held
+    and what it gave (``delta``: the Coins or XP recorded; ``given``: whether the product was offered)."""
+
+    __tablename__ = "advent_doors"
+    __table_args__ = (
+        UniqueConstraint("user_id", "year", "day", name="uq_advent_doors_user_year_day"),
+        CheckConstraint("day BETWEEN 1 AND 25", name="day"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=new_id)
+    user_id: Mapped[UUID] = mapped_column(nullable=False)  # FK identity.users (DB), CASCADE
+    year: Mapped[int] = mapped_column(Integer, nullable=False)
+    day: Mapped[int] = mapped_column(Integer, nullable=False)
+    gift: Mapped[str] = mapped_column(String(48), nullable=False)
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)
+    amount: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    delta: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    product: Mapped[str | None] = mapped_column(String(96))
+    given: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
+    opened_at: Mapped[datetime] = mapped_column(TZDateTime, nullable=False)
