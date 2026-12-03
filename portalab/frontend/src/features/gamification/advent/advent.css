@@ -187,8 +187,26 @@
 .advent-door__inside svg {
   color: var(--advent-red);
 }
+/* an opened door turns to gold: its gift on a gold leaf, dark ink (≥ 4.5:1) */
+.advent-door[data-status="opened"] .advent-door__inside {
+  background:
+    radial-gradient(circle at 30% 20%, color-mix(in srgb, white 35%, transparent), transparent 60%),
+    linear-gradient(145deg, color-mix(in srgb, var(--advent-gold) 85%, white), var(--advent-gold));
+  color: var(--season-ink-dark);
+  box-shadow:
+    inset 0 0 0 2px color-mix(in srgb, var(--season-ink-dark) 25%, transparent),
+    0 2px 6px color-mix(in srgb, var(--advent-gold) 45%, transparent);
+}
 .advent-door[data-status="opened"] .advent-door__inside svg {
-  color: color-mix(in srgb, var(--advent-gold) 55%, var(--advent-red));
+  color: var(--season-ink-dark);
+}
+.advent-door__day {
+  position: absolute;
+  inset-block-start: 0.2rem;
+  inset-inline-start: 0.35rem;
+  font-size: 0.68rem;
+  font-weight: 800;
+  line-height: 1;
 }
 .advent-door__amount {
   font-size: 0.72rem;
@@ -267,7 +285,7 @@
   cursor: pointer;
 }
 .advent-door[data-selected] {
-  outline: 2px solid var(--advent-gold);
+  outline: 2px solid var(--advent-red);
   outline-offset: 2px;
 }
 .advent-door[data-mini] .advent-door__number {
@@ -386,6 +404,9 @@
 .advent[data-variant="widget"] .advent__grid {
   display: none;
 }
+.advent[data-variant="widget"] .advent__title {
+  display: none; /* the block's own title says it */
+}
 .advent[data-variant="widget"] .advent__live:empty {
   display: none;
 }
@@ -438,8 +459,14 @@
     inline-size: 4.5rem;
   }
 }
-/* large: every door */
-@container (min-width: 30rem) and (min-height: 22rem) {
+/* narrow and tall: today's door, then the week in a 7-wide strip under it */
+@container (max-width: 24rem) and (min-height: 15rem) {
+  .advent[data-variant="widget"] .advent__strip {
+    display: grid;
+  }
+}
+/* large — wide or tall enough, a phone's full-width block included: every door */
+@container (min-width: 16rem) and (min-height: 19rem) {
   .advent[data-variant="widget"] .advent__body {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -449,12 +476,8 @@
   }
   .advent[data-variant="widget"] .advent__grid {
     display: grid;
-  }
-}
-/* narrow and tall: today's door, then the week in a 7-wide strip under it */
-@container (max-width: 24rem) and (min-height: 18rem) {
-  .advent[data-variant="widget"] .advent__strip {
-    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(2.9rem, 1fr));
+    gap: 0.4rem;
   }
 }
 

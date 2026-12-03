@@ -107,6 +107,7 @@ function Door({ door, onOpen, onShow, opening, selected, big, mini }: DoorProps)
       <span className="advent-door__inside" aria-hidden="true">
         {door.status === "opened" ? (
           <>
+            {mini ? null : <span className="advent-door__day">{door.day}</span>}
             <Icon name={giftIcon(door)} size={mini ? 12 : big ? 26 : 16} />
             {mini || door.gift?.kind === "product" ? null : (
               <span className="advent-door__amount">+{format.number(door.gift?.delta ?? 0)}</span>

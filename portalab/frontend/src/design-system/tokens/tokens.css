@@ -121,6 +121,7 @@ body {
   --season-night: #1f3a68;
   --season-gold: #e0b44c;
   --season-ink: #ffffff;
+  --season-ink-dark: #2a1d05; /* text on gold */
 }
 
 :root {
