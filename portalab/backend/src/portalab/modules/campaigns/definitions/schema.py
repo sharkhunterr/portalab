@@ -167,6 +167,8 @@ class CampaignDefinition(_Closed):
     theme: Theme | None = None
     # issue 525: interface themes lent free to its members while it runs (taken back after, unless owned)
     free_themes: list[str] = Field(default_factory=list, max_length=10)
+    # and animated interface backgrounds (ambiences) lent the same way
+    free_ambients: list[str] = Field(default_factory=list, max_length=10)
     ending_soon_hours: int | None = Field(default=None, ge=1, le=24 * 30)
     schema_version: Literal[1] = 1
 
@@ -177,7 +179,7 @@ class CampaignDefinition(_Closed):
             raise ValueError("names are 1-120 characters per language code")
         return names
 
-    @field_validator("free_themes")
+    @field_validator("free_themes", "free_ambients")
     @classmethod
     def _themes(cls, keys: list[str]) -> list[str]:
         if any(not 1 <= len(k) <= 64 for k in keys):

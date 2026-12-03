@@ -21,7 +21,11 @@ class Christmas:
 
     async def lent_themes(self, user: UUID, at: datetime | None = None) -> list[LentTheme]:
         names = {"fr": "Noël", "en": "Christmas"}
-        return [LentTheme("christmas", "christmas", names, UNTIL)] if self.running else []
+        lends = [
+            LentTheme("christmas", "christmas", names, UNTIL),
+            LentTheme("noel-rue", "christmas", names, UNTIL, "ambient"),
+        ]
+        return lends if self.running else []
 
 
 async def test_the_shop_says_a_lent_theme_is_free_for_now(mk: MkHarness, client: AsyncClient) -> None:
@@ -36,6 +40,9 @@ async def test_the_shop_says_a_lent_theme_is_free_for_now(mk: MkHarness, client:
         "names": {"fr": "Noël", "en": "Christmas"},
         "until": "2027-01-02T22:59:00Z",
     }
+    await published(mk, "ambient_noel_rue", "ambient", price_coins=10, payload={"ambient": "noel-rue"})
+    ambient = (await client.get("/api/v1/marketplace/products/ambient_noel_rue")).json()
+    assert ambient["lent"]["campaign"] == "christmas"
     listed = next(
         p for p in (await client.get("/api/v1/marketplace/products")).json() if p["key"] == "theme_christmas"
     )

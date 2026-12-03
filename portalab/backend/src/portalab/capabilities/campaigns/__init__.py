@@ -85,12 +85,14 @@ class ShopDiscount:
 
 @dataclass(frozen=True, slots=True)
 class LentTheme:
-    """Issue 525: an interface theme a running campaign lends a member — free until ``until``."""
+    """Issue 525: a look a running campaign lends a member — an interface theme or (``kind``) an animated
+    background (``ambient``) — free until ``until``. ``theme`` is the look's key."""
 
     theme: str
     campaign: str
     names: dict[str, str] = field(default_factory=dict)
     until: datetime | None = None
+    kind: str = "theme"  # "theme" | "ambient"
 
 
 @runtime_checkable

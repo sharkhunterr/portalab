@@ -142,5 +142,10 @@
   "editor.adventSettings": "Set the calendar: gifts, fixed days, little words, preview (saved apart)",
   "editor.freeThemeAdd": "Add an interface",
   "editor.freeThemePick": "Pick an interface sold in the shop…",
-  "editor.freeThemeRemove": "Stop lending {name}"
+  "editor.freeThemeRemove": "Stop lending {name}",
+  "editor.freeAmbients": "Animated backgrounds lent during the campaign",
+  "editor.freeAmbientsHint": "The animated ambiences behind the portal (not the profile's): worn free while it runs, taken back after from those who neither bought nor won them.",
+  "editor.freeAmbientAdd": "Add an animated background",
+  "editor.freeAmbientPick": "Pick an animated background sold in the shop…",
+  "page.freeAmbients": "{count, plural, one {The {ambients} animated background} other {The {ambients} animated backgrounds}} free while the campaign runs."
 }

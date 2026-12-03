@@ -185,14 +185,22 @@ def product_out(
     discounts: Sequence[ShopDiscount] = (),
     locked: bool = False,
     today: date | None = None,
-    lent: Mapping[str, LentTheme] | None = None,
+    lent: Mapping[tuple[str, str], LentTheme] | None = None,
 ) -> MarketplaceProductOut:
     supply, remaining = (stock or {}).get(product.id, (None, None))
     category = (categories or {}).get(product.category_id) if product.category_id else None
     now, discount = price_now(discounts, product.key, category, version.price_coins, product.season)
     levels = [int(c["level"]) for c in version.conditions if c.get("kind") == "min_level"]
     theme = str(version.payload.get("theme")) if product.type == "theme" and version.payload else None
-    lend = (lent or {}).get(theme) if theme and not owned else None
+    # issue 525: a theme or an animated background a running campaign lends the member
+    lent_key = (
+        ("theme", theme)
+        if theme
+        else ("ambient", str(version.payload.get("ambient")))
+        if product.type == "ambient" and version.payload and version.payload.get("ambient")
+        else None
+    )
+    lend = (lent or {}).get(lent_key) if lent_key and not owned else None
     return MarketplaceProductOut(
         key=product.key,
         type=product.type,

@@ -65,6 +65,7 @@ export interface CampaignDef {
   modifiers?: Bonus[];
   discounts?: Discount[];
   free_themes?: string[]; // issue 525: interface themes lent while it runs
+  free_ambients?: string[]; // and animated interface backgrounds
   ending_soon_hours?: number | null;
   [key: string]: unknown;
 }
@@ -467,20 +468,89 @@ function useInterfaces() {
   });
 }
 
+/** Issue 525: the animated interface backgrounds the shop sells — a campaign may lend them too. */
+function useAmbients() {
+  const t = useT();
+  return useQuery({
+    queryKey: ["ui", "looks", "ambients", "sold"],
+    retry: false,
+    queryFn: async () => {
+      const catalog = (await api.GET("/api/v1/ui/notification-looks")).data as unknown as {
+        ambients?: Array<{ key: string; price?: number | null; locked?: boolean }>;
+      };
+      return (catalog.ambients ?? [])
+        .filter((a) => a.price != null || a.locked)
+        .map((a) => [a.key, t(`notifications:universe.ambients.${a.key}`)] as [string, string])
+        .sort((a, b) => a[1].localeCompare(b[1]));
+    },
+  });
+}
+
 function FreeThemes({ value, onChange }: { value: string[]; onChange: (next: string[]) => void }) {
   const t = useT();
   const interfaces = useInterfaces();
-  const names = new Map(interfaces.data ?? []);
-  const left = (interfaces.data ?? []).filter(([key]) => !value.includes(key));
+  return (
+    <FreeLooks
+      legend={t("campaigns:editor.freeThemes")}
+      hint={t("campaigns:editor.freeThemesHint")}
+      add={t("campaigns:editor.freeThemeAdd")}
+      pick={t("campaigns:editor.freeThemePick")}
+      icon="palette"
+      options={interfaces.data ?? []}
+      value={value}
+      onChange={onChange}
+    />
+  );
+}
+
+function FreeAmbients({ value, onChange }: { value: string[]; onChange: (next: string[]) => void }) {
+  const t = useT();
+  const ambients = useAmbients();
+  return (
+    <FreeLooks
+      legend={t("campaigns:editor.freeAmbients")}
+      hint={t("campaigns:editor.freeAmbientsHint")}
+      add={t("campaigns:editor.freeAmbientAdd")}
+      pick={t("campaigns:editor.freeAmbientPick")}
+      icon="sparkles"
+      options={ambients.data ?? []}
+      value={value}
+      onChange={onChange}
+    />
+  );
+}
+
+function FreeLooks({
+  legend,
+  hint,
+  add,
+  pick,
+  icon,
+  options,
+  value,
+  onChange,
+}: {
+  legend: string;
+  hint: string;
+  add: string;
+  pick: string;
+  icon: string;
+  options: Array<[string, string]>;
+  value: string[];
+  onChange: (next: string[]) => void;
+}) {
+  const t = useT();
+  const names = new Map(options);
+  const left = options.filter(([key]) => !value.includes(key));
   return (
     <fieldset className="gam-fieldset">
-      <legend>{t("campaigns:editor.freeThemes")}</legend>
-      <p className="admin-muted">{t("campaigns:editor.freeThemesHint")}</p>
+      <legend>{legend}</legend>
+      <p className="admin-muted">{hint}</p>
       {value.length ? (
         <ul className="campaign-free-themes">
           {value.map((key) => (
             <li key={key}>
-              <Icon name="palette" size={14} />
+              <Icon name={icon} size={14} />
               {names.get(key) ?? key}
               <Button
                 variant="ghost"
@@ -495,12 +565,12 @@ function FreeThemes({ value, onChange }: { value: string[]; onChange: (next: str
         </ul>
       ) : null}
       <SelectField
-        label={t("campaigns:editor.freeThemeAdd")}
+        label={add}
         value=""
         disabled={!left.length || value.length >= 10}
         onChange={(e) => e.target.value && onChange([...value, e.target.value])}
       >
-        <option value="">{t("campaigns:editor.freeThemePick")}</option>
+        <option value="">{pick}</option>
         {left.map(([key, name]) => (
           <option key={key} value={key}>
             {name}
@@ -733,6 +803,10 @@ export function CampaignEditor({ campaign, onDone }: { campaign?: Campaign; onDo
       <FreeThemes
         value={def.free_themes ?? []}
         onChange={(next) => patch({ free_themes: next.slice(0, 10) })}
+      />
+      <FreeAmbients
+        value={def.free_ambients ?? []}
+        onChange={(next) => patch({ free_ambients: next.slice(0, 10) })}
       />
       <AdventSection campaignKey={key} value={advent} onChange={setAdvent} />
       <fieldset className="gam-fieldset">

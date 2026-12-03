@@ -6,6 +6,7 @@ owners only — enforced here when the preference is saved, not only hidden in t
 from typing import Any
 from uuid import UUID
 
+from portalab.capabilities.campaigns import LENDS
 from portalab.capabilities.registry import CapabilityRegistry
 from portalab.capabilities.themes import COSMETICS
 from portalab.capabilities.visuals import external_looks, plugin_visual_types
@@ -40,15 +41,37 @@ class NotificationLooks:
             return None
         return providers[0].provider if providers else None
 
+    async def lent(self, setting: str, user_id: UUID | None) -> dict[str, dict[str, Any]]:
+        """Issue 525: the looks of ``setting`` the campaigns running for the user lend them (animated
+        backgrounds), with the campaign and until when."""
+        kind, _ = KINDS[setting]
+        if user_id is None or kind != "ambient":
+            return {}
+        try:
+            providers = self.capabilities.system_providers(LENDS)
+            lends = await providers[0].provider.lent_themes(user_id) if providers else []
+        except Exception:
+            return {}
+        return {
+            lend.theme: {
+                "campaign": lend.campaign,
+                "names": dict(lend.names),
+                "until": lend.until.isoformat() if lend.until else None,
+            }
+            for lend in lends
+            if getattr(lend, "kind", "theme") == kind
+        }
+
     async def locked(self, setting: str, user_id: UUID | None) -> frozenset[str]:
-        """Choices of ``setting`` the user may not pick (sold, not owned, not free)."""
+        """Choices of ``setting`` the user may not pick (sold, not owned, not free, not lent)."""
         kind, field = KINDS[setting]
         entitlements = self._entitlements()
         if entitlements is None:
             return frozenset()
         sold = await entitlements.sold(kind, field)
         owned = await entitlements.owned(user_id, kind, field) if user_id else frozenset()
-        return frozenset(sold - owned - free(setting))
+        lent = frozenset(await self.lent(setting, user_id))
+        return frozenset(sold - owned - free(setting) - lent)
 
     async def waiting(self, user_id: UUID | None, kind: str, field: str) -> dict[str, dict[str, int]]:
         """#99: the choices the user won (a booster) but may not pick yet, and what each waits for."""
@@ -76,12 +99,15 @@ class NotificationLooks:
             sold = await self.details(kind, field)
             waiting = await self.waiting(user_id, kind, field)  # #99: won, waiting for a level
             held = external_looks.held(kind)
+            owned = await self._owned(user_id, kind, field)
+            lent = {k: v for k, v in (await self.lent(setting, user_id)).items() if k not in owned}
             return [
                 {
                     "key": k,
                     "locked": k in locked,
                     **sold.get(k, {}),
                     **({"waiting": waiting[k]} if k in waiting else {}),
+                    **({"lent": lent[k]} if k in lent else {}),  # issue 525: free for now
                 }
                 # 028: with the looks whose pack is off — to their owners only (« currently unavailable »)
                 for k in (*keys, *sorted(held - set(keys)))
@@ -98,6 +124,16 @@ class NotificationLooks:
             "celebrations": await listed("ui.celebration", self.choices("ui.celebration"), celebrations),
             "level_ups": await listed("ui.levelUp", self.choices("ui.levelUp"), level_ups),
         }
+
+    async def _owned(self, user_id: UUID | None, kind: str, field: str) -> frozenset[str]:
+        entitlements = self._entitlements()
+        if entitlements is None or user_id is None:
+            return frozenset()
+        try:
+            owned: frozenset[str] = await entitlements.owned(user_id, kind, field)
+        except Exception:
+            return frozenset()
+        return owned
 
     async def details(self, kind: str, field: str) -> dict[str, dict[str, Any]]:
         """The product selling each choice (key, rarity, price), when the Marketplace says (#71)."""

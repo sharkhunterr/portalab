@@ -1,0 +1,29 @@
+{
+  "type": "ambient",
+  "product": "ambient_toyworkshop",
+  "names": {
+    "en": "Toy workshop ambience",
+    "fr": "Ambiance atelier des jouets"
+  },
+  "descriptions": {
+    "en": "Santa's workshop at night: a plank wall under bunting, two enamel lamps swaying, brass gears turning on the sides, and along the bottom a conveyor belt carrying wrapped presents of every paper and ribbon that now and then hop, golden sparkles rising from them (HD).",
+    "fr": "L'atelier du Père Noël la nuit : un mur de planches sous des fanions, deux lampes émaillées qui se balancent, des engrenages de laiton qui tournent sur les côtés, et en bas un tapis roulant qui emporte des cadeaux emballés de toutes les couleurs, qui sautillent de temps en temps, des étincelles dorées qui s'en échappent (HD)."
+  },
+  "render": {
+    "kind": "glsl",
+    "file": "toyworkshop.glsl",
+    "params": {
+      "fallback": "sparkles",
+      "common": "safe"
+    }
+  },
+  "economy": {
+    "price": 1300,
+    "rarity": "epic",
+    "collection": "ambients",
+    "icon": "package",
+    "season": "christmas"
+  },
+  "look": "toyworkshop",
+  "preview": "preview.png"
+}

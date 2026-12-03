@@ -142,5 +142,10 @@
   "editor.adventSettings": "Régler le calendrier : cadeaux, jours fixés, petits mots, aperçu (enregistré à part)",
   "editor.freeThemeAdd": "Ajouter une interface",
   "editor.freeThemePick": "Choisir une interface vendue en boutique…",
-  "editor.freeThemeRemove": "Ne plus offrir {name}"
+  "editor.freeThemeRemove": "Ne plus offrir {name}",
+  "editor.freeAmbients": "Fonds animés offerts pendant la campagne",
+  "editor.freeAmbientsHint": "Les ambiances animées derrière le portail (pas celles du profil) : portées gratuitement tant qu'elle dure, reprises ensuite à qui ne les a ni achetées ni gagnées.",
+  "editor.freeAmbientAdd": "Ajouter un fond animé",
+  "editor.freeAmbientPick": "Choisir un fond animé vendu en boutique…",
+  "page.freeAmbients": "{count, plural, one {Le fond animé {ambients} offert} other {Les fonds animés {ambients} offerts}} tant que dure la campagne."
 }

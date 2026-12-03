@@ -133,8 +133,16 @@ function Brings({ view }: { view: CampaignView }) {
   const achievements = view.achievements ?? [];
   const quests = view.quests ?? [];
   const lent = view.free_themes ?? [];
+  const lentAmbients = view.free_ambients ?? [];
   const themeNames = useThemeNames(lent.length > 0);
-  if (!view.modifiers.length && !discounts.length && !achievements.length && !quests.length && !lent.length)
+  if (
+    !view.modifiers.length &&
+    !discounts.length &&
+    !achievements.length &&
+    !quests.length &&
+    !lent.length &&
+    !lentAmbients.length
+  )
     return null;
   const kinds = (list: string[] = []) => list.map((k) => t(`media:kind.${k}`)).join(", ");
   // what the member does, in words (« finish a film or an episode »), never the event's technical name
@@ -198,6 +206,21 @@ function Brings({ view }: { view: CampaignView }) {
               {t("campaigns:page.freeThemes", {
                 count: lent.length,
                 themes: lent.map((key) => themeNames.get(key) ?? key).join(", "),
+              })}{" "}
+              <Link to="/settings/appearance">{t("campaigns:page.toAppearance")}</Link>
+            </span>
+          </li>
+        ) : null}
+        {lentAmbients.length ? (
+          <li data-value="ambients">
+            <span className="campaign-brings__badge">
+              <Icon name="sparkles" size={16} />
+              <strong>{t("campaigns:page.free")}</strong>
+            </span>
+            <span className="campaign-brings__what">
+              {t("campaigns:page.freeAmbients", {
+                count: lentAmbients.length,
+                ambients: lentAmbients.map((key) => t(`notifications:universe.ambients.${key}`)).join(", "),
               })}{" "}
               <Link to="/settings/appearance">{t("campaigns:page.toAppearance")}</Link>
             </span>

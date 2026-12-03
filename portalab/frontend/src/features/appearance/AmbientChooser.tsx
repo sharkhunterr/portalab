@@ -7,7 +7,9 @@ import { Dialog } from "../../design-system/components/Overlays";
 import { AmbientLayer } from "../../design-system/themes/AmbientLayer";
 import { WeatherAmbient } from "../../design-system/themes/premium/WeatherAmbient";
 import { CONDITIONS, type WeatherReport } from "../../design-system/themes/premium/weatherScene";
+import { useFormat } from "../../i18n/format/useFormat";
 import { useT } from "../../i18n/hooks/useT";
+import { useCampaignName } from "../campaigns/CampaignBadge";
 import { HdTag, isHdAmbient } from "./Rarity";
 import { placeParts, useWeather, WeatherPlace, weatherIcon } from "./WeatherPlace";
 import { type Waiting, WaitingTag } from "./waiting";
@@ -26,6 +28,23 @@ export interface AmbientChoice {
   price?: number | null;
   /** #99: won but not wearable yet — what it waits for */
   waiting?: Waiting | null;
+  /** issue 525: lent free by a running campaign, until when */
+  lent?: { campaign: string; names?: Record<string, string>; until?: string | null } | null;
+}
+
+/** Issue 525: « Free with Christmas until 2 Jan. » on an animated background a campaign lends. */
+function LentAmbient({ lent }: { lent: NonNullable<AmbientChoice["lent"]> }) {
+  const t = useT();
+  const format = useFormat();
+  const name = useCampaignName()({ key: lent.campaign, names: lent.names ?? null });
+  return (
+    <span className="theme-card__lent">
+      <Icon name="gift" size={12} />
+      {lent.until
+        ? t("campaigns:lent.until", { name, date: format.date(lent.until) })
+        : t("campaigns:lent.while", { name })}
+    </span>
+  );
 }
 
 const RARITY_ORDER = ["legendary", "epic", "rare", "common"] as const;
@@ -133,6 +152,7 @@ export function AmbientChooser({
                       : t(`notifications:universe.rarity.${rarity}`)}
                   </span>
                   {isHdAmbient(key) ? <HdTag /> : null}
+                  {choice?.lent ? <LentAmbient lent={choice.lent} /> : null}
                   {key === "weather" ? (
                     <WeatherSummary />
                   ) : (

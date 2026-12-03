@@ -278,7 +278,8 @@ class ThemeService:
             providers = self.capabilities.system_providers(LENDS)
             if not providers:
                 return {}
-            return {lend.theme: lend for lend in await providers[0].provider.lent_themes(user_id)}
+            lends = await providers[0].provider.lent_themes(user_id)
+            return {lend.theme: lend for lend in lends if getattr(lend, "kind", "theme") == "theme"}
         except Exception:
             return {}
 

@@ -1,0 +1,29 @@
+{
+  "type": "ambient",
+  "product": "ambient_glassbaubles",
+  "names": {
+    "en": "Glass baubles ambience",
+    "fr": "Ambiance boules de verre"
+  },
+  "descriptions": {
+    "en": "Big glass baubles hanging from a fir garland strung with little lights, swaying and slowly turning — gold bands, stripes and snow dots, the window and the room's lights caught in their glass — before soft out-of-focus lights and rising golden dust (HD).",
+    "fr": "De grandes boules de verre suspendues à une guirlande de sapin piquée de petites lumières, qui se balancent et tournent lentement — bandes dorées, rayures, pois de neige, la fenêtre et les lumières de la pièce qui se reflètent dans le verre — devant de douces lumières floues et une poussière d'or qui monte (HD)."
+  },
+  "render": {
+    "kind": "glsl",
+    "file": "glassbaubles.glsl",
+    "params": {
+      "fallback": "bokeh",
+      "common": "safe"
+    }
+  },
+  "economy": {
+    "price": 1300,
+    "rarity": "epic",
+    "collection": "ambients",
+    "icon": "sparkles",
+    "season": "christmas"
+  },
+  "look": "glassbaubles",
+  "preview": "preview.png"
+}

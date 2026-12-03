@@ -58,3 +58,40 @@ async def test_a_campaign_lends_a_sold_theme_while_it_runs(ui: UiHarness) -> Non
     assert "christmas" in {t["key"] for t in catalog["locked"]}
     assert await themes.choice_errors("christmas", str(member)) != []
     assert "christmas" in {t["key"] for t in (await themes.catalog(buyer))["themes"]}
+
+
+class Cosmetics:
+    """The shop's ambiences: one sold (« noel-boules »), owned by nobody."""
+
+    async def sold(self, kind: str, field: str) -> frozenset[str]:
+        return frozenset({"noel-boules"}) if kind == "ambient" else frozenset()
+
+    async def owned(self, user_id: UUID, kind: str, field: str) -> frozenset[str]:
+        return frozenset()
+
+    async def equipped(self, user_id: UUID) -> dict[str, object]:
+        return {}
+
+
+class AmbientLends:
+    running = True
+
+    async def lent_themes(self, user: UUID, at: datetime | None = None) -> list[LentTheme]:
+        lend = LentTheme("noel-boules", "christmas", {"fr": "Noël"}, UNTIL, "ambient")
+        return [lend] if self.running else []
+
+
+async def test_a_campaign_lends_an_animated_background(ui: UiHarness) -> None:
+    from portalab.capabilities.themes import COSMETICS
+
+    caps = ui.full.identity.capabilities
+    lends = AmbientLends()
+    caps.provide(COSMETICS, Cosmetics(), instance_ref="shop", owner="module:test")
+    caps.provide(LENDS, lends, instance_ref="lends", owner="module:test")
+    looks, member = ui.module.looks, uuid4()
+    assert "noel-boules" not in await looks.locked("ui.ambient", member)
+    assert (await looks.lent("ui.ambient", member))["noel-boules"]["campaign"] == "christmas"
+    assert await looks.lent("ui.palette", member) == {}  # only animated backgrounds are lent this way
+    assert "noel-boules" not in {t["key"] for t in (await ui.module.themes.catalog(member))["themes"]}
+    lends.running = False
+    assert "noel-boules" in await looks.locked("ui.ambient", member)

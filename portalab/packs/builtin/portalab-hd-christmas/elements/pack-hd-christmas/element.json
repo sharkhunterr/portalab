@@ -6,16 +6,16 @@
     "fr": "Pack Noël HD"
   },
   "descriptions": {
-    "en": "The season's looks drawn by the graphics chip. — 800 Coins saved.",
-    "fr": "Les looks de la saison dessinés par la puce graphique. — 800 Coins d'économie."
+    "en": "The season's looks drawn by the graphics chip: name style, level badge, avatar frame and three ambiences (glass baubles, Christmas street, toy workshop). — 1600 Coins saved.",
+    "fr": "Les looks de la saison dessinés par la puce graphique : style de nom, badge de niveau, cadre d'avatar et trois ambiances (boules de verre, rue de Noël, atelier des jouets). — 1600 Coins d'économie."
   },
   "render": {
     "kind": "renderer",
     "renderer": "builtin"
   },
   "economy": {
-    "price": 3200,
-    "rarity": "rare",
+    "price": 6400,
+    "rarity": "epic",
     "collection": "packs",
     "icon": "shop",
     "season": "christmas"
@@ -24,7 +24,10 @@
     "products": [
       "name_nametinsel",
       "level_tinsel",
-      "frame_tinsel"
+      "frame_tinsel",
+      "ambient_glassbaubles",
+      "ambient_yuletown",
+      "ambient_toyworkshop"
     ]
   }
 }

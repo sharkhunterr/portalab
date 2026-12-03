@@ -122,7 +122,8 @@ class Presentation:
         at = at or utc_now(self.clock)
         out: list[LentTheme] = []
         for campaign in await self.resolver.at(at):
-            keys = campaign.definition.free_themes
+            keys = [("theme", k) for k in campaign.definition.free_themes]
+            keys += [("ambient", k) for k in campaign.definition.free_ambients]
             if not keys or not await self._for(user, campaign):
                 continue
             until = campaign.ends_at
@@ -130,7 +131,7 @@ class Presentation:
                 window = ((await self.public_view(campaign.key)) or {}).get("window")
                 until = datetime.fromisoformat(window["end_at"]) if window else None
             names = dict(campaign.definition.names)
-            out += [LentTheme(key, campaign.key, names, until) for key in keys]
+            out += [LentTheme(key, campaign.key, names, until, kind) for kind, key in keys]
         return out
 
     async def is_active(self, campaign: str, at: datetime | None = None) -> bool:

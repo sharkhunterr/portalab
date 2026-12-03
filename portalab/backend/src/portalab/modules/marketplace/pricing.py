@@ -29,13 +29,17 @@ async def active_discounts(capabilities: CapabilityRegistry, at: datetime) -> Se
         return []
 
 
-async def lent_themes(capabilities: CapabilityRegistry, user: UUID) -> dict[str, LentTheme]:
-    """Issue 525: the themes the campaigns running for this member lend them free (by theme key)."""
+async def lent_themes(capabilities: CapabilityRegistry, user: UUID) -> dict[tuple[str, str], LentTheme]:
+    """Issue 525: the looks the campaigns running for this member lend them free, by (kind, look key):
+    interface themes and animated backgrounds."""
     try:
         providers = capabilities.system_providers(LENDS)
         if not providers:
             return {}
-        return {lend.theme: lend for lend in await providers[0].provider.lent_themes(user)}
+        return {
+            (getattr(lend, "kind", "theme"), lend.theme): lend
+            for lend in await providers[0].provider.lent_themes(user)
+        }
     except Exception:
         log.warning("campaign lends unavailable")
         return {}

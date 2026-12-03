@@ -1,0 +1,29 @@
+{
+  "type": "ambient",
+  "product": "ambient_yuletown",
+  "names": {
+    "en": "Christmas street ambience",
+    "fr": "Ambiance rue de Noël"
+  },
+  "descriptions": {
+    "en": "A snowy old-town street at dusk: gabled houses with warm windows and shutters, shop fronts under striped awnings, lanterns along the pavements, strings of lights twinkling across the street, the square's great tree far away, snow falling in three depths (HD).",
+    "fr": "Une rue de vieille ville enneigée à la tombée de la nuit : maisons à pignons aux fenêtres chaudes et volets peints, vitrines sous des auvents rayés, réverbères le long des trottoirs, guirlandes lumineuses qui scintillent d'une façade à l'autre, le grand sapin de la place au loin, la neige qui tombe en trois profondeurs (HD)."
+  },
+  "render": {
+    "kind": "glsl",
+    "file": "yuletown.glsl",
+    "params": {
+      "fallback": "snow",
+      "common": "safe"
+    }
+  },
+  "economy": {
+    "price": 1400,
+    "rarity": "epic",
+    "collection": "ambients",
+    "icon": "snowflake",
+    "season": "christmas"
+  },
+  "look": "yuletown",
+  "preview": "preview.png"
+}
