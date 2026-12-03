@@ -21,6 +21,7 @@ from portalab.capabilities.statistics import CAMPAIGNS as READER
 
 CONTENT = "campaigns.content"
 DISCOUNTS = "campaigns.discounts"
+LENDS = "campaigns.lends"  # issue 525: themes lent free while a campaign runs
 
 
 @dataclass(frozen=True, slots=True)
@@ -82,6 +83,23 @@ class ShopDiscount:
         )
 
 
+@dataclass(frozen=True, slots=True)
+class LentTheme:
+    """Issue 525: an interface theme a running campaign lends a member — free until ``until``."""
+
+    theme: str
+    campaign: str
+    names: dict[str, str] = field(default_factory=dict)
+    until: datetime | None = None
+
+
+@runtime_checkable
+class ThemeLends(Protocol):
+    async def lent_themes(self, user: UUID, at: datetime | None = None) -> Sequence[LentTheme]:
+        """The themes the campaigns running for this member (their audience) lend them now."""
+        ...
+
+
 @runtime_checkable
 class ShopDiscounts(Protocol):
     async def active_discounts(self, at: datetime) -> Sequence[ShopDiscount]: ...
@@ -116,17 +134,27 @@ CONTENT_SPEC = CapabilitySpec(
     multi_provider=False,
     description="Campaign-scoped achievements and quests active at an instant (Campaigns 014)",
 )
-SPECS: tuple[CapabilitySpec, ...] = (CONTENT_SPEC, DISCOUNTS_SPEC)
+LENDS_SPEC = CapabilitySpec(
+    name=LENDS,
+    version="1.0",
+    protocol=ThemeLends,
+    multi_provider=False,
+    description="Interface themes lent free by the campaigns running for a member (issue 525)",
+)
+SPECS: tuple[CapabilitySpec, ...] = (CONTENT_SPEC, DISCOUNTS_SPEC, LENDS_SPEC)
 __all__ = [
     "CONTENT",
     "DISCOUNTS",
+    "LENDS",
     "READER",
     "CampaignContentProvider",
     "CampaignReader",
     "CampaignRef",
+    "LentTheme",
     "ScopedDefinition",
     "ShopDiscount",
     "ShopDiscounts",
+    "ThemeLends",
     "best_discount",
     "discounted",
 ]

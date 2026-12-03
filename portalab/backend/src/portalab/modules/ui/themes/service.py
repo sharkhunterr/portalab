@@ -10,6 +10,7 @@ from uuid import UUID
 
 from sqlalchemy import select
 
+from portalab.capabilities.campaigns import LENDS
 from portalab.capabilities.config import CAPABILITY as CONFIG
 from portalab.capabilities.registry import CapabilityRegistry
 from portalab.capabilities.themes import COSMETICS
@@ -234,7 +235,17 @@ class ThemeService:
         themes = [theme_out(row) for row in await self.all() if row.enabled and row.key in allowed]
         if user_id is None:
             return {"themes": themes, "policy": policy}
-        locked = await self._locked_for(user_id, policy["defaultTheme"])
+        locked = set(await self._locked_for(user_id, policy["defaultTheme"]))
+        lent = await self._lent(user_id) if locked else {}
+        for theme in themes:  # issue 525: a theme a running campaign lends is free until it ends
+            lend = lent.get(theme["key"]) or lent.get(theme.get("family") or "")
+            if lend is not None and theme["key"] in locked:
+                locked.discard(theme["key"])
+                theme["lent"] = {
+                    "campaign": lend.campaign,
+                    "names": dict(lend.names),
+                    "until": lend.until.isoformat() if lend.until else None,
+                }
         sold = await self._sold()
         for theme in themes:  # #72: a theme sold in the shop shows its rarity (by its key or its family)
             detail = sold.get(theme["key"]) or sold.get(theme.get("family") or "")
@@ -260,6 +271,16 @@ class ThemeService:
         except Exception:
             return {}
         return result
+
+    async def _lent(self, user_id: UUID) -> dict[str, Any]:
+        """Issue 525: the themes the campaigns running for this member lend them (by theme key)."""
+        try:
+            providers = self.capabilities.system_providers(LENDS)
+            if not providers:
+                return {}
+            return {lend.theme: lend for lend in await providers[0].provider.lent_themes(user_id)}
+        except Exception:
+            return {}
 
     async def _locked_for(self, user_id: UUID, default: str) -> frozenset[str]:
         providers = self.capabilities.system_providers(THEME_ENTITLEMENTS)

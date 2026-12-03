@@ -115,6 +115,7 @@ async def campaign(_: Reader, key: str, module: Module) -> dict[str, Any]:
             }
             for d in definition.discounts
         ],
+        "free_themes": list(definition.free_themes),  # issue 525: interface themes lent while it runs
         "achievements": [_nested(n) for n in definition.achievements],
         # issue 523: its objectives as the member sees them — texts, rewards, period — keyed as Gamification
         # knows them (``<campaign>.<key>``), so the page joins the member's progress

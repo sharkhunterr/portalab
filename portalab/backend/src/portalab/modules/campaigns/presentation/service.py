@@ -15,7 +15,7 @@ from uuid import UUID
 
 from sqlalchemy import select
 
-from portalab.capabilities.campaigns import CampaignRef
+from portalab.capabilities.campaigns import CampaignRef, LentTheme
 from portalab.capabilities.config import CAPABILITY as CONFIG
 from portalab.capabilities.content import CalendarItem, CalendarSourceResult
 from portalab.capabilities.i18n import LocaleContext
@@ -115,6 +115,22 @@ class Presentation:
     async def active_for_user(self, user: UUID, at: datetime | None = None) -> Sequence[CampaignRef]:
         at = at or utc_now(self.clock)
         return [self._ref(c) for c in await self.resolver.at(at) if await self._for(user, c)]
+
+    async def lent_themes(self, user: UUID, at: datetime | None = None) -> list[LentTheme]:
+        """Issue 525: the themes the campaigns running for this member lend them, until their window ends."""
+        at = at or utc_now(self.clock)
+        out: list[LentTheme] = []
+        for campaign in await self.resolver.at(at):
+            keys = campaign.definition.free_themes
+            if not keys or not await self._for(user, campaign):
+                continue
+            until = campaign.ends_at
+            if until is None:
+                window = ((await self.public_view(campaign.key)) or {}).get("window")
+                until = datetime.fromisoformat(window["end_at"]) if window else None
+            names = dict(campaign.definition.names)
+            out += [LentTheme(key, campaign.key, names, until) for key in keys]
+        return out
 
     async def is_active(self, campaign: str, at: datetime | None = None) -> bool:
         return any(c.key == campaign for c in await self.resolver.at(at or utc_now(self.clock)))

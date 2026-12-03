@@ -128,5 +128,10 @@
   "objectives.title": "Ses objectifs",
   "objectives.done": "{done} / {count, plural, one {# objectif validé} other {# objectifs validés}}",
   "objectives.intro": "Des objectifs propres à la campagne {name} : ils comptent seulement tant qu'elle dure.",
-  "objectives.see": "Voir les objectifs"
+  "objectives.see": "Voir les objectifs",
+  "lent.until": "Offert par {name} jusqu'au {date}",
+  "lent.while": "Offert pendant {name}",
+  "page.free": "Offert",
+  "page.freeThemes": "{count, plural, one {L'interface {themes} offerte} other {Les interfaces {themes} offertes}} tant que dure la campagne (reprise ensuite si elle n'est ni achetée ni gagnée).",
+  "page.toAppearance": "Changer d'apparence"
 }

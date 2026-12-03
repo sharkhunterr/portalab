@@ -457,6 +457,7 @@ def campaigns(today: date) -> dict[str, dict[str, Any]]:
                     "categories": [],
                 }
             ],
+            "free_themes": ["christmas"],  # issue 525: the Christmas interface lent while it runs
             "ending_soon_hours": 48,
         },
         "cinema_festival": {

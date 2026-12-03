@@ -10,7 +10,9 @@ import { PolicyField, type PolicyState } from "../../design-system/components/Po
 import { DEFAULT_FAMILY } from "../../design-system/themes/builtin";
 import { presentationOf, type ThemeDefinition } from "../../design-system/themes/schema";
 import { useTheme } from "../../design-system/themes/ThemeProvider";
+import { useFormat } from "../../i18n/format/useFormat";
 import { useT } from "../../i18n/hooks/useT";
+import { useCampaignName } from "../campaigns/CampaignBadge";
 import { InShop } from "./InShop";
 import { LevelBadgePicker } from "./LevelBadgePicker";
 import { LevelUpPicker } from "./LevelUpPicker";
@@ -149,6 +151,48 @@ function useThemeRarities(): Map<string, string> {
   return rarities;
 }
 
+interface Lent {
+  campaign: string;
+  names?: Record<string, string>;
+  until?: string | null;
+}
+
+/** Issue 525: the themes a running campaign lends free (by key and by family) — until when, by which. */
+function useLentThemes(): Map<string, Lent> {
+  const catalog = useQuery({
+    queryKey: ["ui", "themes", "lent"],
+    retry: false,
+    queryFn: async () =>
+      (
+        (await api.GET("/api/v1/ui/themes")).data as unknown as {
+          themes?: Array<{ key: string; family?: string | null; lent?: Lent | null }>;
+        }
+      ).themes ?? [],
+  });
+  const lent = new Map<string, Lent>();
+  for (const theme of catalog.data ?? []) {
+    if (!theme.lent) continue;
+    lent.set(theme.key, theme.lent);
+    if (theme.family) lent.set(theme.family, theme.lent);
+  }
+  return lent;
+}
+
+/** Issue 525: « Free with Christmas until 2 Jan. » — on a theme a campaign lends. */
+function LentTag({ lent }: { lent: Lent }) {
+  const t = useT();
+  const format = useFormat();
+  const name = useCampaignName()({ key: lent.campaign, names: lent.names ?? null });
+  return (
+    <span className="theme-card__lent">
+      <Icon name="gift" size={12} />
+      {lent.until
+        ? t("campaigns:lent.until", { name, date: format.date(lent.until) })
+        : t("campaigns:lent.while", { name })}
+    </span>
+  );
+}
+
 /** One card per theme family/theme with a miniature of its arrangement (027 T061): never data, only looks. */
 function ThemeGallery({
   themes,
@@ -165,6 +209,7 @@ function ThemeGallery({
   const currentTheme = themes.find((t) => t.key === current);
   const strings = useAppearanceStrings();
   const rarities = useThemeRarities();
+  const lent = useLentThemes();
   return (
     <>
       <ul className="theme-gallery__list">
@@ -173,6 +218,7 @@ function ThemeGallery({
           const active = theme.key === current || (theme.family && theme.family === currentTheme?.family);
           const name =
             theme.family === DEFAULT_FAMILY ? "Portalab" : theme.family ? theme.family : theme.name;
+          const lend = lent.get(theme.key) ?? (theme.family ? lent.get(theme.family) : undefined);
           const layout = `${strings.layouts[p.nav.desktop] ?? p.nav.desktop}${
             p.headerPosition === "bottom" ? ` · ${strings.footerHeader}` : ""
           }`;
@@ -202,6 +248,7 @@ function ThemeGallery({
                   ) : null}
                 </span>
                 <span className="theme-card__meta">{layout}</span>
+                {lend ? <LentTag lent={lend} /> : null}
               </button>
             </li>
           );

@@ -7,7 +7,7 @@ from dataclasses import replace
 from datetime import datetime, timedelta
 from typing import Any
 
-from portalab.capabilities.campaigns import CONTENT, DISCOUNTS, READER
+from portalab.capabilities.campaigns import CONTENT, DISCOUNTS, LENDS, READER
 from portalab.capabilities.config import CAPABILITY as CONFIG
 from portalab.capabilities.content import CalendarSourceRegistry, default_calendar_sources
 from portalab.capabilities.dashboard import WidgetRegistry, default_widgets
@@ -116,6 +116,7 @@ class CampaignsModule:
             (READER, self.presentation),
             (CONTENT, self.content),
             (DISCOUNTS, self.discounts),
+            (LENDS, self.presentation),  # issue 525
         ):
             registered = self.capabilities.system_providers(name)
             mine = any(p.instance_ref == INSTANCE for p in registered)

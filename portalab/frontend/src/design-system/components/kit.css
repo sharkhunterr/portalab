@@ -1247,3 +1247,21 @@ input[type="file"] {
   font-size: var(--font-size-sm);
   font-variant-numeric: tabular-nums;
 }
+/* issue 525: a theme a running campaign lends free */
+.theme-card__lent {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  justify-self: start;
+  margin-block-start: 0.2rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-accent) 16%, var(--color-surface));
+  border: 1px solid color-mix(in srgb, var(--color-accent) 45%, var(--color-border));
+  color: var(--color-text);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+.theme-card__lent svg {
+  color: var(--color-accent);
+}

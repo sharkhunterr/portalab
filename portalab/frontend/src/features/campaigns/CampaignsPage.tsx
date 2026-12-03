@@ -1,4 +1,6 @@
+import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router";
+import { api } from "../../api/client";
 import { Icon } from "../../design-system/components/Icon";
 import { PageHeader } from "../../design-system/components/PageHeader";
 import { EmptyState, Skeleton } from "../../design-system/components/Placeholders";
@@ -100,6 +102,26 @@ function CampaignCard({
   );
 }
 
+/** Issue 525: the interface themes' names (by key and family), to say which a campaign lends. */
+function useThemeNames(enabled: boolean): Map<string, string> {
+  const catalog = useQuery({
+    queryKey: ["ui", "themes", "names"],
+    enabled,
+    retry: false,
+    queryFn: async () =>
+      ((await api.GET("/api/v1/ui/themes")).data as unknown as {
+        themes?: Array<{ key: string; name: string; family?: string | null }>;
+        locked?: Array<{ key: string; name: string; family?: string | null }>;
+      }) ?? {},
+  });
+  const names = new Map<string, string>();
+  for (const theme of [...(catalog.data?.themes ?? []), ...(catalog.data?.locked ?? [])]) {
+    names.set(theme.key, theme.name);
+    if (theme.family && !names.has(theme.family)) names.set(theme.family, theme.name);
+  }
+  return names;
+}
+
 /** 027: what the campaign brings, in words — each boost and what it applies to, the shop reductions, its
  * own achievements and quests. */
 function Brings({ view }: { view: CampaignView }) {
@@ -107,7 +129,10 @@ function Brings({ view }: { view: CampaignView }) {
   const discounts = view.discounts ?? [];
   const achievements = view.achievements ?? [];
   const quests = view.quests ?? [];
-  if (!view.modifiers.length && !discounts.length && !achievements.length && !quests.length) return null;
+  const lent = view.free_themes ?? [];
+  const themeNames = useThemeNames(lent.length > 0);
+  if (!view.modifiers.length && !discounts.length && !achievements.length && !quests.length && !lent.length)
+    return null;
   const kinds = (list: string[] = []) => list.map((k) => t(`media:kind.${k}`)).join(", ");
   // what the member does, in words (« finish a film or an episode »), never the event's technical name
   const activities = (list: string[]) => {
@@ -160,6 +185,21 @@ function Brings({ view }: { view: CampaignView }) {
             </span>
           </li>
         ))}
+        {lent.length ? (
+          <li data-value="themes">
+            <span className="campaign-brings__badge">
+              <Icon name="palette" size={16} />
+              <strong>{t("campaigns:page.free")}</strong>
+            </span>
+            <span className="campaign-brings__what">
+              {t("campaigns:page.freeThemes", {
+                count: lent.length,
+                themes: lent.map((key) => themeNames.get(key) ?? key).join(", "),
+              })}{" "}
+              <Link to="/settings/appearance">{t("campaigns:page.toAppearance")}</Link>
+            </span>
+          </li>
+        ) : null}
         {achievements.length ? (
           <li data-value="achievements">
             <span className="campaign-brings__badge">

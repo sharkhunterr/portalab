@@ -128,5 +128,10 @@
   "objectives.title": "Its objectives",
   "objectives.done": "{done} / {count, plural, one {# objective done} other {# objectives done}}",
   "objectives.intro": "Objectives of the {name} campaign: they only count while it runs.",
-  "objectives.see": "See the objectives"
+  "objectives.see": "See the objectives",
+  "lent.until": "Free with {name} until {date}",
+  "lent.while": "Free during {name}",
+  "page.free": "Free",
+  "page.freeThemes": "{count, plural, one {The {themes} interface} other {The {themes} interfaces}} free while the campaign runs (taken back after unless bought or won).",
+  "page.toAppearance": "Change the look"
 }

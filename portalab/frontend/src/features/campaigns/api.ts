@@ -31,6 +31,8 @@ export interface CampaignView {
   }>;
   achievements?: Array<{ key: string; label: string }>;
   quests?: CampaignQuest[];
+  /** issue 525: interface themes lent free while it runs. */
+  free_themes?: string[];
 }
 
 /** Issue 523: a campaign's objective as its page shows it — keyed as Gamification knows it (``id``). */
