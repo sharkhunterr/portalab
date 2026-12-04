@@ -18,11 +18,20 @@ test("keyboard-only: sign in, reach and change appearance settings", async ({ pa
   // command palette → appearance settings, keyboard only; on a slow runner the shortcut may come before the
   // shell listens, and the results come as they are found: each step waits for what it needs
   const search = page.getByRole("combobox", { name: "Search" });
+  // the keys are typed only once the field holds the focus (a slow runner may still be mounting the shell,
+  // the keys then land nowhere), and again until the field reads them
   await expect(async () => {
-    if ((await search.getAttribute("aria-expanded")) !== "true") await page.keyboard.press("Control+k");
+    const open = (await search.getAttribute("aria-expanded")) === "true";
+    const focused = await search.evaluate((el) => el === document.activeElement);
+    if (!open || !focused) await page.keyboard.press("Control+k");
     await expect(search).toHaveAttribute("aria-expanded", "true", { timeout: 1_000 });
-  }).toPass({ timeout: 15_000 });
-  await page.keyboard.type("appear");
+    await expect(search).toBeFocused({ timeout: 1_000 });
+    if ((await search.inputValue()) !== "appear") {
+      await page.keyboard.press("ControlOrMeta+a");
+      await page.keyboard.type("appear");
+    }
+    await expect(search).toHaveValue("appear", { timeout: 1_000 });
+  }).toPass({ timeout: 20_000 });
   await expect(page.getByRole("option", { name: "Appearance", exact: true })).toBeVisible({
     timeout: 15_000,
   });
