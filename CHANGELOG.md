@@ -3,6 +3,37 @@
 All notable changes to Portalab. The release pages (GitLab, GitHub) show the curated notes of
 [GITHUB_RELEASES.md](GITHUB_RELEASES.md); this file is generated from the commits by `npm run release`.
 
+## [1.9.0](https://github.com/sharkhunterr/portalab/compare/v1.8.0...v1.9.0) (2026-12-04)
+
+
+### Features
+
+* **campaigns:** a campaign lends animated backgrounds too; three HD Christmas ambiences ([8c143c5](https://github.com/sharkhunterr/portalab/commit/8c143c55670b28299871e07a1a7a1224e08c8c70))
+* **campaigns:** a campaign lends interface themes while it runs, said in Appearance ([6597bfd](https://github.com/sharkhunterr/portalab/commit/6597bfdf6283d6a8672b59d3b7e8f83172c2c116))
+* **campaigns:** the campaign editor sets its Advent calendar and the interfaces it lends ([0a7083a](https://github.com/sharkhunterr/portalab/commit/0a7083ab79c252ee0134ed07d5f7b42e1ccc0beb))
+* **campaigns:** the shop says a lent theme is free for now; objectives on the campaigns page, names in the member's language ([f9d3f42](https://github.com/sharkhunterr/portalab/commit/f9d3f424eed1ad373461e803a8f132e363a0b5e8))
+* **cards:** a content's boosters each time it is finished, a film seen again too ([3bdec4f](https://github.com/sharkhunterr/portalab/commit/3bdec4fd33dc51e279730864da1e7110dab59c99))
+* **cards:** no daily limit to a content's boosters ([60bbe5f](https://github.com/sharkhunterr/portalab/commit/60bbe5fe190e09958ee64179e2ac0f6d4aea321b))
+* **games:** ciné-mot at three levels, clues unlocked by the letters found ([6fc0b18](https://github.com/sharkhunterr/portalab/commit/6fc0b1833cfae66ab0ac4c88df50066a2e72b9e9))
+* **gamification:** Advent doors give Mediacards boosters and more, words written by the administration ([386054d](https://github.com/sharkhunterr/portalab/commit/386054d9debf23368ee6a3319241f073186d6434))
+* **gamification:** campaign objectives badged and named, an Advent calendar with its widget ([339f80b](https://github.com/sharkhunterr/portalab/commit/339f80b13dbde68cacf61bba3f9b89c42218f9a6))
+* **media:** « What are we watching? » — create, swipe and match together (frontend) ([5723d8d](https://github.com/sharkhunterr/portalab/commit/5723d8d4b9d98a38e63496f9266025b2340b7276))
+* **media:** watch parties — choose a film or a series together by swiping (backend) ([d3dd9f9](https://github.com/sharkhunterr/portalab/commit/d3dd9f91242e4c4c8c10ae3e98b6d2d60b750f38))
+* **media:** watch party cards — full poster, genre badges, age and score, main cast in circles ([2b201a8](https://github.com/sharkhunterr/portalab/commit/2b201a8fc10b109a610c32d8a9178b5cfdf87a54))
+* **visuals:** Noël boréal 1.1.0 — a Christmas-tree navigation and presents in its night ([21b4f66](https://github.com/sharkhunterr/portalab/commit/21b4f66b9f47b0111dc09e5e69dc32eab31195ec))
+* **visuals:** two Christmas universes as packs (HD Noël boréal, light Pain d'épices), the Christmas interface reworked ([79d4ca0](https://github.com/sharkhunterr/portalab/commit/79d4ca08e46e30dedac5c95dae3d2cde920a7962))
+
+
+### Bug Fixes
+
+* **connectors:** a run that died mid-way no longer stops its service syncing ([a944f32](https://github.com/sharkhunterr/portalab/commit/a944f324f4472cd01114af0c092e167dc0a70940))
+* **events:** released events get their own deduplication key back ([434fd45](https://github.com/sharkhunterr/portalab/commit/434fd45edd009815f1ee59144bf24fff46fc7a14))
+* **games:** ciné-mot results reach the reward rules again; a released event keeps its member ([795f790](https://github.com/sharkhunterr/portalab/commit/795f79035465aa9fad4293ef30fb106d363ffd19))
+* **gamification:** the Advent anecdotes route no longer reads as member messaging (non-goal guard) ([6e9be9a](https://github.com/sharkhunterr/portalab/commit/6e9be9ac2b7e0e2c5ca2f23ab59616192843b3bb))
+* **gamification:** the Advent widget shows every door once tall enough, opened doors in gold ([d0a9151](https://github.com/sharkhunterr/portalab/commit/d0a9151c7cababbddacf927da1ae8b93213d8f9e))
+* **ui:** a look chosen while lent is no longer worn once the campaign's loan ends ([3a3ba0b](https://github.com/sharkhunterr/portalab/commit/3a3ba0b92b3abd6b948611d2c9fd7b8177c2b9b9))
+* **visuals:** sharp « Stirred paint » ambience; ambiences win back sharpness once frames are on time ([ffea2e1](https://github.com/sharkhunterr/portalab/commit/ffea2e1abd2a433bf1044c65c3a9b34931fe0a2a))
+
 ## [1.8.0](https://github.com/sharkhunterr/portalab/compare/v1.7.0...v1.8.0) (2026-11-20)
 
 
