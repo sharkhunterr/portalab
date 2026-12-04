@@ -3,6 +3,13 @@
 All notable changes to Portalab. The release pages (GitLab, GitHub) show the curated notes of
 [GITHUB_RELEASES.md](GITHUB_RELEASES.md); this file is generated from the commits by `npm run release`.
 
+### [1.9.1](https://github.com/sharkhunterr/portalab/compare/v1.9.0...v1.9.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **ai:** an MCP server address with control or non-ASCII characters is refused, not a server error (API fuzzer); v1.9.1 notes ([9e4e4b9](https://github.com/sharkhunterr/portalab/commit/9e4e4b921a81bb486f7984b55d8940476f85b341))
+
 ## [1.9.0](https://github.com/sharkhunterr/portalab/compare/v1.8.0...v1.9.0) (2026-12-04)
 
 
