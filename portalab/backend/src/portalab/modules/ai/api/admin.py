@@ -4,9 +4,10 @@ never use (``ai_forbidden``). Secrets are write-only: responses only say whether
 
 import time
 from typing import Annotated, Any, Literal
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Query
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from portalab.capabilities.administration import CONFIG_WRITER_CAPABILITY
 from portalab.capabilities.ai import ChatMessage, ProviderError
@@ -98,8 +99,22 @@ class McpAllowEntry(BaseModel):
 class McpServerIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     name: str = Field(pattern=r"^[a-z][a-z0-9_-]{0,31}$")
-    url: str = Field(max_length=500, pattern=r"^https?://\S+$")
+    # printable ASCII only (an international host is written in its punycode form) and a host to reach: the
+    # API fuzzer found control and non-ASCII characters getting through to a server error
+    url: str = Field(max_length=500, pattern=r"^https?://[\x21-\x7e]+$")
     allowlist: list[McpAllowEntry] = Field(default_factory=list, max_length=200)
+
+    @field_validator("url")
+    @classmethod
+    def _reachable(cls, url: str) -> str:
+        try:
+            parts = urlsplit(url)
+            parts.port  # noqa: B018 — raises on a port that is not a number
+        except ValueError as exc:
+            raise ValueError("not a valid address") from exc
+        if not parts.hostname:
+            raise ValueError("the address names no host")
+        return url
 
 
 class McpServersIn(BaseModel):

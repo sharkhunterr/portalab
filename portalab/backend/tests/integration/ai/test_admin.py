@@ -61,6 +61,16 @@ async def test_config_usage_and_mcp(
         "/api/v1/admin/ai/mcp-servers", json={"servers": [{"name": "x", "url": "ftp://nope"}]}
     )
     assert bad.status_code == 422
+    # the API fuzzer's find: control or non-ASCII characters in the address were a server error, not a refusal
+    for url in (
+        "https://\u00df\u0089\U00024c5c\u0004E{",
+        "https://^\u009db\u00bfP\u0018C",
+        "https://",
+        "http://:80/x",
+    ):
+        body = {"servers": [{"name": "w", "url": url}]}
+        weird = await client.put("/api/v1/admin/ai/mcp-servers", json=body)
+        assert weird.status_code == 422, (url, weird.text)
     saved = await client.put(
         "/api/v1/admin/ai/mcp-servers",
         json={

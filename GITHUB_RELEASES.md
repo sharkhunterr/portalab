@@ -55,9 +55,9 @@
 
 ---
 
-# v1.9.0
+# v1.9.1
 
-## Portalab v1.9.0 — choose a film together, a Christmas season, a harder or easier ciné-mot
+## Portalab v1.9.1 — choose a film together, a Christmas season, a harder or easier ciné-mot
 
 **« What are we watching? »** — start a watch party, invite members and your household's profiles, and
 everyone swipes the same films or series from the library until you match. **A Christmas season**: an
@@ -104,6 +104,8 @@ clues won by the letters you find.
   at the next run
 - `bug` The HD ambience « Stirred paint » looked blurred, and ambiences never won back their sharpness after
   a busy moment; it is sharp, and ambiences recover once frames are on time again
+- `bug` Saving an AI tool server (MCP) whose address held control or non-ASCII characters failed with an
+  internal error; such an address is refused with its reason
 
 #### New
 
@@ -120,6 +122,8 @@ clues won by the letters you find.
 
 ### Upgrading
 
+- v1.9.0 was tagged but never published (its release pipeline found the MCP address error above); v1.9.1
+  is the release, and brings everything listed here.
 - `docker compose pull && docker compose up -d` (the migrations run before Portalab restarts).
 - To use the Christmas season: in *Administration › Campaigns*, edit your Christmas campaign — turn its
   Advent calendar on and pick the interfaces and animated backgrounds it lends. The two example packs are in

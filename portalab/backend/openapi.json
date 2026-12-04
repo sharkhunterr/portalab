@@ -13053,7 +13053,7 @@
           },
           "url": {
             "maxLength": 500,
-            "pattern": "^https?://\\S+$",
+            "pattern": "^https?://[\\x21-\\x7e]+$",
             "title": "Url",
             "type": "string"
           }
