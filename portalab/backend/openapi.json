@@ -15357,6 +15357,16 @@
             ],
             "title": "Category Id"
           },
+          "cover": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NewsCoverOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "edition_id": {
             "anyOf": [
               {
@@ -15459,6 +15469,16 @@
               }
             ],
             "title": "Category Id"
+          },
+          "cover": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NewsCoverOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "id": {
             "format": "uuid",
@@ -15623,6 +15643,49 @@
         "title": "NewsCategoryOut",
         "type": "object"
       },
+      "NewsCoverOut": {
+        "description": "#528: a newsletter's article cover \u2014 its letter's brand, title and period over its posters.",
+        "properties": {
+          "brand": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Brand"
+          },
+          "period": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period"
+          },
+          "pictures": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Pictures",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "title": "NewsCoverOut",
+        "type": "object"
+      },
       "NewsDeleteIn": {
         "additionalProperties": false,
         "properties": {
@@ -15663,6 +15726,16 @@
               }
             ],
             "title": "Category Id"
+          },
+          "cover": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NewsCoverOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "email_on_publish": {
             "default": false,

@@ -58,6 +58,133 @@
   border-radius: 50%;
   background: var(--scrim);
 }
+/* Issue 528: a newsletter's cover — a tilted wall of its posters (or an abstract backdrop), its title over it */
+.news-cover[data-art] {
+  container-type: inline-size;
+  color: white;
+}
+.news-cover[data-art]::after {
+  opacity: 1;
+  background:
+    linear-gradient(
+      to top,
+      oklch(from var(--color-accent) 0.17 0.05 calc(h + var(--cover-hue)) / 0.94),
+      oklch(from var(--color-accent) 0.2 0.06 calc(h + var(--cover-hue)) / 0.55) 45%,
+      transparent 85%
+    ),
+    linear-gradient(
+      100deg,
+      oklch(from var(--color-accent) 0.2 0.07 calc(h + var(--cover-hue)) / 0.6),
+      transparent 65%
+    );
+}
+.news-cover__wall {
+  position: absolute;
+  inset: -40% -22%;
+  z-index: -1;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-content: center;
+  gap: clamp(0.2rem, 1.6cqi, 0.6rem);
+  transform: rotate(-12deg);
+  transition: transform 0.6s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.news-cover__poster {
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: clamp(0.2rem, 1.2cqi, 0.5rem);
+  background: linear-gradient(
+    160deg,
+    oklch(from var(--color-accent) 0.55 0.12 calc(h + var(--cover-hue))),
+    oklch(from var(--color-accent) 0.3 0.08 calc(h + var(--cover-hue) + 40))
+  );
+  box-shadow: var(--shadow-2);
+}
+/* the even columns a little higher: a wall, not a table */
+.news-cover__poster:nth-child(5n + 2),
+.news-cover__poster:nth-child(5n + 4) {
+  transform: translateY(-28%);
+}
+.news-cover__poster img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .news-card:hover .news-cover__wall {
+    transform: rotate(-12deg) scale(1.06);
+  }
+}
+:root[data-motion="none"] .news-cover__wall {
+  transition: none;
+}
+.news-cover__abstract {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.news-cover__abstract circle {
+  fill: oklch(from var(--color-accent) 0.78 0.16 calc(h + var(--cover-hue) + 50) / 0.55);
+  filter: blur(10px);
+}
+.news-cover__abstract circle + circle {
+  fill: oklch(from var(--color-accent) 0.62 0.2 calc(h + var(--cover-hue) - 40) / 0.6);
+}
+.news-cover__abstract path {
+  stroke: color-mix(in srgb, white 22%, transparent);
+}
+.news-cover__art {
+  position: relative;
+  align-self: end;
+  justify-self: start;
+  display: grid;
+  gap: clamp(0.1rem, 1cqi, 0.35rem);
+  max-inline-size: 92%;
+  padding: clamp(0.5rem, 5cqi, 1.5rem);
+  text-align: start;
+  text-shadow: 0 1px 0.75rem var(--scrim);
+}
+.news-cover__brand,
+.news-cover__period {
+  font-size: clamp(0.6rem, 3cqi, 0.875rem);
+  line-height: 1.2;
+}
+.news-cover__brand {
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+.news-cover__period {
+  opacity: 0.8;
+}
+.news-cover__title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  font-family: var(--font-display, inherit);
+  font-size: clamp(0.8rem, 6.4cqi, 2.25rem);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.12;
+  text-wrap: balance;
+}
+/* a small cover: the title alone — a thumbnail: the posters alone */
+@container (max-width: 15rem) {
+  .news-cover__brand,
+  .news-cover__period {
+    display: none;
+  }
+}
+@container (max-width: 9rem) {
+  .news-cover__art {
+    display: none;
+  }
+}
 .news-cover__label {
   position: absolute;
   inset-block-start: var(--space-2);

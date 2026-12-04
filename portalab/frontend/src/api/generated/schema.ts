@@ -19307,6 +19307,7 @@ export interface components {
             archived: boolean;
             /** Category Id */
             category_id: string | null;
+            cover?: components["schemas"]["NewsCoverOut"] | null;
             /** Edition Id */
             edition_id?: string | null;
             /** Html */
@@ -19344,6 +19345,7 @@ export interface components {
         NewsCard: {
             /** Category Id */
             category_id: string | null;
+            cover?: components["schemas"]["NewsCoverOut"] | null;
             /**
              * Id
              * Format: uuid
@@ -19422,6 +19424,20 @@ export interface components {
             /** Position */
             position: number;
         };
+        /**
+         * NewsCoverOut
+         * @description #528: a newsletter's article cover — its letter's brand, title and period over its posters.
+         */
+        NewsCoverOut: {
+            /** Brand */
+            brand?: string | null;
+            /** Period */
+            period?: string | null;
+            /** Pictures */
+            pictures?: string[];
+            /** Title */
+            title: string;
+        };
         /** NewsDeleteIn */
         NewsDeleteIn: {
             /** Confirmation */
@@ -19437,6 +19453,7 @@ export interface components {
             body_md: string;
             /** Category Id */
             category_id: string | null;
+            cover?: components["schemas"]["NewsCoverOut"] | null;
             /**
              * Email On Publish
              * @default false

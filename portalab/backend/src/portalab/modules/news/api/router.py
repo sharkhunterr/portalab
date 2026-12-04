@@ -18,6 +18,7 @@ from portalab.core.authorization import require
 from portalab.core.authz_port import Principal, ResourceRef
 from portalab.core.errors import Conflict, Forbidden, NotFound, Unavailable
 from portalab.modules.news.articles import ArticleInput, ArticleNotFound
+from portalab.modules.news.editions.cover import edition_covers
 from portalab.modules.news.editions.template import Chart, Content
 from portalab.modules.news.models import Article, Category
 from portalab.modules.news.module import NewsModule
@@ -63,6 +64,15 @@ Archiver = Annotated[Principal, require(NEWS_ARCHIVE)]
 CategoryManager = Annotated[Principal, require(NEWS_CATEGORIES)]
 
 
+class NewsCoverOut(BaseModel):
+    """#528: a newsletter's article cover — its letter's brand, title and period over its posters."""
+
+    brand: str | None = None
+    title: str
+    period: str | None = None
+    pictures: list[str] = Field(default_factory=list)
+
+
 class NewsCard(BaseModel):
     id: UUID
     slug: str
@@ -72,6 +82,7 @@ class NewsCard(BaseModel):
     published_at: datetime | None
     status: str
     unread: bool = False  # #48: published and not opened yet by this member
+    cover: NewsCoverOut | None = None  # #528: a newsletter's article, drawn from its letter
 
 
 class NewsArticleOut(NewsCard):
@@ -321,12 +332,19 @@ async def list_news(
     return NewsListOut(items=await _cards(module, principal, rows), next_cursor=next_cursor)
 
 
+async def _covers(module: NewsModule, rows: list[Any]) -> dict[UUID, NewsCoverOut]:
+    """#528: the covers of the newsletters' articles, by edition."""
+    return {k: NewsCoverOut(**v) for k, v in (await edition_covers(module.database, rows)).items()}
+
+
 async def _cards(module: NewsModule, principal: Principal, rows: list[Any]) -> list[NewsCard]:
     """#48: the cards, each saying whether this member has opened it yet."""
     read = await module.articles.read_ids(principal.user_id, [r.id for r in rows])
+    covers = await _covers(module, rows)
     cards = [_card(r) for r in rows]
-    for card in cards:
+    for card, row in zip(cards, rows, strict=True):
         card.unread = card.status == "published" and card.id not in read and principal.user_id is not None
+        card.cover = covers.get(getattr(row, "edition_id", None) or UUID(int=0))
     return cards
 
 
@@ -352,6 +370,7 @@ async def article(
     card = _card(row)
     if translation is not None:
         card.title, card.summary = translation.title, translation.summary
+    card.cover = (await _covers(module, [row])).get(row.edition_id) if row.edition_id else None
     return NewsArticleOut(
         **card.model_dump(),
         html=translation.rendered_html if translation else row.rendered_html,

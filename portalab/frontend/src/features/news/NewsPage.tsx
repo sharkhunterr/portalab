@@ -45,6 +45,7 @@ function ArticleCard({
         label={category}
         hue={item.category_id ? hues.get(item.category_id) : undefined}
         size={hero ? "lg" : "md"}
+        art={item.cover}
       />
       <div className="news-card__body">
         {hero ? <span className="news-card__kicker">{t("news:featured")}</span> : null}

@@ -52,7 +52,7 @@ export function ArticlePage() {
           {t("news:back")}
         </Link>
         <div className="news-article__hero">
-          <Cover seed={data.category_id ?? data.slug} hue={hue} size="lg" />
+          <Cover seed={data.category_id ?? data.slug} hue={hue} size="lg" art={data.cover} />
           <div className="news-article__heading">
             <span
               className="news-card__kicker"

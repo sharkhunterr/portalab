@@ -26,6 +26,7 @@ from portalab.capabilities.search.fts import snippet
 from portalab.core.authz_port import Principal
 from portalab.core.time import Clock, utc_now
 from portalab.modules.news.articles import ArticleService
+from portalab.modules.news.editions.cover import edition_covers
 from portalab.modules.news.models import Article
 from portalab.modules.news.permissions import NEWS_PUBLISH, NEWS_READ
 from portalab.modules.news.sources.kinds import source_kind
@@ -230,6 +231,7 @@ class NewsWidget:
         if not rows:
             return WidgetPayload("no-data", as_of=utc_now(self.clock))
         read = await self.articles.read_ids(principal.user_id, [r.id for r in rows])  # #48: unread dots
+        covers = await edition_covers(self.articles.database, rows)  # #528: a letter's own cover
         items = [
             {
                 "title": r.title,
@@ -237,6 +239,7 @@ class NewsWidget:
                 "meta": r.published_at.date().isoformat() if r.published_at else "",
                 "summary": r.summary,
                 "cover": str(r.category_id or r.slug),  # 027: the seed of its generated cover
+                "art": covers.get(r.edition_id) if r.edition_id else None,
                 "unread": principal.user_id is not None and r.id not in read,
             }
             for r in rows

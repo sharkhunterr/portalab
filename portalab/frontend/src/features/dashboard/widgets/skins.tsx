@@ -8,7 +8,7 @@ import { useLocaleContext } from "../../../i18n/provider/I18nProvider";
 import { useProgression } from "../../gamification/api";
 import { ProgressBoosts } from "../../gamification/widget";
 import { metadataImage } from "../../media/detail/Enrichment";
-import { Cover } from "../../news/cover";
+import { Cover, type CoverArt } from "../../news/cover";
 import "../../news/news.css";
 import { WidgetHeaderAction } from "../frame/actions";
 import { TEMPLATES, UnreadDot } from "../templates/Templates";
@@ -35,6 +35,7 @@ type Card = {
   poster_ref?: string | null;
   summary?: string | null;
   cover?: string | null;
+  art?: CoverArt | null; // Issue 528: a newsletter's article, drawn from its letter
   year?: number | null;
   genres?: string[] | null;
   rating?: number | null;
@@ -373,7 +374,7 @@ function Carousel({ Original, ...props }: SkinProps) {
         </span>
       ) : null}
       <Link key={at} to={item.route ?? "/news"} className="skin-carousel__slide" aria-live="polite">
-        <Cover seed={item.cover ?? item.title ?? ""} />
+        <Cover seed={item.cover ?? item.title ?? ""} art={item.art} />
         <span className="skin-carousel__text">
           {date ? <small>{date}</small> : null}
           <strong>

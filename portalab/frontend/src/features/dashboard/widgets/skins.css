@@ -565,7 +565,7 @@
     inset: 0;
     max-block-size: none;
   }
-  .skin-carousel__slide .news-cover .ds-icon {
+  .skin-carousel__slide :is(.news-cover .ds-icon, .news-cover__art) {
     display: none;
   }
   .skin-carousel__text {

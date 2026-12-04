@@ -159,6 +159,13 @@ async def test_editions(
     # #335: published, the letter is a news — once, however often it is published
     news = (await client.get("/api/v1/news")).json()["items"]
     assert len([n for n in news if n["title"] == sent.json()["title"]]) == 1
+    # #528: its card shows the letter's own cover — its title over its posters, by its token
+    [card] = [n for n in news if n["title"] == sent.json()["title"]]
+    assert card["cover"]["title"] and card["cover"]["pictures"]
+    assert all(f"/{POSTER}" in u or "/t-" in u or "/b-" in u for u in card["cover"]["pictures"])
+    article = (await client.get(f"/api/v1/news/{card['slug']}")).json()
+    assert article["cover"] == card["cover"]
+    assert all(n["cover"] is None for n in news if n["id"] != card["id"])
     mails = [r for r in ct.outbox.sent if r.dedup_key == f"news.edition:{draft['id']}"]
     assert len(mails) == 1 and mails[0].email_body is not None
     mail = mails[0].email_body["html"]
