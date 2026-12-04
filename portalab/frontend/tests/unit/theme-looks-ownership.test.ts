@@ -58,4 +58,30 @@ describe("a theme's own looks need the member to own them", () => {
     const looks = resolveLooks(effective("upsidedown"), chosen, { ambient: new Set(["upsidedown"]) });
     expect(looks.ambient).toBe("snow");
   });
+
+  it("drops a chosen look the member may no longer wear — a campaign's loan ended (issue 525)", () => {
+    const chosen = {
+      ...following,
+      ambient: "yuletown",
+      celebration: "flicker",
+    } as typeof DEFAULT_PREFERENCES;
+    // lent while the campaign runs: worn
+    expect(resolveLooks(effective("upsidedown"), chosen, {}).ambient).toBe("yuletown");
+    // the loan over, locked again: the theme's own look (owned), else the free default
+    const after = { ambient: new Set(["yuletown"]), celebration: new Set(["flicker"]) };
+    const looks = resolveLooks(effective("upsidedown"), chosen, after);
+    expect(looks.ambient).toBe("upsidedown");
+    expect(
+      resolveLooks(effective("upsidedown"), chosen, {
+        ...after,
+        ambient: new Set(["yuletown", "upsidedown"]),
+      }).ambient,
+    ).toBe("none");
+    expect(looks.celebration).not.toBe("flicker");
+  });
+
+  it("keeps a chosen look while ownership is not known yet (no flash for its owner)", () => {
+    const chosen = { ...following, ambient: "yuletown" } as typeof DEFAULT_PREFERENCES;
+    expect(resolveLooks(effective("upsidedown"), chosen, null).ambient).toBe("yuletown");
+  });
 });

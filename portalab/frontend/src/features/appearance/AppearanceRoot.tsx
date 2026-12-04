@@ -44,6 +44,7 @@ function useLockedLooks(): LockedLooks | null | undefined {
   const catalog = useQuery({
     queryKey: ["ui", "notification-looks"],
     retry: false,
+    refetchInterval: 15 * 60_000, // issue 525: a page left open sees a campaign's loan end
     queryFn: async () => (await api.GET("/api/v1/ui/notification-looks")).data as unknown as LooksCatalog,
   });
   return useMemo(() => {

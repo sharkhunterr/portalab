@@ -178,29 +178,30 @@ export function resolveLooks(
     if (locked === null || locked[kind]?.has(value)) return FREE_LOOKS[kind];
     return value;
   };
-  const ambient =
-    preferences.ambient === "theme"
-      ? own("ambient", (theme.background?.ambient ?? "none") as Ambient)
-      : preferences.ambient;
+  // the member's own choice, or the theme's look when they follow it — issue 525: a choice the member may no
+  // longer wear (a campaign's loan ended, a look given back) is dropped for the theme's, as if following it
+  const pick = <K extends keyof ResolvedLooks>(
+    kind: K,
+    chosen: ResolvedLooks[K] | "theme",
+    themeLook: ResolvedLooks[K],
+  ): ResolvedLooks[K] => (chosen === "theme" || locked?.[kind]?.has(chosen) ? own(kind, themeLook) : chosen);
+  const ambient = pick("ambient", preferences.ambient, (theme.background?.ambient ?? "none") as Ambient);
   return {
-    notificationStyle:
-      preferences.notificationStyle === "theme"
-        ? own("notificationStyle", (theme.notification?.style ?? "toast") as NotificationStyle)
-        : preferences.notificationStyle,
-    notificationAnimation:
-      preferences.notificationAnimation === "theme"
-        ? own("notificationAnimation", (theme.notification?.animation ?? "slide") as NotificationAnimation)
-        : preferences.notificationAnimation,
+    notificationStyle: pick(
+      "notificationStyle",
+      preferences.notificationStyle,
+      (theme.notification?.style ?? "toast") as NotificationStyle,
+    ),
+    notificationAnimation: pick(
+      "notificationAnimation",
+      preferences.notificationAnimation,
+      (theme.notification?.animation ?? "slide") as NotificationAnimation,
+    ),
     ambient: effective.reducedMotion || preferences.contrast === "high" ? "none" : ambient,
     celebration: effective.reducedMotion
       ? "none"
-      : preferences.celebration === "theme"
-        ? own("celebration", presentation.celebration as CelebrationKey)
-        : preferences.celebration,
-    levelUp:
-      preferences.levelUp === "theme"
-        ? own("levelUp", (theme.motion?.levelUp ?? "classic") as LevelUpLook)
-        : preferences.levelUp,
+      : pick("celebration", preferences.celebration, presentation.celebration as CelebrationKey),
+    levelUp: pick("levelUp", preferences.levelUp, (theme.motion?.levelUp ?? "classic") as LevelUpLook),
   };
 }
 
