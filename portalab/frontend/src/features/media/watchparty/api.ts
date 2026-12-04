@@ -15,9 +15,6 @@ export type PartyCard = components["schemas"]["WatchPartyCard"];
 export type PartySummary = components["schemas"]["WatchPartySummary"];
 export type PartyView = components["schemas"]["WatchPartyView"];
 export type PartyMatch = components["schemas"]["WatchPartyMatch"];
-export type PartyFacets = components["schemas"]["WatchPartyFacets"];
-export type PartyPerson = components["schemas"]["WatchPartyPerson"];
-export type VoteOut = components["schemas"]["WatchPartyVoteOut"];
 
 export const KEY = ["media", "watch-parties"] as const;
 
@@ -165,17 +162,6 @@ export function useAnswer(id: string) {
 export function useLeave(id: string) {
   return usePartyAction(() =>
     ok(api.POST("/api/v1/me/watch-parties/{party_id}/leave", { params: { path: { party_id: id } } })),
-  );
-}
-
-export function useAddPeople(id: string) {
-  return usePartyAction((body: { members: string[]; profiles: string[] }) =>
-    ok(
-      api.POST("/api/v1/me/watch-parties/{party_id}/participants", {
-        params: { path: { party_id: id } },
-        body,
-      }),
-    ),
   );
 }
 

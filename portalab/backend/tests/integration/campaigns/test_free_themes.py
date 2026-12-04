@@ -1,4 +1,5 @@
-"""Issue 525 — a campaign lends interface themes while it runs, to the members it concerns; its page says so."""
+"""Issue 525 — a campaign lends interface themes while it runs, to the members it concerns; its page says
+so."""
 
 import pytest
 from httpx import AsyncClient

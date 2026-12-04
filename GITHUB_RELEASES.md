@@ -55,6 +55,78 @@
 
 ---
 
+# v1.9.0
+
+## Portalab v1.9.0 — choose a film together, a Christmas season, a harder or easier ciné-mot
+
+**« What are we watching? »** — start a watch party, invite members and your household's profiles, and
+everyone swipes the same films or series from the library until you match. **A Christmas season**: an
+Advent calendar with a door a day, campaign objectives badged everywhere, and a campaign that lends its
+Christmas interfaces and animated backgrounds for free while it runs. **Ciné-mot at three levels**, with
+clues won by the letters you find.
+
+### Highlights
+
+- **Watch parties** (*Media › What are we watching?*, also from the Games hub):
+  - films or series, only what the libraries hold, filtered by genres, countries, years, ratings and
+    duration, with presets;
+  - invite members and your household's profiles; a screening date ends the party;
+  - unanimity by default or a majority; the matches (or the best-liked titles) are the result, with cards
+    showing the full poster, genres, age, score and main cast;
+  - each profile's age and title restrictions apply to the pool, and votes stay secret until a match.
+- **Advent calendar** — a door a day in December on the Games page, on the campaign page and as a Christmas
+  widget that fits every size (the whole calendar once tall enough, opened doors in gold):
+  - coins, XP, shop items, Mediacards boosters; bigger gifts on the 12th and the 24th;
+  - a new random draw every year, set by the administration (gift pool, fixed days, catching up on missed
+    doors, 24 or 25 doors) with a preview, and little anecdotes written by the administration, on or off;
+  - members who chose « just the media » see no calendar, and those without the cards get coins instead.
+- **Campaign objectives** — badged with their campaign wherever they appear (quests, *My progression*,
+  operations), named in the journals under « Campaign objectives », and detailed on the campaign page.
+- **A campaign lends looks** — interfaces and animated backgrounds free for its members while it runs,
+  taken back afterwards unless won or bought; Appearance and the shop say « free until … », the campaign
+  page lists them, and the campaign editor sets them along with its Advent calendar.
+- **Christmas looks** — the Christmas interface reworked (« Le marché de Noël »); three new HD animated
+  backgrounds (glass baubles, a snowy street at dusk, Santa's workshop) in the HD Christmas pack; two
+  example extension packs: *Noël boréal* (HD, a Christmas-tree menu and presents drifting in the night)
+  and *Pain d'épices* (light).
+- **Ciné-mot** — easy, normal or hard, chosen before the first guess; letters found earn points that unlock
+  clues; the score is multiplied by the level so the boards stay fair.
+- **Mediacards** — a content's boosters each time it is watched to the end, a film seen again too, with no
+  daily limit (one viewing told by two media servers still counts once).
+
+### Closed issues
+
+#### Fixed
+
+- `bug` A ciné-mot game gave no XP or coins (its event was held in quarantine), and releasing a held event
+  credited nobody; games are credited, and a released event keeps its member and its deduplication key
+- `bug` A sync that died mid-way left its service « running » forever, never synced again; it is picked up
+  at the next run
+- `bug` The HD ambience « Stirred paint » looked blurred, and ambiences never won back their sharpness after
+  a busy moment; it is sharp, and ambiences recover once frames are on time again
+
+#### New
+
+- `feat` Watch parties: choose a film or a series together by swiping
+- `feat` Ciné-mot at three levels, with clues unlocked by the letters found
+- `feat` A Mediacards booster each time a film is watched to the end, even seen before
+- `feat` No daily limit to a content's boosters
+- `feat` Campaign objectives: a campaign badge, named in the journals, shown on the campaign page
+- `feat` An Advent calendar: a door a day in December, set by the administration, with a Christmas widget
+- `feat` Campaigns lend interfaces and animated backgrounds for free while they run, said in Appearance and
+  in the shop
+- `feat` Christmas looks: an HD universe (Noël boréal) and a light one (Pain d'épices) as extension packs,
+  three HD Christmas animated backgrounds, the Christmas interface reworked
+
+### Upgrading
+
+- `docker compose pull && docker compose up -d` (the migrations run before Portalab restarts).
+- To use the Christmas season: in *Administration › Campaigns*, edit your Christmas campaign — turn its
+  Advent calendar on and pick the interfaces and animated backgrounds it lends. The two example packs are in
+  `examples/visual-packs/` and are imported like any visual pack.
+
+---
+
 # v1.8.0
 
 ## Portalab v1.8.0 — support tickets that reach the right person, follow any title, a lighter server
