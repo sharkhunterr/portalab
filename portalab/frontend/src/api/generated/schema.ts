@@ -1343,7 +1343,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/gamification/advent/messages": {
+    "/api/v1/admin/gamification/advent/anecdotes": {
         parameters: {
             query?: never;
             header?: never;
@@ -1354,7 +1354,7 @@ export interface paths {
          * Advent Default Messages
          * @description Portalab's own little words for the doors (the administration may start again from them).
          */
-        get: operations["advent_default_messages_api_v1_admin_gamification_advent_messages_get"];
+        get: operations["advent_default_messages_api_v1_admin_gamification_advent_anecdotes_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -26836,7 +26836,7 @@ export interface operations {
             };
         };
     };
-    advent_default_messages_api_v1_admin_gamification_advent_messages_get: {
+    advent_default_messages_api_v1_admin_gamification_advent_anecdotes_get: {
         parameters: {
             query?: never;
             header?: never;

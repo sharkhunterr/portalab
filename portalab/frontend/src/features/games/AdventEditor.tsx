@@ -147,7 +147,7 @@ function AnecdotesEditor({
   const t = useT();
   const defaults = useMutation({
     mutationFn: async () =>
-      ((await api.GET("/api/v1/admin/gamification/advent/messages")).data ?? []) as Array<
+      ((await api.GET("/api/v1/admin/gamification/advent/anecdotes")).data ?? []) as Array<
         Record<string, string>
       >,
     onSuccess: (words) => onChange({ messages: words }),

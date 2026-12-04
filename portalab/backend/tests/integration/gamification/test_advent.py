@@ -252,7 +252,7 @@ async def test_the_words_are_the_administrators(gm: GamHarness) -> None:
 
 async def test_portalabs_own_words_for_the_administration(gm: GamHarness, client: AsyncClient) -> None:
     await login(client, "ursula")
-    assert (await client.get("/api/v1/admin/gamification/advent/messages")).status_code == 403
+    assert (await client.get("/api/v1/admin/gamification/advent/anecdotes")).status_code == 403
     await login(client, "boss")
-    words = (await client.get("/api/v1/admin/gamification/advent/messages")).json()
+    words = (await client.get("/api/v1/admin/gamification/advent/anecdotes")).json()
     assert len(words) >= 25 and all({"fr", "en"} <= set(w) for w in words)

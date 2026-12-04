@@ -33254,10 +33254,10 @@
         ]
       }
     },
-    "/api/v1/admin/gamification/advent/messages": {
+    "/api/v1/admin/gamification/advent/anecdotes": {
       "get": {
         "description": "Portalab's own little words for the doors (the administration may start again from them).",
-        "operationId": "advent_default_messages_api_v1_admin_gamification_advent_messages_get",
+        "operationId": "advent_default_messages_api_v1_admin_gamification_advent_anecdotes_get",
         "responses": {
           "200": {
             "content": {
@@ -33269,7 +33269,7 @@
                     },
                     "type": "object"
                   },
-                  "title": "Response Advent Default Messages Api V1 Admin Gamification Advent Messages Get",
+                  "title": "Response Advent Default Messages Api V1 Admin Gamification Advent Anecdotes Get",
                   "type": "array"
                 }
               }

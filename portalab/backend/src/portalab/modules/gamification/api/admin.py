@@ -506,7 +506,7 @@ class AdventPreviewIn(BaseModel):
     settings: dict[str, Any] | None = None  # the form's settings, before they are saved (else those in force)
 
 
-@router.get("/admin/gamification/advent/messages")
+@router.get("/admin/gamification/advent/anecdotes")
 async def advent_default_messages(_: Manager) -> list[dict[str, str]]:
     """Portalab's own little words for the doors (the administration may start again from them)."""
     return [dict(m) for m in DEFAULT_ADVENT_MESSAGES]
