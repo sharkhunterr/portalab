@@ -14,7 +14,7 @@ import hmac
 import secrets
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from urllib.parse import parse_qs, urlencode, urlsplit
 from uuid import UUID
@@ -45,6 +45,7 @@ from portalab.modules.identity.settings import (
 )
 
 PENDING = timedelta(minutes=10)
+CLOCK_DRIFT = timedelta(minutes=1)
 TIMEOUT = 10.0
 
 
@@ -78,6 +79,16 @@ def browser_binding(state: str) -> str:
     """#277: what the browser that started a sign-on keeps (a cookie) — the way back is accepted only in that
     browser, so nobody can finish someone else's sign-on (or their own in a victim's browser)."""
     return hashlib.sha256(state[:64].encode()).hexdigest()
+
+
+def signed_in_now(claims: Mapping[str, Any], started_at: datetime) -> bool:
+    """Issue 280: whether the provider signed its member in during this sign-on (``auth_time`` since it
+    started, a minute's clock drift allowed) — not one riding on an older sign-in there (a forward-auth
+    session days old), which proves nothing about who holds this browser now."""
+    auth_time = claims.get("auth_time")
+    if not isinstance(auth_time, int | float) or isinstance(auth_time, bool):
+        return False
+    return datetime.fromtimestamp(auth_time, UTC) >= started_at - CLOCK_DRIFT
 
 
 def state_of(provider_url: str) -> str:
@@ -153,8 +164,9 @@ class OidcService:
             self._discovery[issuer] = metadata
         return self._discovery[issuer]
 
-    async def start(self, redirect_uri: str, next_path: str | None) -> str:
-        """The provider's address to send the browser to."""
+    async def start(self, redirect_uri: str, next_path: str | None, *, confirm: bool = False) -> str:
+        """The provider's address to send the browser to — ``confirm`` (issue 280): the provider asks its
+        member to sign in again, so the session opened proves who holds it."""
         config = await self.settings()
         if not config.ready:
             raise Unavailable("The single sign-on is not set up.", code="auth.sso_disabled")
@@ -177,18 +189,19 @@ class OidcService:
                 )
             )
         challenge = _b64(hashlib.sha256(verifier[:128].encode()).digest())
-        query = urlencode(
-            {
-                "response_type": "code",
-                "client_id": config.client_id,
-                "redirect_uri": redirect_uri,
-                "scope": "openid email profile",
-                "state": state[:64],
-                "nonce": nonce[:64],
-                "code_challenge": challenge,
-                "code_challenge_method": "S256",
-            }
-        )
+        asked = {
+            "response_type": "code",
+            "client_id": config.client_id,
+            "redirect_uri": redirect_uri,
+            "scope": "openid email profile",
+            "state": state[:64],
+            "nonce": nonce[:64],
+            "code_challenge": challenge,
+            "code_challenge_method": "S256",
+        }
+        if confirm:
+            asked |= {"prompt": "login", "max_age": "0"}
+        query = urlencode(asked)
         return f"{metadata['authorization_endpoint']}?{query}"
 
     async def _claims(
@@ -269,7 +282,12 @@ class OidcService:
         claims = await self._claims(config, code, redirect_uri, login)
         user_id = await self._member(config, claims, await self._signed_in(previous_token))
         signed = await self.auth.open_session(
-            user_id, client_ip=client_ip, user_agent=user_agent, previous_token=previous_token, method="sso"
+            user_id,
+            client_ip=client_ip,
+            user_agent=user_agent,
+            previous_token=previous_token,
+            method="sso",
+            confirmed=signed_in_now(claims, login.created_at),
         )
         return signed, login.next_path
 

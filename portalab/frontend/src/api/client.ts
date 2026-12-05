@@ -1,4 +1,5 @@
 import createClient, { type Middleware } from "openapi-fetch";
+import { askProof, PROOF_REQUIRED } from "../features/auth/proof";
 import { ApiError } from "../state/regions";
 import type { paths } from "./generated/schema";
 
@@ -15,20 +16,41 @@ interface ProblemDocument {
   [extension: string]: unknown;
 }
 
+async function problemOf(response: Response): Promise<ProblemDocument> {
+  try {
+    return (await response.clone().json()) as ProblemDocument;
+  } catch {
+    return {};
+  }
+}
+
+// issue 280: each request as sent, to send it again once the member proved who they are
+const sent = new WeakMap<Request, Request>();
+
 const problems: Middleware = {
-  async onResponse({ response }) {
-    if (response.ok) return undefined;
-    let problem: ProblemDocument = {};
+  async onRequest({ request }) {
     try {
-      problem = (await response.clone().json()) as ProblemDocument;
+      sent.set(request, request.clone());
     } catch {
-      problem = {};
+      // a body already read: this request is not sent again
+    }
+    return undefined;
+  },
+  async onResponse({ request, response }) {
+    if (response.ok) return undefined;
+    let answer = response;
+    let problem = await problemOf(response);
+    const again = sent.get(request);
+    if (problem.code === PROOF_REQUIRED && again && (await askProof())) {
+      answer = await fetch(again);
+      if (answer.ok) return answer;
+      problem = await problemOf(answer);
     }
     const { title, detail, code, ...extensions } = problem;
     if (code === "terms.acceptance_required") {
       globalThis.dispatchEvent?.(new Event("portalab:terms-required")); // 027: the terms sheet comes back
     }
-    throw new ApiError(response.status, detail ?? title ?? response.statusText, code, extensions);
+    throw new ApiError(answer.status, detail ?? title ?? answer.statusText, code, extensions);
   },
 };
 

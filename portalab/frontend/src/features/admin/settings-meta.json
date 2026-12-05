@@ -523,6 +523,10 @@
     "advanced": false,
     "group": "general"
   },
+  "identity.adminSessionIdleMinutes": {
+    "advanced": false,
+    "group": "security"
+  },
   "identity.argon2Params": {
     "advanced": true,
     "group": "security"

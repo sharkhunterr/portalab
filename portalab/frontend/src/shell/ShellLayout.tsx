@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { AiPanel } from "../features/ai/panel/AiPanel";
 import { AssistantFab } from "../features/ai/panel/AssistantFab";
 import { useAiAssistant } from "../features/ai/panel/useAiAssistant";
+import { ProofDialog } from "../features/auth/ProofDialog";
 import { useLogout, useMe } from "../features/auth/useAuth";
 import { ScreenGuard } from "../features/household/ScreenGuard";
 import { NotificationPanel } from "../features/notifications/bell/NotificationPanel";
@@ -43,6 +44,7 @@ export function ShellLayout() {
       <AiPanel {...assistant.panel} />
       <AssistantFab hidden={assistant.panel.open} />
       <TermsViewer />
+      <ProofDialog />
       <WelcomeFlow />
       <Tour />
       <ScreenGuard profile={Boolean(me.data?.profile_of)} />

@@ -60,6 +60,37 @@ local, whatever the proxy's own address.
   changing their own e-mail** (the user settings flow); enforce MFA on that group.
 - A sign-on is finished only in the browser that started it (a short cookie): nobody can sign a victim in
   as themselves with a link.
+- A member already linked to an Authentik account is never linked to another one by e-mail (#541): a
+  second account carrying their e-mail is refused. A member whose Authentik account was recreated links the
+  new one from a browser already signed in to the portal (password or old link).
+
+### Authentik in front of every page (forward-auth) and the direct sign-in
+
+- In NPM, put the Authentik outpost in front of the whole proxy host (Authentik's *Proxy provider*, mode
+  *Forward auth (single application)*): nobody reaches a single page of Portalab without an Authentik session,
+  and a member disabled in Authentik no longer reaches it at all.
+- In Portalab, *Settings → Access*: turn on **Sign in straight with the single sign-on** (`identity.oidc.direct`).
+  The sign-in page then goes to Authentik by itself; already signed in there, the member comes back signed in.
+  Signing out keeps the member on the sign-in page (no immediate sign-in again in that tab).
+- The portal password stays reachable at `/login?local=1` — keep it for the Admin, in case Authentik is down.
+- Portalab trusts only Authentik's signed ID tokens, never a header set by the proxy: a request that bypasses
+  the proxy cannot claim to be someone.
+
+## 4 bis. Sensitive actions ask to confirm it is you (#280)
+
+- The plugins, the backups (create, download), the services (add, change, test a draft), the configuration
+  import and the sensitive settings (`security.*` — the outbound allow-list —, `identity.oidc.*`, sessions,
+  registration, password policy, `plugins.*`) need a proof of who holds the session less than 5 minutes old:
+  a password sign-in counts; otherwise the portal asks the password, a code of the authenticator app, or a
+  new Authentik sign-in (Authentik asks to sign in again), then sends the action again.
+- A sign-on riding on an older Authentik session (the forward-auth's) proves nothing: Authentik's
+  `auth_time` must be newer than the sign-on itself.
+- `configuration.manage`, `plugins.manage`, `connectors.manage`, `modules.manage` and `services.manage` belong
+  to the Admin only (never granted to a role or a group).
+- Sessions: 3 days without activity, 14 days at most; the Admin's 1 day without activity. *My account →
+  Sessions* lists where the account is signed in and signs a device, or every other one, out.
+- Recommended: turn on the outbound allow-list (*Settings → Security*) once the portal works — it is off by
+  default because a call the portal does not declare (a news feed, a notification webhook) would stop.
 
 ## 5. Checklist
 
@@ -68,3 +99,6 @@ local, whatever the proxy's own address.
 - [ ] `/healthz` from outside answers 401 (or NPM's 403)
 - [ ] dependencies up to date (`uv lock --upgrade`, `npm audit --omit=dev`)
 - [ ] backups enabled and copied off the machine
+- [ ] Authentik outpost in front of the proxy host; *Sign in straight with the single sign-on* on
+- [ ] MFA on the Admin's account (Portalab's own, or enforced by Authentik)
+- [ ] outbound allow-list on, after checking the portal still reaches what it needs

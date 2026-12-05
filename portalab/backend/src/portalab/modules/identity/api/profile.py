@@ -1,15 +1,18 @@
 """Profile routes (T039): own profile and avatar, other members' profiles (visibility-filtered),
 onboarding progress."""
 
+from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request, Response, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import select
 
 from portalab.core.authorization import require
 from portalab.core.authz_port import Principal
+from portalab.core.errors import Forbidden, NotFound
 from portalab.modules.identity.api.middleware import identity_module
 from portalab.modules.identity.api.schemas import (
     MfaConfirm,
@@ -23,6 +26,7 @@ from portalab.modules.identity.api.schemas import (
     ProfilePatch,
     RecoveryCodes,
 )
+from portalab.modules.identity.models import UserSession
 from portalab.modules.identity.module import IdentityModule
 from portalab.modules.identity.services.avatar import MAX_BYTES, InvalidAvatar
 from portalab.modules.identity.services.profile import FieldUpdate, ProfileView
@@ -241,3 +245,85 @@ async def mfa_recovery_codes(
     return RecoveryCodes(
         codes=await module.mfa.new_recovery_codes(principal, body.password, client_ip=_ip(request))
     )
+
+
+# --- issue 280: the member's sessions — where they are signed in, one signed out or all the others ----------
+
+
+class SessionOut(BaseModel):
+    id: UUID
+    created_at: datetime
+    last_seen_at: datetime
+    expires_at: datetime
+    device: str | None
+    network: str | None
+    current: bool
+
+
+def _own_sessions(principal: Principal) -> tuple[UUID, UUID]:
+    """The account and the session of a member acting as themselves (a household profile rides on its
+    master's session: never its master's sessions in a child's hands)."""
+    if principal.user_id is None or principal.session_id is None or principal.profile_of is not None:
+        raise Forbidden()
+    return principal.user_id, principal.session_id
+
+
+@router.get("/me/sessions", response_model=list[SessionOut])
+async def my_sessions(
+    module: Module, principal: Principal = require("users.self.manage")
+) -> list[SessionOut]:
+    user_id, current = _own_sessions(principal)
+    now = module.ctx.now()
+    async with module.ctx.database.session() as session:
+        rows = (
+            await session.execute(
+                select(UserSession)
+                .where(
+                    UserSession.user_id == user_id,
+                    UserSession.revoked_at.is_(None),
+                    UserSession.expires_at > now,
+                )
+                .order_by(UserSession.last_seen_at.desc())
+                .limit(100)
+            )
+        ).scalars()
+        return [
+            SessionOut(
+                id=row.id,
+                created_at=row.created_at,
+                last_seen_at=row.last_seen_at,
+                expires_at=row.expires_at,
+                device=row.user_agent_summary,
+                network=row.ip_prefix,
+                current=row.id == current,
+            )
+            for row in rows
+        ]
+
+
+@router.delete("/me/sessions/{session_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def sign_out_session(
+    session_id: UUID, module: Module, principal: Principal = require("users.self.manage")
+) -> Response:
+    user_id, _ = _own_sessions(principal)
+    async with module.ctx.database.unit_of_work() as uow:
+        owner = await uow.session.scalar(select(UserSession.user_id).where(UserSession.id == session_id))
+        if owner != user_id:
+            raise NotFound()
+        await module.sessions.revoke(uow.session, session_id, module.ctx.now(), "logout")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+class SignedOut(BaseModel):
+    signed_out: int
+
+
+@router.post("/me/sessions/sign-out-others", response_model=SignedOut)
+async def sign_out_others(module: Module, principal: Principal = require("users.self.manage")) -> SignedOut:
+    """Every other session of the member is signed out; this one stays."""
+    user_id, current = _own_sessions(principal)
+    async with module.ctx.database.unit_of_work() as uow:
+        count = await module.sessions.revoke_all(
+            uow.session, user_id, module.ctx.now(), "logout", except_id=current
+        )
+    return SignedOut(signed_out=count)

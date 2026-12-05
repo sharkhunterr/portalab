@@ -6362,6 +6362,30 @@
         "title": "CompositionItemIn",
         "type": "object"
       },
+      "ConfirmWays": {
+        "description": "Issue 280: how this account proves who holds the session (``sso``: ``/auth/oidc/start?confirm=1``).",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "boolean"
+          },
+          "password": {
+            "title": "Password",
+            "type": "boolean"
+          },
+          "sso": {
+            "title": "Sso",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "password",
+          "code",
+          "sso"
+        ],
+        "title": "ConfirmWays",
+        "type": "object"
+      },
       "Confirmations": {
         "additionalProperties": false,
         "properties": {
@@ -22592,6 +22616,67 @@
         "title": "SessionInfo",
         "type": "object"
       },
+      "SessionOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "current": {
+            "title": "Current",
+            "type": "boolean"
+          },
+          "device": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Device"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_seen_at": {
+            "format": "date-time",
+            "title": "Last Seen At",
+            "type": "string"
+          },
+          "network": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Network"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "last_seen_at",
+          "expires_at",
+          "device",
+          "network",
+          "current"
+        ],
+        "title": "SessionOut",
+        "type": "object"
+      },
       "SignInIn": {
         "additionalProperties": false,
         "properties": {
@@ -22604,6 +22689,19 @@
           "shown"
         ],
         "title": "SignInIn",
+        "type": "object"
+      },
+      "SignedOut": {
+        "properties": {
+          "signed_out": {
+            "title": "Signed Out",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "signed_out"
+        ],
+        "title": "SignedOut",
         "type": "object"
       },
       "SingleSignOn": {
@@ -29515,6 +29613,38 @@
           "members"
         ],
         "title": "DayOut",
+        "type": "object"
+      },
+      "portalab__modules__identity__api__auth__ConfirmIn": {
+        "additionalProperties": false,
+        "description": "Issue 280: the proof of who holds the session \u2014 the password, or a code of the authenticator app.",
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "password": {
+            "anyOf": [
+              {
+                "maxLength": 1024,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password"
+          }
+        },
+        "title": "ConfirmIn",
         "type": "object"
       },
       "portalab__modules__marketplace__api__console__DayOut": {
@@ -45246,6 +45376,69 @@
         ]
       }
     },
+    "/api/v1/auth/confirm": {
+      "get": {
+        "operationId": "confirm_ways_api_v1_auth_confirm_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfirmWays"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Confirm Ways",
+        "tags": [
+          "identity"
+        ]
+      },
+      "post": {
+        "description": "Issue 280: the session's holder proves who they are; the sensitive actions open for a few minutes.",
+        "operationId": "confirm_api_v1_auth_confirm_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/portalab__modules__identity__api__auth__ConfirmIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "auth.invalid_credentials"
+          },
+          "403": {
+            "description": "auth.account_unavailable"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "auth.throttled"
+          }
+        },
+        "summary": "Confirm",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
     "/api/v1/auth/deletion/cancel": {
       "post": {
         "description": "Sign-in is refused during Pending Deletion, so the owner cancels by re-entering credentials.",
@@ -45492,7 +45685,7 @@
     },
     "/api/v1/auth/oidc/start": {
       "get": {
-        "description": "027: off to the single sign-on provider (the way back is ``/auth/oidc/callback``) \u2014 #277: this browser\nkeeps a cookie without which the way back is refused. A member signed in connects their provider\naccount.",
+        "description": "027: off to the single sign-on provider (the way back is ``/auth/oidc/callback``) \u2014 #277: this browser\nkeeps a cookie without which the way back is refused. A member signed in connects their provider\naccount. ``confirm`` (issue 280): the provider asks to sign in again (the sensitive actions allowed).",
         "operationId": "oidc_start_api_v1_auth_oidc_start_get",
         "parameters": [
           {
@@ -45509,6 +45702,16 @@
                 }
               ],
               "title": "Next"
+            }
+          },
+          {
+            "in": "query",
+            "name": "confirm",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Confirm",
+              "type": "boolean"
             }
           }
         ],
@@ -56242,6 +56445,89 @@
         "summary": "Delete History Entry",
         "tags": [
           "search"
+        ]
+      }
+    },
+    "/api/v1/me/sessions": {
+      "get": {
+        "operationId": "my_sessions_api_v1_me_sessions_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SessionOut"
+                  },
+                  "title": "Response My Sessions Api V1 Me Sessions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Sessions",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/me/sessions/sign-out-others": {
+      "post": {
+        "description": "Every other session of the member is signed out; this one stays.",
+        "operationId": "sign_out_others_api_v1_me_sessions_sign_out_others_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Sign Out Others",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/me/sessions/{session_id}": {
+      "delete": {
+        "operationId": "sign_out_session_api_v1_me_sessions__session_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sign Out Session",
+        "tags": [
+          "identity"
         ]
       }
     },

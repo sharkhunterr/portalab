@@ -19,7 +19,7 @@ from fastapi.routing import APIRoute, iter_route_contexts
 from starlette.routing import BaseRoute
 
 from portalab.core.authz_port import ANONYMOUS, Authorizer, Principal, ResourceRef
-from portalab.core.errors import Forbidden, NotFound, Unauthorized
+from portalab.core.errors import Forbidden, NotFound, ProofRequired, Unauthorized
 
 PUBLIC_MARKER = "__portalab_public__"
 
@@ -88,10 +88,12 @@ class RequirePermission:
         resource: Callable[[Request], ResourceRef | None] | None = None,
         *,
         hide_existence: bool = False,
+        recent: bool = False,
     ) -> None:
         self.permission = permission
         self._resource = resource
         self.hide_existence = hide_existence
+        self.recent = recent
 
     async def __call__(self, request: Request) -> Principal:
         principal = await current_principal(request)
@@ -100,6 +102,10 @@ class RequirePermission:
         resource = self._resource(request) if self._resource else None
         authorizer: Authorizer = request.app.state.authorizer
         if await authorizer.is_allowed(principal, self.permission, resource):
+            if self.recent:
+                # issue 280: a stolen session alone does not reach the sensitive actions — its holder proves
+                # who they are again (a password, a code, a fresh sign-on), then the action is tried again
+                ensure_recent_proof(request)
             return principal
         if self.hide_existence:
             raise NotFound()  # where existence itself is sensitive (CANONICAL_DECISIONS OQ-19)
@@ -111,13 +117,22 @@ def require(
     resource: Callable[[Request], ResourceRef | None] | None = None,
     *,
     hide_existence: bool = False,
+    recent: bool = False,
 ) -> Any:
-    """``Depends(...)`` declaring the permission a route needs.
+    """``Depends(...)`` declaring the permission a route needs — ``recent`` (issue 280): and a session whose
+    holder proved who they are a few minutes ago at most (a sensitive action).
 
     Ordering rule: authorize first, then filter by visibility (spec 021) — ``require()`` never reads or
     changes privacy preferences.
     """
-    return Depends(RequirePermission(permission, resource, hide_existence=hide_existence))
+    return Depends(RequirePermission(permission, resource, hide_existence=hide_existence, recent=recent))
+
+
+def ensure_recent_proof(request: Request) -> None:
+    """Issue 280: for a route whose sensitivity depends on what it is asked (a setting among others) — the
+    session's holder proved who they are a few minutes ago at most, else :class:`ProofRequired`."""
+    if getattr(request.state, "recently_confirmed", False) is not True:
+        raise ProofRequired()
 
 
 async def current_principal(request: Request) -> Principal:

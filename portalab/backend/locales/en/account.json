@@ -637,5 +637,22 @@
   "visibility.private": "Only me",
   "visibility.public": "Everyone",
   "features.household.title": "Households",
-  "features.household.hint": "One account, several people: profiles with their own rules and progress."
+  "features.household.hint": "One account, several people: profiles with their own rules and progress.",
+  "proof.title": "Confirm it is you",
+  "proof.hint": "This action reaches beyond the portal (its code, its secrets, your network): prove again who holds this session.",
+  "proof.password": "Password",
+  "proof.code": "Code of the authenticator app",
+  "proof.sso": "Confirm with the single sign-on",
+  "proof.confirm": "Confirm",
+  "proof.cancel": "Cancel",
+  "proof.wrong": "That did not match. Try again.",
+  "proof.throttled": "Too many attempts. Try again in a few minutes.",
+  "proof.none": "This account has no way to confirm here. Sign out, then sign in again.",
+  "sessions.title": "Sessions",
+  "sessions.hint": "Where your account is signed in. Sign out a device you do not recognise.",
+  "sessions.here": "This device",
+  "sessions.lastSeen": "Last active {when}",
+  "sessions.signOut": "Sign out",
+  "sessions.signOutOthers": "Sign out everywhere else",
+  "sessions.unknownDevice": "Unknown device"
 }

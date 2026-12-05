@@ -23,6 +23,7 @@ log = get_logger("portalab.config")
 
 IDENTITY_FIELDS = {
     "session_idle_minutes": "identity.sessionIdleMinutes",
+    "admin_session_idle_minutes": "identity.adminSessionIdleMinutes",
     "session_absolute_hours": "identity.sessionAbsoluteHours",
     "verification_ttl_hours": "identity.verificationTtlHours",
     "deletion_grace_days": "identity.deletionGraceDays",

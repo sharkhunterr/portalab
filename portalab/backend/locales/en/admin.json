@@ -2269,5 +2269,7 @@
   "setting.support.tickets.assigneeShownToRequester.label": "Assignment seen by the requester",
   "setting.support.tickets.assigneeShownToRequester.hint": "What a member reads when their ticket is assigned: « the team », or the name of the person handling it.",
   "setting.support.tickets.assigneeShownToRequester.choice.team": "The team",
-  "setting.support.tickets.assigneeShownToRequester.choice.name": "The person's name"
+  "setting.support.tickets.assigneeShownToRequester.choice.name": "The person's name",
+  "setting.identity.adminSessionIdleMinutes.label": "Admin's session inactivity (minutes)",
+  "setting.identity.adminSessionIdleMinutes.hint": "Minutes without activity after which the Admin's session ends (shorter than the members'). Behind a single sign-on in front of the portal, signing in again goes unnoticed."
 }

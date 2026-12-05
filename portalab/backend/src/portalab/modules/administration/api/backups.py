@@ -22,6 +22,8 @@ from portalab.modules.administration.system_info import SETTING, build, posture
 
 router = APIRouter(prefix="/api/v1", tags=["administration"])
 Manager = Annotated[Principal, require(MANAGE)]
+# issue 280: an archive holds the application key, the password hashes and every service's secrets
+Sensitive = Annotated[Principal, require(MANAGE, recent=True)]
 
 
 class CreateIn(BaseModel):
@@ -62,13 +64,13 @@ async def list_backups(_: Manager, module: Module) -> dict[str, Any]:
 
 
 @router.post("/admin/backups", status_code=status.HTTP_202_ACCEPTED)
-async def create_backup(principal: Manager, body: CreateIn, module: Module) -> dict[str, Any]:
+async def create_backup(principal: Sensitive, body: CreateIn, module: Module) -> dict[str, Any]:
     run = _backups(module).start_create(principal, body.passphrase, Options(body.history, body.media))
     return run.as_dict()
 
 
 @router.get("/admin/backups/{name}/download")
-async def download_backup(_: Manager, name: str, module: Module) -> FileResponse:
+async def download_backup(_: Sensitive, name: str, module: Module) -> FileResponse:
     path = _backups(module).path_of(name)
     return FileResponse(path, media_type="application/octet-stream", filename=name)
 

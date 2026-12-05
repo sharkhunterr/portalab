@@ -19,6 +19,7 @@ import { uiLocale } from "../../i18n/format/uiLocale";
 import { useHouseholdSession } from "../household/api";
 import { openWelcome } from "../onboarding/api";
 import { passwordRuleMessage } from "./passwordRules";
+import { SessionsSection } from "./SessionsSection";
 import { TwoFactorSection } from "./TwoFactorSection";
 
 type ExportOut = components["schemas"]["ExportOut"];
@@ -78,6 +79,7 @@ function AccountView({ me }: { me: Me }) {
         <>
           <PasswordSection hasPassword={me.has_password ?? true} />
           <TwoFactorSection hasPassword={me.has_password ?? true} />
+          <SessionsSection />
         </>
       )}
     </SettingsPage>

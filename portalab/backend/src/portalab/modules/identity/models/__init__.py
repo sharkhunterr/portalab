@@ -137,6 +137,11 @@ class UserSession(IdentityBase):
     # « Who's there? » choice was made since signing in
     acting_user_id: Mapped[UUID | None] = mapped_column(ForeignKey(USERS_FK, ondelete="CASCADE"))
     profile_chosen: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # issue 280: when the holder last proved who they are (a password, a code, a fresh sign-on) — the
+    # sensitive actions ask again past a few minutes; a sign-on riding on an older sign-in proves nothing
+    confirmed_at: Mapped[datetime | None] = mapped_column(TZDateTime)
+    # issue 280: this session's own inactivity limit (the Admin's, shorter); ``None``: the members' setting
+    idle_minutes: Mapped[int | None] = mapped_column(Integer)
 
 
 class LoginThrottle(IdentityBase):

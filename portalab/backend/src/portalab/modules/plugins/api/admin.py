@@ -35,6 +35,8 @@ def plugins_module(request: Request) -> PluginsModule:
 Module = Annotated[PluginsModule, Depends(plugins_module)]
 Reader = Annotated[Principal, require(READ)]
 Manager = Annotated[Principal, require(MANAGE)]
+# issue 280: what runs code or changes what a plugin may reach
+Sensitive = Annotated[Principal, require(MANAGE, recent=True)]
 Purger = Annotated[Principal, require(PURGE)]
 
 
@@ -133,7 +135,7 @@ async def discovery(_: Reader, module: Module) -> list[dict[str, Any]]:
 
 
 @router.post("/admin/plugins/install", status_code=201)
-async def install(principal: Manager, body: PluginPackageIn, module: Module) -> dict[str, Any]:
+async def install(principal: Sensitive, body: PluginPackageIn, module: Module) -> dict[str, Any]:
     plugin, review = await module.lifecycle.install(
         principal, _available(module, body.package), origin="local_dir"
     )
@@ -148,7 +150,7 @@ async def install(principal: Manager, body: PluginPackageIn, module: Module) -> 
     },
 )
 async def upload(
-    principal: Manager, module: Module, request: Request, filename: Annotated[str, Query(pattern=PACKAGE)]
+    principal: Sensitive, module: Module, request: Request, filename: Annotated[str, Query(pattern=PACKAGE)]
 ) -> dict[str, Any]:
     """Raw ``application/zip`` body (no multipart); the package lands in ``plugins/available``."""
     if not filename.endswith(".zip"):
@@ -213,12 +215,12 @@ async def diagnostics(_: Reader, key: str, module: Module) -> dict[str, Any]:
 
 
 @router.post("/admin/plugins/{key}/approve", response_model=PluginOut)
-async def approve(principal: Manager, key: str, module: Module) -> PluginOut:
+async def approve(principal: Sensitive, key: str, module: Module) -> PluginOut:
     return plugin_out(await module.lifecycle.approve(principal, key))
 
 
 @router.post("/admin/plugins/{key}/enable", response_model=PluginOut)
-async def enable(principal: Manager, key: str, module: Module) -> PluginOut:
+async def enable(principal: Sensitive, key: str, module: Module) -> PluginOut:
     return plugin_out(await module.lifecycle.enable(principal, key))
 
 
@@ -237,7 +239,7 @@ async def archive(principal: Manager, key: str, module: Module) -> PluginOut:
 
 
 @router.put("/admin/plugins/{key}/settings")
-async def settings(principal: Manager, key: str, body: PluginSettingsIn, module: Module) -> dict[str, Any]:
+async def settings(principal: Sensitive, key: str, body: PluginSettingsIn, module: Module) -> dict[str, Any]:
     await module.lifecycle.get(key)
     providers = module.capabilities.system_providers(CONFIG_WRITER_CAPABILITY)
     if not providers:
@@ -250,19 +252,21 @@ async def settings(principal: Manager, key: str, body: PluginSettingsIn, module:
 
 
 @router.post("/admin/plugins/{key}/update")
-async def stage_update(principal: Manager, key: str, body: PluginPackageIn, module: Module) -> dict[str, Any]:
+async def stage_update(
+    principal: Sensitive, key: str, body: PluginPackageIn, module: Module
+) -> dict[str, Any]:
     run = await module.updates.stage(principal, key, _available(module, body.package))
     return {"status": run.status, "from": run.from_version, "to": run.to_version}
 
 
 @router.post("/admin/plugins/{key}/update/confirm-restart")
-async def confirm_restart(principal: Manager, key: str, module: Module) -> dict[str, Any]:
+async def confirm_restart(principal: Sensitive, key: str, module: Module) -> dict[str, Any]:
     run = await module.updates.confirm_restart(principal, key)
     return {"status": run.status, "probation_until": run.probation_until}
 
 
 @router.post("/admin/plugins/{key}/rollback")
-async def rollback(principal: Manager, key: str, module: Module) -> dict[str, Any]:
+async def rollback(principal: Sensitive, key: str, module: Module) -> dict[str, Any]:
     run = await module.updates.rollback(principal, key)
     return {"status": run.status, "version": run.from_version}
 

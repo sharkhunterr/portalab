@@ -50,6 +50,13 @@ class Forbidden(PortalError):
     default_title = "Not allowed"
 
 
+class ProofRequired(Forbidden):
+    """Issue 280: a sensitive action — the session's holder proves who they are again first."""
+
+    default_code = "auth.confirm_required"
+    default_title = "Confirm it is you"
+
+
 class NotFound(PortalError):
     status = 404
     default_code = "not_found"

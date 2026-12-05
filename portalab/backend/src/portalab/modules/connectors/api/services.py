@@ -185,7 +185,7 @@ async def get_service(
 
 @router.post("/services", status_code=status.HTTP_201_CREATED)
 async def configure_service(
-    principal: Annotated[Principal, require(SERVICES_MANAGE)], body: ServiceIn, module: Module
+    principal: Annotated[Principal, require(SERVICES_MANAGE, recent=True)], body: ServiceIn, module: Module
 ) -> dict[str, Any]:
     service_id = await module.manager.configure(
         principal,
@@ -200,7 +200,7 @@ async def configure_service(
 
 @router.patch("/services/{service_id}")
 async def update_service(
-    principal: Annotated[Principal, require(SERVICES_MANAGE)],
+    principal: Annotated[Principal, require(SERVICES_MANAGE, recent=True)],
     service_id: UUID,
     body: ServicePatch,
     module: Module,
@@ -233,7 +233,10 @@ async def test_service(
 
 @router.post("/connectors/{key}/test")
 async def test_draft(
-    _: Annotated[Principal, require(SERVICES_MANAGE)], key: str, body: DraftTestIn, module: Module
+    _: Annotated[Principal, require(SERVICES_MANAGE, recent=True)],
+    key: str,
+    body: DraftTestIn,
+    module: Module,
 ) -> dict[str, Any]:
     return as_dict(await module.tester.test_draft(key, body.config, body.secrets))
 
@@ -275,7 +278,7 @@ async def list_candidates(
 
 @router.post("/discovery/{candidate_id}/confirm", status_code=status.HTTP_201_CREATED)
 async def confirm_candidate(
-    principal: Annotated[Principal, require(SERVICES_MANAGE)],
+    principal: Annotated[Principal, require(SERVICES_MANAGE, recent=True)],
     candidate_id: UUID,
     body: ConfirmIn,
     module: Module,

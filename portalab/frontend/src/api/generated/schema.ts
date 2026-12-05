@@ -5436,6 +5436,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Confirm Ways */
+        get: operations["confirm_ways_api_v1_auth_confirm_get"];
+        put?: never;
+        /**
+         * Confirm
+         * @description Issue 280: the session's holder proves who they are; the sensitive actions open for a few minutes.
+         */
+        post: operations["confirm_api_v1_auth_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/deletion/cancel": {
         parameters: {
             query?: never;
@@ -5559,7 +5580,7 @@ export interface paths {
          * Oidc Start
          * @description 027: off to the single sign-on provider (the way back is ``/auth/oidc/callback``) — #277: this browser
          *     keeps a cookie without which the way back is refused. A member signed in connects their provider
-         *     account.
+         *     account. ``confirm`` (issue 280): the provider asks to sign in again (the sensitive actions allowed).
          */
         get: operations["oidc_start_api_v1_auth_oidc_start_get"];
         put?: never;
@@ -9778,6 +9799,60 @@ export interface paths {
         post?: never;
         /** Delete History Entry */
         delete: operations["delete_history_entry_api_v1_me_search_history__entry_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Sessions */
+        get: operations["my_sessions_api_v1_me_sessions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/sessions/sign-out-others": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign Out Others
+         * @description Every other session of the member is signed out; this one stays.
+         */
+        post: operations["sign_out_others_api_v1_me_sessions_sign_out_others_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/sessions/{session_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Sign Out Session */
+        delete: operations["sign_out_session_api_v1_me_sessions__session_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -16092,6 +16167,18 @@ export interface components {
             /** Y */
             y: number;
         };
+        /**
+         * ConfirmWays
+         * @description Issue 280: how this account proves who holds the session (``sso``: ``/auth/oidc/start?confirm=1``).
+         */
+        ConfirmWays: {
+            /** Code */
+            code: boolean;
+            /** Password */
+            password: boolean;
+            /** Sso */
+            sso: boolean;
+        };
         /** Confirmations */
         Confirmations: {
             /** Contracts */
@@ -21734,10 +21821,44 @@ export interface components {
              */
             user_id: string;
         };
+        /** SessionOut */
+        SessionOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Current */
+            current: boolean;
+            /** Device */
+            device: string | null;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /** Network */
+            network: string | null;
+        };
         /** SignInIn */
         SignInIn: {
             /** Shown */
             shown: boolean;
+        };
+        /** SignedOut */
+        SignedOut: {
+            /** Signed Out */
+            signed_out: number;
         };
         /**
          * SingleSignOn
@@ -24175,6 +24296,16 @@ export interface components {
             day: string;
             /** Members */
             members: number;
+        };
+        /**
+         * ConfirmIn
+         * @description Issue 280: the proof of who holds the session — the password, or a code of the authenticator app.
+         */
+        portalab__modules__identity__api__auth__ConfirmIn: {
+            /** Code */
+            code?: string | null;
+            /** Password */
+            password?: string | null;
         };
         /** DayOut */
         portalab__modules__marketplace__api__console__DayOut: {
@@ -34893,6 +35024,78 @@ export interface operations {
             };
         };
     };
+    confirm_ways_api_v1_auth_confirm_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfirmWays"];
+                };
+            };
+        };
+    };
+    confirm_api_v1_auth_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["portalab__modules__identity__api__auth__ConfirmIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description auth.invalid_credentials */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description auth.account_unavailable */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description auth.throttled */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     cancel_deletion_with_credentials_api_v1_auth_deletion_cancel_post: {
         parameters: {
             query?: never;
@@ -35118,6 +35321,7 @@ export interface operations {
         parameters: {
             query?: {
                 next?: string | null;
+                confirm?: boolean;
             };
             header?: never;
             path?: never;
@@ -42649,6 +42853,75 @@ export interface operations {
             header?: never;
             path: {
                 entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_sessions_api_v1_me_sessions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"][];
+                };
+            };
+        };
+    };
+    sign_out_others_api_v1_me_sessions_sign_out_others_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignedOut"];
+                };
+            };
+        };
+    };
+    sign_out_session_api_v1_me_sessions__session_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
             };
             cookie?: never;
         };

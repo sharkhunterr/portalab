@@ -173,6 +173,7 @@ class AuthService:
         user_agent: str | None,
         previous_token: str | None = None,
         method: str = "password",
+        confirmed: bool = True,
     ) -> SignedIn:
         """Open a session for an authenticated user — a password sign-in or (027) the single sign-on — once
         the account's state allows it."""
@@ -194,7 +195,13 @@ class AuthService:
                 if previous_token:  # session fixation: never keep a pre-login session
                     await self._revoke_token(uow.session, previous_token, now, "rotated")
                 issued = await self.sessions.create(
-                    uow.session, user.id, now, user_agent=user_agent, client_ip=client_ip
+                    uow.session,
+                    user.id,
+                    now,
+                    user_agent=user_agent,
+                    client_ip=client_ip,
+                    confirmed=confirmed,
+                    admin=await self.ctx.admin_authority().is_admin(uow.session, user.id),
                 )
                 user.last_sign_in_at = now
                 await publish(

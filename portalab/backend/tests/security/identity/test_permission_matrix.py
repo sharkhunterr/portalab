@@ -36,6 +36,11 @@ EXPECTED_PERMISSIONS = {
     ("GET", "/api/v1/me"): "users.self.manage",
     ("PATCH", "/api/v1/me/profile"): "users.self.manage",
     ("POST", "/api/v1/me/password"): "users.self.manage",
+    ("GET", "/api/v1/auth/confirm"): "users.self.manage",  # issue 280: prove it is you
+    ("POST", "/api/v1/auth/confirm"): "users.self.manage",
+    ("GET", "/api/v1/me/sessions"): "users.self.manage",  # issue 280: where the account is signed in
+    ("DELETE", "/api/v1/me/sessions/{session_id}"): "users.self.manage",
+    ("POST", "/api/v1/me/sessions/sign-out-others"): "users.self.manage",
     ("GET", "/api/v1/me/mfa"): "users.self.manage",
     ("POST", "/api/v1/me/mfa/setup"): "users.self.manage",
     ("POST", "/api/v1/me/mfa/confirm"): "users.self.manage",

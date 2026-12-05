@@ -23,7 +23,7 @@ from portalab.modules.identity.domain.state_machine import AccountState
 from portalab.modules.identity.models import User
 from portalab.modules.identity.module import IdentityModule
 from portalab.modules.identity.services.households import acting as acting_profile
-from portalab.modules.identity.services.sessions import IssuedSession, csrf_matches
+from portalab.modules.identity.services.sessions import IssuedSession, csrf_matches, recently_confirmed
 from portalab.modules.identity.services.visits import record_visit
 
 log = get_logger("portalab.identity")
@@ -113,6 +113,7 @@ class SessionPrincipalResolver:
         if row is None or state != AccountState.ACTIVE.value:
             return ANONYMOUS
         check_csrf(request, token)
+        request.state.recently_confirmed = recently_confirmed(row, now)  # issue 280: read by ``require``
         if acting is not None:
             return Principal(user_id=acting, session_id=row.id, profile_of=row.user_id)
         return Principal(user_id=row.user_id, session_id=row.id)

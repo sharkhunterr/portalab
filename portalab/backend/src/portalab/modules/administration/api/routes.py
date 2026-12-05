@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Header, Request, Response, status
 from pydantic import BaseModel, ConfigDict, Field
 
 from portalab.capabilities.administration import default_admin_surfaces
-from portalab.core.authorization import current_principal, public, require
+from portalab.core.authorization import current_principal, ensure_recent_proof, public, require
 from portalab.core.authz_port import Authorizer, Principal
 from portalab.core.errors import Forbidden, Unauthorized, Unavailable
 from portalab.modules.administration.config.registry import allowed_scopes, is_user_overridable
@@ -18,6 +18,17 @@ from portalab.modules.administration.toggles.service import PERMISSION_BY_KIND
 
 router = APIRouter(prefix="/api/v1", tags=["administration"])
 MANAGE = "configuration.manage"
+# issue 280: settings whose change asks the session's holder to prove who they are again — the outbound
+# allow-list and the other guards, the single sign-on (another provider: anyone's account), sessions,
+# registration, plugins
+SENSITIVE_SETTINGS = (
+    "security.",
+    "identity.oidc.",
+    "identity.session",
+    "identity.registration",
+    "identity.passwordPolicy",
+    "plugins.",
+)
 
 
 def admin_module(request: Request) -> AdministrationModule:
@@ -138,9 +149,12 @@ async def validate_config(
 async def apply_config(
     body: ChangesIn,
     module: Module,
+    request: Request,
     idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key", max_length=128)] = None,
     principal: Principal = require(MANAGE),
 ) -> dict[str, Any]:
+    if any(change.key.startswith(SENSITIVE_SETTINGS) for change in body.changes):
+        ensure_recent_proof(request)
     applied = await module.config.apply(
         _changes(body), principal, change_id=idempotency_key, reason=body.reason
     )
@@ -211,7 +225,7 @@ async def export_config(module: Module, principal: Principal = require(MANAGE)) 
 
 @router.post("/admin/config/import")
 async def import_config(
-    body: ImportIn, module: Module, principal: Principal = require(MANAGE)
+    body: ImportIn, module: Module, principal: Principal = require(MANAGE, recent=True)
 ) -> dict[str, Any]:
     report = await module.import_export.import_(
         principal, body.document, accept_conflicts=body.accept_conflicts

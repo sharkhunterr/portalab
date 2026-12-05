@@ -637,5 +637,22 @@
   "visibility.private": "Moi seulement",
   "visibility.public": "Tout le monde",
   "features.household.title": "Foyers",
-  "features.household.hint": "Un compte, plusieurs personnes : des profils avec leurs règles et leur progression."
+  "features.household.hint": "Un compte, plusieurs personnes : des profils avec leurs règles et leur progression.",
+  "proof.title": "Confirmez que c'est vous",
+  "proof.hint": "Cette action va au-delà du portail (son code, ses secrets, votre réseau) : prouvez à nouveau qui tient cette session.",
+  "proof.password": "Mot de passe",
+  "proof.code": "Code de l'application d'authentification",
+  "proof.sso": "Confirmer avec l'authentification unique",
+  "proof.confirm": "Confirmer",
+  "proof.cancel": "Annuler",
+  "proof.wrong": "Ça ne correspond pas. Réessayez.",
+  "proof.throttled": "Trop de tentatives. Réessayez dans quelques minutes.",
+  "proof.none": "Ce compte n'a aucun moyen de confirmer ici. Déconnectez-vous, puis reconnectez-vous.",
+  "sessions.title": "Sessions",
+  "sessions.hint": "Là où votre compte est connecté. Déconnectez un appareil que vous ne reconnaissez pas.",
+  "sessions.here": "Cet appareil",
+  "sessions.lastSeen": "Actif {when}",
+  "sessions.signOut": "Déconnecter",
+  "sessions.signOutOthers": "Déconnecter partout ailleurs",
+  "sessions.unknownDevice": "Appareil inconnu"
 }

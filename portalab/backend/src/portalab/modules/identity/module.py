@@ -32,6 +32,7 @@ from portalab.modules.identity.services.profile import AVATAR_GC_JOB, ProfileSer
 from portalab.modules.identity.services.profile_accounts import ProfileAccountsService
 from portalab.modules.identity.services.registration import RegistrationService, VerificationChannel
 from portalab.modules.identity.services.sessions import SessionService
+from portalab.modules.identity.services.step_up import StepUpService
 from portalab.modules.identity.services.throttle import LoginThrottleService
 from portalab.modules.identity.services.visibility import register_visibility
 
@@ -52,6 +53,7 @@ class IdentityModule:
         )
         self.oidc = OidcService(ctx, self.auth, self.accounts)  # 027: the single sign-on (Authentik)
         self.mfa = MfaService(ctx, self.auth)  # issue 408: the second factor
+        self.step_up = StepUpService(ctx, self.auth, self.mfa, self.oidc)  # issue 280: prove it again
         self.passwords = PasswordChangeService(ctx, self.auth, self.hasher, self.sessions)
         self.registration = RegistrationService(ctx, self.accounts, self.hasher, self.onboarding, channel)
         self.bootstrap = IdentityBootstrap(ctx, self.accounts, self.hasher, self.onboarding)

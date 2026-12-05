@@ -16,7 +16,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from sqlalchemy import select, update
 
 from portalab.core.errors import Unavailable
-from portalab.modules.identity.models import ExternalIdentity, User
+from portalab.modules.identity.models import ExternalIdentity, User, UserSession
 from portalab.modules.identity.module import IdentityModule
 from portalab.modules.identity.services.oidc import OidcSettings, SignOnFailed, browser_binding, safe_next
 from tests.identity_fakes import IdentityHarness
@@ -277,3 +277,23 @@ async def test_a_linked_member_is_not_linked_again_by_e_mail(module: IdentityMod
             .all()
         )
     assert subjects == ["ak-2", "ak-9"]
+
+
+async def test_a_sign_on_proves_who_holds_the_session_only_when_the_provider_signed_in_now(
+    module: IdentityModule,
+) -> None:
+    """Issue 280: a sign-on riding on an older sign-in at the provider (forward-auth, days old) does not open
+    the sensitive actions; one where the provider just asked to sign in (``confirm``) does."""
+    provider = Provider()
+    ready(module, provider)
+    url = urlparse(await module.oidc.start(REDIRECT, "/admin", confirm=True))
+    assert parse_qs(url.query)["prompt"] == ["login"] and parse_qs(url.query)["max_age"] == ["0"]
+    claims = {"sub": "ak-5", "email": "lin@example.org", "email_verified": True}
+    old, _ = await sign_on(module, provider, {**claims, "auth_time": 1_000})
+    now = int(module.ctx.now().timestamp())
+    fresh, _ = await sign_on(module, provider, {**claims, "auth_time": now})
+    async with module.ctx.database.session() as session:
+        stale = await session.get(UserSession, old.issued.session_id)
+        proven = await session.get(UserSession, fresh.issued.session_id)
+    assert stale is not None and stale.confirmed_at is None
+    assert proven is not None and proven.confirmed_at is not None

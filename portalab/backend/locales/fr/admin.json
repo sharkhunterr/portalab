@@ -2269,5 +2269,7 @@
   "setting.support.tickets.assigneeShownToRequester.label": "Assignation vue par le demandeur",
   "setting.support.tickets.assigneeShownToRequester.hint": "Ce que le membre lit quand son ticket est assigné : « l’équipe », ou le nom de la personne qui s’en occupe.",
   "setting.support.tickets.assigneeShownToRequester.choice.team": "L’équipe",
-  "setting.support.tickets.assigneeShownToRequester.choice.name": "Le nom de la personne"
+  "setting.support.tickets.assigneeShownToRequester.choice.name": "Le nom de la personne",
+  "setting.identity.adminSessionIdleMinutes.label": "Inactivité de la session Admin (minutes)",
+  "setting.identity.adminSessionIdleMinutes.hint": "Minutes sans activité après lesquelles la session de l'Admin se termine (plus court que pour les membres). Avec une authentification unique devant le portail, la reconnexion passe inaperçue."
 }

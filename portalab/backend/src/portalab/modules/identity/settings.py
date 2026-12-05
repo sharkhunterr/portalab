@@ -38,8 +38,11 @@ class Argon2Params(BaseModel):
 
 @dataclass(frozen=True, slots=True)
 class IdentityConfig:
-    session_idle_minutes: int = 7 * 24 * 60
-    session_absolute_hours: int = 30 * 24
+    # issue 280: three days without activity, two weeks at most — the Admin's a day (behind a single sign-on
+    # in front of the portal, signing in again goes unnoticed)
+    session_idle_minutes: int = 3 * 24 * 60
+    session_absolute_hours: int = 14 * 24
+    admin_session_idle_minutes: int = 24 * 60
     verification_ttl_hours: int = 72
     deletion_grace_days: int = 30
     dormancy_days: int = 180
@@ -57,6 +60,12 @@ _DECLARATIONS: tuple[tuple[str, Any, Any, str], ...] = (
         int,
         _DEFAULTS.session_idle_minutes,
         "Minutes of inactivity after which a session expires.",
+    ),
+    (
+        "identity.adminSessionIdleMinutes",
+        int,
+        _DEFAULTS.admin_session_idle_minutes,
+        "Minutes of inactivity after which the Admin's session expires.",
     ),
     (
         "identity.sessionAbsoluteHours",

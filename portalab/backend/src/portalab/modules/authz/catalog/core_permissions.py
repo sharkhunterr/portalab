@@ -36,7 +36,8 @@ CORE_PERMISSIONS: tuple[tuple[str, str, bool, bool, bool, tuple[str | tuple[str,
     ("wiki.delete", "Delete wiki pages", True, False, True, ()),
     # services / infrastructure
     ("services.read", "View connected services and their status", False, False, False, ("user",)),
-    ("services.manage", "Configure services and run destructive service actions", True, False, True, ()),
+    # issue 280: Admin only — a service's address and the test of a draft reach any host of the network
+    ("services.manage", "Configure services and run destructive service actions", True, True, True, ()),
     ("infrastructure.read", "View infrastructure metrics", False, False, False, ("support",)),
     # AI
     ("ai.use", "Use the AI assistant within one's own permissions", False, False, False, ("user",)),

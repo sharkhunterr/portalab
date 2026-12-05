@@ -4,7 +4,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Request, Response, status
 from fastapi.responses import RedirectResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select
 
 from portalab.core.authorization import public, require
@@ -124,11 +124,13 @@ async def oidc_status(module: Module) -> SingleSignOn:
 
 @router.get("/auth/oidc/start", response_class=RedirectResponse, status_code=status.HTTP_302_FOUND)
 @public
-async def oidc_start(request: Request, module: Module, next: str | None = None) -> RedirectResponse:
+async def oidc_start(
+    request: Request, module: Module, next: str | None = None, confirm: bool = False
+) -> RedirectResponse:
     """027: off to the single sign-on provider (the way back is ``/auth/oidc/callback``) — #277: this browser
     keeps a cookie without which the way back is refused. A member signed in connects their provider
-    account."""
-    url = await module.oidc.start(_callback(request), next)
+    account. ``confirm`` (issue 280): the provider asks to sign in again (the sensitive actions allowed)."""
+    url = await module.oidc.start(_callback(request), next, confirm=confirm)
     response = RedirectResponse(url, status_code=302)
     plain = plain_http(request)
     response.set_cookie(
@@ -226,6 +228,43 @@ async def cancel_deletion_with_credentials(
     """Sign-in is refused during Pending Deletion, so the owner cancels by re-entering credentials."""
     user_id = await module.auth.verify_credentials(body.login, body.password, client_ip=client_ip(request))
     await module.deletion.cancel(self_actor(Principal(user_id=user_id)), user_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+class ConfirmIn(BaseModel):
+    """Issue 280: the proof of who holds the session — the password, or a code of the authenticator app."""
+
+    model_config = ConfigDict(extra="forbid")
+    password: str | None = Field(default=None, max_length=1024)
+    code: str | None = Field(default=None, max_length=64)
+
+
+class ConfirmWays(BaseModel):
+    """Issue 280: how this account proves who holds the session (``sso``: ``/auth/oidc/start?confirm=1``)."""
+
+    password: bool
+    code: bool
+    sso: bool
+
+
+@router.get("/auth/confirm", response_model=ConfirmWays)
+async def confirm_ways(module: Module, principal: Principal = require("users.self.manage")) -> ConfirmWays:
+    ways = await module.step_up.ways(principal)
+    return ConfirmWays(password=ways.password, code=ways.code, sso=ways.sso)
+
+
+@router.post(
+    "/auth/confirm",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={**PROBLEMS, 429: {"description": "auth.throttled"}},
+)
+async def confirm(
+    body: ConfirmIn, request: Request, module: Module, principal: Principal = require("users.self.manage")
+) -> Response:
+    """Issue 280: the session's holder proves who they are; the sensitive actions open for a few minutes."""
+    await module.step_up.confirm(
+        principal, password=body.password, code=body.code, client_ip=client_ip(request)
+    )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

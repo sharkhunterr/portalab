@@ -22,6 +22,13 @@ from portalab.modules.identity.settings import IdentityConfig
 
 TOKEN_BYTES = 32
 LAST_SEEN_GRANULARITY = timedelta(minutes=1)
+# issue 280: how long a proof of who holds the session (a password, a code, a fresh sign-on) opens the
+# sensitive actions (plugins, backups, services, outbound connections)
+RECENT_CONFIRMATION = timedelta(minutes=5)
+
+
+def recently_confirmed(row: UserSession, now: datetime) -> bool:
+    return row.confirmed_at is not None and now - row.confirmed_at <= RECENT_CONFIRMATION
 
 
 def hash_token(token: str) -> str:
@@ -76,8 +83,11 @@ class SessionService:
     def config(self) -> IdentityConfig:
         return self._config() if callable(self._config) else self._config
 
-    def _expiry(self, created_at: datetime, last_seen_at: datetime) -> datetime:
-        idle = last_seen_at + timedelta(minutes=self.config.session_idle_minutes)
+    def _expiry(
+        self, created_at: datetime, last_seen_at: datetime, idle_minutes: int | None = None
+    ) -> datetime:
+        limit = self.config.session_idle_minutes
+        idle = last_seen_at + timedelta(minutes=min(idle_minutes or limit, limit))
         absolute = created_at + timedelta(hours=self.config.session_absolute_hours)
         return min(idle, absolute)
 
@@ -89,16 +99,21 @@ class SessionService:
         *,
         user_agent: str | None = None,
         client_ip: str | None = None,
+        confirmed: bool = True,
+        admin: bool = False,
     ) -> IssuedSession:
         token = new_token()
+        idle = self.config.admin_session_idle_minutes if admin else None
         row = UserSession(
             token_hash=hash_token(token),
             user_id=user_id,
             created_at=now,
             last_seen_at=now,
-            expires_at=self._expiry(now, now),
+            expires_at=self._expiry(now, now, idle),
+            idle_minutes=idle,
             user_agent_summary=summarize_user_agent(user_agent),
             ip_prefix=ip_prefix(client_ip),
+            confirmed_at=now if confirmed else None,
         )
         session.add(row)
         await session.flush()
@@ -118,8 +133,16 @@ class SessionService:
             if seen is not None:
                 seen.append(row.last_seen_at)
             row.last_seen_at = now
-            row.expires_at = self._expiry(row.created_at, now)
+            row.expires_at = self._expiry(row.created_at, now, row.idle_minutes)
         return row
+
+    async def confirm(self, session: AsyncSession, session_id: UUID, now: datetime) -> None:
+        """Issue 280: the holder just proved who they are."""
+        await session.execute(
+            update(UserSession)
+            .where(UserSession.id == session_id, UserSession.revoked_at.is_(None))
+            .values(confirmed_at=now)
+        )
 
     async def revoke(self, session: AsyncSession, session_id: UUID, now: datetime, reason: str) -> bool:
         result = await session.execute(

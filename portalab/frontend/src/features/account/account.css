@@ -471,3 +471,46 @@
   font-size: var(--font-size-md);
   letter-spacing: 0.04em;
 }
+
+/* issue 280: where the member is signed in */
+.account-sessions {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.account-sessions > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.account-sessions > li[data-current] {
+  border-color: var(--color-accent);
+}
+
+.account-sessions > li > div {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.account-sessions__here {
+  justify-self: start;
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+  font-size: var(--font-size-sm);
+}
+
+.proof-dialog {
+  display: grid;
+  gap: var(--space-3);
+}

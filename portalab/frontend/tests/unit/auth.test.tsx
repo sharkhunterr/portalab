@@ -21,8 +21,9 @@ vi.mock("../../src/api/client", async (importOriginal) => {
   return importOriginal();
 });
 
-import { readCookie } from "../../src/api/client";
+import { api, readCookie } from "../../src/api/client";
 import { AuthGate, LoginForm, loginErrorMessage, VerifyForm } from "../../src/features/auth";
+import { setProofHandler } from "../../src/features/auth/proof";
 import { ApiError } from "../../src/state/regions";
 import { json, ME } from "../support/fake-api";
 
@@ -225,6 +226,49 @@ describe("LoginForm direct single sign-on (issue 541)", () => {
     expect(await screen.findByText("You are signed out.")).toBeInTheDocument();
     expect(replace).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
+  });
+});
+
+describe("proof of who holds the session (issue 280)", () => {
+  const proof = () => json(403, { code: "auth.confirm_required", title: "Confirm it is you", status: 403 });
+
+  it("asks once, then sends the very same request again", async () => {
+    let calls = 0;
+    fake.handler = (request) => {
+      if (!request.url.endsWith("/api/v1/admin/config")) return json(404, {});
+      calls += 1;
+      return calls === 1 ? proof() : json(200, { applied: true });
+    };
+    const asked = vi.fn(async () => true);
+    const uninstall = setProofHandler(asked);
+    try {
+      const answer = await api.PUT("/api/v1/admin/config", {
+        body: { changes: [{ key: "security.egress.enabled", value: true }] },
+      });
+      expect(answer.data).toEqual({ applied: true });
+      expect(asked).toHaveBeenCalledTimes(1);
+      const sent = fake.requests.filter((r) => r.url.endsWith("/api/v1/admin/config"));
+      expect(sent).toHaveLength(2);
+      const [first, again] = await Promise.all(sent.map((r) => r.clone().text()));
+      expect(again).toBe(first); // the very same body, sent again
+      expect(calls).toBe(2);
+    } finally {
+      uninstall();
+    }
+  });
+
+  it("gives the refusal back when the member cancels", async () => {
+    fake.handler = proof;
+    const uninstall = setProofHandler(async () => false);
+    try {
+      await expect(
+        api.POST("/api/v1/admin/backups", { body: { passphrase: "a long passphrase" } }),
+      ).rejects.toMatchObject({
+        code: "auth.confirm_required",
+      });
+    } finally {
+      uninstall();
+    }
   });
 });
 
