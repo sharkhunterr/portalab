@@ -55,6 +55,79 @@
 
 ---
 
+# v1.10.0
+
+## Portalab v1.10.0 — widgets that fit every block, a bottom bar on phones, livelier e-mails
+
+The dashboard's widgets now fit the block they are given — narrow, wide, short or tall — with nothing cut
+and no empty band; Portalab's own themes put the navigation in a bottom bar on a phone. Level-up and shop
+e-mails tell the moment; a newsletter's article wears its posters; the campaigns page lists every campaign.
+
+![The dashboard on a phone: the bottom bar, the Advent calendar, compact incidents and campaign rows, the server and storage widgets](https://raw.githubusercontent.com/sharkhunterr/portalab/v1.10.0/assets/screenshots/phone-widgets.jpg)
+
+### Highlights
+
+- **A bottom bar on phones** — Portalab's themes (dark and light) put Home, Search, Notifications and the
+  Menu in a bottom bar, as the Pain d'épices universe does; the bar and the header are opaque.
+- **Widgets that fit their block** — the Advent calendar (today's door and the week in a small block, every
+  door sized to the block in a large one, the day's word where it fits), the server (its name, system and
+  uptime on one line, gauges that grow with the block), the storage (disks that fill the block), and on a
+  half-width phone block the incidents, the campaign (its name, days left, its window's progress) and the
+  latest news (the latest article as its cover).
+- **Livelier e-mails** — a level-up says the level reached over the previous one, the progress to the
+  next, how long it took against the level before, what it gave and what it unlocked (gifts, achievements,
+  shop items now available); a purchase shows the product as a card and the price with its reduction —
+  with Portalab's own icons.
+
+![Level-up and purchase e-mails](https://raw.githubusercontent.com/sharkhunterr/portalab/v1.10.0/assets/screenshots/emails.jpg)
+
+- **The campaigns page** — every campaign, running, coming up or over, as a card (dates, days left, its
+  boosts) opening its page.
+
+![The campaigns page: running, coming up, over](https://raw.githubusercontent.com/sharkhunterr/portalab/v1.10.0/assets/screenshots/campaigns.jpg)
+
+- **A newsletter's cover** — an article that is a newsletter shows a tilted wall of its posters with its
+  title, in the news, on its page and in the latest-news widget.
+
+![Newsletter covers in the news](https://raw.githubusercontent.com/sharkhunterr/portalab/v1.10.0/assets/screenshots/newsletter-covers.jpg)
+
+- **A compact « Continue »** in the shop — every title in progress on a slim row, many in a small block.
+
+### Closed issues
+
+#### Fixed
+
+- `bug` The campaigns page showed each running campaign in full, as its own page does, and never the
+  campaigns to come or over; it lists them all briefly, each opening its page
+- `bug` On a phone, half-width blocks cut the incidents, campaign and latest-news widgets to a few letters;
+  they read whole
+- `bug` The server widget's last line was cut, and in a narrow block half its gauges went off the block;
+  the storage widget cut a disk row at the bottom and left empty bands; both fit every block
+- `bug` The Advent calendar widget showed a square box inside its frame, and cut its doors or left empty
+  bands once resized; it fits every shape
+- `bug` The radio widget on a single row touched the block's edges
+- `bug` A service turned « degraded » for a minute on a single slow answer, and its « recent errors »
+  counted weeks back; slowness counts once it lasts, and recent errors are this week's
+
+#### New
+
+- `feat` A newsletter's article cover: its posters as a tilted wall, its title over it
+- `feat` Portalab's themes put the navigation in a bottom bar on a phone
+- `feat` A compact list look for « Continue », in the shop
+- `feat` Livelier level-up and purchase e-mails: the progress, the time taken against the level before,
+  the rewards and what was unlocked; the product as a card and the reduction; Portalab's own icons
+
+#### Documentation and tooling
+
+- `doc` The nightly regression no longer fails on two screen-time tests run just after midnight UTC
+
+### Upgrading
+
+- `docker compose pull && docker compose up -d` (the migrations run before Portalab restarts); nothing
+  else to do.
+
+---
+
 # v1.9.1
 
 ## Portalab v1.9.1 — choose a film together, a Christmas season, a harder or easier ciné-mot
