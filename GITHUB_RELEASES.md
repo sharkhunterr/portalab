@@ -55,15 +55,15 @@
 
 ---
 
-# v1.10.0
+# v1.10.1
 
-## Portalab v1.10.0 — widgets that fit every block, a bottom bar on phones, livelier e-mails
+## Portalab v1.10.1 — widgets that fit every block, a bottom bar on phones, livelier e-mails
 
 The dashboard's widgets now fit the block they are given — narrow, wide, short or tall — with nothing cut
 and no empty band; Portalab's own themes put the navigation in a bottom bar on a phone. Level-up and shop
 e-mails tell the moment; a newsletter's article wears its posters; the campaigns page lists every campaign.
 
-![The dashboard on a phone: the bottom bar, the Advent calendar, compact incidents and campaign rows, the server and storage widgets](https://raw.githubusercontent.com/sharkhunterr/portalab/v1.10.0/assets/screenshots/phone-widgets.jpg)
+![The dashboard on a phone: the bottom bar, the Advent calendar, compact incidents and campaign rows, the server and storage widgets](https://raw.githubusercontent.com/sharkhunterr/portalab/v1.10.1/assets/screenshots/phone-widgets.jpg)
 
 ### Highlights
 
@@ -79,17 +79,17 @@ e-mails tell the moment; a newsletter's article wears its posters; the campaigns
   shop items now available); a purchase shows the product as a card and the price with its reduction —
   with Portalab's own icons.
 
-![Level-up and purchase e-mails](https://raw.githubusercontent.com/sharkhunterr/portalab/v1.10.0/assets/screenshots/emails.jpg)
+![Level-up and purchase e-mails](https://raw.githubusercontent.com/sharkhunterr/portalab/v1.10.1/assets/screenshots/emails.jpg)
 
 - **The campaigns page** — every campaign, running, coming up or over, as a card (dates, days left, its
   boosts) opening its page.
 
-![The campaigns page: running, coming up, over](https://raw.githubusercontent.com/sharkhunterr/portalab/v1.10.0/assets/screenshots/campaigns.jpg)
+![The campaigns page: running, coming up, over](https://raw.githubusercontent.com/sharkhunterr/portalab/v1.10.1/assets/screenshots/campaigns.jpg)
 
 - **A newsletter's cover** — an article that is a newsletter shows a tilted wall of its posters with its
   title, in the news, on its page and in the latest-news widget.
 
-![Newsletter covers in the news](https://raw.githubusercontent.com/sharkhunterr/portalab/v1.10.0/assets/screenshots/newsletter-covers.jpg)
+![Newsletter covers in the news](https://raw.githubusercontent.com/sharkhunterr/portalab/v1.10.1/assets/screenshots/newsletter-covers.jpg)
 
 - **A compact « Continue »** in the shop — every title in progress on a slim row, many in a small block.
 
