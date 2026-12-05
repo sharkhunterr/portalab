@@ -24,18 +24,16 @@
     var(--color-surface);
   color: var(--color-text);
 }
+/* issue 535: in a widget, the frame is the card — no second box of its own (its tinted rectangle showed,
+   square, inside the frame's rounded one); a slim margin only, for the rings and glows the block would cut */
 .advent[data-variant="widget"] {
+  box-sizing: border-box;
   block-size: 100%;
-  padding: var(--space-3);
+  padding: 0.25rem;
   border: 0;
-  border-radius: inherit;
-  background:
-    radial-gradient(circle at 0% 0%, color-mix(in srgb, var(--advent-red) 14%, transparent), transparent 55%),
-    radial-gradient(
-      circle at 100% 100%,
-      color-mix(in srgb, var(--advent-green) 16%, transparent),
-      transparent 60%
-    );
+  border-radius: 0;
+  background: none;
+  overflow: visible;
   align-content: start;
 }
 
