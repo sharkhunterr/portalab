@@ -3,6 +3,26 @@
 All notable changes to Portalab. The release pages (GitLab, GitHub) show the curated notes of
 [GITHUB_RELEASES.md](GITHUB_RELEASES.md); this file is generated from the commits by `npm run release`.
 
+### [1.10.2](https://github.com/sharkhunterr/portalab/compare/v1.10.1...v1.10.2) (2026-12-05)
+
+
+### Features
+
+* **admin:** an Authentication area in the settings — the single sign-on, the sessions, the passwords ([a6a43b4](https://github.com/sharkhunterr/portalab/commit/a6a43b410993b00180e093b98fc447af9dc9b232))
+* **admin:** the setup wizards set up Authentik and security, and confirm it is you on /setup ([e7ff3a0](https://github.com/sharkhunterr/portalab/commit/e7ff3a04708978e9b77a98b6af8092b3104b2f29))
+* **identity:** direct single sign-on, and a linked member never linked again by e-mail ([99f1391](https://github.com/sharkhunterr/portalab/commit/99f13918206546304cbcdc2df50fee7a83f5aa4a))
+* **security:** sensitive actions ask to confirm it is you; management reserved to the Admin; shorter sessions, listed and signed out ([385aed4](https://github.com/sharkhunterr/portalab/commit/385aed45c1d966ea3fdd42786f5a93a5da2326ca))
+
+
+### Bug Fixes
+
+* **cards:** a content's boosters need half of it watched, a daily share again, one member at a time ([6176fb0](https://github.com/sharkhunterr/portalab/commit/6176fb0344d34ae4e43335d6cbeec81854c33ba1))
+* **cards:** a film seen over two evenings still gives its booster; no daily cap by default ([991e404](https://github.com/sharkhunterr/portalab/commit/991e4041f92c15f37cdcf52bec3e578dac5957e9))
+* **cards:** the viewing boosters have no daily limit unless the administrators set one ([823c10d](https://github.com/sharkhunterr/portalab/commit/823c10d1628f449693eb2a78c44b8c02c7792a32))
+* **media:** a watch party is gated by each reader's restrictions, closed to who declined or left ([3cf692d](https://github.com/sharkhunterr/portalab/commit/3cf692de39b32c0160d03ac3fe905f64966c7671))
+* **media:** a watch party's preview no longer tells an invitee's history or age limit ([bcc64d9](https://github.com/sharkhunterr/portalab/commit/bcc64d961c061d3729543d1b472a1c73cc5e3d5b))
+* **media:** an anonymous member is neither found nor invited to a watch party ([69013e1](https://github.com/sharkhunterr/portalab/commit/69013e164360c8c9cf907e251b45341e9f825aef))
+
 ### [1.10.1](https://github.com/sharkhunterr/portalab/compare/v1.10.0...v1.10.1) (2026-12-05)
 
 ## [1.10.0](https://github.com/sharkhunterr/portalab/compare/v1.9.1...v1.10.0) (2026-12-05)
