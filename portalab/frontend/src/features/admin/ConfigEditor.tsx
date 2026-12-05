@@ -7,6 +7,7 @@ import { Icon } from "../../design-system/components/Icon";
 import { useT } from "../../i18n/hooks/useT";
 import { ApiError, DataRegion } from "../../state/regions";
 import { EMAIL_KEYS, EmailSettings, SMTP_PASSWORD } from "./communication/EmailSettings";
+import { ProviderSetup } from "./ProviderSetup";
 import META from "./settings-meta.json";
 import { Toggles } from "./Toggles";
 
@@ -489,6 +490,8 @@ function SettingsExplorer({
             return cards.length ? (
               <section key={section} className="settings-explorer__section">
                 <h3>{t(`admin:config.authentication.${section}`)}</h3>
+                {/* what the provider asks of the portal: the redirect URI first, then the client's kind… */}
+                {section === "sso" ? <ProviderSetup /> : null}
                 <ul className="setting-cards">
                   {cards.map((item) => (
                     <SettingCard

@@ -30,6 +30,7 @@ import "./arrival.css";
 import { ProofDialog } from "../../auth/ProofDialog";
 import { TwoFactorSection } from "../../auth/TwoFactorSection";
 import { useMe } from "../../auth/useAuth";
+import { ProviderSetup } from "../ProviderSetup";
 
 /**
  * Issue 249 — the arrival wizard, signed in: right after the account is created, at ``/setup``, still a page of
@@ -337,6 +338,7 @@ function SingleSignOnSettings() {
         <Icon name="info" size={16} />
         {t("account:arrival.access.ssoHint")}
       </p>
+      <ProviderSetup />
       <Settings keys={SSO} />
     </section>
   );

@@ -1183,3 +1183,67 @@
   gap: var(--space-1);
   min-block-size: var(--target-min);
 }
+/* the single sign-on: what the provider asks of the portal (the redirect URI, the client's kind…) */
+.provider-setup {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised, var(--color-surface));
+}
+.provider-setup > h4 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-size-sm);
+}
+.provider-setup > p {
+  margin: 0 0 var(--space-3);
+}
+.provider-setup dl {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+.provider-setup__row {
+  display: grid;
+  grid-template-columns: minmax(9rem, 12rem) 1fr;
+  gap: var(--space-2) var(--space-3);
+}
+.provider-setup__row dt {
+  font-weight: 600;
+  font-size: var(--font-size-sm);
+}
+.provider-setup__row dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+}
+.provider-setup__row dd > p {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--font-size-xs);
+}
+.provider-setup__value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+code.provider-setup__value {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-sunken, var(--color-surface));
+  font-size: var(--font-size-sm);
+}
+.provider-setup__note {
+  display: flex;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+@media (max-width: 40rem) {
+  .provider-setup__row {
+    grid-template-columns: 1fr;
+  }
+}

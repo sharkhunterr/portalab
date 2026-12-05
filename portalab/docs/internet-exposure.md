@@ -51,6 +51,42 @@ local, whatever the proxy's own address.
 
 ## 4. Authentik (single sign-on)
 
+### Setting up the provider (Authentik or any OpenID Connect provider)
+
+Settings → Authentication → *Single sign-on* shows these values with a copy button (also in the
+first-run wizard). With `https://portal.example.org` the portal's public address:
+
+| At the provider | Value |
+|---|---|
+| Provider type | OAuth2/OpenID Connect (Authentik: *Applications → Create with provider*) |
+| Client type | Confidential |
+| Redirect URI (strict) | `https://portal.example.org/api/v1/auth/oidc/callback` |
+| Launch URL (optional, the tile signs straight in) | `https://portal.example.org/api/v1/auth/oidc/start` |
+| Scopes | `openid`, `email`, `profile` — the `email` one saying `email_verified: true` (below) |
+| Signing key | a certificate (RS256/ES256, e.g. *authentik Self-signed Certificate*); without one Authentik signs with the secret (HS256), which the portal refuses |
+| Subject mode | the default (hashed user ID) — never change it later: the accounts are linked by it |
+
+Then in the portal: *Provider's address* = the provider's issuer (Authentik: *OpenID Configuration
+Issuer*, e.g. `https://auth.example.org/application/o/portalab/`), the client ID and the client secret.
+
+The redirect URI is built from the address the request arrives at: behind the reverse proxy,
+`PORTALAB_TRUSTED_PROXIES` must name it, otherwise the portal sees `http://` and the provider refuses the
+redirect URI (`redirect_uri` mismatch).
+
+An `email` scope mapping saying the e-mail is verified (one mapping may serve several applications):
+
+```python
+return {
+    "email": request.user.email,
+    "email_verified": bool(request.user.email),
+}
+```
+
+Scope name `email`; on the portal's provider, replace *authentik default OAuth Mapping: OpenID 'email'*
+with it. Only together with *System → Settings → Allow users to change email* off.
+
+### How accounts are linked
+
 - Accounts are linked by the server: a provider account signs in as the member it is linked to, else the
   member of the same e-mail, else a new member (unless *Create accounts* is off).
 - The Admin's account is linked by e-mail **only when Authentik vouches for the e-mail**
