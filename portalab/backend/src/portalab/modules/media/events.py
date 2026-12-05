@@ -45,6 +45,8 @@ class Playback(BaseModel):
     percent: float | None = None
     occurred_at: str
     watched_s: float | None = None  # #94: the time actually watched, listened to or read in this sitting
+    # issue 527: on a finished play, this week's sittings of the title added up (the boosters' half watched)
+    watched_total_s: float | None = None
     via: Literal["portal"] | None = None  # #103: played in the portal (its player, its reader)
 
 
@@ -209,7 +211,9 @@ def register_event_types(registry: EventTypeRegistry) -> None:
                 retention_class="business",
                 visibility_class="private",
                 # #94: a sitting's minutes count whether it finished or not; finishing earns a bonus
-                rewardable=frozenset({"kind", "percent", "duration_s", "position_s", "watched_s", "via"})
+                rewardable=frozenset(
+                    {"kind", "percent", "duration_s", "position_s", "watched_s", "watched_total_s", "via"}
+                )
                 if name in ("media.playback_finished", "media.playback_abandoned")
                 else frozenset(),
                 aggregatable=frozenset({"kind", "percent", "via"}),

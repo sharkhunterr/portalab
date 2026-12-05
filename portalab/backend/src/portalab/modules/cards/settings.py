@@ -16,7 +16,9 @@ class CardsConfig:
     video_frames: bool = True
     web_search: bool = False
     cutouts: bool = True
-    content_boosters_per_day: int = 10  # issue 527: a content's boosters a member may be given a day
+    # issue 527: a content's boosters a member may be given a day — no limit by default (#521: the owner's
+    # choice); half of a content actually watched is what stops skipping to the credits
+    content_boosters_per_day: int = 0
 
 
 SETTINGS = {

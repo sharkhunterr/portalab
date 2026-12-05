@@ -707,7 +707,7 @@ async def test_a_contents_boosters_given_each_time_it_is_finished(database: Data
 
 async def test_a_contents_boosters_have_the_daily_share_the_administrators_set(database: Database) -> None:
     """Issue 527 (after issue 521 had lifted it): a member is given at most ``cards.contentBoostersPerDay``
-    contents' boosters in 24 hours (10 by default); 0 lifts the limit."""
+    contents' boosters in 24 hours (none by default, #521); 0 lifts the limit."""
     capabilities = new_registry()
     films = [work(f"Film {index}", 1000 + index, "US", [f"Actor {index}"]) for index in range(14)]
     capabilities.provide(CARD_SOURCES, Sources(films), instance_ref="t", owner="test")

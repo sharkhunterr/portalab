@@ -236,8 +236,9 @@ class RewardPipeline:
                 item.count,
                 reason,
                 item.among,
-                # issue 527: a sitting's boosters only for the time actually watched, the cards judge
-                watched_s=_number(payload.get("watched_s")),
+                # issue 527: boosters only for the time actually watched (this week's sittings of the title
+                # added up), the cards judge
+                watched_s=_number(payload.get("watched_total_s", payload.get("watched_s"))),
                 duration_s=_number(payload.get("duration_s")),
             )
             if not given:

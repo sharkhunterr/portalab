@@ -332,3 +332,41 @@ async def test_season_finished(app: FastAPI, media: MediaHarness, clock: FixedCl
             {"u": str(people["sam"])},
         )
     assert at == clock.now() - timedelta(hours=1)
+
+
+async def test_a_film_seen_over_two_evenings_adds_its_sittings_up(
+    app: FastAPI, media: MediaHarness, clock: FixedClock
+) -> None:
+    """Issue 527: the boosters ask for half of a film actually watched — its finished event tells this week's
+    sittings added up, not only the last evening's."""
+    people = await users(app, media, "nora")
+    plex = media.service(1, "plex")
+    await media.module.library.upsert(
+        [library_record("m7", title="Heat", ids={"tmdb": "949"}, duration_s=6000)], plex
+    )
+    link = await media.module.links.claim(people["nora"], plex.service_id, "nora")
+    await media.module.links.verify(None, link.id, None)
+    fake = media.playback(plex)
+    fake.play(
+        "e1", external_user_id="nora", item_external_id="m7", kind="movie", position_s=0, duration_s=6000
+    )
+    await media.module.poller.poll(plex.service_id, fake)
+    clock.advance(timedelta(minutes=60))
+    fake.play("e1", position_s=3500)
+    await media.module.poller.poll(plex.service_id, fake)
+    fake.stop("e1")
+    await media.module.poller.poll(plex.service_id, fake)
+    clock.advance(timedelta(days=1))  # the next evening, from where she stopped
+    fake.play(
+        "e2", external_user_id="nora", item_external_id="m7", kind="movie", position_s=3500, duration_s=6000
+    )
+    await media.module.poller.poll(plex.service_id, fake)
+    clock.advance(timedelta(minutes=45))
+    fake.play("e2", position_s=5900)
+    await media.module.poller.poll(plex.service_id, fake)
+    fake.stop("e2")
+    await media.module.poller.poll(plex.service_id, fake)
+    finished = [e[1] for e in await media.events("media.playback") if e[0] == "media.playback_finished"]
+    assert len(finished) == 1
+    assert finished[0]["watched_s"] == 2400.0  # the last evening: under half of the film
+    assert finished[0]["watched_total_s"] == 5900.0  # both evenings: well over half

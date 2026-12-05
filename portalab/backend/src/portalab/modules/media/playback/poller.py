@@ -44,6 +44,7 @@ from portalab.modules.media.settings import MediaConfig
 JOB = "media.playback_poll"
 REUSED = timedelta(minutes=30)  # #340: a key ended longer ago than this names another play
 HISTORY = ":history:"  # the sessions of a play read from a history, not followed live
+SITTINGS_WINDOW = timedelta(days=7)  # issue 527: the sittings of a title that add up for its boosters
 STREAM_WINDOW = timedelta(hours=6)  # 032: a portal-player stream tells the session it started that long
 
 
@@ -217,6 +218,10 @@ class PlaybackPoller:
         watched = self._watched(row, now)
         if watched is not None:
             payload["watched_s"] = watched
+            if name == "media.playback_finished" and row.object_id is not None:
+                # issue 527: the boosters ask for half of a content actually watched — a film seen over two
+                # evenings counts both sittings (this week's, of this member, on this title)
+                payload["watched_total_s"] = round(watched + await self._watched_before(session, row, now), 1)
         if row.device == PORTAL_PLAYER:
             payload["via"] = "portal"  # #103: played with the portal's own player (or cast from it)
         dedup = (
@@ -235,6 +240,19 @@ class PlaybackPoller:
             dedup_key=dedup,
         )
         metrics.increment(f"media.playback.{name.split('_', 1)[1]}")
+
+    async def _watched_before(self, session: AsyncSession, row: PlaybackSession, now: datetime) -> float:
+        """Issue 527: what this member watched of this title in their other sittings of the past week."""
+        earlier = await session.execute(
+            select(PlaybackSession.start_position_s, PlaybackSession.max_position_s).where(
+                PlaybackSession.user_id == row.user_id,
+                PlaybackSession.object_id == row.object_id,
+                PlaybackSession.session_key != row.session_key,
+                PlaybackSession.started_at >= now - SITTINGS_WINDOW,
+                PlaybackSession.start_position_s.is_not(None),
+            )
+        )
+        return float(sum(max(0.0, float(end) - float(start or 0.0)) for start, end in earlier.all()))
 
     @staticmethod
     def _watched(row: PlaybackSession, now: datetime) -> float | None:
