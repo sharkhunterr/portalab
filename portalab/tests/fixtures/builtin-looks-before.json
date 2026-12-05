@@ -1906,6 +1906,7 @@
   "notif_water": "notification_animation",
   "notif_wipe": "notification_animation",
   "opt_continue_bigscreen": "widget_option",
+  "opt_continue_compact": "widget_option",
   "opt_services_heartbeat": "widget_option",
   "opt_wheel_casino": "widget_option",
   "opt_wheel_cosmos": "widget_option",

@@ -2,6 +2,7 @@ import { Link, useParams } from "react-router";
 import { PageHeader } from "../../../design-system/components/PageHeader";
 import { FunctionalState } from "../../../design-system/state/FunctionalState";
 import { useT } from "../../../i18n/hooks/useT";
+import { useNameOf } from "../admin/console/api";
 import { useProduct } from "../api";
 import "../marketplace.css";
 import { ProductSheet, PurchaseBar, TryOn } from "./ProductSheet";
@@ -14,6 +15,7 @@ export function ProductDetail() {
   const t = useT();
   const { key = "" } = useParams();
   const product = useProduct(key);
+  const nameOf = useNameOf();
   if (product.isPending) return <FunctionalState state="loading" />;
   if (product.isError || !product.data) {
     return (
@@ -28,7 +30,8 @@ export function ProductDetail() {
     <div className="ds-stack product-page">
       <PageHeader
         icon="shop"
-        title={data.name}
+        // issue 532: in the interface's language, as its description (the server's pick follows the browser)
+        title={nameOf(data.names, data.name)}
         secondary={
           <Link className="ds-button ds-button--secondary" to="/marketplace">
             {t("marketplace:product.back")}

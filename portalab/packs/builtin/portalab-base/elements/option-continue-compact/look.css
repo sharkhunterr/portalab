@@ -1,0 +1,91 @@
+/* « Compact list » for « Continue » (issue 532): every title in progress on a slim row, one under the other —
+   a small poster, the name, what it is and what is left, the progress bar under them. The rows that do not
+   fit wait behind the frame's « +N »; two columns when the block is wide. The single-row form stays the
+   widget's own (its hook: the widget's frame — or its preview in the shop — data-widget-option ~= « compactlist »). */
+
+:is(.widget-frame,.widget-preview__scaled)[data-widget-option~="compactlist"] .widget-continue:not([data-compact]) {
+  grid-auto-flow: row;
+  grid-auto-columns: auto;
+  grid-auto-rows: max-content;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 0.35rem;
+  overflow: hidden;
+  padding-block-end: 0;
+}
+@container widget-body (min-width: 34rem) {
+  :is(.widget-frame,.widget-preview__scaled)[data-widget-option~="compactlist"] .widget-continue:not([data-compact]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 0.6rem;
+  }
+}
+
+/* a row: the poster, then its words */
+:is(.widget-frame,.widget-preview__scaled)[data-widget-option~="compactlist"] .widget-continue:not([data-compact]) li > :is(a, span, .widget-continue__resume) {
+  grid-template-columns: 2.4rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.65rem;
+  block-size: auto;
+  padding: 0.4rem 0.6rem 0.4rem 0.4rem;
+  border-radius: var(--radius-md);
+}
+:is(.widget-frame,.widget-preview__scaled)[data-widget-option~="compactlist"] .widget-continue:not([data-compact]) .widget-continue__art {
+  inline-size: 2.4rem;
+  block-size: auto;
+  max-block-size: none;
+  aspect-ratio: 2 / 3;
+  border-radius: 0.3rem;
+  box-shadow: 0 0.2rem 0.5rem -0.2rem color-mix(in srgb, var(--color-text) 35%, transparent);
+}
+:is(.widget-frame,.widget-preview__scaled)[data-widget-option~="compactlist"] .widget-continue:not([data-compact]) .widget-continue__kind,
+:is(.widget-frame,.widget-preview__scaled)[data-widget-option~="compactlist"] .widget-continue:not([data-compact]) .widget-continue__facts {
+  display: none;
+}
+
+/* its words: the name (and what is left) on top, what it is under, the bar at the foot */
+:is(.widget-frame,.widget-preview__scaled)[data-widget-option~="compactlist"] .widget-continue:not([data-compact]) .widget-continue__text {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "title title"
+    "meta left"
+    "bar bar";
+  align-items: baseline;
+  gap: 0.15rem 0.6rem;
+}
+:is(.widget-frame,.widget-preview__scaled)[data-widget-option~="compactlist"] .widget-continue:not([data-compact]) .widget-continue__title {
+  grid-area: title;
+  font-size: var(--font-size-sm);
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
+:is(.widget-frame,.widget-preview__scaled)[data-widget-option~="compactlist"] .widget-continue:not([data-compact]) .widget-continue__meta {
+  grid-area: meta;
+}
+:is(.widget-frame,.widget-preview__scaled)[data-widget-option~="compactlist"] .widget-continue:not([data-compact]) .widget-continue__left {
+  grid-area: left;
+  white-space: nowrap;
+}
+:is(.widget-frame,.widget-preview__scaled)[data-widget-option~="compactlist"] .widget-continue:not([data-compact]) .widget-continue__bar {
+  grid-area: bar;
+  block-size: 0.22rem;
+  margin-block-start: 0.15rem;
+}
+
+/* hovered: the row lights up, its poster lifts */
+:is(.widget-frame,.widget-preview__scaled)[data-widget-option~="compactlist"] .widget-continue:not([data-compact]) li > :is(a, .widget-continue__resume) {
+  transition: background-color 160ms ease;
+}
+:is(.widget-frame,.widget-preview__scaled)[data-widget-option~="compactlist"] .widget-continue:not([data-compact]) .widget-continue__art {
+  transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+:is(.widget-frame,.widget-preview__scaled)[data-widget-option~="compactlist"] .widget-continue:not([data-compact]) li > :is(a, .widget-continue__resume):hover .widget-continue__art {
+  transform: translateY(-2px) scale(1.04);
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.widget-frame,.widget-preview__scaled)[data-widget-option~="compactlist"] .widget-continue:not([data-compact]) .widget-continue__art {
+    transition: none;
+  }
+  :is(.widget-frame,.widget-preview__scaled)[data-widget-option~="compactlist"] .widget-continue:not([data-compact]) li > :is(a, .widget-continue__resume):hover .widget-continue__art {
+    transform: none;
+  }
+}

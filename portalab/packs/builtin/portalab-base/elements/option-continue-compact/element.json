@@ -1,0 +1,28 @@
+{
+  "type": "widget_option",
+  "product": "opt_continue_compact",
+  "names": {
+    "en": "Compact list for « Continue »",
+    "fr": "Liste compacte pour « Continuer »"
+  },
+  "descriptions": {
+    "en": "Every title in progress on a slim row, one under the other: a small poster, its name, what is left and its progress bar. Many titles in a small block, two columns when it is wide; the ones that do not fit wait behind « +N ». Its original look stays yours; chosen in its settings once bought.",
+    "fr": "Chaque titre en cours sur une ligne fine, l'un sous l'autre : une petite affiche, son nom, ce qu'il reste et sa barre de progression. Beaucoup de titres dans un petit bloc, deux colonnes quand il est large ; ceux qui ne tiennent pas attendent derrière « +N ». Son visuel d'origine reste disponible ; à choisir dans ses réglages une fois acheté."
+  },
+  "payload": {
+    "widget": "media.continue"
+  },
+  "render": {
+    "kind": "css",
+    "css": [
+      "look.css"
+    ]
+  },
+  "economy": {
+    "price": 400,
+    "rarity": "common",
+    "collection": "widgets",
+    "icon": "list"
+  },
+  "look": "compactlist"
+}
