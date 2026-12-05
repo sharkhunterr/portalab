@@ -3,6 +3,24 @@
 All notable changes to Portalab. The release pages (GitLab, GitHub) show the curated notes of
 [GITHUB_RELEASES.md](GITHUB_RELEASES.md); this file is generated from the commits by `npm run release`.
 
+## [1.11.0](https://github.com/sharkhunterr/portalab/compare/v1.10.2...v1.11.0) (2026-12-05)
+
+
+### Features
+
+* **dashboard:** the playback state in its colour on « Playing on the server » ([41e7254](https://github.com/sharkhunterr/portalab/commit/41e7254fee50f2f5672b12951194367cb392a090))
+* **identity:** show the provider's set-up for the single sign-on ([bf60c56](https://github.com/sharkhunterr/portalab/commit/bf60c569f55c2229651c28cbd3240d069aa6f4dc))
+* **media:** who watches in « Playing on the server », a widget option of the shop ([afd4719](https://github.com/sharkhunterr/portalab/commit/afd47193bc376ed85a3443f21e8f3a50cec80f0c))
+* **visuals:** the sign-in page's background — a wall of the library's posters, or an animated background ([f425fbe](https://github.com/sharkhunterr/portalab/commit/f425fbeb74593ee06e7d7fe4dcab7c6eee6ee55b))
+
+
+### Bug Fixes
+
+* **identity:** a wrong provider address no longer answers « Internal error » ([8db3489](https://github.com/sharkhunterr/portalab/commit/8db348921ad4c3aabb1483e1a6a04c0a74054355))
+* **identity:** say why a provider account found no portal account ([45b532f](https://github.com/sharkhunterr/portalab/commit/45b532f76c6258172c9e1cb8f9a4552236fabf55))
+* **identity:** take the provider's address as pasted, discovery URL included ([ef7e324](https://github.com/sharkhunterr/portalab/commit/ef7e32487d6762567d6195d94a467175cf0871d2))
+* **media:** who watches names the members — a « what I am watching now » visibility of its own ([57a9901](https://github.com/sharkhunterr/portalab/commit/57a9901a27ccd387e87f6110d3adfeff6a959e1a))
+
 ### [1.10.2](https://github.com/sharkhunterr/portalab/compare/v1.10.1...v1.10.2) (2026-12-05)
 
 
