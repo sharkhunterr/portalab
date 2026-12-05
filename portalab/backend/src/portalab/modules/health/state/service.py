@@ -118,6 +118,7 @@ class StateService:
                 consecutive_failures=failures,
                 maintenance_active=maintenance is not None,
                 last_warning=bool(last and last.ok and last.error_code),
+                recent_latency_ms=tuple(sample.latency_ms for sample in samples if sample.ok),
             ),
             maintenance,
         )

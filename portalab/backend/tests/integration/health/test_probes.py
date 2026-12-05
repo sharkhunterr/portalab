@@ -250,3 +250,27 @@ async def test_alerting_rule_and_service_overrides(hl: HealthHarness, clock: Fix
     assert [(r.audience.permission, r.category) for r in notify.sent] == [
         ("services.manage", "system.health_email")
     ]  # told as soon as it was down
+
+
+async def test_recent_errors_are_recent(hl: HealthHarness, clock: FixedClock) -> None:
+    """Issue 540: the service's recent errors are those seen this week — an error back after a quiet week
+    counts afresh, never weeks of attempts."""
+    service = await hl.service("Flaky")
+    runner = hl.module.runner
+    hl.cn.remote.mode = "error"
+    for _ in range(3):
+        clock.advance(STEP)
+        await runner.probe(service)
+    hl.cn.remote.mode = "ok"
+    clock.advance(STEP)
+    await runner.probe(service)
+    [error] = await hl.module.history.recent_errors(service)
+    assert error["count"] == 3
+    clock.advance(timedelta(days=8))
+    await runner.probe(service)
+    assert await hl.module.history.recent_errors(service) == []  # last seen a week ago: history
+    hl.cn.remote.mode = "error"
+    clock.advance(STEP)
+    await runner.probe(service)
+    [again] = await hl.module.history.recent_errors(service)
+    assert again["count"] == 1  # counted afresh

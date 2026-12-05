@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from portalab.modules.health.state.deriver import Inputs, Thresholds, derive
+from portalab.modules.health.state.deriver import Derived, Inputs, Thresholds, derive
 
 NOW = datetime(2026, 10, 2, 12, 0, tzinfo=UTC)
 T = Thresholds(degraded_latency_ms=1000, unavailable_after_failures=3, stale_after_seconds=300)
@@ -53,3 +53,15 @@ def test_maintenance_reverts_after() -> None:
 def test_deterministic() -> None:
     sample = inputs(consecutive_failures=2, last_ok=False)
     assert derive(sample, T) == derive(sample, T)
+
+
+def test_one_slow_probe_is_not_degraded() -> None:
+    """Issue 540: one slow answer (an API's hiccup) no longer flips a service to « degraded » for a minute —
+    slowness counts once the last three probes are all slow."""
+    thresholds = Thresholds()
+    spike = inputs(last_latency_ms=4200.0, recent_latency_ms=(4200.0, 300.0, 280.0))
+    assert derive(spike, thresholds).state == "operational"
+    lasting = inputs(last_latency_ms=2100.0, recent_latency_ms=(2100.0, 1900.0, 1700.0, 200.0))
+    assert derive(lasting, thresholds) == Derived("degraded", "latency")
+    young = inputs(last_latency_ms=2100.0, recent_latency_ms=(2100.0, 1900.0))  # not three probes yet
+    assert derive(young, thresholds).state == "operational"

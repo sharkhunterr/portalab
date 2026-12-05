@@ -4,7 +4,7 @@
 partitioned by month and thinned by dropping partitions; ``state_history`` is append-only.
 """
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID
 
@@ -83,6 +83,10 @@ class HealthRollup(HealthBase):
     ok_samples: Mapped[int] = mapped_column(Integer, nullable=False)
     p95_latency_ms: Mapped[float | None] = mapped_column(Float)
     downtime_seconds: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+# issue 540: an error unseen this long is history — not shown, and counted afresh if it comes back
+ERRORS_QUIET = timedelta(days=7)
 
 
 class RecentError(HealthBase):

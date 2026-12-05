@@ -289,6 +289,11 @@
   font-size: 0.75rem;
   font-weight: var(--font-weight-bold);
 }
+.svc-detail__when {
+  margin-inline-start: auto;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
 .svc-detail__missing {
   display: flex;
   align-items: center;

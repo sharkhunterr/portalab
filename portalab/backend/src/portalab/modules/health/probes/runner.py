@@ -7,13 +7,14 @@ import asyncio
 import time
 from typing import Any
 
+from sqlalchemy import case
 from sqlalchemy.dialects.postgresql import insert
 
 from portalab.capabilities.health import HEALTH_PROBE, ProbeResult
 from portalab.capabilities.results import Available, CapabilityResult
 from portalab.core.logging import redact_text
 from portalab.core.time import utc_now
-from portalab.modules.health.models import HealthSample, RecentError
+from portalab.modules.health.models import ERRORS_QUIET, HealthSample, RecentError
 from portalab.modules.health.observability import metric_part, metrics
 from portalab.modules.health.state.service import StateService
 
@@ -84,7 +85,19 @@ class ProbeRunner:
                     )
                     .on_conflict_do_update(
                         constraint="uq_recent_errors_code",
-                        set_={"count": RecentError.count + 1, "last_seen_at": checked_at, "message": message},
+                        # issue 540: an error back after a quiet week starts again — never weeks of counts
+                        set_={
+                            "count": case(
+                                (RecentError.last_seen_at < checked_at - ERRORS_QUIET, 1),
+                                else_=RecentError.count + 1,
+                            ),
+                            "occurred_at": case(
+                                (RecentError.last_seen_at < checked_at - ERRORS_QUIET, checked_at),
+                                else_=RecentError.occurred_at,
+                            ),
+                            "last_seen_at": checked_at,
+                            "message": message,
+                        },
                     )
                 )
         metrics.increment(f"health.probes.{'ok' if ok else 'failed'}")

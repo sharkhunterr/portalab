@@ -7,7 +7,8 @@ from typing import Any
 
 from sqlalchemy import select
 
-from portalab.modules.health.models import HealthRollup, InfraSample, RecentError, StateHistory
+from portalab.core.time import utc_now
+from portalab.modules.health.models import ERRORS_QUIET, HealthRollup, InfraSample, RecentError, StateHistory
 from portalab.modules.health.rollups.availability import HOUR, hour_start
 from portalab.modules.health.state.service import StateService
 
@@ -104,7 +105,11 @@ class HistoryQuery:
             rows = (
                 await session.execute(
                     select(RecentError)
-                    .where(RecentError.service_id == service_id)
+                    .where(
+                        RecentError.service_id == service_id,
+                        # issue 540: recent ones only — an error last seen weeks ago is history
+                        RecentError.last_seen_at >= utc_now(self.state.clock) - ERRORS_QUIET,
+                    )
                     .order_by(RecentError.last_seen_at.desc())
                     .limit(limit)
                 )

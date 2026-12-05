@@ -33,11 +33,16 @@ class Inputs:
     consecutive_failures: int
     maintenance_active: bool
     last_warning: bool = False  # #49/#50: the last probe answered but reported a problem
+    # issue 540: the latest probes' latencies, newest first — slowness counts once it lasts
+    recent_latency_ms: tuple[float | None, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
 class Thresholds:
     degraded_latency_ms: int = 1500
+    # issue 540: how many probes in a row must be slow before « degraded » — one slow answer (an API's
+    # hiccup, a busy minute) no longer flips the state for a minute
+    slow_probes: int = 3
     unavailable_after_failures: int = 3
     stale_after_seconds: int = 300
 
@@ -65,8 +70,20 @@ def derive(inputs: Inputs, thresholds: Thresholds) -> Derived:
         return Derived("degraded", "probe")
     if inputs.connection_state == "error":
         return Derived("degraded", "breaker")
-    if inputs.last_latency_ms is not None and inputs.last_latency_ms > thresholds.degraded_latency_ms:
+    if _slow(inputs, thresholds):
         return Derived("degraded", "latency")
     if inputs.last_warning:
         return Derived("degraded", "warning")
     return Derived("operational", "probe")
+
+
+def _slow(inputs: Inputs, thresholds: Thresholds) -> bool:
+    """Slow for long enough: the last ``slow_probes`` probes all over the threshold (without their history,
+    the last probe alone, as before)."""
+    limit = thresholds.degraded_latency_ms
+    if not inputs.recent_latency_ms:
+        return inputs.last_latency_ms is not None and inputs.last_latency_ms > limit
+    latest = inputs.recent_latency_ms[: max(1, thresholds.slow_probes)]
+    return len(latest) >= max(1, thresholds.slow_probes) and all(
+        latency is not None and latency > limit for latency in latest
+    )

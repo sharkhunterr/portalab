@@ -153,7 +153,11 @@ export function ServiceDetail({ serviceId, name }: { serviceId: string; name: st
       detail,
       "maintenance",
     ) ?? [];
-  const errors = sectionData<Array<{ code: string; count: number; message: string }>>(detail, "errors") ?? [];
+  const errors =
+    sectionData<Array<{ code: string; count: number; message: string; last_seen_at?: string }>>(
+      detail,
+      "errors",
+    ) ?? [];
   const tickets =
     sectionData<Array<{ id?: string; title?: string; label?: string }>>(detail, "tickets") ?? [];
   const unavailable = Object.entries(detail?.sections ?? {})
@@ -315,6 +319,12 @@ export function ServiceDetail({ serviceId, name }: { serviceId: string; name: st
                   <li key={error.code}>
                     <span className="svc-detail__count">×{error.count}</span>
                     <span>{error.message}</span>
+                    {/* issue 540: when it was last seen — recent errors only, never weeks of counts */}
+                    {error.last_seen_at ? (
+                      <small className="svc-detail__when">
+                        {format.relative((Date.parse(error.last_seen_at) - Date.now()) / 1000)}
+                      </small>
+                    ) : null}
                   </li>
                 ))}
               </ul>
