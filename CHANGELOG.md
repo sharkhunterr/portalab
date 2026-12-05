@@ -3,6 +3,30 @@
 All notable changes to Portalab. The release pages (GitLab, GitHub) show the curated notes of
 [GITHUB_RELEASES.md](GITHUB_RELEASES.md); this file is generated from the commits by `npm run release`.
 
+## [1.10.0](https://github.com/sharkhunterr/portalab/compare/v1.9.1...v1.10.0) (2026-12-05)
+
+
+### Features
+
+* **news:** a newsletter's article cover — its posters as a tilted wall, its title over it ([ee3d6e3](https://github.com/sharkhunterr/portalab/commit/ee3d6e3958659cbf4b3386b617581c8a990dc3ac))
+* **notifications:** livelier level-up and purchase e-mails, in the portal's look ([c9487ed](https://github.com/sharkhunterr/portalab/commit/c9487ede7b2fb96bf3660616e5f74d2897e92203))
+* **notifications:** the e-mails show Portalab's own icons, never emoji ([aeb0208](https://github.com/sharkhunterr/portalab/commit/aeb02081f1230b3298cba25d623a46a741a43cc4))
+* **shop:** a compact list look for « Continue » — every title in progress on a slim row ([b3aed63](https://github.com/sharkhunterr/portalab/commit/b3aed632fc0998f85d017403eb2aaa82410a4b0c))
+* **ui:** Portalab's themes put the navigation in a bottom bar on a phone, as Pain d'épices does ([2c4062f](https://github.com/sharkhunterr/portalab/commit/2c4062fbc1c8fe7f3c1d1539ab60a4a191a870d2))
+
+
+### Bug Fixes
+
+* **campaigns:** the campaigns page lists every campaign — running, coming up, over — briefly; each opens its page ([4d398c1](https://github.com/sharkhunterr/portalab/commit/4d398c1b608784521dfcf3dc2af30788ff6365a1))
+* **dashboard:** incidents, campaigns and latest news read in a half-width block on a phone ([8b5b164](https://github.com/sharkhunterr/portalab/commit/8b5b16466a4c46276fb3200a181d94163affd0ca))
+* **dashboard:** the Advent calendar widget fits each block shape ([9b28e2d](https://github.com/sharkhunterr/portalab/commit/9b28e2d41f54b0cd133028363a8b101ec22aa932))
+* **dashboard:** the Advent calendar widget no longer shows a square box inside its frame ([db05bf7](https://github.com/sharkhunterr/portalab/commit/db05bf7208cc4b74d38839c32b5362b5c59110cf))
+* **dashboard:** the Advent word shows wherever it fits, at any text size; shorter compact texts in English ([533d07b](https://github.com/sharkhunterr/portalab/commit/533d07bffd590b8f96166280c7bfbd26be1e36a4))
+* **dashboard:** the radio on a single row keeps off the block's edges ([e5faa9b](https://github.com/sharkhunterr/portalab/commit/e5faa9b8515484d1db6da8bdabdce52078334a5e))
+* **dashboard:** the server and storage widgets fit their block's shape, with no empty band ([e1bb9e2](https://github.com/sharkhunterr/portalab/commit/e1bb9e22775146b38d6fdc8afec7e354a14287c4))
+* **dashboard:** the server widget's head on one line, its facts no longer cut on a phone ([42aa87d](https://github.com/sharkhunterr/portalab/commit/42aa87d08db765944731c18ded99bada9acf1daf))
+* **health:** one slow answer no longer shows a service « degraded »; recent errors are this week's ([27f3f37](https://github.com/sharkhunterr/portalab/commit/27f3f3717190ba679e3cacd7d900c9bb0b815a5b))
+
 ### [1.9.1](https://github.com/sharkhunterr/portalab/compare/v1.9.0...v1.9.1) (2026-12-04)
 
 
