@@ -68,6 +68,8 @@ class ActiveWidget:
                 {
                     "key": c.key,
                     "title": c.name,
+                    # issue 531: its names per language — the member's picks the one shown
+                    "names": dict((view or {}).get("names") or {}),
                     "route": f"/campaigns/{c.key}",
                     # 027: the running window — how long is left and how far through it we are
                     "starts_at": window["start_at"] if window else c.started_at.isoformat(),

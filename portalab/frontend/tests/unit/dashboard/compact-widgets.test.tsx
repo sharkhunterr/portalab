@@ -155,7 +155,7 @@ describe("compact widgets", () => {
 
   it("incidents: all is well, or the incident going on", () => {
     show("support.incidents", { open: 0, items: [] }, { compact: true });
-    expect(document.querySelector(".incidents-widget--compact[data-ok]")).not.toBeNull();
+    expect(document.querySelector(".incidents-compact[data-ok]")).not.toBeNull();
   });
 
   it("the campaign: what it boosts and how long is left", () => {
@@ -166,8 +166,10 @@ describe("compact widgets", () => {
         items: [
           {
             key: "autumn",
-            title: "Autumn festival",
+            title: "Fête d'automne",
+            names: { fr: "Fête d'automne", en: "Autumn festival" },
             route: "/campaigns/autumn",
+            starts_at: new Date(Date.now() - 3 * 86_400_000).toISOString(),
             ends_at: ends,
             description: "",
             boosts: [{ value: "xp", factor: 1.5 }],
@@ -176,8 +178,24 @@ describe("compact widgets", () => {
       },
       { compact: true },
     );
+    // issue 531: its name in the member's language, the days left, how far through its window
     expect(screen.getByText("Autumn festival")).toBeInTheDocument();
+    expect(screen.getByText("3 days left")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("50");
     expect(screen.getByText("×1.5 XP")).toBeInTheDocument();
+  });
+
+  it("latest news: its rows, and the latest article as a card for a narrow block (issue 531)", () => {
+    show("news.latest", {
+      items: [
+        { title: "Weekly letter", route: "/news/weekly", meta: "2026-12-04" },
+        { title: "Older news", route: "/news/older", meta: "2026-12-01" },
+      ],
+    });
+    const card = document.querySelector(".skin-news__card");
+    expect(card?.getAttribute("href")).toBe("/news/weekly");
+    expect(card?.textContent).toContain("Weekly letter");
+    expect(document.querySelectorAll(".skin-news__rows .widget-row")).toHaveLength(2);
   });
 
   it("the shop window: its first product and its price", () => {

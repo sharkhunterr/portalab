@@ -152,5 +152,6 @@
   "page.endedOn": "ended on {date}",
   "page.section.live": "Running now",
   "page.section.upcoming": "Coming up",
-  "page.section.ended": "Over"
+  "page.section.ended": "Over",
+  "widget.daysLeft": "{count, plural, one {# day left} other {# days left}}"
 }

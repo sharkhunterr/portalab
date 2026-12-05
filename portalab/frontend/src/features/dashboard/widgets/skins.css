@@ -1684,3 +1684,73 @@
 .widget-frame[data-tile] .widget-continue[data-compact] :is(.widget-continue__facts, .widget-continue__left) {
   display: none;
 }
+
+/* --- latest news, classic: its rows; in a narrow block, the latest article as a card (issue 531) ----------- */
+.skin-news {
+  position: relative;
+  block-size: 100%;
+}
+.skin-news__rows {
+  block-size: 100%;
+}
+.skin-news__card {
+  display: none;
+}
+@container widget-body (max-width: 16rem) {
+  /* hidden but laid out: the frame still measures its rows, so « +N » keeps counting the others */
+  .skin-news__rows {
+    visibility: hidden;
+  }
+  /* the card shows one article: the next rows go past the bottom, counted in « +N » */
+  .skin-news__rows .widget-rows > li + li {
+    margin-block-start: 100cqh;
+  }
+  .skin-news__card {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    align-items: end;
+    block-size: 100%;
+    overflow: hidden;
+    border-radius: var(--radius-md);
+    color: white;
+    text-decoration: none;
+  }
+  .skin-news__card .news-cover {
+    position: absolute;
+    inset: 0;
+    aspect-ratio: auto;
+    block-size: 100%;
+    border-radius: inherit;
+  }
+  /* the cover's own title would repeat the article's: the posters alone behind it */
+  .skin-news__card .news-cover__art {
+    display: none;
+  }
+  .skin-news__text {
+    position: relative;
+    display: grid;
+    gap: 0.2rem;
+    padding: var(--space-3);
+    background: linear-gradient(to top, var(--scrim), transparent);
+  }
+  .skin-news__text small {
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    opacity: 0.85;
+  }
+  .skin-news__text strong {
+    display: -webkit-box;
+    overflow: hidden;
+    font-family: var(--font-display);
+    font-size: var(--font-size-sm);
+    line-height: 1.25;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+  .skin-news__card:hover .news-cover {
+    filter: brightness(1.08);
+  }
+}

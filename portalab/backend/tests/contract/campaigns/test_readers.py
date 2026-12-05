@@ -38,6 +38,7 @@ async def test_readers_and_sources(cm: CampHarness) -> None:
     assert widget is not None
     payload = await widget.provider.load(cm.p("ursula"), {}, DEFAULT_CONTEXT)
     assert payload.state == "available" and payload.data["items"][0]["route"] == "/campaigns/halloween"  # type: ignore[index]
+    assert payload.data["items"][0]["names"]["en"] == "Halloween"  # type: ignore[index] — issue 531
     provider = next(
         p.provider for p in capabilities.system_providers(MODIFIERS) if p.instance_ref == "campaigns"
     )

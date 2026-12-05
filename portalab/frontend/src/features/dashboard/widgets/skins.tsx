@@ -478,6 +478,35 @@ function Live({ Original, ...props }: SkinProps) {
 }
 
 // --- registration ------------------------------------------------------------------------------------------
+// --- latest news, « classic »: its rows — and in a narrow block (a half-width phone tile), the latest article
+// as a card instead: its cover (a newsletter's posters, issue 528) with its date and title over it (issue 531)
+function NewsLatest({ Original, ...props }: SkinProps) {
+  const format = useFormat();
+  const first = itemsOf(props).find((c) => c.title);
+  if (!first) return <Original {...props} />;
+  const date =
+    first.meta && ISO.test(first.meta)
+      ? format.date(`${first.meta.slice(0, 10)}T12:00:00`, "medium")
+      : first.meta;
+  return (
+    <div className="skin-news">
+      <div className="skin-news__rows">
+        <Original {...props} />
+      </div>
+      <Link to={first.route ?? "/news"} className="skin-news__card">
+        <Cover seed={first.cover ?? first.title ?? ""} art={first.art} />
+        <span className="skin-news__text">
+          {date ? <small>{date}</small> : null}
+          <strong>
+            {(first as { unread?: boolean }).unread ? <UnreadDot /> : null}
+            {first.title}
+          </strong>
+        </span>
+      </Link>
+    </div>
+  );
+}
+
 function skin(
   id: string,
   looks: Record<string, ComponentType<SkinProps>>,
@@ -500,7 +529,7 @@ skin("gamification.daily_objectives", { liquid: Liquid });
 skin("media.posters", { deck: Deck });
 skin("media.stats", { countup: CountUp });
 skin("media.wall", { kenburns: KenBurns });
-skin("news.latest", { carousel: Carousel }, "list");
+skin("news.latest", { classic: NewsLatest, carousel: Carousel }, "list");
 skin("dashboard.clock", { analog: AnalogClock });
 skin("dashboard.countdown", { flip: CountdownFlip });
 skin("community.activity", { live: Live });

@@ -401,6 +401,18 @@
 .widget-frame__title .ds-icon {
   color: var(--color-accent);
 }
+/* Issue 531: a narrow tile keeps its « +N » and actions on the title's line — the title wraps, the tools
+   never fall to a line of their own */
+@container widget-cell (max-width: 16rem) {
+  .widget-frame__header {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+  }
+  .widget-frame__title {
+    flex: 1;
+    min-inline-size: 0;
+  }
+}
 
 .widget__badge,
 .widget__meta {

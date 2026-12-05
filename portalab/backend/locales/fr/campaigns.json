@@ -152,5 +152,6 @@
   "page.endedOn": "terminée le {date}",
   "page.section.live": "En cours",
   "page.section.upcoming": "À venir",
-  "page.section.ended": "Terminées"
+  "page.section.ended": "Terminées",
+  "widget.daysLeft": "J-{count}"
 }

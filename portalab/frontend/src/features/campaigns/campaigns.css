@@ -807,3 +807,89 @@ a.campaign-badge:focus-visible {
 :root[data-motion="none"] .campaign-tile:hover {
   transform: none;
 }
+
+/* Issue 531: the running campaign on a single row — name and days left over its window's bar, the boosts
+   at the end when the row is wide enough (a half-width block on a phone has room for little) */
+.campaigns-compact {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  block-size: 100%;
+  padding-inline: var(--space-3);
+  background: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--color-accent) 16%, transparent),
+    transparent 70%
+  );
+  color: inherit;
+  text-decoration: none;
+}
+.campaigns-compact__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border-radius: var(--radius-md);
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+}
+.campaigns-compact__main {
+  display: grid;
+  flex: 1;
+  gap: 0.3rem;
+  min-inline-size: 0;
+}
+.campaigns-compact__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+.campaigns-compact__top strong {
+  overflow: hidden;
+  font-size: var(--font-size-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.campaigns-compact__left {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.2rem;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+}
+.campaigns-compact__track {
+  display: block;
+  block-size: 0.3rem;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-text) 12%, transparent);
+}
+.campaigns-compact__track > span {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--color-accent);
+}
+.campaigns-compact__boosts {
+  flex: none;
+  max-inline-size: 40%;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.campaigns-compact:hover strong {
+  color: var(--color-accent);
+}
+@container widget-body (max-width: 20rem) {
+  .campaigns-compact__boosts {
+    display: none;
+  }
+}

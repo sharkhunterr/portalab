@@ -552,5 +552,6 @@
   "ticket.assignedTo": "Assigned to {name}",
   "ticket.assignedSomeone": "Assigned",
   "ticket.notAssigned": "Unassigned",
-  "queue.stateCount": "{count, plural, one {# ticket} other {# tickets}}"
+  "queue.stateCount": "{count, plural, one {# ticket} other {# tickets}}",
+  "widget.noIncident": "No ongoing incident"
 }

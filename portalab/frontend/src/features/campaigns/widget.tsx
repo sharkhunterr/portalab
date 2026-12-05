@@ -2,14 +2,16 @@ import { Link } from "react-router";
 import { Icon } from "../../design-system/components/Icon";
 import { useFormat } from "../../i18n/format/useFormat";
 import { useT } from "../../i18n/hooks/useT";
-import { CompactLine } from "../dashboard/widgets/compact";
 import { registerWidgetComponent, type WidgetProps } from "../dashboard/widgets/registry";
+import { useCampaignName } from "./CampaignBadge";
 import { WindowProgress } from "./WindowProgress";
 import "./campaigns.css";
 
 interface Item {
   key: string;
   title: string;
+  /** issue 531: its names per language — the member's picks the one shown */
+  names?: Record<string, string>;
   route: string;
   starts_at?: string | null;
   ends_at: string | null;
@@ -24,6 +26,7 @@ const VALUE_ICONS: Record<string, string> = { xp: "sparkles", coins: "coins", co
 function CampaignsWidget({ payload, compact }: WidgetProps) {
   const t = useT();
   const format = useFormat();
+  const campaignName = useCampaignName();
   const data = (payload.data ?? {}) as {
     items?: Item[];
     next?: { title: string; starts_at: string | null; route: string } | null;
@@ -50,28 +53,7 @@ function CampaignsWidget({ payload, compact }: WidgetProps) {
     );
   }
   const first = items[0];
-  if (compact && first) {
-    // 027 (#36): the running campaign — what it boosts and how long is left
-    const left = first.ends_at ? (Date.parse(first.ends_at) - Date.now()) / 1000 : null;
-    return (
-      <CompactLine
-        to={first.route}
-        icon="star"
-        title={first.title}
-        detail={first.boosts
-          .map((boost) => `×${boost.factor} ${t(`gamification:value.${boost.value}`)}`)
-          .join(" · ")}
-        end={
-          left !== null ? (
-            <>
-              <Icon name="hourglass" size={12} />
-              {left > 0 ? format.relative(left) : t("campaigns:page.ended")}
-            </>
-          ) : null
-        }
-      />
-    );
-  }
+  if (compact && first) return <CampaignCompact item={first} />;
   return (
     <ul className="campaigns-widget">
       {items.map((item) => {
@@ -84,7 +66,9 @@ function CampaignsWidget({ payload, compact }: WidgetProps) {
                   <Icon name="star" size={16} />
                 </span>
                 <span className="campaigns-widget__name">
-                  <strong>{item.title}</strong>
+                  <strong>
+                    {campaignName({ key: item.key, names: item.names ?? null, name: item.title })}
+                  </strong>
                   {item.description ? (
                     <span className="campaigns-widget__pitch">{item.description}</span>
                   ) : null}
@@ -116,6 +100,59 @@ function CampaignsWidget({ payload, compact }: WidgetProps) {
         );
       })}
     </ul>
+  );
+}
+
+/** Days left, briefly (« J-29 », « 29d left ») — a half-width block has room for little. */
+function useDaysLeft() {
+  const t = useT();
+  return (endsAt: string) => {
+    const days = Math.ceil((Date.parse(endsAt) - Date.now()) / 86_400_000);
+    return days > 0 ? t("campaigns:widget.daysLeft", { count: days }) : t("campaigns:page.ended");
+  };
+}
+
+/** 027 (#36), issue 531: the running campaign on a single row — its name, the time left and how far through
+ * its window we are; what it boosts when the row is wide enough. */
+function CampaignCompact({ item }: { item: Item }) {
+  const t = useT();
+  const campaignName = useCampaignName();
+  const daysLeft = useDaysLeft();
+  const title = campaignName({ key: item.key, names: item.names ?? null, name: item.title });
+  const from = item.starts_at ? Date.parse(item.starts_at) : Number.NaN;
+  const to = item.ends_at ? Date.parse(item.ends_at) : Number.NaN;
+  const ratio = to > from ? Math.min(1, Math.max(0, (Date.now() - from) / (to - from))) : null;
+  const boosts = item.boosts.map((b) => `×${b.factor} ${t(`gamification:value.${b.value}`)}`).join(" · ");
+  return (
+    <Link to={item.route} className="campaigns-compact" title={boosts || undefined}>
+      <span className="campaigns-compact__icon" aria-hidden="true">
+        <Icon name="star" size={16} />
+      </span>
+      <span className="campaigns-compact__main">
+        <span className="campaigns-compact__top">
+          <strong>{title}</strong>
+          {item.ends_at ? (
+            <span className="campaigns-compact__left">
+              <Icon name="hourglass" size={12} />
+              {daysLeft(item.ends_at)}
+            </span>
+          ) : null}
+        </span>
+        {ratio !== null ? (
+          <span
+            className="campaigns-compact__track"
+            role="progressbar"
+            aria-label={title}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(ratio * 100)}
+          >
+            <span style={{ inlineSize: `${ratio * 100}%` }} />
+          </span>
+        ) : null}
+      </span>
+      {boosts ? <small className="campaigns-compact__boosts">{boosts}</small> : null}
+    </Link>
   );
 }
 

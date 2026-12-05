@@ -1,7 +1,6 @@
 import { Link } from "react-router";
 import { Icon } from "../../../design-system/components/Icon";
 import { useT } from "../../../i18n/hooks/useT";
-import { CompactLine } from "../../dashboard/widgets/compact";
 import { registerWidgetComponent, type WidgetProps } from "../../dashboard/widgets/registry";
 import { SeverityBadge, StateSteps, useLasting } from "./IncidentParts";
 import "../support.css";
@@ -26,33 +25,45 @@ function IncidentsWidget({ payload, compact }: WidgetProps) {
   const data = (payload.data ?? {}) as { items?: Item[]; open?: number };
   const items = data.items ?? [];
   const current = items.find((item) => !item.resolved_at);
-  if (compact)
-    // 027 (#36): one line — all is well, or the incident going on and how long
+  if (compact) {
+    // 027 (#36), issue 531: one row that reads in a half-width block — all is well, or how many incidents,
+    // the one going on for how long, and its severity when the row is wide enough
+    const ok = !data.open;
     return (
-      <div className="incidents-widget incidents-widget--compact" data-ok={!data.open || undefined}>
-        <CompactLine
-          to={current?.route ?? "/incidents"}
-          icon={data.open ? "alert" : "check"}
-          title={
-            data.open ? t("support:incident.count", { count: data.open }) : t("support:incident.allGood")
-          }
-          detail={current ? current.title : null}
-          end={
-            current ? (
-              <>
-                <SeverityBadge severity={current.severity} />
-                <small>{t("support:incident.since", { duration: lasting(current.since) })}</small>
-              </>
-            ) : null
-          }
-        />
-      </div>
+      <Link
+        to={current?.route ?? "/incidents"}
+        className="incidents-compact"
+        data-ok={ok || undefined}
+        title={current?.title}
+      >
+        <span className="incidents-compact__icon" aria-hidden="true">
+          <Icon name={ok ? "check" : "alert"} size={16} />
+        </span>
+        <span className="incidents-compact__main">
+          <strong>
+            {ok ? t("support:status.allGood") : t("support:incident.count", { count: data.open ?? 0 })}
+          </strong>
+          <small>
+            {ok
+              ? t("support:widget.noIncident")
+              : current
+                ? t("support:incident.since", { duration: lasting(current.since) })
+                : null}
+          </small>
+        </span>
+        {current ? (
+          <span className="incidents-compact__end">
+            <SeverityBadge severity={current.severity} />
+          </span>
+        ) : null}
+      </Link>
     );
+  }
   return (
     <div className="incidents-widget">
       <p className="incidents-widget__status" data-ok={!data.open || undefined}>
         <Icon name={data.open ? "alert" : "check"} size={16} />
-        {data.open ? t("support:incident.count", { count: data.open }) : t("support:incident.allGood")}
+        {data.open ? t("support:incident.count", { count: data.open ?? 0 }) : t("support:incident.allGood")}
       </p>
       <ul className="incidents-widget__list">
         {items.map((item) => (
