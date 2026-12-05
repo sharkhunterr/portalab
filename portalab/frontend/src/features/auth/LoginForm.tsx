@@ -52,7 +52,7 @@ function SingleSignOn() {
   if (!sso.data?.enabled) return null;
   return (
     <div className="auth-sso">
-      {/* #543: back from a failed sign-on, its error says enough — not « signed out » under it */}
+      {/* issue 543: back from a failed sign-on, its error says enough — not « signed out » under it */}
       {signedOutHere() && !new URLSearchParams(search).has("sso") ? (
         <FormMessage kind="success">{t.ssoSignedOut}</FormMessage>
       ) : null}

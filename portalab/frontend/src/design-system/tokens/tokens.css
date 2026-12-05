@@ -30,6 +30,9 @@
   --state-maintenance-fg: #4b2b8f;
   --state-maintenance-bg: #ede6fb;
   --state-unauthorized-fg: #7a1f52;
+  /* a playback's state, vivid — mixed with the theme's text where shown (readable on light and dark) */
+  --playback-playing: #22c55e;
+  --playback-paused: #f59e0b;
   --state-unauthorized-bg: #f9e4ef;
   --state-no-data-fg: #3f4652;
   --state-no-data-bg: #eef0f3;

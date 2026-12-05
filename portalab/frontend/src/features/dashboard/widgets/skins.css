@@ -1448,8 +1448,16 @@
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
+/* the session's state in its colour (icon and text): playing green, paused amber, loading blue — mixed
+   with the theme's text so it stays readable on a light or a dark theme */
+.widget-playing__state[data-playback="playing"] {
+  color: color-mix(in oklab, var(--playback-playing) 72%, var(--color-text));
+}
 .widget-playing__state[data-playback="paused"] {
-  color: var(--color-text-muted);
+  color: color-mix(in oklab, var(--playback-paused) 72%, var(--color-text));
+}
+.widget-playing__state[data-playback="buffering"] {
+  color: var(--color-accent);
 }
 .widget-playing__title {
   overflow: hidden;
