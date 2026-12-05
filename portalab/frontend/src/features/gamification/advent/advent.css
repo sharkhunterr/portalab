@@ -34,7 +34,9 @@
   border-radius: 0;
   background: none;
   overflow: visible;
-  align-content: start;
+  /* its one shown part (the line or the block) takes the whole height — the block centres what it holds */
+  grid-template-rows: minmax(0, 1fr);
+  align-content: stretch;
 }
 
 /* --- falling snow (decoration only; still when motion is reduced) --- */
@@ -380,102 +382,283 @@
   font-size: 0.75rem;
   font-weight: 700;
 }
+/* Issue 536: one layout per shape, the doors sized from the room the block has (its width and its height),
+   the day's word only where it still fits — nothing cut at the bottom, no empty band under the doors.
+   The block's parts are placed by grid areas (the body's doors are the block's own items). */
 .advent__block {
+  --gap: 0.4rem;
+  --below: 0rem;
   position: relative;
   display: grid;
-  gap: var(--space-3);
-  align-content: start;
+  gap: var(--space-2);
+  align-content: center;
+  block-size: 100%;
 }
 .advent__body {
-  display: grid;
-  gap: var(--space-3);
-  grid-template-columns: minmax(0, 1fr);
+  display: contents;
+}
+.advent__block > .advent__head {
+  grid-area: head;
+  flex-wrap: nowrap;
+  min-inline-size: 0;
 }
 .advent__hero {
-  inline-size: min(100%, 9rem);
+  --hero: 6rem;
+  grid-area: hero;
   justify-self: center;
+  inline-size: var(--hero);
+}
+.advent__hero .advent-door[data-big] .advent-door__number {
+  font-size: calc(var(--hero) * 0.36);
 }
 .advent[data-variant="widget"] .advent__hero .advent-door {
   --leaf: var(--advent-red);
 }
+.advent__body > .advent__strip {
+  grid-area: strip;
+}
+.advent__body > .advent__grid {
+  grid-area: grid;
+}
+.advent__block > .advent__live {
+  grid-area: live;
+}
 .advent[data-variant="widget"] .advent__strip,
-.advent[data-variant="widget"] .advent__grid {
-  display: none;
+.advent[data-variant="widget"] .advent__grid,
+.advent[data-variant="widget"] .advent__title,
+.advent[data-variant="widget"] .advent__status {
+  display: none; /* the block's own title says it; each shape shows what fits */
 }
-.advent[data-variant="widget"] .advent__title {
-  display: none; /* the block's own title says it */
+/* the day's word: off screen where it does not fit — still said to screen readers (a live region) */
+.advent[data-variant="widget"] .advent__live {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
-.advent[data-variant="widget"] .advent__live:empty {
-  display: none;
+.advent[data-variant="widget"] .advent__strip {
+  gap: var(--gap);
+}
+.advent[data-variant="widget"] .advent-reveal {
+  padding: var(--space-2) var(--space-3);
+}
+.advent[data-variant="widget"] .advent-reveal__word {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.advent[data-variant="widget"] .advent__mark {
+  inline-size: 1.9rem;
+  block-size: 1.9rem;
+}
+.advent[data-variant="widget"] .advent__mark svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+.advent[data-variant="widget"] .advent__titles {
+  flex: 1 1 0;
+}
+.advent[data-variant="widget"] .advent__status {
+  overflow: hidden;
+  font-size: var(--font-size-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-/* one row, or forced compact: the line only */
+/* narrow and tall (a half-width block on a phone): a slim head, today's door as big as it fits, five days */
+.advent[data-variant="widget"] .advent__block {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "head" "hero" "strip" "live";
+}
+.advent[data-variant="widget"] .advent__block > .advent__head {
+  justify-content: space-between;
+}
+.advent[data-variant="widget"] .advent__hero {
+  --hero: clamp(3rem, min(100cqw - 0.5rem, 100cqh - 7.5rem - var(--below)), 9rem);
+}
+.advent[data-variant="widget"] .advent__body > .advent__strip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.advent[data-variant="widget"] .advent__strip li:is(:first-child, :last-child) {
+  display: none;
+}
+@container (max-width: 19rem) and (min-height: 26rem) {
+  .advent[data-variant="widget"] .advent__block {
+    --below: 7.5rem;
+  }
+  .advent[data-variant="widget"] .advent__live {
+    position: relative;
+    inline-size: auto;
+    block-size: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+  }
+}
+
+/* narrow and short: today's door, the count and the time to Christmas beside it */
+@container (max-width: 19rem) and (max-height: 12rem) {
+  .advent[data-variant="widget"] .advent__block {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: "hero head";
+    align-items: center;
+  }
+  .advent[data-variant="widget"] .advent__hero {
+    --hero: clamp(2.6rem, 100cqh - 0.5rem, 5.5rem);
+  }
+  .advent[data-variant="widget"] .advent__block > .advent__head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.3rem;
+  }
+  .advent[data-variant="widget"] .advent__mark,
+  .advent[data-variant="widget"] .advent__body > .advent__strip {
+    display: none;
+  }
+  .advent[data-variant="widget"] .advent__titles {
+    flex: none;
+    max-inline-size: 100%;
+  }
+  .advent[data-variant="widget"] .advent__status {
+    display: -webkit-box;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
+}
+
+/* wide and low: today's door beside the week */
+@container (min-width: 19rem) {
+  .advent[data-variant="widget"] .advent__block {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: "hero strip";
+    align-items: center;
+  }
+  .advent[data-variant="widget"] .advent__block > .advent__head {
+    display: none;
+  }
+  .advent[data-variant="widget"] .advent__hero {
+    --hero: clamp(2.6rem, 100cqh - 0.5rem, 7rem);
+  }
+  .advent[data-variant="widget"] .advent__body > .advent__strip {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    max-inline-size: calc(7 * 3.4rem + 6 * var(--gap));
+  }
+  .advent[data-variant="widget"] .advent__strip li:is(:first-child, :last-child) {
+    display: block;
+  }
+}
+/* wide, middle height: the head over them */
+@container (min-width: 19rem) and (min-height: 9rem) {
+  .advent[data-variant="widget"] .advent__block {
+    grid-template-areas: "head head" "hero strip";
+  }
+  .advent[data-variant="widget"] .advent__block > .advent__head {
+    display: flex;
+  }
+  .advent[data-variant="widget"] .advent__status {
+    display: block;
+  }
+  .advent[data-variant="widget"] .advent__hero {
+    --hero: clamp(2.6rem, 100cqh - 3.2rem, 7rem);
+  }
+}
+/* wide and tall: every door, as big as both the width and the height allow */
+@container (min-width: 19rem) and (min-height: 14.5rem) {
+  .advent[data-variant="widget"] .advent__block {
+    --door: min(
+      (100cqw - 0.5rem - 6 * var(--gap)) /
+      7,
+      (100cqh - 3.6rem - 3 * var(--gap) - var(--below)) /
+      4,
+      4.5rem
+    );
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "head" "grid" "live";
+  }
+  .advent[data-variant="widget"] .advent__hero,
+  .advent[data-variant="widget"] .advent__body > .advent__strip {
+    display: none;
+  }
+  .advent[data-variant="widget"] .advent__body > .advent__grid {
+    display: grid;
+    grid-template-columns: repeat(7, var(--door));
+    grid-auto-rows: var(--door);
+    justify-content: center;
+    gap: var(--gap);
+  }
+  .advent[data-variant="widget"] .advent__grid .advent-door__number {
+    font-size: calc(var(--door) * 0.4);
+  }
+  .advent[data-variant="widget"] .advent__grid .advent-door[data-big] .advent-door__number {
+    font-size: calc(var(--door) * 0.8);
+  }
+}
+/* …and the day's word under them, where it still fits beside doors at their full size */
+@container (min-width: 19rem) and (max-width: 24rem) and (min-height: 22.5rem) {
+  .advent[data-variant="widget"] .advent__block {
+    --below: 6.5rem;
+  }
+  .advent[data-variant="widget"] .advent__live {
+    position: relative;
+    inline-size: auto;
+    block-size: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+  }
+}
+@container (min-width: 24rem) and (max-width: 30rem) and (min-height: 27rem) {
+  .advent[data-variant="widget"] .advent__block {
+    --below: 6.5rem;
+  }
+  .advent[data-variant="widget"] .advent__live {
+    position: relative;
+    inline-size: auto;
+    block-size: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+  }
+}
+@container (min-width: 30rem) and (min-height: 29.5rem) {
+  .advent[data-variant="widget"] .advent__block {
+    --below: 6.5rem;
+  }
+  .advent[data-variant="widget"] .advent__live {
+    position: relative;
+    inline-size: auto;
+    block-size: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+  }
+}
+
+/* nothing to say yet (no door opened today): no room kept for the word */
+.advent[data-variant="widget"] .advent__block:has(> .advent__live:empty) {
+  --below: 0rem;
+}
+
+/* a single row, or forced compact: the line only */
 .advent[data-compact] .advent__line {
   display: flex;
 }
 .advent[data-compact] .advent__block {
   display: none;
 }
-@container (max-height: 7rem) {
+@container (max-height: 4.5rem) {
   .advent[data-variant="widget"] .advent__line {
     display: flex;
   }
   .advent[data-variant="widget"] .advent__block {
     display: none;
-  }
-}
-/* short blocks: no word under the doors, the head on one line */
-@container (max-height: 15rem) {
-  .advent[data-variant="widget"] .advent__live,
-  .advent[data-variant="widget"] .advent__status {
-    display: none;
-  }
-  .advent[data-variant="widget"] .advent__mark {
-    display: none;
-  }
-}
-@container (max-height: 11rem) {
-  .advent[data-variant="widget"] .advent__hero {
-    inline-size: 4.5rem;
-  }
-}
-/* wide: today's door beside the week's strip */
-@container (min-width: 24rem) {
-  .advent[data-variant="widget"] .advent__body {
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-  }
-  .advent[data-variant="widget"] .advent__hero {
-    inline-size: 7rem;
-  }
-  .advent[data-variant="widget"] .advent__strip {
-    display: grid;
-  }
-}
-@container (min-width: 24rem) and (max-height: 11rem) {
-  .advent[data-variant="widget"] .advent__hero {
-    inline-size: 4.5rem;
-  }
-}
-/* narrow and tall: today's door, then the week in a 7-wide strip under it */
-@container (max-width: 24rem) and (min-height: 15rem) {
-  .advent[data-variant="widget"] .advent__strip {
-    display: grid;
-  }
-}
-/* large — wide or tall enough, a phone's full-width block included: every door */
-@container (min-width: 16rem) and (min-height: 19rem) {
-  .advent[data-variant="widget"] .advent__body {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .advent[data-variant="widget"] .advent__hero,
-  .advent[data-variant="widget"] .advent__strip {
-    display: none;
-  }
-  .advent[data-variant="widget"] .advent__grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(2.9rem, 1fr));
-    gap: 0.4rem;
   }
 }
 
