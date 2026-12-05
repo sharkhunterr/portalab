@@ -1457,7 +1457,7 @@
   "widget.requests.title": "My requests",
   "widget.server_playing.buffering": "Loading",
   "widget.server_playing.count": "{count, plural, one {# stream} other {# streams}}",
-  "widget.server_playing.description": "What is being watched on the server right now — titles and progress, never who.",
+  "widget.server_playing.description": "What plays on the server now — titles and progress; who watches with the « Who watches » setting.",
   "widget.server_playing.left": "{time} left",
   "widget.server_playing.live": "Live",
   "widget.server_playing.none": "Nothing is playing right now.",
@@ -1674,5 +1674,6 @@
   "watchparty.line.left": "{count, plural, one {# to swipe} other {# to swipe}}",
   "watchparty.deck.stampLike": "Yes",
   "watchparty.deck.stampDislike": "Nope",
-  "watchparty.deck.cast": "Main cast"
+  "watchparty.deck.cast": "Main cast",
+  "widget.server_playing.someone": "A member"
 }

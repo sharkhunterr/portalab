@@ -820,6 +820,23 @@
   font-size: var(--font-size-xs);
   vertical-align: middle;
 }
+/* issue 547: who watches — the member's name in the text's colour (« a member » muted) */
+.widget-server-playing__viewer {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-inline-size: 0;
+  margin-inline-start: 0.4rem;
+  overflow: hidden;
+  color: var(--color-text);
+  text-overflow: ellipsis;
+  text-transform: none;
+  white-space: nowrap;
+  letter-spacing: normal;
+}
+.widget-server-playing__viewer[data-hidden] {
+  color: var(--color-text-muted);
+}
 .widget-server-playing__state {
   display: flex;
   align-items: center;

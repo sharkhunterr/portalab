@@ -186,3 +186,61 @@ async def test_detailed_cards_tell_about_their_title(media: MediaHarness) -> Non
     assert card["year"] == 1979 and card["genres"] == ["Sci-Fi", "Horror"] and card["overview"] == "In space."
     [plain] = await with_posters(media.database, None, [{"id": str(objects["Alien"]), "title": "Alien"}])
     assert "overview" not in plain  # only when asked
+
+
+async def test_who_watches_only_as_each_member_allows(app: FastAPI, media: MediaHarness) -> None:
+    """Issue 547: with the « who watches » setting (sold in the shop), a member's name shows to those their
+    media history's visibility lets see it; the others are « a member », the viewer's own stream « you »."""
+    people = await users(app, media, "zoe", "max", "ada")
+    await media.module.library.upsert(
+        [library_record(k, title=t, year=2000) for k, t in (("m1", "Alien"), ("m2", "Heat"), ("m3", "Up"))],
+        media.service(1, "plex"),
+    )
+    objects = await _objects(media)
+    async with media.database.unit_of_work() as uow:
+        uow.session.add_all(
+            [
+                _session("a", people["zoe"], objects["Alien"]),
+                _session("b", people["max"], objects["Heat"]),
+                _session("c", people["ada"], objects["Up"]),
+            ]
+        )
+
+    class OpenToZoe:  # max shows his history to the community, ada keeps hers to herself
+        async def filter(self, viewer: Any, subject: UUID, datum: str, ref: Any, value: Any) -> Any:
+            assert datum == "media_history"
+            return value if subject == people["max"] else object()
+
+    class Directory:
+        async def get_user_summary(self, user: UUID) -> Any:
+            return type("Summary", (), {"display_name": {people["max"]: "Max", people["ada"]: "Ada"}[user]})()
+
+        async def is_active_account(self, user: UUID) -> bool:
+            return True
+
+        async def exists(self, user: UUID) -> bool:
+            return True
+
+    from portalab.capabilities.catalog import new_registry
+    from portalab.capabilities.identity_directory import CAPABILITY as DIRECTORY
+
+    registry = new_registry()
+    registry.provide(DIRECTORY, Directory(), instance_ref="test", owner="test")  # type: ignore[arg-type]
+    widget = ServerPlayingWidget(
+        media.database,
+        media.module.clock,
+        visibility=OpenToZoe(),
+        capabilities=registry,  # type: ignore[arg-type]
+    )
+    zoe = Principal(user_id=people["zoe"])
+    hidden = (await widget.load(zoe, {}, LocaleContext(locale="en"))).data or {}
+    assert "Max" not in str(hidden) and "viewer" not in str(hidden)  # without the setting: nobody named
+    shown = {
+        i["title"]: i
+        for i in ((await widget.load(zoe, {"viewers": "named"}, LocaleContext(locale="en"))).data or {})[
+            "items"
+        ]
+    }
+    assert shown["Heat"]["viewer"] == "Max" and not shown["Heat"]["viewer_hidden"]
+    assert shown["Up"]["viewer"] is None and shown["Up"]["viewer_hidden"] is True  # « a member »
+    assert "Ada" not in str(shown) and "viewer" not in shown["Alien"]  # mine: « you », not my name

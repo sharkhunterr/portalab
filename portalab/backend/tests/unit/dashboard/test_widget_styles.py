@@ -81,8 +81,9 @@ def test_every_setting_on_sale_is_one_its_widget_offers() -> None:
     looks) names a widget, one of its settings and one of that setting's values — a renamed setting or value
     would sell an option that changes nothing."""
     from portalab.modules.dashboard.widgets.hosts import CHART
+    from portalab.modules.media.providers.insight_widgets import SERVER_PLAYING  # issue 547: who watches
 
-    widgets = {w.key: w for w in (*STYLED, CHART)}
+    widgets = {w.key: w for w in (*STYLED, CHART, SERVER_PLAYING)}
     wrong = []
     for product in full_catalog():
         option = (product.get("payload") or {}).get("option") if product["type"] == "widget_option" else None

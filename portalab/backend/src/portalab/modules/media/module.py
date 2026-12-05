@@ -315,6 +315,7 @@ class MediaModule:
             database, events, capabilities, self.gate, visibility=visibility, clock=clock
         )
         self.history_reader = HistoryReader(database, visibility)
+        self.widget_visibility = visibility
         # 027: Telemetra-style statistics, metadata enrichment and release calendars
         self.ingestor = ActivityIngestor(database, capabilities, clock=clock)
         self.aggregator = ActivityAggregator(database)
@@ -559,7 +560,16 @@ class MediaModule:
             (SHUFFLE_WIDGET, ShuffleWidget(self.database, self.clock)),
             (RADIO_WIDGET, RadioWidget(self.radio, self.clock)),
             (LIVING_WALL, LivingWallWidget(self.database, self.clock)),
-            (SERVER_PLAYING, ServerPlayingWidget(self.database, self.clock, self.enricher)),
+            (
+                SERVER_PLAYING,
+                ServerPlayingWidget(
+                    self.database,
+                    self.clock,
+                    self.enricher,
+                    visibility=self.widget_visibility,  # issue 547: who watches, as each member allows
+                    capabilities=self.capabilities,
+                ),
+            ),
             (ON_THIS_DAY, OnThisDayWidget(self.database, self.clock, self.enricher)),
             (FOR_YOU, ForYouWidget(self.database, self.taste, self.clock)),  # issue 190
             (TASTE, TasteWidget(self.database, self.taste, self.clock)),

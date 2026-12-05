@@ -400,5 +400,8 @@
   "compose.profilesAll": "Every member",
   "compose.profilesSome": "{count, plural, one {# profile} other {# profiles}}",
   "compose.seenAs": "Seen as",
-  "compose.profilesEveryone": "Everyone"
+  "compose.profilesEveryone": "Everyone",
+  "field.viewers": "Who watches",
+  "field.viewers.hidden": "Nobody named",
+  "field.viewers.named": "Their names (as each member allows)"
 }

@@ -4,6 +4,7 @@ counts, never who watched or asked)."""
 
 import asyncio
 from collections.abc import Coroutine, Iterable, Mapping
+from contextlib import suppress
 from dataclasses import replace
 from datetime import timedelta
 from typing import Any
@@ -20,9 +21,12 @@ from portalab.capabilities.dashboard import (
     with_styles,
 )
 from portalab.capabilities.i18n import LocaleContext
+from portalab.capabilities.identity_directory import CAPABILITY as DIRECTORY
+from portalab.capabilities.registry import CapabilityRegistry
 from portalab.core.authz_port import Principal
 from portalab.core.db import Database
 from portalab.core.time import Clock, utc_now
+from portalab.core.visibility_port import OwnerOnlyVisibility, VisibilityFilter
 from portalab.modules.media.common import strong_ids
 from portalab.modules.media.insights.enrich import MetadataEnricher
 from portalab.modules.media.insights.stats import CATEGORIES, InsightsQuery
@@ -47,6 +51,7 @@ from portalab.modules.media.requests.insights import (
     told,
 )
 from portalab.modules.media.restrictions import excluded
+from portalab.modules.media.sections.service import HISTORY_CLASS
 
 OWNER = "module:media"
 CHARTS = ("bars", "area", "donut", "top", "figures")
@@ -167,19 +172,24 @@ LIVING_WALL = _definition(  # 027 (#31): a wall of posters turning one by one (s
     size=SizeLimits(default=Size(12, 4), min=Size(4, 1), max=Size(12, 8)),
     product="widget_living_wall",
 )
-SERVER_PLAYING = replace(  # 027 (#31): what plays on the server now — titles and progress, never who
+SERVER_PLAYING = replace(  # 027 (#31): what plays on the server now — titles and progress
     _definition(
         "media.server_playing",
         component="media.server_playing",
         icon="play",
         size=SizeLimits(default=Size(6, 3), min=Size(3, 1), max=Size(12, 6)),
-        # 027: everyone's streams (nobody named) or only mine — it replaced « now playing »
+        # 027: everyone's streams or only mine — it replaced « now playing »; issue 547: who watches, a
+        # setting sold in the shop (``media.server_playing:viewers=named``), each member's name shown only
+        # to those their media history's visibility lets see it
         schema={
             "type": "object",
-            "properties": {"scope": {"type": "string", "enum": ["all", "me"]}},
+            "properties": {
+                "scope": {"type": "string", "enum": ["all", "me"]},
+                "viewers": {"type": "string", "enum": ["hidden", "named"]},
+            },
             "additionalProperties": False,
         },
-        defaults={"scope": "all"},
+        defaults={"scope": "all", "viewers": "hidden"},
     ),
     refresh=Refresh(mode="interval", interval_s=30),
     stale_after_s=120,
@@ -804,7 +814,42 @@ class LivingWallWidget(ShuffleWidget):
 
 class ServerPlayingWidget(_Base):
     """027 (#31): « playing on the server » — the sessions running now (playing, paused, buffering), each
-    with its title, poster and progress; the viewer's own are marked, the others name nobody."""
+    with its title, poster and progress; the viewer's own are marked, the others name nobody — issue 547:
+    unless the viewer owns the « who watches » setting, and then only the members whose media history they
+    may see (its visibility, each member's choice; the others « a member »)."""
+
+    def __init__(
+        self,
+        database: Database,
+        clock: Clock | None = None,
+        enricher: MetadataEnricher | None = None,
+        *,
+        visibility: VisibilityFilter | None = None,
+        capabilities: CapabilityRegistry | None = None,
+    ) -> None:
+        super().__init__(database, clock, enricher)
+        self.visibility: VisibilityFilter = visibility or OwnerOnlyVisibility()
+        self.capabilities = capabilities
+
+    async def viewers(self, principal: Principal, users: set[UUID]) -> dict[UUID, str]:
+        """The names this viewer may read: a member's media history visible to them (never an error)."""
+        named: dict[UUID, str] = {}
+        directory = None
+        if self.capabilities is not None:
+            with suppress(Exception):
+                providers = self.capabilities.system_providers(DIRECTORY)
+                directory = providers[0].provider if providers else None
+        for user in users:
+            seen: Any = None
+            with suppress(Exception):  # unreadable: nobody named (fail closed)
+                seen = await self.visibility.filter(principal, user, HISTORY_CLASS, None, True)
+            if seen is not True or directory is None:
+                continue
+            with suppress(Exception):
+                summary = await directory.get_user_summary(user)
+                if summary is not None and summary.display_name:
+                    named[user] = str(summary.display_name)
+        return named
 
     async def load(
         self, principal: Principal, config: Mapping[str, Any], ctx: LocaleContext
@@ -845,6 +890,9 @@ class ServerPlayingWidget(_Base):
                 return parents.get(parent.parent_id, parent)
             return parent
 
+        named = config.get("viewers") == "named" and config.get("scope") != "me"
+        others = {r.user_id for r, _ in rows if r.user_id is not None and r.user_id != me}
+        names = await self.viewers(principal, others) if named and others else {}
         items = []
         for session_row, item in rows:
             series = series_of(item) if item is not None and item.kind == "episode" else None
@@ -864,6 +912,10 @@ class ServerPlayingWidget(_Base):
                 "live": live,
                 "channel": session_row.channel if live else None,
             }
+            if named and session_row.user_id is not None and session_row.user_id != me:
+                # issue 547: the member's name, or « a member » when their history is not theirs to see
+                card["viewer"] = names.get(session_row.user_id)
+                card["viewer_hidden"] = session_row.user_id not in names
             if shown is None and session_row.title:
                 # #47: not in the library (a live TV programme): what the metadata provider says of it
                 kind = "movie" if session_row.kind == "movie" else "series"

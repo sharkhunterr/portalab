@@ -1195,6 +1195,34 @@
    "season": null
   },
   {
+   "key": "opt_playing_viewers",
+   "type": "widget_option",
+   "price": 600,
+   "rarity": "rare",
+   "names": {
+    "en": "Who watches, for « Playing on the server »",
+    "fr": "Qui regarde, pour « En lecture sur le serveur »"
+   },
+   "descriptions": {
+    "en": "The name of the member watching each title — for the members who let you see their media history.",
+    "fr": "Le nom du membre qui regarde chaque titre — pour les membres qui vous laissent voir leur historique."
+   },
+   "payload": {
+    "option": "media.server_playing:viewers=named"
+   },
+   "collection": "widgets",
+   "icon": "users",
+   "featured": false,
+   "level": null,
+   "supply": null,
+   "limit": null,
+   "repeatable": false,
+   "reward_only": false,
+   "contribution": 30,
+   "config_required": false,
+   "season": null
+  },
+  {
    "key": "widget_server",
    "type": "widget",
    "price": 1500,

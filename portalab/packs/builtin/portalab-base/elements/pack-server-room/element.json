@@ -6,15 +6,15 @@
     "fr": "Pack Salle des serveurs"
   },
   "descriptions": {
-    "en": "For the community's pillars: the « Server », « Containers » and « Downloads » widgets and every series of « Chart » (temperatures, network, storage over time, a week of history). — 1410 Coins saved.",
-    "fr": "Pour les piliers de la communauté : les widgets « Serveur », « Conteneurs » et « Téléchargements » et toutes les séries du « Graphique » (températures, réseau, stockage dans le temps, une semaine d'historique). — 1410 Coins d'économie."
+    "en": "For the community's pillars: the « Server », « Containers » and « Downloads » widgets, every series of « Chart » (temperatures, network, storage over time, a week of history) and who watches in « Playing on the server ». — 1530 Coins saved.",
+    "fr": "Pour les piliers de la communauté : les widgets « Serveur », « Conteneurs » et « Téléchargements », toutes les séries du « Graphique » (températures, réseau, stockage dans le temps, une semaine d'historique) et qui regarde dans « En lecture sur le serveur ». — 1530 Coins d'économie."
   },
   "render": {
     "kind": "renderer",
     "renderer": "builtin"
   },
   "economy": {
-    "price": 5640,
+    "price": 6120,
     "rarity": "legendary",
     "level": 40,
     "collection": "packs",
@@ -29,7 +29,8 @@
       "opt_chart_network",
       "opt_chart_temperature",
       "opt_chart_storage",
-      "opt_chart_week"
+      "opt_chart_week",
+      "opt_playing_viewers"
     ]
   }
 }

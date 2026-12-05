@@ -132,6 +132,9 @@ interface Playing extends Card {
   genres?: string[] | null;
   rating?: number | null;
   overview?: string | null;
+  /** issue 547: who watches — their name, or hidden when their media history is not ours to see */
+  viewer?: string | null;
+  viewer_hidden?: boolean;
 }
 
 function StateIcon({ state }: { state?: string | undefined }) {
@@ -192,6 +195,13 @@ function PlayingCard({ card, hero = false }: { card: Playing; hero?: boolean }) 
           )}
           {card.mine ? (
             <span className="widget-server-playing__you">{t("media:widget.server_playing.you")}</span>
+          ) : null}
+          {/* issue 547: who watches (a setting of the shop) — « a member » when their history is private */}
+          {card.viewer || card.viewer_hidden ? (
+            <span className="widget-server-playing__viewer" data-hidden={card.viewer_hidden || undefined}>
+              <Icon name="user" size={11} />
+              {card.viewer ?? t("media:widget.server_playing.someone")}
+            </span>
           ) : null}
         </span>
         <strong className="widget-playing__title">{card.title}</strong>

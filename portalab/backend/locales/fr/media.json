@@ -1457,7 +1457,7 @@
   "widget.requests.title": "Mes demandes",
   "widget.server_playing.buffering": "Chargement",
   "widget.server_playing.count": "{count, plural, one {# lecture} other {# lectures}}",
-  "widget.server_playing.description": "Ce qui se regarde sur le serveur en ce moment — titres et progression, jamais qui.",
+  "widget.server_playing.description": "Ce qui se regarde sur le serveur en ce moment — titres et progression ; qui regarde avec le réglage « Qui regarde ».",
   "widget.server_playing.left": "encore {time}",
   "widget.server_playing.live": "En direct",
   "widget.server_playing.none": "Rien en lecture pour le moment.",
@@ -1674,5 +1674,6 @@
   "watchparty.line.left": "{count, plural, one {# à swiper} other {# à swiper}}",
   "watchparty.deck.stampLike": "Oui",
   "watchparty.deck.stampDislike": "Non",
-  "watchparty.deck.cast": "Acteurs principaux"
+  "watchparty.deck.cast": "Acteurs principaux",
+  "widget.server_playing.someone": "Un membre"
 }
