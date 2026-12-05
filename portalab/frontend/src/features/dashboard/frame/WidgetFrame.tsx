@@ -117,6 +117,7 @@ const FILL = [
   ".dashboard-summary__list",
   ".daily-objectives__list",
   ".widget-activity:not(.widget-activity--compact)",
+  ".storage-widget__volumes", // issue 537: the disks fill the block's height too
 ].join(", ");
 const STRETCH = 2.4; // a row grows at most this much past its natural height
 

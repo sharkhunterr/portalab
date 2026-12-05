@@ -3,6 +3,7 @@
 .storage-widget,
 .containers-widget {
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* issue 537: a long line never widens the widget past its block */
   gap: var(--space-3);
   min-block-size: 0;
 }
@@ -121,17 +122,6 @@
   font-size: var(--font-size-sm);
   font-variant-numeric: tabular-nums;
 }
-/* issue 533: on the dashboard, the gauges grow with the block (its height and width) — no empty band
-   under them; the narrow and short blocks keep their own sizes below */
-@container widget-body (min-width: 22rem) and (min-height: 13rem) {
-  .widget-frame__body .host-gauge__ring {
-    inline-size: clamp(3.5rem, min(34cqh, 20cqw), 6rem);
-    block-size: clamp(3.5rem, min(34cqh, 20cqw), 6rem);
-  }
-  .widget-frame__body .host-gauge__ring strong {
-    font-size: clamp(var(--font-size-sm), 4.5cqw, var(--font-size-lg));
-  }
-}
 .host-gauge__label {
   color: var(--color-text-muted);
   font-size: var(--font-size-xs);
@@ -232,11 +222,15 @@
   color: var(--color-text-muted);
 }
 .storage-widget__parity {
+  overflow: hidden;
   color: var(--color-text-muted);
   font-size: var(--font-size-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .storage-widget__value,
 .storage-widget__temp {
+  white-space: nowrap;
   color: var(--color-text-muted);
   font-size: var(--font-size-xs);
   font-variant-numeric: tabular-nums;
@@ -538,4 +532,94 @@
   background: none;
   color: var(--color-text-muted);
   font-size: var(--font-size-xs);
+}
+
+/* Issue 537: on the dashboard, the server and storage widgets fit their block by both its width and its
+   height — the gauges and the donut sized from what is left once the head and the facts are placed, the
+   disks and the parity line only where they fit (never a row cut in half at the bottom) */
+.widget-frame__body .host-widget,
+.widget-frame__body .storage-widget {
+  gap: var(--space-2);
+  box-sizing: border-box;
+  block-size: 100%;
+}
+/* no empty band: the server's parts spread over the block (head on top, facts at the foot, the gauges as big
+   as the middle allows); the storage's disks stretch to its bottom (the frame fills that list) */
+.widget-frame__body .host-widget {
+  align-content: space-between;
+}
+.widget-frame__body .storage-widget__volumes[data-filled] > li > span {
+  block-size: auto; /* a stretched row keeps its cells' own height, centred */
+}
+.widget-frame__body .storage-widget__volumes > li > span.host-bar {
+  block-size: 0.45rem;
+  align-self: center;
+}
+.widget-frame__body .storage-widget {
+  align-content: start;
+}
+.widget-frame__body .storage-widget__state {
+  align-items: flex-start;
+}
+.widget-frame__body .host-gauges {
+  --gauge-size: clamp(2.4rem, min(100cqh - 9.5rem, 20cqw), 7rem);
+}
+.widget-frame__body .host-gauge__ring {
+  inline-size: var(--gauge-size);
+  block-size: var(--gauge-size);
+}
+.widget-frame__body .host-gauge__ring strong {
+  font-size: clamp(0.7rem, calc(var(--gauge-size) * 0.26), var(--font-size-lg));
+}
+/* two by two — a narrow block, or a tall one where four in a row would leave the rings small */
+@container widget-body (max-width: 22rem) {
+  .widget-frame__body .host-gauges {
+    grid-template-columns: repeat(2, 1fr);
+    --gauge-size: clamp(2.2rem, min((100cqh - 11.5rem) / 2, 36cqw), 7rem);
+  }
+}
+@container widget-body (max-width: 27rem) and (min-height: 20rem) {
+  .widget-frame__body .host-gauges {
+    grid-template-columns: repeat(2, 1fr);
+    --gauge-size: clamp(2.2rem, min((100cqh - 11.5rem) / 2, 30cqw), 7rem);
+  }
+}
+@container widget-body (min-width: 27rem) and (max-width: 40rem) and (min-height: 27rem) {
+  .widget-frame__body .host-gauges {
+    grid-template-columns: repeat(2, 1fr);
+    --gauge-size: clamp(2.2rem, min((100cqh - 11.5rem) / 2, 30cqw), 7rem);
+  }
+}
+@container widget-body (max-width: 18rem) {
+  .widget-frame__body .host-widget__name small {
+    display: none;
+  }
+}
+@container widget-body (max-height: 11rem) {
+  .widget-frame__body .storage-widget__volumes {
+    display: none;
+  }
+  .widget-frame__body .storage-widget {
+    align-content: center;
+  }
+}
+@container widget-body (max-width: 20rem) and (min-height: 10rem) {
+  .widget-frame__body .storage-donut {
+    inline-size: clamp(4.5rem, min(85cqw, 100cqh - 3.4rem), 11rem);
+  }
+}
+@container widget-body (max-width: 20rem) and (min-height: 17rem) {
+  .widget-frame__body .storage-donut {
+    inline-size: clamp(4.5rem, 70cqw, 8rem);
+  }
+}
+@container widget-body (max-width: 20rem) and (max-height: 17rem) {
+  /* narrow: the donut and the array's state first — the parity line and the disks when it is taller */
+  .widget-frame__body .storage-widget .parity-block,
+  .widget-frame__body .storage-widget__volumes {
+    display: none;
+  }
+  .widget-frame__body .storage-widget {
+    align-content: center;
+  }
 }
