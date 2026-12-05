@@ -104,7 +104,7 @@ class Purchases:
             await refuse_profile(self.capabilities, actor, user)  # issue 443: no community project
         # 027: the price now — less the best reduction of an active campaign
         discounts = await active_discounts(self.capabilities, utc_now(self.clock))
-        reduced, _ = price_now(
+        reduced, discount = price_now(
             discounts, product.key, category.key if category else None, version.price_coins, product.season
         )
         checks = await self.eligibility.checks(user, list(version.conditions), None)
@@ -195,6 +195,17 @@ class Purchases:
                 "price": price,
                 "full_price": full if full > price else 0,
                 "setup": "yes" if version.config_required else "no",
+                # issue 538: the e-mail shows the product as a card (its rarity, its kind) and the reduction
+                "rarity": product.rarity or "common",
+                "kind": product.type,
+                **(
+                    {
+                        "discount": discount.percent,
+                        "campaign": dict(discount.names) if discount.names else discount.name,
+                    }
+                    if discount is not None and full > price
+                    else {}
+                ),
             },
         )
         if not version.config_required:

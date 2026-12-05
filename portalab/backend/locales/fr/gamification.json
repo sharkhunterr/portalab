@@ -1210,5 +1210,18 @@
   "advent.admin.wordRemove": "Retirer le mot {n}",
   "advent.admin.noWords": "Aucun mot : les portes n'en auront pas.",
   "advent.admin.addWord": "Ajouter un mot",
-  "advent.admin.defaultWords": "Reprendre les mots de Portalab"
+  "advent.admin.defaultWords": "Reprendre les mots de Portalab",
+  "notify.level_up.hero.label": "Niveau",
+  "notify.level_up.hero.progress": "{to_next} XP jusqu'au niveau {next_level}",
+  "notify.level_up.hero.total": "{total_xp} XP au total",
+  "notify.level_up.took": "Atteint en",
+  "notify.level_up.before": "Le niveau {level} a pris",
+  "notify.level_up.faster": "⚡ {duration} plus vite",
+  "notify.level_up.slower": "{duration} de plus",
+  "notify.level_up.same": "Même rythme",
+  "notify.level_up.rewards": "Ce que vous gagnez",
+  "notify.level_up.unlocked": "Débloqué",
+  "notify.level_up.unlocked.gift": "Offert",
+  "notify.level_up.unlocked.achievement": "Succès",
+  "notify.level_up.unlocked.shop": "Nouveau dans la boutique"
 }

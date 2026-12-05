@@ -271,3 +271,171 @@ def dress(
         f"{'<br>'.join(footer)}</td></tr>"
         "</table></td></tr></table></body></html>"
     )
+
+
+# --- issue 538: a livelier e-mail's blocks (a level reached, a purchase) — the same look, tables only ---
+GREEN = "#4fd18b"  # the theme's « available » state
+RARITY_COLORS = {"common": MUTED, "rare": RARE, "epic": VIOLET, "legendary": AMBER}
+
+
+def section(label: str) -> str:
+    """A small heading over a block, as the card's kicker."""
+    return (
+        f'<p style="{_style(12, weight=700, color=HIGHLIGHT)};letter-spacing:1.2px;text-transform:uppercase;'
+        f'margin:22px 0 10px">{escape(label)}</p>'
+    )
+
+
+def bar(share: float, height: int = 10, steps: int = 30) -> str:
+    """A progress bar: the ring's blues up to ``share``, the border's grey after — stepped cells."""
+    filled = max(0, min(steps, round(share * steps)))
+    cells = []
+    for index in range(steps):
+        if index < filled:
+            at = index / max(1, steps - 1) * (len(RING) - 1)
+            low = min(int(at), len(RING) - 2)
+            color = mix(RING[low], RING[low + 1], at - low)
+        else:
+            color = BORDER
+        cells.append(
+            f'<td height="{height}" bgcolor="{color}" style="height:{height}px;line-height:{height}px;'
+            f'font-size:0;background:{color}">&nbsp;</td>'
+        )
+    return (
+        f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" '
+        f'style="border-collapse:separate;border-radius:999px;overflow:hidden"><tr>{"".join(cells)}</tr></table>'
+    )
+
+
+def _disc(size: int, border: str, text: str, color: str, font: int, top: str, bottom: str) -> str:
+    """A round badge of its own size (a table of its own: a neighbour's height never stretches it)."""
+    return (
+        f'<table role="presentation" cellpadding="0" cellspacing="0"><tr>'
+        f'<td width="{size}" height="{size}" align="center" valign="middle" style="width:{size}px;'
+        f"height:{size}px;border-radius:50%;border:{border};border-top-color:{top};"
+        f"border-bottom-color:{bottom};background:{CARD};"
+        f'{_style(font, weight=800, color=color, line=1, title=True)}">{escape(text)}</td></tr></table>'
+    )
+
+
+def level_badges(before: str, after: str, label: str) -> str:
+    """The level left (small, quiet) → the level reached (large, in the ring's blues)."""
+    old = _disc(52, f"2px solid {BORDER}", before, MUTED, 20, BORDER, BORDER)
+    new = _disc(88, f"5px solid {ACCENT}", after, TEXT, 38, HIGHLIGHT, DEEP)
+    return (
+        f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="{NIGHT}" '
+        f'style="background:{NIGHT};border:1px solid {BORDER};border-radius:16px;margin:4px 0 6px">'
+        f'<tr><td align="center" style="padding:20px 16px 18px">'
+        f'<p style="{_style(12, weight=700, color=MUTED)};letter-spacing:2px;text-transform:uppercase;'
+        f'margin:0 0 12px">{escape(label)}</p>'
+        f'<table role="presentation" cellpadding="0" cellspacing="0" align="center"><tr>'
+        f'<td valign="middle">{old}</td>'
+        f'<td valign="middle" style="padding:0 14px;{_style(26, weight=700, color=ACCENT, line=1)}">→</td>'
+        f'<td valign="middle">{new}</td>'
+        f"</tr></table></td></tr></table>"
+    )
+
+
+def progress(share: float | None, left: str, right: str) -> str:
+    """How far into the next level: the bar (when the share is known), what is left, the total."""
+    line = f'<tr><td colspan="2" style="padding:0 0 8px">{bar(share)}</td></tr>' if share is not None else ""
+    return (
+        f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:12px 0 4px">'
+        f"{line}"
+        f'<tr><td style="{_style(13, weight=600, color=TEXT)}">{escape(left)}</td>'
+        f'<td align="right" style="{_style(13, color=MUTED)}">{escape(right)}</td></tr></table>'
+    )
+
+
+def stat_tiles(tiles: Sequence[tuple[str, str, str | None, str | None]]) -> str:
+    """Side by side figures: (label, value, a short verdict under it, the verdict's colour)."""
+    if not tiles:
+        return ""
+    cells = []
+    for index, (label, value, verdict, color) in enumerate(tiles):
+        under = (
+            f'<p style="margin:8px 0 0"><span style="display:inline-block;padding:3px 10px;'
+            f"border-radius:999px;background:{mix(color or ACCENT, NIGHT, 0.75)};"
+            f'{_style(12, weight=700, color=color or ACCENT, line=1.4)}">{escape(verdict)}</span></p>'
+            if verdict
+            else ""
+        )
+        gap = "padding-left:6px" if index else "padding-right:6px"
+        cells.append(
+            f'<td width="{100 // len(tiles)}%" valign="top" style="{gap}">'
+            f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="{NIGHT}" '
+            f'style="background:{NIGHT};border:1px solid {BORDER};border-radius:14px"><tr>'
+            f'<td style="padding:14px 16px"><p style="{_style(12, color=MUTED)}">{escape(label)}</p>'
+            f'<p style="{_style(22, weight=800, color=TEXT, line=1.3, title=True)};margin:4px 0 0">'
+            f"{escape(value)}</p>{under}</td></tr></table></td>"
+        )
+    return (
+        f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0 4px">'
+        f"<tr>{''.join(cells)}</tr></table>"
+    )
+
+
+def unlocked_rows(rows: Sequence[tuple[str, str, str, str | None]]) -> str:
+    """What a moment unlocked: (glyph, what kind, its name, its rarity colour) per line."""
+    if not rows:
+        return ""
+    lines = "".join(
+        f'<tr><td width="36" valign="middle" style="padding:8px 0;font-size:20px;line-height:1">{glyph}</td>'
+        f'<td valign="middle" style="padding:8px 0;border-bottom:1px solid {BORDER}">'
+        f'<p style="{_style(12, color=MUTED, line=1.3)}">{escape(kind)}</p>'
+        f'<p style="{_style(15, weight=700, color=color or TEXT, line=1.35)}">{escape(name)}</p></td></tr>'
+        for glyph, kind, name, color in rows
+    )
+    return f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0">{lines}</table>'
+
+
+def product_card(name: str, glyph: str, rarity: str, rarity_label: str, kind_label: str) -> str:
+    """A product as the shop shows it: its rarity's colours around it, its kind's glyph, its name."""
+    color = RARITY_COLORS.get(rarity, MUTED)
+    tile = mix(color, NIGHT, 0.7)
+    return (
+        f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="{NIGHT}" '
+        f'style="background:{NIGHT};border:1px solid {mix(color, BORDER, 0.35)};border-radius:16px;'
+        f'overflow:hidden;margin:4px 0 6px">'
+        f"<tr><td>{ring_line(height=4, colors=(color, mix(color, HIGHLIGHT, 0.5), color))}</td></tr>"
+        f'<tr><td style="padding:18px"><table role="presentation" cellpadding="0" cellspacing="0"><tr>'
+        f'<td width="72" height="72" align="center" valign="middle" bgcolor="{tile}" style="width:72px;'
+        f'height:72px;border-radius:16px;background:{tile};font-size:36px;line-height:1">{glyph}</td>'
+        f'<td valign="middle" style="padding-left:16px">'
+        f'<p style="{_style(19, weight=800, color=TEXT, line=1.3, title=True)}">{escape(name)}</p>'
+        f'<p style="margin:8px 0 0"><span style="display:inline-block;padding:3px 10px;border-radius:999px;'
+        f"background:{mix(color, NIGHT, 0.78)};border:1px solid {mix(color, NIGHT, 0.4)};"
+        f'{_style(12, weight=700, color=color, line=1.4)}">{escape(rarity_label)}</span>&nbsp;'
+        f'<span style="display:inline-block;padding:3px 10px;border-radius:999px;border:1px solid {BORDER};'
+        f'{_style(12, weight=600, color=SOFT, line=1.4)}">{escape(kind_label)}</span></p>'
+        f"</td></tr></table></td></tr></table>"
+    )
+
+
+def price_block(label: str, price: str, *, before: str | None, badge: str | None, saved: str | None) -> str:
+    """What was paid, large — with a reduction: the full price struck beside it, and the saving."""
+    struck = (
+        f'<span style="{_style(15, color=MUTED, line=1.6)};text-decoration:line-through">'
+        f"{escape(before)}</span>&nbsp;&nbsp;"
+        if before
+        else ""
+    )
+    tag = (
+        f'<span style="display:inline-block;padding:3px 12px;border-radius:999px;background:{AMBER};'
+        f'{_style(13, weight=800, color=ON_ACCENT, line=1.4)}">{escape(badge)}</span>'
+        if badge
+        else ""
+    )
+    reduction = f'<p style="margin:8px 0 0">{struck}{tag}</p>' if struck or tag else ""
+    gain = (
+        f'<p style="{_style(14, weight=700, color=GREEN)};margin:10px 0 0">✓ {escape(saved)}</p>'
+        if saved
+        else ""
+    )
+    return (
+        f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="{NIGHT}" '
+        f'style="background:{NIGHT};border:1px solid {BORDER};border-radius:16px;margin:10px 0 6px"><tr>'
+        f'<td style="padding:16px 18px"><p style="{_style(12, color=MUTED)}">{escape(label)}</p>'
+        f'<p style="{_style(28, weight=800, color=TEXT, line=1.25, title=True)};margin:4px 0 0">'
+        f"{escape(price)}</p>{reduction}{gain}</td></tr></table>"
+    )

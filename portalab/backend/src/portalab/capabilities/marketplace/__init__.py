@@ -95,7 +95,26 @@ GIFTS_SPEC = CapabilitySpec(
     description="Offer a shop product to a member (level rewards, 027)",
 )
 
-SPECS: tuple[CapabilitySpec, ...] = (LIFECYCLE_SPEC, GIFTS_SPEC)
+LEVEL_UNLOCKS = "marketplace.level_unlocks"
+
+
+@runtime_checkable
+class LevelUnlocks(Protocol):
+    """Issue 538: the shop's products a level opens — those on sale whose minimum level lies in
+    ``(above, up_to]`` — as ``{"product", "names", "rarity", "type"}`` (names by language); read-only."""
+
+    async def unlocked_between(self, above: int, up_to: int) -> list[dict[str, Any]]: ...
+
+
+LEVEL_UNLOCKS_SPEC = CapabilitySpec(
+    name=LEVEL_UNLOCKS,
+    version="1.0",
+    protocol=LevelUnlocks,
+    multi_provider=False,
+    description="The shop products a level makes available (level-up e-mail, 538)",
+)
+
+SPECS: tuple[CapabilitySpec, ...] = (LIFECYCLE_SPEC, GIFTS_SPEC, LEVEL_UNLOCKS_SPEC)
 
 
 # --- slice B: product types and activation ------------------------------------------------------------

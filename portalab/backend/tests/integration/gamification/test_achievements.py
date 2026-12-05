@@ -164,6 +164,9 @@ async def test_some_achievements_unlock_cosmetics(gm: GamHarness) -> None:
         gm.database, gm.module.levels, gm.module.achievements, config, user, 3, 1, clock=gm.clock
     )
     assert [t["coins"] for t in summary["rewards"]] == [100]  # every tier crossed
+    # issue 538: how long this level took, and the one before it, when the XP history tells
+    assert summary["took_s"] is None or summary["took_s"] >= 0
+    assert "previous_took_s" in summary
     [unlocked] = [a for a in summary["achievements"] if a["key"] == "collector_test"]
     assert [u["product"] for u in unlocked["unlocks"]] == ["badge_completionist", "title_completionist"]
     assert unlocked["rewards"] == [{"value": "coins", "amount": 50}]
@@ -186,3 +189,26 @@ async def test_some_achievements_unlock_cosmetics(gm: GamHarness) -> None:
         clock=gm.clock,
     )
     assert [a["key"] for a in back["achievements"] if a["key"] == "collector_test"] == ["collector_test"]
+
+
+async def test_level_up_summary_times_the_levels(gm: GamHarness) -> None:
+    """Issue 538: the level-up says how long the level took and how long the one before took, from the
+    moments the XP total met each threshold."""
+    from portalab.modules.gamification.progression.level_up import level_up_summary
+
+    user = gm.people["ursula"]
+    curve = await gm.module.levels.curve()
+    steps = [
+        curve.threshold(2),
+        curve.threshold(3) - curve.threshold(2),
+        curve.threshold(4) - curve.threshold(3),
+    ]
+    for index, amount in enumerate(steps):
+        gm.clock.advance(timedelta(hours=10 if index < 2 else 4))
+        await gm.module.rewards.grant_manual(
+            gm.p("boss"), user, "xp", amount, reason="test", idempotency_key=f"timing-{index}"
+        )
+    summary = await level_up_summary(
+        gm.database, gm.module.levels, gm.module.achievements, gm.module.config, user, 4, 3, clock=gm.clock
+    )
+    assert (summary["took_s"], summary["previous_took_s"]) == (4 * 3600, 10 * 3600)

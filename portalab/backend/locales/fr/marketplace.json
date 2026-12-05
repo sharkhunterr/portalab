@@ -947,5 +947,10 @@
   "lent.short": "Offert jusqu'au {date}",
   "lent.until": "Offert par {name} jusqu'au {date}",
   "lent.while": "Offert pendant {name}",
-  "lent.keep": "Offert pour une durée limitée : vous pouvez le porter dès maintenant dans Apparence. Achetez-le pour le garder après la campagne."
+  "lent.keep": "Offert pour une durée limitée : vous pouvez le porter dès maintenant dans Apparence. Achetez-le pour le garder après la campagne.",
+  "notify.purchase.hero.paid": "Payé",
+  "notify.purchase.hero.price": "{price} Coins",
+  "notify.purchase.hero.free": "Gratuit",
+  "notify.purchase.hero.discount": "−{discount} %{campaign, select, none {} other { · {campaign}}}",
+  "notify.purchase.hero.saved": "{saved} Coins économisés"
 }

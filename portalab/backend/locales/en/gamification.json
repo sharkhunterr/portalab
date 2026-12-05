@@ -1210,5 +1210,18 @@
   "advent.admin.wordRemove": "Remove word {n}",
   "advent.admin.noWords": "No word: the doors will have none.",
   "advent.admin.addWord": "Add a word",
-  "advent.admin.defaultWords": "Start again from Portalab's words"
+  "advent.admin.defaultWords": "Start again from Portalab's words",
+  "notify.level_up.hero.label": "Level",
+  "notify.level_up.hero.progress": "{to_next} XP to level {next_level}",
+  "notify.level_up.hero.total": "{total_xp} XP in all",
+  "notify.level_up.took": "Reached in",
+  "notify.level_up.before": "Level {level} took",
+  "notify.level_up.faster": "⚡ {duration} faster",
+  "notify.level_up.slower": "{duration} longer",
+  "notify.level_up.same": "Same pace",
+  "notify.level_up.rewards": "What you win",
+  "notify.level_up.unlocked": "Unlocked",
+  "notify.level_up.unlocked.gift": "Offered",
+  "notify.level_up.unlocked.achievement": "Achievement",
+  "notify.level_up.unlocked.shop": "New in the shop"
 }

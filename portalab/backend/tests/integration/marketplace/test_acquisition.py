@@ -132,3 +132,55 @@ async def test_purchase_notice_names_the_product(mk: MkHarness) -> None:
     await mk.module.purchases.acquire(mk.p("ursula"), "widget_countdown", "n1")
     [notice] = [r for r in outbox.sent if r.category == "marketplace.purchase"]
     assert notice.params["product"] == "Widget Countdown"  # the English name, not « widget_countdown »
+
+
+async def test_purchase_notice_carries_the_card_and_the_reduction(mk: MkHarness) -> None:
+    """Issue 538: the purchase e-mail draws the product as a card (its rarity, its kind) and the reduction
+    (its percent and the campaign's names)."""
+    from typing import Any
+
+    from portalab.capabilities.campaigns import DISCOUNTS
+    from portalab.capabilities.notifications import NOTIFY
+
+    class _Outbox:
+        def __init__(self) -> None:
+            self.sent: list[Any] = []
+
+        async def send(self, request: Any, **_: Any) -> Any:
+            self.sent.append(request)
+            return None
+
+    outbox = _Outbox()
+    mk.module.capabilities.provide(NOTIFY, outbox, instance_ref="t", owner="test")
+    mk.ev.full.identity.capabilities.provide(DISCOUNTS, _Discounts(20), instance_ref="test", owner="test")
+    await published(mk, "owl", "badge", price_coins=45, payload={"label": "Owl"})
+    await mk.coins("ursula", 100)
+    await mk.module.purchases.acquire(mk.p("ursula"), "owl", "n2")
+    [notice] = [r for r in outbox.sent if r.category == "marketplace.purchase"]
+    assert {
+        k: notice.params[k] for k in ("price", "full_price", "kind", "rarity", "discount", "campaign")
+    } == {
+        "price": 36,
+        "full_price": 45,
+        "kind": "badge",
+        "rarity": "common",
+        "discount": 20,
+        "campaign": "Halloween",
+    }
+
+
+async def test_the_shop_says_what_a_level_opens(mk: MkHarness) -> None:
+    """Issue 538: the products on sale a level makes available (their minimum level), for the level-up
+    e-mail."""
+    from portalab.capabilities.marketplace import LEVEL_UNLOCKS
+
+    await published(mk, "owl", "badge", price_coins=10, conditions=[{"kind": "min_level", "level": 5}])
+    await published(mk, "fox", "badge", price_coins=10, conditions=[{"kind": "min_level", "level": 8}])
+    await published(mk, "free", "badge", price_coins=10)
+    [provider] = mk.module.capabilities.system_providers(LEVEL_UNLOCKS)
+    opened = await provider.provider.unlocked_between(4, 5)
+    assert [(item["product"], item["names"]["en"], item["type"]) for item in opened] == [
+        ("owl", "Owl", "badge")
+    ]
+    assert [item["product"] for item in await provider.provider.unlocked_between(5, 8)] == ["fox"]
+    assert await provider.provider.unlocked_between(8, 20) == []

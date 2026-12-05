@@ -22,7 +22,13 @@ from portalab.capabilities.events import EventTypeRegistry, default_event_types
 from portalab.capabilities.identity_directory import ACCOUNTS as IDENTITY_ACCOUNTS
 from portalab.capabilities.identity_directory import CAPABILITY as DIRECTORY
 from portalab.capabilities.identity_provider import PROVISIONING
-from portalab.capabilities.marketplace import GIFTS, LIFECYCLE, ProductTypeRegistry, default_product_types
+from portalab.capabilities.marketplace import (
+    GIFTS,
+    LEVEL_UNLOCKS,
+    LIFECYCLE,
+    ProductTypeRegistry,
+    default_product_types,
+)
 from portalab.capabilities.navigation.attention import ATTENTION
 from portalab.capabilities.notifications import declare_category, default_categories
 from portalab.capabilities.observability import (
@@ -73,7 +79,7 @@ from portalab.modules.marketplace.integrations import (
     cosmetics_section,
 )
 from portalab.modules.marketplace.looks.service import ProfileLooks
-from portalab.modules.marketplace.models import Project, ProjectFunding
+from portalab.modules.marketplace.models import Product, ProductVersion, Project, ProjectFunding
 from portalab.modules.marketplace.notify import CATEGORIES, notify_funders
 from portalab.modules.marketplace.observability import log, metrics
 from portalab.modules.marketplace.openings.service import Openings
@@ -93,6 +99,45 @@ from portalab.modules.marketplace.types.registry import register_builtin_types
 SYSTEM_PRINCIPAL = Principal(channel="system")
 OWNER = "module:marketplace"
 INSTANCE = "marketplace"
+
+
+class MarketplaceLevelUnlocks:
+    """Issue 538 — ``marketplace.level_unlocks``: the products on sale a level opens (their minimum level)."""
+
+    def __init__(self, database: Database) -> None:
+        self.database = database
+
+    async def unlocked_between(self, above: int, up_to: int) -> list[dict[str, Any]]:
+        async with self.database.session() as session:
+            rows = (
+                await session.execute(
+                    select(Product, ProductVersion)
+                    .join(
+                        ProductVersion,
+                        (ProductVersion.product_id == Product.id)
+                        & (ProductVersion.version == Product.current_version),
+                    )
+                    .where(Product.state == "available")
+                )
+            ).all()
+        out = []
+        for product, version in rows:
+            levels = [
+                int(c.get("level") or 0) for c in version.conditions or [] if c.get("kind") == "min_level"
+            ]
+            if levels and above < max(levels) <= up_to:
+                out.append(
+                    {
+                        "product": product.key,
+                        "names": dict(version.names or {}),
+                        "rarity": product.rarity or "common",
+                        "type": product.type,
+                    }
+                )
+        return sorted(out, key=lambda item: (RARITY_ORDER.get(str(item["rarity"]), 9), str(item["product"])))
+
+
+RARITY_ORDER = {"legendary": 0, "epic": 1, "rare": 2, "common": 3}
 
 
 class MarketplaceGifts:
@@ -317,6 +362,9 @@ class MarketplaceModule:
         register_event_types(self.event_types)
         if not self.capabilities.system_providers(LIFECYCLE):
             self.capabilities.provide(LIFECYCLE, self.projects, instance_ref=INSTANCE, owner=OWNER)
+        if not self.capabilities.system_providers(LEVEL_UNLOCKS):  # issue 538: what a level opens in the shop
+            unlocks = MarketplaceLevelUnlocks(self.database)
+            self.capabilities.provide(LEVEL_UNLOCKS, unlocks, instance_ref=INSTANCE, owner=OWNER)
         if not self.capabilities.system_providers(GIFTS):  # 027: level rewards offer products
             gifts = MarketplaceGifts(self.grants)
             self.capabilities.provide(GIFTS, gifts, instance_ref=INSTANCE, owner=OWNER)

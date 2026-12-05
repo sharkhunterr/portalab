@@ -8,7 +8,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 from uuid import UUID
 
-from portalab.capabilities.marketplace import GIFTS
+from portalab.capabilities.marketplace import GIFTS, LEVEL_UNLOCKS
 from portalab.capabilities.media_core import CATALOG, CONTENT_BOOSTERS
 from portalab.capabilities.notifications import NOTIFY, CommunicationRequest, Users
 from portalab.capabilities.registry import CapabilityRegistry
@@ -122,7 +122,42 @@ class Notifier:
         gifts = [str(tier.get("label") or tier.get("product")) for tier in tiers if tier.get("product")]
         if gifts:
             params["gifts"] = ", ".join(gifts)[:300]
+        # issue 538: the e-mail tells the moment — from which level, how far into the next, how long it took
+        # (and the level before), the achievements just unlocked and what the shop now offers
+        previous = int(summary.get("previous") or level - 1)
+        params["previous_level"] = previous
+        floor, following = summary.get("level_floor"), summary.get("next_level_at")
+        if isinstance(floor, int) and isinstance(following, int) and following > floor:
+            params["progress"] = round(
+                max(0.0, min(1.0, (params["total_xp"] - floor) / (following - floor))), 3
+            )
+        for name in ("took_s", "previous_took_s"):
+            if isinstance(summary.get(name), int):
+                params[name] = summary[name]
+        achievements = [
+            str(a.get("label"))[:80] for a in summary.get("achievements") or [] if a.get("label")
+        ][:6]
+        if achievements:
+            params["achievements"] = achievements
+        unlocks = await self._unlocks(previous, level)
+        if unlocks:
+            params["unlocks"] = unlocks
         return replace(note, params=params)
+
+    async def _unlocks(self, above: int, up_to: int) -> list[dict[str, Any]]:
+        """Issue 538: the shop's products this level opens (none when the shop is not there)."""
+        try:
+            providers = self.capabilities.system_providers(LEVEL_UNLOCKS)
+            if not providers:
+                return []
+            found = await providers[0].provider.unlocked_between(above, up_to)
+        except Exception:
+            log.warning("level unlocks not read")
+            return []
+        return [
+            {"names": dict(item.get("names") or {}), "rarity": str(item.get("rarity") or "common")}
+            for item in found[:6]
+        ]
 
     async def boosters(
         self, user: UUID, content: UUID | None, count: int, reason: str, among: dict[str, Any] | None = None

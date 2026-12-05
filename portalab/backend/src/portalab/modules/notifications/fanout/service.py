@@ -34,6 +34,7 @@ from portalab.core.jobs.queue import enqueue
 from portalab.core.live import publish_live
 from portalab.core.time import Clock, utc_now
 from portalab.modules.notifications.channels.look import brand, words
+from portalab.modules.notifications.fanout.heroes import hero
 from portalab.modules.notifications.fanout.merge import merged, rewards_of
 from portalab.modules.notifications.models import Communication, Delivery, EmailOutbox, Notification
 from portalab.modules.notifications.observability import log, metrics
@@ -356,11 +357,24 @@ class FanOut:
         )
         manage = site.link("/settings/notifications")
         rows, won, said = self.details(communication.template_key, communication.params or {}, ctx)
+        # issue 538: a level reached, a purchase — a livelier top in place of the plain rewards and facts
+        top = hero(
+            communication.template_key,
+            communication.params or {},
+            lambda key, values: self._text(key.partition(":")[0], key.partition(":")[2], values, ctx),
+            lambda value: self._value(value, ctx),
+            ctx.language,
+        )
+        content = (
+            paragraphs(body) + top + quote(said)
+            if top
+            else chips(won) + paragraphs(body) + quote(said) + facts(rows)
+        )
         return dress(
             site,
             title=title,
             preheader=(body or title)[:140],
-            body_html=chips(won) + paragraphs(body) + quote(said) + facts(rows) + action,
+            body_html=content + action,
             kicker=words(self._provider, category.label_key, ctx) if category else None,
             note=words(self._provider, "notifications:email.note", ctx),
             manage=(words(self._provider, "notifications:email.manage", ctx), manage)

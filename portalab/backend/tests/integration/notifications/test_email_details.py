@@ -74,7 +74,8 @@ async def test_an_email_tells_the_facts_rewards_and_words_of_its_notification(
     await notify.module.send(send(alex, "lvl", "gamification:notify.level_up", level, "/progression"))
     subject, plain, html = await mailed(notify, "lvl")
     assert subject == "Level up! You reached level 8."
-    for shown in ("Total XP", "1,234", "To level 9", "166 XP", "+50 Coins", "Unlocked", "Gold frame"):
+    # issue 538: its top — the level reached, what is left, the total, the rewards, what it unlocked
+    for shown in ("1,234 XP in all", "166 XP to level 9", "+50 Coins", "Unlocked", "Gold frame", ">8<"):
         assert shown in html, shown
     assert "Total XP: 1,234" in plain and "+50 Coins" in plain
     assert "https://portal.example/progression" in plain  # the plain text's link is whole
