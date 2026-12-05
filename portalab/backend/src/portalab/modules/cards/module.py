@@ -87,7 +87,13 @@ class CardsModule:
         self.consumers = consumers
         self.product_types = product_types
         self.forge = CardForge(database, capabilities, clock=clock)
-        self.packs = Packs(database, capabilities, clock=clock, events=events)
+        self.packs = Packs(
+            database,
+            capabilities,
+            clock=clock,
+            events=events,
+            per_day=lambda: self.config.content_boosters_per_day,  # issue 527
+        )
         self.event_types = event_types
         self.widgets = widgets
         self.service = CardService(database)

@@ -958,6 +958,8 @@
   "setting.campaigns.maxActiveCampaigns.label": "Alerte sur les campagnes actives",
   "setting.campaigns.reconcileSeconds.hint": "Temps entre deux vérifications des calendriers de campagnes, en secondes.",
   "setting.campaigns.reconcileSeconds.label": "Intervalle de vérification des calendriers",
+  "setting.cards.contentBoostersPerDay.hint": "Nombre de boosters des films et saisons regardés qu'un membre peut recevoir en 24 heures. 0 : pas de limite.",
+  "setting.cards.contentBoostersPerDay.label": "Boosters de visionnage par jour",
   "setting.cards.cutouts.hint": "Les personnages sont détourés de leur image et affichés sur un décor ; sinon, les photos sont montrées telles quelles.",
   "setting.cards.cutouts.label": "Personnages détourés",
   "setting.cards.faceCheck.hint": "Une image de personnage trouvée sur le web n'est gardée que si le visage correspond au portrait de l'acteur.",

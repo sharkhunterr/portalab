@@ -1,6 +1,9 @@
 """Cards settings (issue 229), declared to Administration."""
 
 from dataclasses import dataclass
+from typing import Annotated, Any
+
+from pydantic import Field
 
 from portalab.core.config_declaration import SettingCatalog, declare_setting, default_catalog
 
@@ -13,6 +16,7 @@ class CardsConfig:
     video_frames: bool = True
     web_search: bool = False
     cutouts: bool = True
+    content_boosters_per_day: int = 10  # issue 527: a content's boosters a member may be given a day
 
 
 SETTINGS = {
@@ -20,7 +24,9 @@ SETTINGS = {
     "video_frames": "cards.videoFrames",
     "web_search": "cards.webSearch",
     "cutouts": "cards.cutouts",
+    "content_boosters_per_day": "cards.contentBoostersPerDay",
 }
+_SCHEMAS: dict[str, Any] = {"content_boosters_per_day": Annotated[int, Field(ge=0, le=100)]}
 _DESCRIPTIONS = {
     "face_check": (
         "An actor's character found on the web is kept only with the actor's own face (compared with their "
@@ -40,6 +46,10 @@ _DESCRIPTIONS = {
         "over a scene of the card's own: the genre's light, the work's backdrop on the borderless version. "
         "Off: the photographs as they are."
     ),
+    "content_boosters_per_day": (
+        "How many boosters of the films and seasons watched a member may be given in a day (24 hours); 0: no "
+        "limit."
+    ),
 }
 
 
@@ -53,7 +63,7 @@ def declare_cards_settings(catalog: SettingCatalog = default_catalog) -> None:
             declare(
                 scope="global",
                 key=key,
-                schema=type(default),
+                schema=_SCHEMAS.get(name, type(default)),
                 default=default,
                 owner=OWNER,
                 description=_DESCRIPTIONS[name],

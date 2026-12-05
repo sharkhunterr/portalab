@@ -160,18 +160,30 @@ class Notifier:
         ]
 
     async def boosters(
-        self, user: UUID, content: UUID | None, count: int, reason: str, among: dict[str, Any] | None = None
+        self,
+        user: UUID,
+        content: UUID | None,
+        count: int,
+        reason: str,
+        among: dict[str, Any] | None = None,
+        *,
+        watched_s: float | None = None,
+        duration_s: float | None = None,
     ) -> int:
         """Issue 234: a content's boosters a rule gives (the cards') — issue 356: or the works its event names
         (a genre, a year) when it is about no content; how many were given; a failure never affects the
-        reward."""
+        reward. Issue 527: a sitting's time watched and duration, the cards' to judge."""
         try:
             providers = self.capabilities.system_providers(CONTENT_BOOSTERS)
             if not providers:
                 return 0
             if content is None:
                 return int(await providers[0].provider.give_among(user, among or {}, count, reason[:200]))
-            return int(await providers[0].provider.give(user, content, count, reason[:200]))
+            return int(
+                await providers[0].provider.give(
+                    user, content, count, reason[:200], watched_s=watched_s, duration_s=duration_s
+                )
+            )
         except Exception:
             log.warning("content booster not given", extra={"fields": {"content": str(content)}})
             return 0

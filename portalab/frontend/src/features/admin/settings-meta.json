@@ -227,6 +227,10 @@
     "advanced": true,
     "group": "engagement"
   },
+  "cards.contentBoostersPerDay": {
+    "advanced": false,
+    "group": "engagement"
+  },
   "cards.cutouts": {
     "advanced": false,
     "group": "engagement"

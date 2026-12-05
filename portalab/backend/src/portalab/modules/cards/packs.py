@@ -15,12 +15,12 @@ import hashlib
 import random
 import re
 import secrets
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import delete, func, or_, select
+from sqlalchemy import delete, func, or_, select, text
 from sqlalchemy.dialects.postgresql import insert
 
 from portalab.capabilities.config import CAPABILITY as CONFIG
@@ -43,6 +43,10 @@ SIZE = 3
 # issue 520: a content's boosters come with each viewing; finished again within this, it is the same viewing
 # (told by another media server) and gives none
 SAME_VIEWING = timedelta(hours=12)
+# issue 527: a sitting gives a content's boosters only when this share of its duration was actually watched;
+# a member is given at most this many a day by default (``cards.contentBoostersPerDay``, 0: no limit)
+WATCHED_SHARE = 0.5
+PER_DAY = 10
 RARITY_WEIGHTS = {"common": 60, "rare": 28, "epic": 9, "legendary": 3}
 TRIAL_SIZE = 6  # an administrator's trial pack: more cards, the special versions more often
 TRIAL_FOIL = 0.4
@@ -171,12 +175,14 @@ class Packs:
         clock: Clock | None = None,
         rng: random.Random | None = None,
         events: EventPublisher | None = None,
+        per_day: Callable[[], int] | None = None,
     ) -> None:
         self.database = database
         self.capabilities = capabilities
         self.clock = clock
         self.events = events
         self.rng = rng or secrets.SystemRandom()
+        self.per_day = per_day or (lambda: PER_DAY)  # issue 527: a content's boosters a day
 
     # --- drawing ------------------------------------------------------------------------------------------
     async def _draw(
@@ -237,59 +243,89 @@ class Packs:
     ) -> UUID | None:
         """A pack for this member (once per ``key``): its cards drawn now, revealed when opened — all of
         ``set_key`` (a content's) or ``among`` the works it names (issue 234: a shop's booster)."""
-        now = utc_now(self.clock)
         async with self.database.unit_of_work() as uow:
             session = uow.session
-            pack_id = (
-                await session.execute(
-                    insert(Pack)
-                    .values(
-                        user_id=user,
-                        source=source,
-                        set_key=set_key,
-                        idempotency_key=key[:200],
-                        given_at=now,
-                        detail=detail or {},
-                    )
-                    .on_conflict_do_nothing(index_elements=["idempotency_key"])
-                    .returning(Pack.id)
+            pack_id = await self._seal(session, user, source, set_key, key, detail, among, size, guarantee)
+        if pack_id is not None:
+            await self._to_master(user, source, set_key, key, detail, among, size, guarantee)
+        return pack_id
+
+    async def _seal(
+        self,
+        session: Any,
+        user: UUID,
+        source: str,
+        set_key: str | None,
+        key: str,
+        detail: dict[str, Any] | None = None,
+        among: Mapping[str, Any] | None = None,
+        size: int = SIZE,
+        guarantee: str | None = None,
+    ) -> UUID | None:
+        """A pack and its cards, in the caller's transaction (``None``: given already)."""
+        now = utc_now(self.clock)
+        pack_id: UUID | None = (
+            await session.execute(
+                insert(Pack)
+                .values(
+                    user_id=user,
+                    source=source,
+                    set_key=set_key,
+                    idempotency_key=key[:200],
+                    given_at=now,
+                    detail=detail or {},
                 )
-            ).scalar_one_or_none()
-            if pack_id is None:
-                return None  # given already
-            drawn: list[UUID] = []
-            booster = among or {}
-            # issue 296: the version its booster favours — a genre booster its genre's, an era's its edition's
-            favour = "genre" if booster.get("genre") else "showcase" if booster.get("edition") else None
-            for index in range(size):
-                # issue 234: a content's booster holds its work's cards only; issue 255: its first card drawn
-                # at the rarity it guarantees, before any other could take the only one there is
-                card = await self._draw(session, set_key, among, drawn, guarantee if index == 0 else None)
-                if card is None:
-                    continue
-                drawn.append(card.id)
-                card_set = await session.get(CardSet, card.set_key)
-                edition = edition_of(card_set.year if card_set else None)
-                session.add(
-                    Copy(
-                        user_id=user,
-                        card_id=card.id,
-                        variant=self._signed(
-                            variant_for(card.rarity, self.rng, card.kind, edition, favour),
-                            booster.get("signature"),
-                            index == 0 or not guarantee,
-                        ),
-                        pack_id=pack_id,
-                        acquired_at=now,
-                    )
+                .on_conflict_do_nothing(index_elements=["idempotency_key"])
+                .returning(Pack.id)
+            )
+        ).scalar_one_or_none()
+        if pack_id is None:
+            return None  # given already
+        drawn: list[UUID] = []
+        booster = among or {}
+        # issue 296: the version its booster favours — a genre booster its genre's, an era's its edition's
+        favour = "genre" if booster.get("genre") else "showcase" if booster.get("edition") else None
+        for index in range(size):
+            # issue 234: a content's booster holds its work's cards only; issue 255: its first card drawn
+            # at the rarity it guarantees, before any other could take the only one there is
+            card = await self._draw(session, set_key, among, drawn, guarantee if index == 0 else None)
+            if card is None:
+                continue
+            drawn.append(card.id)
+            card_set = await session.get(CardSet, card.set_key)
+            edition = edition_of(card_set.year if card_set else None)
+            session.add(
+                Copy(
+                    user_id=user,
+                    card_id=card.id,
+                    variant=self._signed(
+                        variant_for(card.rarity, self.rng, card.kind, edition, favour),
+                        booster.get("signature"),
+                        index == 0 or not guarantee,
+                    ),
+                    pack_id=pack_id,
+                    acquired_at=now,
                 )
+            )
+        return pack_id
+
+    async def _to_master(
+        self,
+        user: UUID,
+        source: str,
+        set_key: str | None,
+        key: str,
+        detail: dict[str, Any] | None = None,
+        among: Mapping[str, Any] | None = None,
+        size: int = SIZE,
+        guarantee: str | None = None,
+    ) -> None:
         if not key.startswith(("shop:", "household:")):
             # issue 443: a common pot's profile — its master gets a pack too (a shop's comes with the master's
             # copy of the booster it bought)
             master = await pot_master(self.capabilities, user)
             if master is not None:
                 await self.give(master, source, set_key, copy_key(user, key), detail, among, size, guarantee)
-        return pack_id
 
     async def regroup(self, owner: UUID, profiles: Sequence[UUID], pot: bool) -> None:
         """Issue 443: to a common pot, each profile's packs (but the shop's: the master's copies of the
@@ -404,43 +440,75 @@ class Packs:
             return True
         return play not in WITHOUT_CARDS
 
-    async def give_content(self, user: UUID, object_id: UUID, count: int, reason: str) -> int:
+    async def give_content(
+        self,
+        user: UUID,
+        object_id: UUID,
+        count: int,
+        reason: str,
+        *,
+        watched_s: float | None = None,
+        duration_s: float | None = None,
+    ) -> int:
         """``count`` boosters of this content (a film, a season: its work's cards) — issue 520: each time it
         is finished (once per ``reason``: the rule and its event), a film seen again too, but not twice for
         one viewing (another media server telling it within ``SAME_VIEWING``); none for a content without
-        cards, nor to a member who does not collect the cards; issue 521: no daily share."""
+        cards, nor to a member who does not collect the cards. Issue 527: none for a sitting whose time
+        actually watched is under half its duration (the credits reached by skipping ahead), nor past the
+        day's share the administrators set (``cards.contentBoostersPerDay``, 0: no limit); the checks and
+        the packs one member at a time, so two events told together never both pass them."""
         providers = self.capabilities.system_providers(CARD_SOURCES)
         if not providers or count < 1 or not await self.collects(user):
             return 0
+        if duration_s is not None and duration_s > 0 and (watched_s or 0.0) < duration_s * WATCHED_SHARE:
+            return 0
         work = await providers[0].provider.work_of(object_id)
         if work is None:
-            return 0
-        now = utc_now(self.clock)
-        async with self.database.session() as session:
-            known = await session.get(CardSet, str(work))
-            viewing = await session.scalar(
-                select(func.count())
-                .select_from(Pack)
-                .where(
-                    Pack.user_id == user,
-                    Pack.source == "content",
-                    Pack.detail["object"].astext == str(object_id),
-                    Pack.given_at > now - SAME_VIEWING,
-                )
-            )
-        if known is None or not known.present or viewing:
             return 0
         season = await providers[0].provider.season_of(object_id)
         detail: dict[str, Any] = {"object": str(object_id), "reason": reason[:200]}
         if season is not None:
             detail["season"] = season  # its booster says which
         told = hashlib.sha256(reason.encode()).hexdigest()[:24]  # the key stays within its 200 characters
-        out = 0
-        for index in range(min(count, 3)):
-            key = f"content:{user}:{object_id}:{told}:{index}"
-            if await self.give(user, "content", str(work), key, detail) is not None:
-                out += 1
-        return out
+        per_day = max(0, int(self.per_day()))
+        now = utc_now(self.clock)
+        keys: list[str] = []
+        async with self.database.unit_of_work() as uow:
+            session = uow.session
+            await session.execute(
+                text("SELECT pg_advisory_xact_lock(hashtextextended(:k, 0))"), {"k": f"cards.content:{user}"}
+            )
+            known = await session.get(CardSet, str(work))
+            own = (  # a master's copies of its profiles' boosters are theirs, not its own
+                Pack.user_id == user,
+                Pack.source == "content",
+                ~Pack.idempotency_key.like("household:%"),
+            )
+            viewing = await session.scalar(
+                select(func.count())
+                .select_from(Pack)
+                .where(
+                    *own,
+                    Pack.detail["object"].astext == str(object_id),
+                    Pack.given_at > now - SAME_VIEWING,
+                )
+            )
+            if known is None or not known.present or viewing:
+                return 0
+            room = min(count, 3)
+            if per_day:
+                day = now - timedelta(days=1)
+                given = await session.scalar(
+                    select(func.count()).select_from(Pack).where(*own, Pack.given_at > day)
+                )
+                room = min(room, per_day - int(given or 0))
+            for index in range(room):
+                key = f"content:{user}:{object_id}:{told}:{index}"
+                if await self._seal(session, user, "content", str(work), key, detail) is not None:
+                    keys.append(key)
+        for key in keys:
+            await self._to_master(user, "content", str(work), key, detail)
+        return len(keys)
 
     async def give_among(self, user: UUID, among: Mapping[str, Any], count: int, reason: str) -> int:
         """Issue 356: ``count`` boosters of a genre's works, or a year's edition, for an event that names no
@@ -561,8 +629,19 @@ class ContentBoosters:
     def __init__(self, packs: Packs) -> None:
         self.packs = packs
 
-    async def give(self, user: UUID, object_id: UUID, count: int, reason: str) -> int:
-        return await self.packs.give_content(user, object_id, count, reason)
+    async def give(
+        self,
+        user: UUID,
+        object_id: UUID,
+        count: int,
+        reason: str,
+        *,
+        watched_s: float | None = None,
+        duration_s: float | None = None,
+    ) -> int:
+        return await self.packs.give_content(
+            user, object_id, count, reason, watched_s=watched_s, duration_s=duration_s
+        )
 
     async def give_among(self, user: UUID, among: Mapping[str, Any], count: int, reason: str) -> int:
         return await self.packs.give_among(user, among, count, reason)

@@ -2,6 +2,7 @@
 once and for all, made again when the work changes), ranked by rarity per country; packs drawn when given and
 revealed when opened; borderless versions only at the high rarities; a member's copies erased with them."""
 
+import asyncio
 import random
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
@@ -704,21 +705,75 @@ async def test_a_contents_boosters_given_each_time_it_is_finished(database: Data
     assert unopened[0].detail["object"] == str(film.object_id)
 
 
-async def test_a_contents_boosters_have_no_daily_share(database: Database) -> None:
-    """Issue 521: no limit to the contents' boosters a member is given a day — twelve films finished the same
-    day give twelve boosters."""
+async def test_a_contents_boosters_have_the_daily_share_the_administrators_set(database: Database) -> None:
+    """Issue 527 (after issue 521 had lifted it): a member is given at most ``cards.contentBoostersPerDay``
+    contents' boosters in 24 hours (10 by default); 0 lifts the limit."""
     capabilities = new_registry()
-    films = [work(f"Film {index}", 1000 + index, "US", [f"Actor {index}"]) for index in range(12)]
+    films = [work(f"Film {index}", 1000 + index, "US", [f"Actor {index}"]) for index in range(14)]
     capabilities.provide(CARD_SOURCES, Sources(films), instance_ref="t", owner="test")
+    await CardForge(database, capabilities).sync()
+    user = uuid4()
+    async with database.unit_of_work() as uow:
+        await uow.session.execute(INSERT_USER, {"id": user, "login": f"u{user.hex[:8]}"})
+    clock = FixedClock(datetime(2026, 11, 21, 8, 0, tzinfo=UTC))
+    share = {"per_day": 10}
+    packs = Packs(
+        database,
+        capabilities,
+        clock=clock,
+        rng=random.Random(5),  # noqa: S311 — deterministic test data
+        per_day=lambda: share["per_day"],
+    )
+    boosters = ContentBoosters(packs)
+    for index, film in enumerate(films[:9]):
+        assert await boosters.give(user, film.object_id, 1, f"rule:films:{index}") == 1
+    assert await boosters.give(user, films[9].object_id, 3, "rule:films:9") == 1  # the day's last one
+    assert await boosters.give(user, films[10].object_id, 1, "rule:films:10") == 0  # the day's share given
+    share["per_day"] = 0  # no limit
+    assert await boosters.give(user, films[11].object_id, 1, "rule:films:11") == 1
+    share["per_day"] = 10
+    clock.advance(timedelta(hours=25))  # a day later: the share is whole again
+    assert await boosters.give(user, films[12].object_id, 2, "rule:films:12") == 2
+    assert len([p for p in await packs.unopened(user) if p.source == "content"]) == 13
+
+
+async def test_a_contents_boosters_need_half_of_it_actually_watched(database: Database) -> None:
+    """Issue 527: the end credits reached by skipping ahead give no booster — the sitting's time actually
+    watched must be at least half the content's duration; an event telling no duration (a season finished)
+    is judged as before."""
+    capabilities = new_registry()
+    film = work("Dune", 9000, "US", ["Timothée Chalamet"])
+    capabilities.provide(CARD_SOURCES, Sources([film]), instance_ref="t", owner="test")
     await CardForge(database, capabilities).sync()
     user = uuid4()
     async with database.unit_of_work() as uow:
         await uow.session.execute(INSERT_USER, {"id": user, "login": f"u{user.hex[:8]}"})
     packs = Packs(database, capabilities, rng=random.Random(5))  # noqa: S311 — deterministic test data
     boosters = ContentBoosters(packs)
-    for index, film in enumerate(films):
-        assert await boosters.give(user, film.object_id, 1, f"rule:films:{index}") == 1
-    assert len([p for p in await packs.unopened(user) if p.source == "content"]) == 12
+    give = boosters.give
+    assert await give(user, film.object_id, 1, "rule:films:1", watched_s=600.0, duration_s=9_000.0) == 0
+    assert await give(user, film.object_id, 1, "rule:films:2", watched_s=None, duration_s=9_000.0) == 0
+    assert await give(user, film.object_id, 1, "rule:films:3", watched_s=4_500.0, duration_s=9_000.0) == 1
+    assert [p.detail["reason"] for p in await packs.unopened(user)] == ["rule:films:3"]
+
+
+async def test_a_contents_boosters_told_together_are_given_once(database: Database) -> None:
+    """Issue 527: the same viewing told at once by two media servers (or a burst of events) — the checks and
+    the packs one member at a time, so only one of them gives boosters."""
+    capabilities = new_registry()
+    film = work("Arrival", 7000, "US", ["Amy Adams"])
+    capabilities.provide(CARD_SOURCES, Sources([film]), instance_ref="t", owner="test")
+    await CardForge(database, capabilities).sync()
+    user = uuid4()
+    async with database.unit_of_work() as uow:
+        await uow.session.execute(INSERT_USER, {"id": user, "login": f"u{user.hex[:8]}"})
+    packs = Packs(database, capabilities, rng=random.Random(5))  # noqa: S311 — deterministic test data
+    boosters = ContentBoosters(packs)
+    given = await asyncio.gather(
+        *(boosters.give(user, film.object_id, 2, f"rule:films:{index}") for index in range(6))
+    )
+    assert sorted(given) == [0, 0, 0, 0, 0, 2]
+    assert len(await packs.unopened(user)) == 2
 
 
 async def test_a_shops_booster_draws_among_the_works_it_names(database: Database) -> None:

@@ -51,6 +51,13 @@ def _seconds(raw: Any) -> int:
 WITH_CONTEXT = frozenset({"media.request_watched"})
 
 
+def _number(raw: Any) -> float | None:
+    try:
+        return float(raw) if raw is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
 def _uuid(value: object) -> UUID | None:
     try:
         return UUID(str(value)) if value else None
@@ -222,7 +229,17 @@ class RewardPipeline:
         the reward is committed, then journaled as a value of their own and told to the member."""
         for item in wanted:
             reason = f"rule:{item.rule}:{item.envelope.event_id}"
-            given = await self.notifier.boosters(item.user, item.content, item.count, reason, item.among)
+            payload = item.envelope.payload
+            given = await self.notifier.boosters(
+                item.user,
+                item.content,
+                item.count,
+                reason,
+                item.among,
+                # issue 527: a sitting's boosters only for the time actually watched, the cards judge
+                watched_s=_number(payload.get("watched_s")),
+                duration_s=_number(payload.get("duration_s")),
+            )
             if not given:
                 continue  # given already for that content, or none to give
             key = f"rule:{item.envelope.event_id}:{item.rule}:booster"

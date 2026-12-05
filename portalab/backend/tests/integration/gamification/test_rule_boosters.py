@@ -21,8 +21,10 @@ class Cards:
     def __init__(self) -> None:
         self.given: set[tuple[UUID, UUID]] = set()
         self.among: list[tuple[UUID, dict[str, Any], str]] = []
+        self.sittings: list[dict[str, Any]] = []
 
-    async def give(self, user: UUID, object_id: UUID, count: int, reason: str) -> int:
+    async def give(self, user: UUID, object_id: UUID, count: int, reason: str, **sitting: Any) -> int:
+        self.sittings.append(sitting)  # issue 527: the time watched and the duration, the cards' to judge
         if (user, object_id) in self.given:
             return 0  # the cards decide (issue 520: once per viewing)
         self.given.add((user, object_id))
@@ -35,7 +37,8 @@ class Cards:
 
 async def test_a_rules_boosters_are_journaled(gm: GamHarness, client: AsyncClient) -> None:
     register_event_types(gm.ev.types)
-    gm.module.capabilities.provide(CONTENT_BOOSTERS, Cards(), instance_ref="cards", owner="module:cards")
+    cards = Cards()
+    gm.module.capabilities.provide(CONTENT_BOOSTERS, cards, instance_ref="cards", owner="module:cards")
     await gm.rule(
         "film",
         {
@@ -52,6 +55,7 @@ async def test_a_rules_boosters_are_journaled(gm: GamHarness, client: AsyncClien
     await gm.module.pipeline.process(gm.envelope(ursula, film, event_type=finished))
     again = {**film, "session": str(uuid4())}  # seen again
     await gm.module.pipeline.process(gm.envelope(ursula, again, event_type=finished))
+    assert cards.sittings[0] == {"watched_s": 6_000.0, "duration_s": 6_000.0}
 
     await login(client, "ursula")
     journal = (await client.get("/api/v1/me/progression/operations?days=7")).json()

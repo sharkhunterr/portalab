@@ -958,6 +958,8 @@
   "setting.campaigns.maxActiveCampaigns.label": "Active campaigns warning",
   "setting.campaigns.reconcileSeconds.hint": "Time between two checks of campaign schedules, in seconds.",
   "setting.campaigns.reconcileSeconds.label": "Schedule check interval",
+  "setting.cards.contentBoostersPerDay.hint": "How many boosters of the films and seasons watched a member can receive in 24 hours. 0: no limit.",
+  "setting.cards.contentBoostersPerDay.label": "Viewing boosters per day",
   "setting.cards.cutouts.hint": "Characters are cut out of their images and shown over a scene; when off, photos are shown as they are.",
   "setting.cards.cutouts.label": "Cut-out characters",
   "setting.cards.faceCheck.hint": "A character image found on the web is kept only if the actor's face matches their portrait.",

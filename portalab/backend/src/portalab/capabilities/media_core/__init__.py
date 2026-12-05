@@ -341,9 +341,19 @@ class CardSources(Protocol):
 class ContentBoosters(Protocol):
     """Issue 234: ``count`` boosters of a content (a film, a season: its work's cards) given to a member —
     each time it is finished (issue 520: once per ``reason``, a film seen again too, not twice for one
-    viewing told by two media servers); ``0`` when given already, or the content has no cards."""
+    viewing told by two media servers); ``0`` when given already, or the content has no cards. Issue 527:
+    a sitting's ``watched_s`` and ``duration_s`` when its event tells them (under half watched: none)."""
 
-    async def give(self, user: UUID, object_id: UUID, count: int, reason: str) -> int: ...
+    async def give(
+        self,
+        user: UUID,
+        object_id: UUID,
+        count: int,
+        reason: str,
+        *,
+        watched_s: float | None = None,
+        duration_s: float | None = None,
+    ) -> int: ...
 
     async def give_among(self, user: UUID, among: Mapping[str, Any], count: int, reason: str) -> int:
         """Issue 356: ``count`` boosters of the works an event names rather than one content — a ``genre``
