@@ -17,7 +17,13 @@ from portalab.capabilities.notifications import NOTIFY
 from portalab.capabilities.visibility import PREFERENCE_CAPABILITY
 from portalab.core.authz_port import Principal
 from portalab.core.time import FixedClock
-from portalab.modules.media.models import MediaObject, ObjectMetadata, WatchParty, WatchPartyVote
+from portalab.modules.media.models import (
+    MediaObject,
+    ObjectMetadata,
+    UserProgress,
+    WatchParty,
+    WatchPartyVote,
+)
 from portalab.modules.media.participant import MediaParticipant
 from portalab.modules.media.watchparty.calendar import WatchPartyCalendarSource
 from tests.integration.community.conftest import ProgressionPreferences
@@ -394,6 +400,56 @@ async def test_an_anonymous_member_is_neither_found_nor_invited(
         # max still invites whom he sees: being anonymous hides him, not the others from him
         ids = {m["id"] for m in (await max_.get(f"{BASE}/invitable")).json()["members"]}
         assert {str(people["zoe"]), str(people["ana"])} <= ids
+
+
+async def test_the_preview_tells_nothing_of_an_invited_members_history_nor_age(
+    app: FastAPI, media: MediaHarness, clock: FixedClock
+) -> None:
+    """Issue 527: the pool is narrowed by the restrictions and the history of those joining from the start
+    only (the creator and their household's profiles) — comparing the counts with and without an invited
+    member tells nothing of what they saw nor of a child's age limit; a child invited from another
+    household has their restrictions applied when they accept."""
+    ids = await _library(media, clock)
+    people = await users(app, media, "zoe", "max", "ana")
+    tom = await _child(app, people["max"], "Tom")
+    lea = await _child(app, people["zoe"], "Léa")
+    households = app.state.household_module.service
+    await households.set_economy(Principal(user_id=people["max"]), "dispatch")
+    await households.change(Principal(user_id=people["max"]), tom, community_visible=True)
+    async with media.database.unit_of_work() as uow:
+        for user in (people["zoe"], people["max"]):  # both saw Family 0, ana did not
+            uow.session.add(
+                UserProgress(
+                    user_id=user,
+                    object_id=ids["Family 0"],
+                    resume_position_s=0,
+                    percent=1,
+                    state="finished",
+                    last_occurred_at=clock.now(),
+                    finished_at=clock.now(),
+                )
+            )
+
+    async with as_member(app, "zoe") as zoe, as_member(app, "max") as max_:
+
+        async def count(**body: Any) -> int:
+            res = await zoe.post(f"{BASE}/preview", json={"kind": "movie"} | body)
+            assert res.status_code == 200, res.text
+            return int(res.json()["count"])
+
+        alone = await count()
+        assert alone == 17  # what zoe saw herself is out
+        assert await count(members=[str(people["max"])]) == alone
+        assert await count(members=[str(people["ana"])]) == alone
+        assert await count(members=[str(tom)]) == alone  # Tom's age limit is not told
+        assert await count(profiles=[str(lea)]) == 12  # zoe's own child: her restrictions and history count
+        party = await _create(zoe, clock, deck_size=17, members=[str(tom)])
+        assert (await zoe.get(f"{BASE}/{party}/deck")).json()["total"] == 17
+        # Tom accepts: the thrillers kept from him are withdrawn for everyone
+        assert (await max_.post("/api/v1/household/switch", json={"user_id": str(tom)})).status_code == 200
+        assert (await max_.post(f"{BASE}/{party}/answer", json={"accept": True})).status_code == 204
+        deck = (await zoe.get(f"{BASE}/{party}/deck")).json()
+        assert deck["total"] == 11 and not {c["title"] for c in deck["cards"]} & set(ADULT)
 
 
 async def test_a_members_data_is_exported_and_erased(

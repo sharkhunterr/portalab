@@ -188,6 +188,10 @@ class WatchParties:
         return frozenset(out)
 
     async def _kept(self, kind: str, filters: rules.Filters, people: Iterable[UUID]) -> list[UUID]:
+        """The titles the filters keep, narrowed by ``people``'s restrictions and history — issue 527: only
+        those joining from the start (the creator and their household's profiles); an invited member's
+        restrictions apply when they accept, never their history, so that comparing the counts with and
+        without someone tells nothing of what they saw nor of a child's age limit."""
         people = list(set(people))
         blocked = await self._blocked(people)
         kept = [
@@ -216,7 +220,7 @@ class WatchParties:
         _kind(kind)
         filters = rules.Filters.parse(raw_filters)
         members, profiles = await self._check_invitees(viewer, members, profiles)
-        return len(await self._kept(kind, filters, [me, *members, *profiles]))
+        return len(await self._kept(kind, filters, [me, *profiles]))
 
     # --- creating ------------------------------------------------------------------------------------------
     async def create(
@@ -239,7 +243,7 @@ class WatchParties:
         rules.check_screening(screening_at, now)
         members, profiles = await self._check_invitees(viewer, members, profiles)
         rules.check_rule(rule_min, 1 + len(members) + len(profiles))
-        kept = await self._kept(kind, filters, [me, *members, *profiles])
+        kept = await self._kept(kind, filters, [me, *profiles])
         if len(kept) < rules.POOL_MIN:
             raise BadRequest(
                 "Too few titles match: widen the filters.",
