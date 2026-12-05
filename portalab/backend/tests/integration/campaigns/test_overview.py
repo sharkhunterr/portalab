@@ -40,7 +40,7 @@ async def test_every_campaign_with_its_status(cm: CampHarness, client: AsyncClie
     assert datetime.fromisoformat(halloween["ends_at"]) == paris(11, 1, 0)
     assert datetime.fromisoformat(winter["starts_at"]) == paris(12, 1, 0)
     assert datetime.fromisoformat(harvest["ends_at"]) == paris(10, 10, 0)
-    # what each multiplies, once per value and factor (Halloween boosts XP ×2 twice, Coins ×1.5)
+    # what each multiplies, once per value and factor (Halloween doubles XP twice, Coins by 1.5)
     assert halloween["boosts"] == [{"value": "xp", "factor": 2.0}, {"value": "coins", "factor": 1.5}]
     assert harvest["description"] == "Harvest pitch" and harvest["names"] == {"en": "Harvest"}
 

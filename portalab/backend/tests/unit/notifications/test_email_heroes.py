@@ -143,7 +143,7 @@ async def test_the_icons_travel_in_the_email() -> None:
         "en",
     )
     assert "kind-badge.png" in html and "check.png" in html
-    assert not any(ord(c) > 0x2FFF and ord(c) not in (0x202F,) for c in html)  # no emoji
+    assert not any(ord(c) > 0x2FFF for c in html)  # no emoji
     icons = EmailIcons()
     assert (await icons.image("gift.png", None) or b"").startswith(b"\x89PNG")
     assert await icons.image("../../layout.py", None) is None
