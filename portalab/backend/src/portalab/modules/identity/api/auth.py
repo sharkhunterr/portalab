@@ -35,7 +35,7 @@ from portalab.modules.identity.module import IdentityModule
 from portalab.modules.identity.services.common import UserNotFound, self_actor
 from portalab.modules.identity.services.households import profiles_of as household_profiles_of
 from portalab.modules.identity.services.mfa import CHALLENGE_TTL
-from portalab.modules.identity.services.oidc import PENDING, browser_binding, state_of
+from portalab.modules.identity.services.oidc import PENDING, ProviderUnavailable, browser_binding, state_of
 
 log = get_logger("portalab.identity")
 router = APIRouter(prefix="/api/v1", tags=["identity"])
@@ -130,7 +130,13 @@ async def oidc_start(
     """027: off to the single sign-on provider (the way back is ``/auth/oidc/callback``) — #277: this browser
     keeps a cookie without which the way back is refused. A member signed in connects their provider
     account. ``confirm`` (issue 280): the provider asks to sign in again (the sensitive actions allowed)."""
-    url = await module.oidc.start(_callback(request), next, confirm=confirm)
+    try:
+        url = await module.oidc.start(_callback(request), next, confirm=confirm)
+    except ProviderUnavailable as exc:
+        # #543: a provider out of reach or a wrong address lands on the sign-in page saying so (not a 500);
+        # the reason is in the log for the administrator
+        log.warning("single sign-on unavailable", extra={"fields": {"reason": exc.reason[:160]}})
+        return RedirectResponse("/login?sso=provider", status_code=302)
     response = RedirectResponse(url, status_code=302)
     plain = plain_http(request)
     response.set_cookie(

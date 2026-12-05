@@ -71,6 +71,14 @@ class SignOnFailed(Unauthorized):
         self.reason = reason
 
 
+class ProviderUnavailable(Unavailable):
+    """#543: the provider cannot be reached or is not set up at its address — the reason goes to the log."""
+
+    def __init__(self, detail: str, reason: str) -> None:
+        super().__init__(detail, code="auth.sso_unavailable")
+        self.reason = reason
+
+
 def _b64(data: bytes) -> str:
     return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
 
@@ -149,17 +157,32 @@ class OidcService:
             async with httpx.AsyncClient(
                 timeout=TIMEOUT, transport=self.transport, event_hooks=egress.hooks()
             ) as client:
-                answer = await client.get(f"{issuer}/.well-known/openid-configuration")
-                answer.raise_for_status()
-                metadata = answer.json()
+                # #543: a provider that cannot be reached or a wrong address is said so, never a 500 — with
+                # Authentik the issuer is the application's (https://host/application/o/<slug>/)
+                try:
+                    answer = await client.get(f"{issuer.rstrip('/')}/.well-known/openid-configuration")
+                    answer.raise_for_status()
+                    metadata = answer.json()
+                except httpx.HTTPStatusError as exc:
+                    raise ProviderUnavailable(
+                        "The single sign-on provider has no OpenID configuration at this address.",
+                        f"discovery answered {exc.response.status_code}: check the provider's address",
+                    ) from exc
+                except (httpx.HTTPError, ValueError) as exc:
+                    raise ProviderUnavailable(
+                        "The single sign-on provider cannot be reached.",
+                        f"discovery failed: {type(exc).__name__}",
+                    ) from exc
             if not isinstance(metadata, Mapping) or "authorization_endpoint" not in metadata:
-                raise Unavailable(
-                    "The single sign-on provider cannot be reached.", code="auth.sso_unavailable"
+                raise ProviderUnavailable(
+                    "The single sign-on provider cannot be reached.",
+                    "discovery gave no authorization endpoint",
                 )
             # issue 403: the provider answering is the one configured (OpenID Connect Discovery §4.3)
             if str(metadata.get("issuer") or "").rstrip("/") != issuer.rstrip("/"):
-                raise Unavailable(
-                    "The single sign-on provider names another issuer.", code="auth.sso_unavailable"
+                raise ProviderUnavailable(
+                    "The single sign-on provider names another issuer.",
+                    "the provider names another issuer: copy its issuer exactly",
                 )
             self._discovery[issuer] = metadata
         return self._discovery[issuer]

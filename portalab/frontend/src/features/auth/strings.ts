@@ -25,6 +25,9 @@ export const authStrings = {
   ssoOr: "or with your portal password",
   ssoFailed: "The single sign-on did not succeed. Try again, or sign in with your password.",
   ssoUnavailable: "This account cannot sign in right now.",
+  // #543: the provider cannot be reached or is not set up at its address
+  ssoProvider:
+    "The single sign-on is not working right now. Sign in with your password; the administrator will find the reason in the log.",
   ssoRedirecting: (provider: string) => `Signing in with ${provider}…`,
   ssoSignedOut: "You are signed out.",
   // issue 408: the second factor

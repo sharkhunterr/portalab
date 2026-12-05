@@ -202,7 +202,9 @@ export function LoginForm() {
     <form onSubmit={submit} aria-labelledby={`${loginId}-title`} className="auth-form" noValidate>
       <h1 id={`${loginId}-title`}>{t.loginTitle}</h1>
       {sso && !error ? (
-        <FormMessage kind="error">{sso === "unavailable" ? t.ssoUnavailable : t.ssoFailed}</FormMessage>
+        <FormMessage kind="error">
+          {sso === "unavailable" ? t.ssoUnavailable : sso === "provider" ? t.ssoProvider : t.ssoFailed}
+        </FormMessage>
       ) : null}
       <SingleSignOn />
       {error ? (

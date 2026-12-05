@@ -18,7 +18,13 @@ from sqlalchemy import select, update
 from portalab.core.errors import Unavailable
 from portalab.modules.identity.models import ExternalIdentity, User, UserSession
 from portalab.modules.identity.module import IdentityModule
-from portalab.modules.identity.services.oidc import OidcSettings, SignOnFailed, browser_binding, safe_next
+from portalab.modules.identity.services.oidc import (
+    OidcSettings,
+    ProviderUnavailable,
+    SignOnFailed,
+    browser_binding,
+    safe_next,
+)
 from tests.identity_fakes import IdentityHarness
 from tests.integration.identity.helpers import create_user
 
@@ -240,6 +246,32 @@ async def test_a_provider_naming_another_issuer_is_refused(module: IdentityModul
     module.oidc.transport = httpx.MockTransport(lying)
     module.oidc._discovery.clear()
     with pytest.raises(Unavailable):
+        await module.oidc.start(REDIRECT, "/")
+
+
+async def test_a_wrong_provider_address_is_said_so_not_a_crash(module: IdentityModule) -> None:
+    """#543: the provider's address set to Authentik's root (no OpenID configuration there) or a provider
+    out of reach gives a reason for the log, never an unhandled error (« Internal error » on sign-in)."""
+    provider = Provider()
+    ready(module, provider)
+
+    module.oidc.transport = httpx.MockTransport(lambda request: httpx.Response(404))
+    module.oidc._discovery.clear()
+    with pytest.raises(ProviderUnavailable) as missing:
+        await module.oidc.start(REDIRECT, "/")
+    assert "404" in missing.value.reason
+    assert missing.value.code == "auth.sso_unavailable"
+
+    def unreachable(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("refused", request=request)
+
+    module.oidc.transport = httpx.MockTransport(unreachable)
+    with pytest.raises(ProviderUnavailable) as away:
+        await module.oidc.start(REDIRECT, "/")
+    assert "ConnectError" in away.value.reason
+
+    module.oidc.transport = httpx.MockTransport(lambda request: httpx.Response(200, text="<html>"))
+    with pytest.raises(ProviderUnavailable):
         await module.oidc.start(REDIRECT, "/")
 
 

@@ -310,6 +310,7 @@
   "auth.ssoRedirecting": "Connexion avec {provider}…",
   "auth.ssoSignIn": "Se connecter avec {provider}",
   "auth.ssoSignedOut": "Vous êtes déconnecté.",
+  "auth.ssoProvider": "La connexion unique ne fonctionne pas pour le moment. Connectez-vous avec votre mot de passe ; l'administrateur trouvera la raison dans le journal.",
   "auth.ssoUnavailable": "Ce compte ne peut pas se connecter pour le moment.",
   "auth.tagline": "Vos services, votre communauté, votre progression — au même endroit.",
   "auth.termsLink": "Conditions d'utilisation",

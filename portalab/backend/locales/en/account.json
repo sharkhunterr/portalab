@@ -310,6 +310,7 @@
   "auth.ssoRedirecting": "Signing in with {provider}…",
   "auth.ssoSignIn": "Sign in with {provider}",
   "auth.ssoSignedOut": "You are signed out.",
+  "auth.ssoProvider": "The single sign-on is not working right now. Sign in with your password; the administrator will find the reason in the log.",
   "auth.ssoUnavailable": "This account cannot sign in right now.",
   "auth.tagline": "Your services, your community, your progress — in one place.",
   "auth.termsLink": "Terms of use",
