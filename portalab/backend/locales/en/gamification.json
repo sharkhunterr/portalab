@@ -1216,7 +1216,7 @@
   "notify.level_up.hero.total": "{total_xp} XP in all",
   "notify.level_up.took": "Reached in",
   "notify.level_up.before": "Level {level} took",
-  "notify.level_up.faster": "⚡ {duration} faster",
+  "notify.level_up.faster": "{duration} faster",
   "notify.level_up.slower": "{duration} longer",
   "notify.level_up.same": "Same pace",
   "notify.level_up.rewards": "What you win",

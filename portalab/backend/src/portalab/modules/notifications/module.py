@@ -18,6 +18,7 @@ from portalab.capabilities.events import (
 from portalab.capabilities.identity_directory import VERIFICATION_CHANNEL
 from portalab.capabilities.navigation.attention import ATTENTION
 from portalab.capabilities.notifications import (
+    EMAIL_IMAGES,
     NOTIFY,
     CategoryRegistry,
     CommunicationRef,
@@ -50,6 +51,7 @@ from portalab.modules.notifications import permissions as _permissions  # noqa: 
 from portalab.modules.notifications.attention import AnnouncementsAttention
 from portalab.modules.notifications.automation import register_action, register_banner_actions
 from portalab.modules.notifications.channels.email import EMAIL_JOB, EmailChannel, EmailVerificationChannel
+from portalab.modules.notifications.channels.icons import EmailIcons
 from portalab.modules.notifications.events import register_event_types
 from portalab.modules.notifications.fanout.service import FanOut
 from portalab.modules.notifications.maintenance.reminders import JOB as REMINDER_JOB
@@ -191,6 +193,13 @@ class NotificationsModule:
         ):
             if not self.capabilities.system_providers(name):
                 self.capabilities.provide(name, provider, instance_ref=ref, owner=OWNER)
+        if not any(
+            p.instance_ref == "notifications.icons" for p in self.capabilities.system_providers(EMAIL_IMAGES)
+        ):
+            # issue 538: the e-mails' icons travel in them
+            self.capabilities.provide(
+                EMAIL_IMAGES, EmailIcons(), instance_ref="notifications.icons", owner=OWNER
+            )
         participant = NotificationsParticipant(self.database)
         for capability in (ERASURE_CAPABILITY, EXPORT_CAPABILITY):
             if not any(

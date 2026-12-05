@@ -127,3 +127,26 @@ def test_a_purchase_at_full_price_shows_no_reduction() -> None:
 def test_other_moments_keep_their_usual_body() -> None:
     assert hero("support:notify.ticket", {"level": 3}, words, number, "en") == ""
     assert hero("gamification:notify.level_up", {"level": "x"}, words, number, "en") == ""
+
+
+async def test_the_icons_travel_in_the_email() -> None:
+    """Issue 538: the e-mails' icons are Portalab's own pictures, embedded — never emoji; only the known
+    icons are answered, never a path out of them."""
+    from portalab.modules.notifications.channels.icons import EmailIcons
+    from portalab.modules.notifications.channels.inline import embed
+
+    html = hero(
+        "marketplace:notify.purchase",
+        {"product": "Owl", "price": 36, "full_price": 45, "rarity": "rare", "kind": "badge", "discount": 20},
+        words,
+        number,
+        "en",
+    )
+    assert "kind-badge.png" in html and "check.png" in html
+    assert not any(ord(c) > 0x2FFF and ord(c) not in (0x202F,) for c in html)  # no emoji
+    icons = EmailIcons()
+    assert (await icons.image("gift.png", None) or b"").startswith(b"\x89PNG")
+    assert await icons.image("../../layout.py", None) is None
+    assert await icons.image("nothing-here.png", None) is None
+    body, inline = await embed(html, "https://portal.example", [icons], None)
+    assert inline and "cid:" in body and "/email-icons/" not in body

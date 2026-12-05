@@ -275,6 +275,18 @@ def dress(
 
 # --- issue 538: a livelier e-mail's blocks (a level reached, a purchase) — the same look, tables only ---
 GREEN = "#4fd18b"  # the theme's « available » state
+# Portalab's own icons, as pictures (``scripts/render_email_icons.mjs``) — they travel in each e-mail
+ICON_PREFIX = "/api/v1/notifications/email-icons/"
+
+
+def icon(name: str, size: int = 20) -> str:
+    """One of the e-mails' icons (never an emoji): a picture embedded in the e-mail."""
+    return (
+        f'<img src="{ICON_PREFIX}{escape(name)}.png" width="{size}" height="{size}" alt="" '
+        f'style="display:block;width:{size}px;height:{size}px;border:0;outline:none">'
+    )
+
+
 RARITY_COLORS = {"common": MUTED, "rare": RARE, "epic": VIOLET, "legendary": AMBER}
 
 
@@ -347,16 +359,25 @@ def progress(share: float | None, left: str, right: str) -> str:
     )
 
 
-def stat_tiles(tiles: Sequence[tuple[str, str, str | None, str | None]]) -> str:
-    """Side by side figures: (label, value, a short verdict under it, the verdict's colour)."""
+def stat_tiles(
+    tiles: Sequence[tuple[str, str, str | None, str | None]], verdict_icon: str | None = None
+) -> str:
+    """Side by side figures: (label, value, a short verdict under it, the verdict's colour); the verdicts
+    may carry an icon."""
     if not tiles:
         return ""
     cells = []
+    lead = (
+        f'<img src="{ICON_PREFIX}{escape(verdict_icon)}.png" width="12" height="12" alt="" '
+        f'style="width:12px;height:12px;border:0;vertical-align:-1px;margin-right:5px">'
+        if verdict_icon
+        else ""
+    )
     for index, (label, value, verdict, color) in enumerate(tiles):
         under = (
             f'<p style="margin:8px 0 0"><span style="display:inline-block;padding:3px 10px;'
             f"border-radius:999px;background:{mix(color or ACCENT, NIGHT, 0.75)};"
-            f'{_style(12, weight=700, color=color or ACCENT, line=1.4)}">{escape(verdict)}</span></p>'
+            f'{_style(12, weight=700, color=color or ACCENT, line=1.4)}">{lead}{escape(verdict)}</span></p>'
             if verdict
             else ""
         )
@@ -376,11 +397,11 @@ def stat_tiles(tiles: Sequence[tuple[str, str, str | None, str | None]]) -> str:
 
 
 def unlocked_rows(rows: Sequence[tuple[str, str, str, str | None]]) -> str:
-    """What a moment unlocked: (glyph, what kind, its name, its rarity colour) per line."""
+    """What a moment unlocked: (its icon's name, what kind, its name, its rarity colour) per line."""
     if not rows:
         return ""
     lines = "".join(
-        f'<tr><td width="36" valign="middle" style="padding:8px 0;font-size:20px;line-height:1">{glyph}</td>'
+        f'<tr><td width="36" valign="middle" style="padding:8px 0">{icon(glyph, 22)}</td>'
         f'<td valign="middle" style="padding:8px 0;border-bottom:1px solid {BORDER}">'
         f'<p style="{_style(12, color=MUTED, line=1.3)}">{escape(kind)}</p>'
         f'<p style="{_style(15, weight=700, color=color or TEXT, line=1.35)}">{escape(name)}</p></td></tr>'
@@ -390,7 +411,7 @@ def unlocked_rows(rows: Sequence[tuple[str, str, str, str | None]]) -> str:
 
 
 def product_card(name: str, glyph: str, rarity: str, rarity_label: str, kind_label: str) -> str:
-    """A product as the shop shows it: its rarity's colours around it, its kind's glyph, its name."""
+    """A product as the shop shows it: its rarity's colours around it, its kind's icon, its name."""
     color = RARITY_COLORS.get(rarity, MUTED)
     tile = mix(color, NIGHT, 0.7)
     return (
@@ -400,7 +421,9 @@ def product_card(name: str, glyph: str, rarity: str, rarity_label: str, kind_lab
         f"<tr><td>{ring_line(height=4, colors=(color, mix(color, HIGHLIGHT, 0.5), color))}</td></tr>"
         f'<tr><td style="padding:18px"><table role="presentation" cellpadding="0" cellspacing="0"><tr>'
         f'<td width="72" height="72" align="center" valign="middle" bgcolor="{tile}" style="width:72px;'
-        f'height:72px;border-radius:16px;background:{tile};font-size:36px;line-height:1">{glyph}</td>'
+        f'height:72px;border-radius:16px;background:{tile}">'
+        f'<table role="presentation" cellpadding="0" cellspacing="0" align="center"><tr><td>{icon(glyph, 36)}'
+        f"</td></tr></table></td>"
         f'<td valign="middle" style="padding-left:16px">'
         f'<p style="{_style(19, weight=800, color=TEXT, line=1.3, title=True)}">{escape(name)}</p>'
         f'<p style="margin:8px 0 0"><span style="display:inline-block;padding:3px 10px;border-radius:999px;'
@@ -428,7 +451,9 @@ def price_block(label: str, price: str, *, before: str | None, badge: str | None
     )
     reduction = f'<p style="margin:8px 0 0">{struck}{tag}</p>' if struck or tag else ""
     gain = (
-        f'<p style="{_style(14, weight=700, color=GREEN)};margin:10px 0 0">✓ {escape(saved)}</p>'
+        f'<p style="{_style(14, weight=700, color=GREEN)};margin:10px 0 0">'
+        f'<img src="{ICON_PREFIX}check.png" width="14" height="14" alt="" style="width:14px;height:14px;'
+        f'border:0;vertical-align:-2px;margin-right:6px">{escape(saved)}</p>'
         if saved
         else ""
     )

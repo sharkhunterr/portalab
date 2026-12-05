@@ -24,37 +24,38 @@ from portalab.modules.notifications.observability import log
 Words = Callable[[str, Mapping[str, Any]], str | None]  # « namespace:key », params → text (None: none)
 Number = Callable[[int], str]
 
-GLYPHS = {
-    "theme": "🎨",
-    "palette": "🎨",
-    "theme_pack": "🎨",
-    "widget": "🧩",
-    "widget_option": "🧩",
-    "widget_style": "🧩",
-    "badge": "🏅",
-    "title": "🏷️",
-    "level_badge": "🎖️",
-    "level_up": "🎉",
-    "ambient": "✨",
-    "effect": "✨",
-    "profile_banner": "🖼️",
-    "profile_backdrop": "🖼️",
-    "profile_background": "🖼️",
-    "avatar_frame": "🖼️",
-    "name_style": "✍️",
-    "notification_style": "🔔",
-    "notification_animation": "🔔",
-    "booster": "🃏",
-    "card_booster": "🃏",
-    "card_face": "🃏",
-    "card_back": "🃏",
-    "bundle": "📦",
-    "quota": "🎟️",
-    "xp_boost": "🚀",
-    "streak_freeze": "🧊",
-    "special_request": "💌",
-    "service_access": "🔑",
-    "access": "🔑",
+# a product's kind → its icon (``scripts/render_email_icons.mjs``)
+KIND_ICONS = {
+    "theme": "kind-theme",
+    "palette": "kind-theme",
+    "theme_pack": "kind-theme",
+    "widget": "kind-widget",
+    "widget_option": "kind-widget",
+    "widget_style": "kind-widget",
+    "badge": "kind-badge",
+    "title": "kind-title",
+    "level_badge": "kind-level",
+    "level_up": "kind-celebration",
+    "ambient": "kind-effect",
+    "effect": "kind-effect",
+    "profile_banner": "kind-picture",
+    "profile_backdrop": "kind-picture",
+    "profile_background": "kind-picture",
+    "avatar_frame": "kind-frame",
+    "name_style": "kind-name",
+    "notification_style": "kind-notification",
+    "notification_animation": "kind-notification",
+    "booster": "kind-cards",
+    "card_booster": "kind-cards",
+    "card_face": "kind-cards",
+    "card_back": "kind-cards",
+    "bundle": "kind-bundle",
+    "quota": "kind-quota",
+    "xp_boost": "kind-boost",
+    "streak_freeze": "kind-freeze",
+    "special_request": "kind-request",
+    "service_access": "kind-access",
+    "access": "kind-access",
 }
 SAME_PACE = 0.05  # within 5 %: the same pace as the level before
 
@@ -113,6 +114,7 @@ def level_up(params: Mapping[str, Any], words: Words, number: Number, language: 
         )
     took = params.get("took_s")
     if isinstance(took, int) and took > 0:
+        mark: str | None = None
         tiles: list[tuple[str, str, str | None, str | None]] = [
             (words("gamification:notify.level_up.took", {}) or "", duration(took, words), None, None)
         ]
@@ -120,13 +122,13 @@ def level_up(params: Mapping[str, Any], words: Words, number: Number, language: 
         if isinstance(earlier, int) and earlier > 0:
             gap = earlier - took
             if abs(gap) <= earlier * SAME_PACE:
-                verdict, color = words("gamification:notify.level_up.same", {}), AMBER
+                verdict, color, mark = words("gamification:notify.level_up.same", {}), AMBER, "same"
             elif gap > 0:
                 verdict = words("gamification:notify.level_up.faster", {"duration": duration(gap, words)})
-                color = GREEN
+                color, mark = GREEN, "faster"
             else:
                 verdict = words("gamification:notify.level_up.slower", {"duration": duration(-gap, words)})
-                color = AMBER
+                color, mark = AMBER, "slower"
             tiles.append(
                 (
                     words("gamification:notify.level_up.before", {"level": number(before)}) or "",
@@ -135,7 +137,7 @@ def level_up(params: Mapping[str, Any], words: Words, number: Number, language: 
                     color,
                 )
             )
-        out.append(stat_tiles(tiles))
+        out.append(stat_tiles(tiles, verdict_icon=mark))
     won = [
         f"+{number(int(params[value]))} {words(f'gamification:value.{value}', {}) or value}"
         for value in ("xp", "coins", "contribution")
@@ -156,11 +158,11 @@ def _unlocked(
     gifts = params.get("gifts")
     if isinstance(gifts, str) and gifts.strip():
         kind = words("gamification:notify.level_up.unlocked.gift", {}) or ""
-        rows += [("🎁", kind, name.strip(), AMBER) for name in gifts.split(",") if name.strip()]
+        rows += [("gift", kind, name.strip(), AMBER) for name in gifts.split(",") if name.strip()]
     achievements = params.get("achievements")
     if isinstance(achievements, Sequence) and not isinstance(achievements, str):
         kind = words("gamification:notify.level_up.unlocked.achievement", {}) or ""
-        rows += [("🏆", kind, str(name), None) for name in achievements if str(name).strip()]
+        rows += [("trophy", kind, str(name), None) for name in achievements if str(name).strip()]
     unlocks = params.get("unlocks")
     if isinstance(unlocks, Sequence) and not isinstance(unlocks, str):
         kind = words("gamification:notify.level_up.unlocked.shop", {}) or ""
@@ -170,7 +172,7 @@ def _unlocked(
             name = _in_language(item.get("names"), language)
             rarity = str(item.get("rarity") or "common")
             if name:
-                rows.append(("🛍️", kind, name, RARITY_COLORS.get(rarity)))
+                rows.append(("shop", kind, name, RARITY_COLORS.get(rarity)))
     return rows[:10]
 
 
@@ -183,7 +185,7 @@ def purchase(params: Mapping[str, Any], words: Words, number: Number, language: 
     out = [
         product_card(
             name,
-            GLYPHS.get(kind, "🛍️"),
+            KIND_ICONS.get(kind, "kind-other"),
             rarity,
             words(f"marketplace:rarity.{rarity}", {}) or rarity,
             words(f"marketplace:type.{kind}", {}) or kind,
