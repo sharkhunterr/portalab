@@ -21,6 +21,8 @@ const ALLOWED = new Set([
   "/api/v1/auth/site/logo",
   "/api/v1/auth/site/icon",
   "/api/v1/auth/site/manifest",
+  // issue 545: the sign-in page's background (refused here: the page falls back to the neutral one)
+  "/api/v1/auth/sign-in-background",
 ]);
 // issue 157: the terms of use, asked by the sign-in page — answered only while the administrators offer
 // them there (off by default: the very same 401 as any other address, as here)
