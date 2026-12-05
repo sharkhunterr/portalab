@@ -120,6 +120,27 @@ function useUptime() {
   };
 }
 
+/** Issue 533: the system in a few words — « Alpine Linux 3.21.3 64bit / Linux 6.18.64-Unraid » (an agent's
+ * container on an Unraid kernel) reads « Unraid · Linux 6.18.64 », « Debian GNU/Linux 12 64bit » « Debian
+ * GNU/Linux 12 »; the whole string stays in the tooltip. */
+export function shortOs(os: string | null | undefined): string | null {
+  if (!os) return null;
+  const [system = "", kernel = ""] = os.split(" / ").map((part) => part.trim());
+  const tagged = /^Linux\s+([\d.]+)-(\S+)$/i.exec(kernel);
+  if (tagged && /unraid/i.test(tagged[2] ?? "")) return `Unraid · Linux ${tagged[1]}`;
+  return system.replace(/\s+(64|32)\s*-?bit$/i, "") || os;
+}
+
+/** Issue 533: « 13th Gen Intel(R) Core(TM) i5-13500 » reads « Intel Core i5-13500 ». */
+export function shortCpu(name: string): string {
+  return name
+    .replace(/\((R|TM|C)\)/gi, "")
+    .replace(/^\d+(st|nd|rd|th)\s+Gen\s+/i, "")
+    .replace(/\s+CPU\b.*$/i, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
 function Warnings({ codes }: { codes: string[] }) {
   const t = useT();
   if (!codes.length)
@@ -145,6 +166,7 @@ function HostWidget({ payload, compact }: WidgetProps) {
   const t = useT();
   const bytes = useBytes();
   const uptime = useUptime();
+  const duration = useDuration();
   const data = payload.data as unknown as HostData | undefined;
   if (!data) return null;
   const memory = percent(data.memory);
@@ -180,10 +202,24 @@ function HostWidget({ payload, compact }: WidgetProps) {
     );
   return (
     <div className="host-widget">
+      {/* issue 533: one line — the server's name, its system and how long it has run, the state at the end */}
       <div className="host-widget__head">
-        <span className="host-widget__name">
+        <span
+          className="host-widget__name"
+          title={[data.os, uptime(data.uptime_seconds)].filter(Boolean).join(" · ") || undefined}
+        >
           <strong>{title}</strong>
-          <small>{[data.os, uptime(data.uptime_seconds)].filter(Boolean).join(" · ")}</small>
+          {data.os || data.uptime_seconds ? (
+            <small>
+              {shortOs(data.os)}
+              {data.uptime_seconds ? (
+                <span className="host-widget__uptime">
+                  <Icon name="clock" size={12} />
+                  {duration(data.uptime_seconds)}
+                </span>
+              ) : null}
+            </small>
+          ) : null}
         </span>
         <Warnings codes={data.warnings} />
       </div>
@@ -221,7 +257,7 @@ function HostWidget({ payload, compact }: WidgetProps) {
         {data.cpu_name ? (
           <span>
             <Icon name="cpu" size={14} />
-            {data.cpu_name}
+            {shortCpu(data.cpu_name)}
             {data.cpu_cores ? ` · ${t("dashboard:host.threads", { count: data.cpu_cores })}` : ""}
           </span>
         ) : null}

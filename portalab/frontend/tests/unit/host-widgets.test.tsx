@@ -1,8 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
-import "../../src/features/services/HostWidgets";
 import { widgetComponent } from "../../src/features/dashboard/widgets/registry";
+import { shortCpu, shortOs } from "../../src/features/services/HostWidgets";
 
 // #49/#50 — the server widgets: gauges said in words, the storage's disks with their share, a disk
 // in trouble and the containers with an update; on a single row, one line each.
@@ -18,6 +18,29 @@ const show = (key: string, data: unknown, compact = false) => {
 };
 
 describe("server widgets", () => {
+  it("says the system and its CPU in a few words, the server's name and state on one line (issue 533)", () => {
+    expect(shortOs("Alpine Linux 3.21.3 64bit / Linux 6.18.64-Unraid")).toBe("Unraid · Linux 6.18.64");
+    expect(shortOs("Debian GNU/Linux 12 64bit / Linux 6.1.0-18-amd64")).toBe("Debian GNU/Linux 12");
+    expect(shortOs("Unraid 7.1.2")).toBe("Unraid 7.1.2");
+    expect(shortOs(null)).toBeNull();
+    expect(shortCpu("13th Gen Intel(R) Core(TM) i5-13500")).toBe("Intel Core i5-13500");
+    expect(shortCpu("AMD Ryzen 7 5800X 8-Core Processor")).toBe("AMD Ryzen 7 5800X 8-Core Processor");
+    show("health.host", {
+      name: "Glances",
+      hostname: "Tower",
+      os: "Alpine Linux 3.21.3 64bit / Linux 6.18.64-Unraid",
+      uptime_seconds: 4 * 86400 + 17 * 3600,
+      cpu_name: "13th Gen Intel(R) Core(TM) i5-13500",
+      cpu_cores: 20,
+      warnings: [],
+    });
+    const head = document.querySelector(".host-widget__head") as HTMLElement;
+    expect(head.textContent).toContain("Tower");
+    expect(head.textContent).toContain("Unraid · Linux 6.18.64");
+    expect(head.textContent).toContain("All good");
+    expect(screen.getByText(/Intel Core i5-13500 · 20 threads/)).toBeInTheDocument();
+  });
+
   it("shows the server's gauges and what needs attention", () => {
     show("health.host", {
       name: "Glances",

@@ -6,20 +6,47 @@
   gap: var(--space-3);
   min-block-size: 0;
 }
+/* issue 533: the head on one line — name, system and uptime (cut short if need be), the state at the end */
 .host-widget__head {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
+  gap: var(--space-2) var(--space-3);
+}
+.host-widget__head:has(.host-warnings) {
+  flex-wrap: wrap;
 }
 .host-widget__name {
-  display: grid;
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: var(--space-2);
   min-inline-size: 0;
+  white-space: nowrap;
+}
+.host-widget__name strong {
+  flex: none;
 }
 .host-widget__name small {
+  overflow: hidden;
   color: var(--color-text-muted);
   font-size: var(--font-size-xs);
+  text-overflow: ellipsis;
+}
+.host-widget__uptime {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  margin-inline-start: var(--space-2);
+  vertical-align: -0.1em;
+}
+.host-widget__head > .host-ok {
+  flex: none;
+  padding: 0.1rem 0.55rem;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--state-available-fg) 14%, transparent);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
 }
 .host-ok {
   display: inline-flex;
@@ -93,6 +120,17 @@
 .host-gauge__ring strong {
   font-size: var(--font-size-sm);
   font-variant-numeric: tabular-nums;
+}
+/* issue 533: on the dashboard, the gauges grow with the block (its height and width) — no empty band
+   under them; the narrow and short blocks keep their own sizes below */
+@container widget-body (min-width: 22rem) and (min-height: 13rem) {
+  .widget-frame__body .host-gauge__ring {
+    inline-size: clamp(3.5rem, min(34cqh, 20cqw), 6rem);
+    block-size: clamp(3.5rem, min(34cqh, 20cqw), 6rem);
+  }
+  .widget-frame__body .host-gauge__ring strong {
+    font-size: clamp(var(--font-size-sm), 4.5cqw, var(--font-size-lg));
+  }
 }
 .host-gauge__label {
   color: var(--color-text-muted);
