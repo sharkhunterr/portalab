@@ -44,9 +44,9 @@ SIZE = 3
 # (told by another media server) and gives none
 SAME_VIEWING = timedelta(hours=12)
 # issue 527: a sitting gives a content's boosters only when this share of its duration was actually watched;
-# a member is given at most this many a day by default (``cards.contentBoostersPerDay``, 0: no limit)
+# the administrators may set a daily share (``cards.contentBoostersPerDay``) — none by default (#521)
 WATCHED_SHARE = 0.5
-PER_DAY = 10
+PER_DAY = 0  # no limit
 RARITY_WEIGHTS = {"common": 60, "rare": 28, "epic": 9, "legendary": 3}
 TRIAL_SIZE = 6  # an administrator's trial pack: more cards, the special versions more often
 TRIAL_FOIL = 0.4
