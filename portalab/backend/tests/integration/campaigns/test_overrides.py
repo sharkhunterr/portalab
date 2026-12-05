@@ -39,6 +39,7 @@ async def test_override_lifecycle(cm: CampHarness, client: AsyncClient) -> None:
     with pytest.raises(OverrideConflict):
         await cm.campaigns.overrides.apply(cm.p("boss"), campaign, "deactivate", "twice")
     await cm.at(paris(10, 25, 12))
+    await login(client, "boss")  # issue 280: three days on, the Admin's session (a day idle) has ended
     assert (await client.get(f"/api/v1/admin/campaigns/{campaign}")).json()[
         "state"
     ] == "paused"  # until next start
@@ -47,6 +48,7 @@ async def test_override_lifecycle(cm: CampHarness, client: AsyncClient) -> None:
     )
     assert resumed.json()["state"] == "active"  # type: ignore[attr-defined]
     await cm.at(later(paris(11, 1, 0), minutes=1))  # the manual activation ends with the occurrence
+    await login(client, "boss")  # a week on: signed in again
     history = (await client.get(f"/api/v1/admin/campaigns/{campaign}/history")).json()
     causes = [(i["cause"], i["reason"]) for i in history["intervals"]]
     assert causes == [("schedule", None), ("manual", "Load is fine")]
