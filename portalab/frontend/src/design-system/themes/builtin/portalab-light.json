@@ -90,7 +90,7 @@
     "nav": {
       "desktop": "sidebar",
       "tablet": "rail",
-      "phone": "drawer"
+      "phone": "bottom-bar"
     },
     "header": "full",
     "headerPosition": "top",

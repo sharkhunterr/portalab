@@ -69,7 +69,8 @@
   gap: var(--space-3);
   block-size: var(--header-height);
   padding-inline: var(--space-4);
-  background: var(--glass-bg);
+  /* issue 530: opaque, as the bottom bar — the page must not read through (the blur is not always drawn) */
+  background: var(--color-surface-raised);
   backdrop-filter: blur(var(--glass-blur)) saturate(150%);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(150%);
   border-block-end: 1px solid var(--glass-border);
@@ -437,7 +438,10 @@
   grid-template-columns: repeat(4, 1fr);
   block-size: calc(var(--bottom-bar-height) + env(safe-area-inset-bottom, 0px));
   padding-block-end: env(safe-area-inset-bottom, 0px);
-  background: var(--glass-bg);
+  /* issue 530: opaque — the page showed through the glass when the blur is not drawn (phone browsers),
+     its labels hard to read over the content */
+  background: var(--color-surface-raised);
+  box-shadow: 0 -0.5rem 1.5rem color-mix(in srgb, var(--color-surface) 60%, transparent);
   backdrop-filter: blur(var(--glass-blur)) saturate(150%);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(150%);
   border-block-start: 1px solid var(--glass-border);

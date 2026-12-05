@@ -99,7 +99,8 @@ describe("frame arrangement", () => {
   it("follows the theme per device class", () => {
     expect(arrangementFor("desktop", portalab).nav).toBe("sidebar");
     expect(arrangementFor("tablet", portalab).nav).toBe("rail");
-    expect(arrangementFor("phone", portalab).nav).toBe("drawer"); // 027: no bottom bar by default
+    // issue 530: Portalab's own themes put the navigation in a bottom bar on a phone, as Pain d'épices does
+    expect(arrangementFor("phone", portalab).nav).toBe("bottom-bar");
   });
 
   it("merges a footer header with the phone bottom bar", () => {
@@ -113,10 +114,11 @@ describe("frame arrangement", () => {
     setViewport(390);
     fake.handler = backend();
     renderShell();
-    // 027: no bottom bar — home and search on the left, notifications and the menu on the right
-    expect(await screen.findByRole("link", { name: "Home" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Open navigation" })).toBeInTheDocument();
-    expect(screen.queryByRole("navigation", { name: "Sections" })).toBeNull();
+    // issue 530: Portalab's themes keep the essentials in a bottom bar — home, search, notifications, menu
+    const bar = await screen.findByRole("navigation", { name: "Sections" });
+    expect(within(bar).getByRole("link", { name: "Home" })).toBeInTheDocument();
+    expect(within(bar).getByRole("button", { name: "Menu" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Open navigation" })).toBeNull();
     expect(screen.getByRole("heading", { name: "Home page" })).toBeInTheDocument();
     setViewport(1280);
   });
