@@ -41,6 +41,7 @@ KIND_ICONS = {
     "profile_banner": "kind-picture",
     "profile_backdrop": "kind-picture",
     "profile_background": "kind-picture",
+    "login_backdrop": "kind-picture",  # issue 545
     "avatar_frame": "kind-frame",
     "name_style": "kind-name",
     "notification_style": "kind-notification",

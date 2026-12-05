@@ -34,6 +34,8 @@ ALLOW_LISTED = {
     "/api/v1/auth/site/logo",
     "/api/v1/auth/site/icon",
     "/api/v1/auth/site/manifest",
+    "/api/v1/auth/sign-in-background",  # issue 545: the sign-in page's background
+    "/api/v1/auth/sign-in-background/posters/{image_id}",  # and its wall's posters (its current draw only)
     "/api/v1/i18n/public/languages",  # issue 246: the arrival wizard and sign-in in the visitor's language
     "/api/v1/i18n/public/catalogs/{namespace}",
     "/api/v1/media/remote/{ticket}/session/{path:path}",  # 027 (#11): a cast device's stream

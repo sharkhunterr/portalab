@@ -120,6 +120,7 @@ PREVIEW_FIELDS: dict[str, tuple[str, ...]] = {
     "palette": ("palette",),
     "ambient": ("ambient",),
     "profile_background": ("background",),
+    "login_backdrop": ("feature",),  # issue 545
     "name_style": ("style",),
     "level_badge": ("style",),
     "level_up": ("animation",),

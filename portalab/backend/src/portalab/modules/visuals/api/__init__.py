@@ -2,8 +2,8 @@
 
 from fastapi import APIRouter
 
-from portalab.modules.visuals.api.routes import admin, members
+from portalab.modules.visuals.api.routes import admin, members, visitors
 
 
 def routers() -> list[APIRouter]:
-    return [members, admin]
+    return [members, admin, visitors]

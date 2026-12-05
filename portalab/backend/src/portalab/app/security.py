@@ -189,6 +189,7 @@ IMAGE_GET_PREFIXES = (
     "/api/v1/media/person/portrait",
     "/api/v1/media/artwork-images",
     "/api/v1/media/game-images",
+    "/api/v1/auth/sign-in-background/posters/",  # issue 545: the sign-in page's wall
 )
 # a member's avatar; issue 465: a title's extra pictures and its videos' pictures (a gallery shows dozens)
 IMAGE_GET = re.compile(
@@ -228,6 +229,8 @@ ANONYMOUS_PATHS = frozenset(
         "/api/v1/auth/site/manifest",
         # issue 246: the languages offered before signing in (the arrival wizard, sign-in)
         "/api/v1/i18n/public/languages",
+        # issue 545: the sign-in page's background (the administrator's, or the one this browser remembers)
+        "/api/v1/auth/sign-in-background",
     }
 )
 # #275: setting a portal up (or bringing a backup into it) without an account — only from the local networks
@@ -243,6 +246,8 @@ SIGN_IN_PATHS = (
 ANONYMOUS_PREFIXES = (
     "/api/v1/media/remote/",  # a casting device's stream, by its ticket
     "/api/v1/newsletters/pictures/",  # #316: an e-mailed edition's pictures, by the edition's token
+    # issue 545: the posters of the sign-in page's wall — only those of its current draw answer
+    "/api/v1/auth/sign-in-background/posters/",
 )
 # issue 157: the terms of use, on the sign-in page — only while the administrators offer them there
 SIGN_IN_TERMS_PATH = "/api/v1/auth/terms"

@@ -2306,5 +2306,10 @@
   "sso.subject": "Mode du sujet",
   "sso.subjectHint": "Ne le change jamais ensuite : c'est par lui que les comptes des membres sont reliés.",
   "sso.subjectValue": "Celui par défaut (l'identifiant haché de l'utilisateur)",
-  "sso.title": "À renseigner chez le fournisseur"
+  "sso.title": "À renseigner chez le fournisseur",
+  "signIn.title": "Fond de la page de connexion",
+  "signIn.hint": "Ce que les visiteurs voient derrière la carte de connexion : le mur d'affiches (des titres de tous types de la bibliothèque, montrés à tout le monde, visiteurs anonymes compris — aucun classé 16 ans ou plus ; sans serveur multimédia, le fond neutre), le fond neutre, ou l'un des fonds animés des packs visuels. Les membres qui possèdent « Fond de connexion personnel » peuvent choisir l'un des fonds animés qu'ils possèdent.",
+  "signIn.legend": "Fond",
+  "setting.visuals.signInBackground.label": "Fond de la page de connexion",
+  "setting.visuals.signInBackground.hint": "« posters », « neutral » ou un fond animé des packs visuels."
 }

@@ -28,6 +28,12 @@ PORTALAB_TRUSTED_PROXIES=172.18.0.0/16   # the Docker network NPM reaches Portal
 | `PORTALAB_HEALTH_NETWORKS` | `127.0.0.1/32,::1/128` | `/healthz`, `/readyz`, `/metrics` (the container's own health check asks from itself) |
 | `PORTALAB_SETUP_NETWORKS` | the private ranges | setting a new (or reset) portal up, bringing a backup into it (#275) |
 
+Without a session, besides signing in, the sign-in page reads the site's name and images and its background
+(#545): `/api/v1/auth/sign-in-background`. By default that background is a **wall of the library's posters**,
+shown to every visitor (titles rated 16 or more are left out; only the posters of the current draw — 40,
+drawn again every ten minutes — are served, never the rest of the library). Choose « Neutral » or a pack's
+sign-in background in Settings → General if the library's content should stay private.
+
 A portal that is not set up yet answers its arrival wizard to the local networks only: set it up (or import
 its backup) from the LAN, then open it to the internet. A request a non-trusted proxy brings never counts as
 local, whatever the proxy's own address.

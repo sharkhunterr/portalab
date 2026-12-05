@@ -2306,5 +2306,10 @@
   "sso.subject": "Subject mode",
   "sso.subjectHint": "Never change it afterwards: the members' accounts are linked by it.",
   "sso.subjectValue": "The default (the user's hashed ID)",
-  "sso.title": "To fill in at the provider"
+  "sso.title": "To fill in at the provider",
+  "signIn.title": "Sign-in page background",
+  "signIn.hint": "What visitors see behind the sign-in card: the posters' wall (titles of every kind from the library, shown to everyone, anonymous visitors included — none rated 16 or more; without a media server, the neutral background), the neutral background, or one of the animated backgrounds of the visual packs. Members owning « Your own sign-in background » may choose one of the animated backgrounds they own.",
+  "signIn.legend": "Background",
+  "setting.visuals.signInBackground.label": "Sign-in page background",
+  "setting.visuals.signInBackground.hint": "« posters », « neutral » or an animated background of the visual packs."
 }

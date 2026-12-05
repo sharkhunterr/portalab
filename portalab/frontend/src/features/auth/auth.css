@@ -117,3 +117,149 @@
 .auth-terms__link:hover {
   color: var(--color-accent);
 }
+
+/* --- issue 545: the sign-in page's background ----------------------------------------------------------- */
+.ds-auth[data-backdrop] {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--color-surface);
+}
+.ds-auth[data-backdrop] > .ds-auth__card {
+  position: relative;
+  z-index: 1;
+}
+.signin-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+/* the wall of posters: columns drifting up and down, tilted, behind a veil */
+.signin-wall {
+  position: absolute;
+  inset: -20% -25%;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: clamp(0.5rem, 1.2vw, 1rem);
+  transform: rotate(-8deg) scale(1.05);
+}
+.signin-wall__column {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(0.5rem, 1.2vw, 1rem);
+  animation: signin-wall-up var(--duration, 80s) linear infinite;
+  will-change: transform;
+}
+.signin-wall__column[data-reverse] {
+  animation-name: signin-wall-down;
+}
+/* every kind of media: each picture keeps its own shape (a film's poster, an album's square, a game's box) */
+.signin-wall__column > img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  min-block-size: 4rem;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-text) 8%, transparent);
+  box-shadow: var(--shadow-2);
+}
+@keyframes signin-wall-up {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-50%);
+  }
+}
+@keyframes signin-wall-down {
+  from {
+    transform: translateY(-50%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+.signin-backdrop__veil {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse at center,
+      color-mix(in srgb, var(--color-surface) 55%, transparent) 0%,
+      color-mix(in srgb, var(--color-surface) 82%, transparent) 70%
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--color-surface) 70%, transparent),
+      transparent 25%,
+      transparent 75%,
+      color-mix(in srgb, var(--color-surface) 70%, transparent)
+    );
+  backdrop-filter: saturate(0.85);
+}
+@media (max-width: 40rem) {
+  .signin-wall {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    inset: -15% -40%;
+  }
+  .signin-wall__column:nth-child(n + 5) {
+    display: none;
+  }
+}
+/* an animated background of the packs: drawn over the theme's surface, a touch of its colours */
+.signin-backdrop--look {
+  background:
+    radial-gradient(
+      ellipse at 20% 0%,
+      color-mix(in srgb, var(--color-accent) 16%, transparent),
+      transparent 60%
+    ),
+    var(--color-surface);
+}
+/* neutral: soft lights of the theme's colours */
+.signin-backdrop--neutral {
+  background: var(--color-surface);
+}
+.signin-backdrop--neutral > span {
+  position: absolute;
+  inline-size: 60vmax;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  filter: blur(70px);
+  opacity: 0.35;
+  animation: signin-light 28s ease-in-out infinite alternate;
+}
+.signin-backdrop--neutral > span:nth-child(1) {
+  top: -20vmax;
+  left: -15vmax;
+  background: var(--color-accent);
+}
+.signin-backdrop--neutral > span:nth-child(2) {
+  right: -20vmax;
+  bottom: -25vmax;
+  background: var(--color-accent-alt);
+  animation-duration: 34s;
+  animation-delay: -8s;
+}
+.signin-backdrop--neutral > span:nth-child(3) {
+  top: 30%;
+  left: 35%;
+  inline-size: 35vmax;
+  background: color-mix(in srgb, var(--color-accent) 50%, var(--color-accent-alt));
+  opacity: 0.2;
+  animation-duration: 40s;
+  animation-delay: -16s;
+}
+@keyframes signin-light {
+  to {
+    transform: translate(12vmax, 8vmax) scale(1.15);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .signin-wall__column,
+  .signin-backdrop--neutral > span {
+    animation: none;
+  }
+}

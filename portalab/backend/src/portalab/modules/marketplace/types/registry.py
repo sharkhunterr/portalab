@@ -460,6 +460,8 @@ def register_builtin_types(
         ("palette", owned, ("palette",)),  # colour palettes over the theme
         ("ambient", owned, ("ambient",)),  # an animated layer behind the whole portal
         ("profile_background", owned, ("background",)),  # an animated background behind the profile
+        # issue 545: the perk of choosing one's own sign-in page background (among one's animated ones)
+        ("login_backdrop", owned, ("feature",)),
         ("name_style", owned, ("style",)),  # the name's font and effect on the profile
         ("level_badge", owned, ("style",)),  # the look of the level (XP) badge
         ("level_up", owned, ("animation",)),  # how a level-up is shown

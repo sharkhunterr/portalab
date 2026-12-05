@@ -30,6 +30,34 @@
    "season": null
   },
   {
+   "key": "signin_backdrop",
+   "type": "login_backdrop",
+   "price": 3000,
+   "rarity": "epic",
+   "names": {
+    "en": "Your own sign-in background",
+    "fr": "Fond de connexion personnel"
+   },
+   "descriptions": {
+    "en": "Choose the sign-in page's background yourself, among the animated backgrounds you own: the devices you sign in on show it.",
+    "fr": "Choisissez vous-même le fond de la page de connexion, parmi les fonds animés que vous possédez : les appareils où vous vous connectez l'affichent."
+   },
+   "payload": {
+    "feature": "signin"
+   },
+   "collection": "backgrounds",
+   "icon": "key",
+   "featured": false,
+   "level": 15,
+   "supply": null,
+   "limit": null,
+   "repeatable": false,
+   "reward_only": false,
+   "contribution": null,
+   "config_required": false,
+   "season": null
+  },
+  {
    "key": "release_search",
    "type": "access",
    "price": 5000,
@@ -1716,6 +1744,174 @@
    },
    "collection": "widgets",
    "icon": "dashboard",
+   "featured": false,
+   "level": null,
+   "supply": null,
+   "limit": null,
+   "repeatable": false,
+   "reward_only": false,
+   "contribution": null,
+   "config_required": false,
+   "season": null
+  },
+  {
+   "key": "widget_storage",
+   "type": "widget",
+   "price": 1500,
+   "rarity": "epic",
+   "names": {
+    "en": "Storage widget",
+    "fr": "Widget Stockage"
+   },
+   "descriptions": {
+    "en": "How full the storage is: the whole, each disk and cache, the array and its parity.",
+    "fr": "Le remplissage du stockage : l'ensemble, chaque disque et cache, la grappe et sa parité."
+   },
+   "payload": {
+    "widget": "health.storage"
+   },
+   "collection": "widgets",
+   "icon": "database",
+   "featured": false,
+   "level": 10,
+   "supply": null,
+   "limit": null,
+   "repeatable": false,
+   "reward_only": false,
+   "contribution": 30,
+   "config_required": false,
+   "season": null
+  },
+  {
+   "key": "widget_chart",
+   "type": "widget",
+   "price": 1500,
+   "rarity": "epic",
+   "names": {
+    "en": "Live chart widget",
+    "fr": "Widget Graphique en direct"
+   },
+   "descriptions": {
+    "en": "A live chart of the server's measures — processor, memory, network, temperatures — over the last hours.",
+    "fr": "Un graphique en direct des mesures du serveur — processeur, mémoire, réseau, températures — sur les dernières heures."
+   },
+   "payload": {
+    "widget": "health.chart"
+   },
+   "collection": "widgets",
+   "icon": "chart",
+   "featured": false,
+   "level": null,
+   "supply": null,
+   "limit": null,
+   "repeatable": false,
+   "reward_only": false,
+   "contribution": 30,
+   "config_required": false,
+   "season": null
+  },
+  {
+   "key": "widget_shuffle",
+   "type": "widget",
+   "price": 400,
+   "rarity": "rare",
+   "names": {
+    "en": "Shuffle widget",
+    "fr": "Widget Au hasard"
+   },
+   "descriptions": {
+    "en": "A title drawn at random from the library, with its poster and story; draw another in one tap.",
+    "fr": "Un titre tiré au hasard dans la bibliothèque, avec son affiche et son histoire ; un autre d'un geste."
+   },
+   "payload": {
+    "widget": "media.shuffle"
+   },
+   "collection": "widgets",
+   "icon": "shuffle",
+   "featured": false,
+   "level": null,
+   "supply": null,
+   "limit": null,
+   "repeatable": false,
+   "reward_only": false,
+   "contribution": null,
+   "config_required": false,
+   "season": null
+  },
+  {
+   "key": "widget_radio",
+   "type": "widget",
+   "price": 500,
+   "rarity": "rare",
+   "names": {
+    "en": "Radio widget",
+    "fr": "Widget Radio"
+   },
+   "descriptions": {
+    "en": "The homelab's radio on the home page: listen live, see what plays, ask its DJ for a song.",
+    "fr": "La radio du homelab sur l'accueil : l'écouter en direct, voir ce qui passe, demander un titre à son DJ."
+   },
+   "payload": {
+    "widget": "media.radio"
+   },
+   "collection": "widgets",
+   "icon": "radio",
+   "featured": false,
+   "level": null,
+   "supply": null,
+   "limit": null,
+   "repeatable": false,
+   "reward_only": false,
+   "contribution": null,
+   "config_required": false,
+   "season": null
+  },
+  {
+   "key": "widget_leaderboard",
+   "type": "widget",
+   "price": 300,
+   "rarity": "common",
+   "names": {
+    "en": "Leaderboard widget",
+    "fr": "Widget Classement"
+   },
+   "descriptions": {
+    "en": "The podium and the ranking under it, for the period you choose.",
+    "fr": "Le podium et le classement en dessous, sur la période choisie."
+   },
+   "payload": {
+    "widget": "community.leaderboard"
+   },
+   "collection": "widgets",
+   "icon": "trophy",
+   "featured": false,
+   "level": null,
+   "supply": null,
+   "limit": null,
+   "repeatable": false,
+   "reward_only": false,
+   "contribution": null,
+   "config_required": false,
+   "season": null
+  },
+  {
+   "key": "widget_my_feed",
+   "type": "widget",
+   "price": 300,
+   "rarity": "common",
+   "names": {
+    "en": "My feed widget",
+    "fr": "Widget Mon fil"
+   },
+   "descriptions": {
+    "en": "Your news feed on the home page: the sources you follow, their latest items first.",
+    "fr": "Votre fil d'actualités sur l'accueil : les sources que vous suivez, les plus récentes d'abord."
+   },
+   "payload": {
+    "widget": "news.my_feed"
+   },
+   "collection": "widgets",
+   "icon": "rss",
    "featured": false,
    "level": null,
    "supply": null,

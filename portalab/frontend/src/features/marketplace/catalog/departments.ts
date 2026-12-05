@@ -40,7 +40,8 @@ export const DEPARTMENTS: Department[] = [
     shelves: [
       { key: "banners", icon: "image", types: ["profile_banner", "profile_backdrop"] },
       { key: "frames", icon: "user", types: ["avatar_frame"] },
-      { key: "backgrounds", icon: "sparkles", types: ["profile_background"] },
+      // issue 545: and the perk of wearing one of them on the sign-in page
+      { key: "backgrounds", icon: "sparkles", types: ["profile_background", "login_backdrop"] },
       { key: "names", icon: "feather", types: ["name_style"] },
       { key: "badges", icon: "star", types: ["badge"] },
       { key: "titles", icon: "award", types: ["title"] },

@@ -1574,6 +1574,32 @@ class VisualPacks:
         self._bundles[str(folder)] = out
         return out
 
+    async def sign_in_look(self, look: str) -> dict[str, Any] | None:
+        """Issue 545: an animated background (an ambience) for the sign-in page — its element and its
+        files' texts, in one answer the public page loads (nothing else of a pack reaches a visitor);
+        ``None`` when no live pack draws it (Portalab draws it itself, or its pack is off)."""
+        await self.refresh()
+        element = next(
+            (
+                e
+                for e in self._manifest.get("elements", [])
+                if e.get("type") in ("ambient", "profile_background") and e.get("look") == look
+            ),
+            None,
+        )
+        if element is None:
+            return None
+        files: dict[str, str] = {}
+        prefix = "/api/v1/visuals/files/"
+        for address in [*(element.get("css") or []), element.get("file")]:
+            if not address or not str(address).startswith(prefix):
+                continue
+            pack, sha, name = str(address)[len(prefix) :].split("/", 2)
+            found = await self.bundle(pack, sha, manager=False)
+            if found is not None and name in found:
+                files[str(address)] = found[name]
+        return {"element": element, "files": files}
+
     async def live_files(self) -> tuple[int, bytes]:
         """028 (B2): every stylesheet and shader the live packs' elements use, in one gzip answer keyed by
         their addresses — a page loads all the looks in one request rather than one per pack (a browser

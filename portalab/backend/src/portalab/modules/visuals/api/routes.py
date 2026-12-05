@@ -12,13 +12,14 @@ import json
 import mimetypes
 from pathlib import Path
 from typing import Annotated, Any, Literal
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from portalab.capabilities.visuals import WIDGET_CONTRACTS, WIDGET_DATA, contract_known
-from portalab.core.authorization import require
+from portalab.core.authorization import public, require
 from portalab.core.authz_port import Principal
 from portalab.core.errors import NotFound, Unavailable, ValidationFailed
 from portalab.modules.visuals.module import VisualsModule
@@ -393,3 +394,73 @@ async def rollback(principal: Manager, packs: Packs, pack: str, version: str) ->
 @admin.post("/admin/visuals/{pack}/{version}/purge", status_code=204)
 async def purge(principal: Manager, packs: Packs, pack: str, version: str) -> None:
     await packs.purge(principal, pack, version)
+
+
+# --- issue 545: the sign-in page's background ---------------------------------------------------------------
+visitors = APIRouter(prefix="/api/v1", tags=["visuals"])
+REMEMBERED = Query(default=None, max_length=64, pattern=r"^[a-z0-9][a-z0-9_.-]*$")
+
+
+class SignInBackgroundOut(BaseModel):
+    kind: Literal["posters", "neutral", "look"]
+    look: str | None = None
+    posters: list[str] = []  # the wall's addresses (its current draw)
+    element: dict[str, Any] | None = None  # a pack's animated background: its element
+    files: dict[str, str] = {}  # and its stylesheets and shaders, by their addresses
+
+
+def maybe_visuals(request: Request) -> VisualsModule | None:
+    """The sign-in page is drawn even without the visual packs (the neutral background)."""
+    module = request.app.state._state.get("visuals_module")
+    return module if isinstance(module, VisualsModule) else None
+
+
+@visitors.get("/auth/sign-in-background", response_model=SignInBackgroundOut)
+@public
+async def sign_in_background(
+    module: Annotated[VisualsModule | None, Depends(maybe_visuals)], look: str | None = REMEMBERED
+) -> SignInBackgroundOut:
+    """The sign-in page's background — the one this browser remembers (its last member's, when they chose
+    one) or the administrator's. Public: the sign-in page is drawn before anyone signs in."""
+    if module is None:
+        return SignInBackgroundOut(kind="neutral")
+    return SignInBackgroundOut(**await module.sign_in.public(look))
+
+
+@visitors.get("/auth/sign-in-background/posters/{image_id}", include_in_schema=False)
+@public
+async def sign_in_poster(
+    image_id: UUID, request: Request, module: Annotated[VisualsModule | None, Depends(maybe_visuals)]
+) -> Response:
+    """A poster of the wall — only one of its current draw (the rest of the library never answers here)."""
+    found = await module.sign_in.poster(image_id, request.headers.get("if-none-match")) if module else None
+    if found is None:
+        raise NotFound("This poster is not on the wall.", code="ui.sign_in_poster_not_found")
+    tag, data = found
+    headers = {"Cache-Control": "public, max-age=600", "ETag": tag, "X-Content-Type-Options": "nosniff"}
+    if data is None:
+        return Response(status_code=304, headers=headers)
+    return Response(content=data, media_type="image/jpeg", headers=headers)  # the library keeps JPEGs
+
+
+class SignInLookOut(BaseModel):
+    key: str
+    locked: bool = False
+
+
+class SignInChoicesOut(BaseModel):
+    unlocked: bool  # the member may choose their own (owns the perk)
+    perk: dict[str, Any] | None = None  # the shop's product selling the perk (key, price, level…)
+    portal: str  # the administrator's choice
+    current: str  # the member's (the administrator's when they chose none)
+    looks: list[SignInLookOut] = []  # the animated backgrounds they own
+    in_shop: int = 0  # how many more the shop sells
+
+
+@members.get("/visuals/sign-in-backgrounds", response_model=SignInChoicesOut)
+async def sign_in_backgrounds(
+    principal: Member, module: Annotated[VisualsModule, Depends(visuals_module)]
+) -> SignInChoicesOut:
+    """The member's picker: may they choose, the animated backgrounds they own, how many more are sold."""
+    assert principal.user_id is not None
+    return SignInChoicesOut(**await module.sign_in.catalog(principal.user_id))

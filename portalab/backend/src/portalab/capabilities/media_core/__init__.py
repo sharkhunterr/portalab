@@ -25,6 +25,7 @@ GAME_SOURCES = "media.game_sources"  # issue 265: what the games page draws from
 TECHNICAL_SHEETS = "media.technical_sheets"  # #354: a title's technical sheet, for the team on a ticket
 CARD_FACES = "cards.faces"  # issue 265: a member's cards, as the memory game lays them face down
 LIBRARY_MATCH = "media.library_match"  # issue 363: a title asked for, found in the library
+SIGN_IN_POSTERS = "media.sign_in_posters"  # issue 545: the sign-in page's wall of posters
 
 
 _KIND = re.compile(r"[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)?")
@@ -497,6 +498,18 @@ class LibraryMatch(Protocol):
     async def get(self, object_id: UUID) -> LibraryTitle | None: ...
 
 
+@runtime_checkable
+class SignInPosters(Protocol):
+    """Issue 545: posters drawn at random from the library for the public sign-in page's wall — titles every
+    visitor may see (no 16+ rating), drawn again now and then; only a drawn poster is served."""
+
+    async def wall(self) -> Sequence[UUID]: ...
+
+    async def poster(self, image_id: UUID, known: str | None = None) -> tuple[str, bytes | None] | None:
+        """The poster and its tag (no bytes when ``known`` is that tag); ``None``: not on the wall."""
+        ...
+
+
 SPECS: tuple[CapabilitySpec, ...] = (
     _spec(CATALOG, MediaCatalog, False, "Media catalog lookups (024)"),
     _spec(HISTORY, MediaHistoryReader, False, "Privacy-bounded media history and progress (024)"),
@@ -510,6 +523,7 @@ SPECS: tuple[CapabilitySpec, ...] = (
     _spec(TECHNICAL_SHEETS, TechnicalSheets, False, "A title's technical sheet for the team (#354)"),
     _spec(CARD_FACES, CardFaces, False, "A member's cards, as the memory game lays them (issue 265)"),
     _spec(LIBRARY_MATCH, LibraryMatch, False, "A title asked for, found in the library (issue 363)"),
+    _spec(SIGN_IN_POSTERS, SignInPosters, False, "The sign-in page's wall of posters (issue 545)"),
 )
 
 QuotaSummary = Mapping[str, int]
@@ -537,6 +551,7 @@ __all__ = [
     "RecommendationProvider",
     "RequestQuotaService",
     "RescueCredits",
+    "SignInPosters",
     "default_detail_blocks",
     "default_media_types",
     "register_baseline",

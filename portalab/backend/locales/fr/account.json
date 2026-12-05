@@ -661,5 +661,15 @@
   "sessions.lastSeen": "Actif {when}",
   "sessions.signOut": "Déconnecter",
   "sessions.signOutOthers": "Déconnecter partout ailleurs",
-  "sessions.unknownDevice": "Appareil inconnu"
+  "sessions.unknownDevice": "Appareil inconnu",
+  "signInBackground.title": "Fond de la page de connexion",
+  "signInBackground.hint": "Le fond de la page de connexion sur les appareils où vous vous connectez (le dernier membre connecté sur un appareil le choisit).",
+  "signInBackground.legend": "Votre fond, parmi vos fonds animés",
+  "signInBackground.portal": "Celui du portail",
+  "signInBackground.posters": "Mur d'affiches",
+  "signInBackground.neutral": "Neutre",
+  "signInBackground.locked": "Vendu en boutique",
+  "signInBackground.preview": "Aperçu",
+  "signInBackground.perk": "Choisir votre propre fond de connexion est vendu en boutique : {price}, à partir du niveau {level}.",
+  "signInBackground.perkUnsold": "Choisir son propre fond de connexion n'est pas proposé sur ce portail."
 }

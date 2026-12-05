@@ -4,8 +4,10 @@ import { api } from "../../api/client";
 import { AdminPage, SearchBox, StatusBadge } from "../../design-system/admin/AdminKit";
 import { Button } from "../../design-system/components/Button";
 import { Icon } from "../../design-system/components/Icon";
+import { looksOf, useLooks } from "../../design-system/visuals/vocabulary";
 import { useT } from "../../i18n/hooks/useT";
 import { ApiError, DataRegion } from "../../state/regions";
+import { SignInBackgroundPicker, UNSHOWN } from "../appearance/SignInBackgroundPicker";
 import { EMAIL_KEYS, EmailSettings, SMTP_PASSWORD } from "./communication/EmailSettings";
 import { ProviderSetup } from "./ProviderSetup";
 import META from "./settings-meta.json";
@@ -147,6 +149,8 @@ function useAdvancedMode(): [boolean, (on: boolean) => void] {
 
 /** Issue 319: the e-mail transport is set in one form (in « Communication »), not setting by setting. */
 const TRANSPORT = new Set<string>([...Object.values(EMAIL_KEYS), SMTP_PASSWORD]);
+/** Issue 545: the sign-in page's background is chosen in its own picker (« General »), never as a card. */
+const SIGN_IN_BACKGROUND = "visuals.signInBackground";
 
 export type { SettingItem };
 
@@ -193,6 +197,35 @@ function useApply(item: SettingItem) {
       }),
   });
   return { mutation, message, clear: () => setMessage(null) };
+}
+
+/** Issue 545: the sign-in page's background — the posters' wall (the default), the neutral one or a visual
+ * pack's sign-in background; members owning the perk may choose their own. */
+function SignInBackgroundSetting({ item }: { item: SettingItem }) {
+  const t = useT();
+  const { mutation, message } = useApply(item);
+  const vocabulary = useLooks();
+  const value = typeof item.value === "string" ? item.value : "posters";
+  return (
+    <section className="settings-explorer__section signin-setting">
+      <h3>{t("admin:signIn.title")}</h3>
+      <p className="admin-muted">{t("admin:signIn.hint")}</p>
+      <SignInBackgroundPicker
+        legend={t("admin:signIn.legend")}
+        options={looksOf(vocabulary.data, "ambient")
+          .filter((key) => !UNSHOWN.has(key))
+          .map((key) => ({ key }))}
+        value={value}
+        busy={mutation.isPending}
+        onChoose={(key) => mutation.mutate({ value: key })}
+      />
+      {message ? (
+        <p className={message.ok ? "admin-muted" : "form-error"} role="status">
+          {message.text}
+        </p>
+      ) : null}
+    </section>
+  );
 }
 
 /** One setting, edited in place with the control its type calls for — its title and sentence in the
@@ -427,8 +460,11 @@ function SettingsExplorer({
   );
   // a member's own preference (the portal's value only their default) is for the advanced mode too
   const visible = portal.filter(
-    (item) => advanced || (!isAdvanced(item.key) && !item.user_overridable && !TRANSPORT.has(item.key)),
+    (item) =>
+      item.key !== SIGN_IN_BACKGROUND &&
+      (advanced || (!isAdvanced(item.key) && !item.user_overridable && !TRANSPORT.has(item.key))),
   );
+  const signIn = portal.find((item) => item.key === SIGN_IN_BACKGROUND);
   const counts = useMemo(() => {
     const out = new Map<string, number>();
     for (const item of visible) out.set(groupOf(item.key), (out.get(groupOf(item.key)) ?? 0) + 1);
@@ -484,6 +520,7 @@ function SettingsExplorer({
           <p className="admin-muted settings-explorer__lead">{t(`admin:config.groupHint.${tab}`)}</p>
         ) : null}
         {!needle && tab === "communication" && !advanced ? <EmailSettings /> : null}
+        {!needle && tab === "general" && signIn ? <SignInBackgroundSetting item={signIn} /> : null}
         {!needle && tab === "authentication" && shown.length ? (
           AUTHENTICATION.map(([section, keys]) => {
             const cards = keys.flatMap((key) => shown.filter((item) => item.key === key));

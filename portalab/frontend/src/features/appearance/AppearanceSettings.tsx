@@ -21,6 +21,7 @@ import { PalettePicker } from "./PalettePicker";
 import { PluginLooks } from "./PluginLooks";
 import { RarityTag } from "./Rarity";
 import { SafeModeSwitch } from "./SafeModeSwitch";
+import { SignInBackgroundSection } from "./SignInBackgroundSection";
 import { UniverseLooks } from "./UniverseLooks";
 
 /**
@@ -511,6 +512,8 @@ export function AppearanceSettings() {
         </div>
       </section>
       <UniverseLooks />
+      {/* issue 545: one's own sign-in background (a perk of the shop) */}
+      <SignInBackgroundSection />
       <SafeModeSwitch />
       <NotificationLooks
         position={field("ui.notificationPosition", (disabled) => (

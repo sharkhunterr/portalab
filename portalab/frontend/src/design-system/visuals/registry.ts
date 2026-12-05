@@ -23,7 +23,8 @@ import { guardedSheet } from "./cssGuard";
  */
 
 export type ExternalKind = "css" | "glsl" | "js" | "video" | "theme" | "renderer" | "data" | "none";
-export type Scope = "live" | "preview" | "scene";
+// issue 545: « signin »: the sign-in page's background, loaded before anyone signs in
+export type Scope = "live" | "preview" | "scene" | "signin";
 
 export interface NavPlace {
   position: "top" | "bottom" | "left" | "right" | "floating";
@@ -120,6 +121,7 @@ const scopes: Record<Scope, Map<string, ExternalElement>> = {
   live: new Map(),
   preview: new Map(),
   scene: new Map(),
+  signin: new Map(),
 };
 const shaders = new Map<string, ExternalFx>();
 // the definitions of imported interfaces (element ``theme``), by key, parsed
@@ -145,11 +147,19 @@ export function externalFx(name: string): ExternalFx | undefined {
   return shaders.get(name);
 }
 
+// the full-page looks: drawn by the ambient layer (particles or a full-screen shader)
+const FULL_PAGE = new Set(["ambient", "profile_background"]);
+
+/** The element drawing a full-page look (an ambience, a profile's background). */
+export function ambientElement(look: string | null | undefined): ExternalElement | undefined {
+  return externalLook("ambient", look) ?? externalLook("profile_background", look);
+}
+
 /** The element drawing ``look`` of ``type`` (the sandbox's version first), if a pack brings it. */
 export function externalLook(type: string, look: string | null | undefined): ExternalElement | undefined {
   if (!look) return undefined;
   const key = keyOf(type, look);
-  return scopes.preview.get(key) ?? scopes.scene.get(key) ?? scopes.live.get(key);
+  return scopes.preview.get(key) ?? scopes.scene.get(key) ?? scopes.live.get(key) ?? scopes.signin.get(key);
 }
 
 /** 028: the element selling ``product`` (the sandbox's version first), if a live or previewed pack holds it. */
@@ -182,7 +192,7 @@ export function useExternalRevision(): number {
 }
 
 // the packs' stylesheets, guarded (``cssGuard``) and adopted by the document — never linked as they are
-const sheets: Record<Scope, CSSStyleSheet[]> = { live: [], preview: [], scene: [] };
+const sheets: Record<Scope, CSSStyleSheet[]> = { live: [], preview: [], scene: [], signin: [] };
 
 function adopt() {
   if (typeof document === "undefined" || !("adoptedStyleSheets" in document)) return;
@@ -257,7 +267,7 @@ export async function installElements(raw: ExternalElement[], scope: Scope): Pro
       if (element.kind === "glsl" && element.file) {
         const body = await text(element.file);
         if (body !== null) {
-          const ambient = element.type === "ambient" || element.type === "profile_background";
+          const ambient = FULL_PAGE.has(element.type);
           shaders.set(fxName(element), { body, stage: element.stage, ambient });
         }
       }

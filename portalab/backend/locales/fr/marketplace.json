@@ -952,5 +952,7 @@
   "notify.purchase.hero.price": "{price} Coins",
   "notify.purchase.hero.free": "Gratuit",
   "notify.purchase.hero.discount": "−{discount} %{campaign, select, none {} other { · {campaign}}}",
-  "notify.purchase.hero.saved": "{saved} Coins économisés"
+  "notify.purchase.hero.saved": "{saved} Coins économisés",
+  "type.login_backdrop": "Fond de connexion personnel",
+  "what.login_backdrop": "Choisissez vous-même le fond de la page de connexion, parmi les fonds animés que vous possédez : les appareils où vous vous connectez l'affichent."
 }

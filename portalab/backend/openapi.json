@@ -22677,6 +22677,111 @@
         "title": "SessionOut",
         "type": "object"
       },
+      "SignInBackgroundOut": {
+        "properties": {
+          "element": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Element"
+          },
+          "files": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "title": "Files",
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "posters",
+              "neutral",
+              "look"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "look": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Look"
+          },
+          "posters": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Posters",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "SignInBackgroundOut",
+        "type": "object"
+      },
+      "SignInChoicesOut": {
+        "properties": {
+          "current": {
+            "title": "Current",
+            "type": "string"
+          },
+          "in_shop": {
+            "default": 0,
+            "title": "In Shop",
+            "type": "integer"
+          },
+          "looks": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/SignInLookOut"
+            },
+            "title": "Looks",
+            "type": "array"
+          },
+          "perk": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Perk"
+          },
+          "portal": {
+            "title": "Portal",
+            "type": "string"
+          },
+          "unlocked": {
+            "title": "Unlocked",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "unlocked",
+          "portal",
+          "current"
+        ],
+        "title": "SignInChoicesOut",
+        "type": "object"
+      },
       "SignInIn": {
         "additionalProperties": false,
         "properties": {
@@ -22689,6 +22794,24 @@
           "shown"
         ],
         "title": "SignInIn",
+        "type": "object"
+      },
+      "SignInLookOut": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "locked": {
+            "default": false,
+            "title": "Locked",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "title": "SignInLookOut",
         "type": "object"
       },
       "SignedOut": {
@@ -45777,6 +45900,58 @@
         ]
       }
     },
+    "/api/v1/auth/sign-in-background": {
+      "get": {
+        "description": "The sign-in page's background \u2014 the one this browser remembers (its last member's, when they chose\none) or the administrator's. Public: the sign-in page is drawn before anyone signs in.",
+        "operationId": "sign_in_background_api_v1_auth_sign_in_background_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "look",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "pattern": "^[a-z0-9][a-z0-9_.-]*$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Look"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInBackgroundOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sign In Background",
+        "tags": [
+          "visuals"
+        ]
+      }
+    },
     "/api/v1/auth/site": {
       "get": {
         "description": "The site's name, slogan, images and currency \u2014 the sign-in page shows them, so they are public.",
@@ -67152,6 +67327,28 @@
           }
         },
         "summary": "Scene",
+        "tags": [
+          "visuals"
+        ]
+      }
+    },
+    "/api/v1/visuals/sign-in-backgrounds": {
+      "get": {
+        "description": "The member's picker: may they choose, the animated backgrounds they own, how many more are sold.",
+        "operationId": "sign_in_backgrounds_api_v1_visuals_sign_in_backgrounds_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInChoicesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Sign In Backgrounds",
         "tags": [
           "visuals"
         ]

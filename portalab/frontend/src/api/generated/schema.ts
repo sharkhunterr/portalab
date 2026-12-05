@@ -5608,6 +5608,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/sign-in-background": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sign In Background
+         * @description The sign-in page's background — the one this browser remembers (its last member's, when they chose
+         *     one) or the administrator's. Public: the sign-in page is drawn before anyone signs in.
+         */
+        get: operations["sign_in_background_api_v1_auth_sign_in_background_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/site": {
         parameters: {
             query?: never;
@@ -13577,6 +13598,26 @@ export interface paths {
          *     booster when it has none of its own (``card_booster``, issue 243).
          */
         get: operations["scene_api_v1_visuals_scenes__booster_key__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/visuals/sign-in-backgrounds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sign In Backgrounds
+         * @description The member's picker: may they choose, the animated backgrounds they own, how many more are sold.
+         */
+        get: operations["sign_in_backgrounds_api_v1_visuals_sign_in_backgrounds_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -21850,10 +21891,69 @@ export interface components {
             /** Network */
             network: string | null;
         };
+        /** SignInBackgroundOut */
+        SignInBackgroundOut: {
+            /** Element */
+            element?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Files
+             * @default {}
+             */
+            files: {
+                [key: string]: string;
+            };
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "posters" | "neutral" | "look";
+            /** Look */
+            look?: string | null;
+            /**
+             * Posters
+             * @default []
+             */
+            posters: string[];
+        };
+        /** SignInChoicesOut */
+        SignInChoicesOut: {
+            /** Current */
+            current: string;
+            /**
+             * In Shop
+             * @default 0
+             */
+            in_shop: number;
+            /**
+             * Looks
+             * @default []
+             */
+            looks: components["schemas"]["SignInLookOut"][];
+            /** Perk */
+            perk?: {
+                [key: string]: unknown;
+            } | null;
+            /** Portal */
+            portal: string;
+            /** Unlocked */
+            unlocked: boolean;
+        };
         /** SignInIn */
         SignInIn: {
             /** Shown */
             shown: boolean;
+        };
+        /** SignInLookOut */
+        SignInLookOut: {
+            /** Key */
+            key: string;
+            /**
+             * Locked
+             * @default false
+             */
+            locked: boolean;
         };
         /** SignedOut */
         SignedOut: {
@@ -35367,6 +35467,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Accepted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sign_in_background_api_v1_auth_sign_in_background_get: {
+        parameters: {
+            query?: {
+                look?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInBackgroundOut"];
                 };
             };
             /** @description Validation Error */
@@ -49777,6 +49908,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sign_in_backgrounds_api_v1_visuals_sign_in_backgrounds_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInChoicesOut"];
                 };
             };
         };

@@ -43,6 +43,7 @@ from portalab.capabilities.media_core import (
     RADIO_CREDITS,
     RECOMMENDATIONS,
     RESCUES,
+    SIGN_IN_POSTERS,
     TECHNICAL_SHEETS,
     DetailBlockRegistry,
     MediaTypeRegistry,
@@ -192,6 +193,7 @@ from portalab.modules.media.settings import (
     priority_key,
     threshold_key,
 )
+from portalab.modules.media.sign_in_wall import SignInWall
 from portalab.modules.media.signals import register_media_signals
 from portalab.modules.media.sink.library import CatalogWriter, LibrarySink
 from portalab.modules.media.taste.service import TasteRecommender, TasteService
@@ -503,6 +505,10 @@ class MediaModule:
             (GAME_SOURCES, MediaGameSources(self.database, self.capabilities, self.enricher)),  # issue 265
             (TECHNICAL_SHEETS, MediaTechnicalSheets(self.database, self.capabilities, self.journey)),  # #354
             (LIBRARY_MATCH, MediaLibraryMatch(self.database)),  # issue 363: a title asked for, in the library
+            (
+                SIGN_IN_POSTERS,
+                SignInWall(self.database, self.gate, self.images),
+            ),  # issue 545: the sign-in wall
             (RECOMMENDATIONS, self.recommender),
             (ACTIVITY, MediaActivityAttributes(self.database)),
         )

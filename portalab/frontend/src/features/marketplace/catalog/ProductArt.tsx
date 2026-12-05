@@ -83,6 +83,7 @@ export const TYPE_BADGE_ICON: Record<string, string> = {
   ...TYPE_ICONS,
   ambient: "snowflake",
   profile_background: "sparkles",
+  login_backdrop: "key", // issue 545
   name_style: "feather",
   bundle: "shop",
   booster: "sparkles",

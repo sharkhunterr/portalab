@@ -1,0 +1,125 @@
+/* issue 545: the sign-in page's backgrounds to choose from, and a small window of the page */
+.signin-picker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(10rem, 14rem);
+  gap: var(--space-4);
+  align-items: start;
+}
+.signin-picker__list {
+  display: grid;
+  gap: var(--space-2);
+  max-block-size: 28rem; /* the animated backgrounds are many: the list scrolls, the preview stays */
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  border: 0;
+}
+.signin-picker__list > legend {
+  margin-block-end: var(--space-2);
+  font-weight: var(--font-weight-semibold);
+}
+.signin-picker__option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+.signin-picker__option[data-selected] {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+}
+.signin-picker__option[data-locked] {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.signin-picker__option > input {
+  margin: 0;
+}
+.signin-picker__swatch {
+  display: grid;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--color-accent) 18%, var(--color-surface));
+  color: var(--color-accent);
+}
+.signin-picker__lock {
+  margin-inline-start: auto;
+  color: var(--color-text-muted);
+}
+.signin-preview {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+}
+.signin-preview > figcaption {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  text-align: center;
+}
+.signin-preview__screen {
+  position: relative;
+  aspect-ratio: 9 / 16;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  isolation: isolate;
+}
+.signin-preview__screen[data-kind="neutral"],
+.signin-preview__screen[data-kind="portal"] {
+  background:
+    radial-gradient(
+      circle at 15% 15%,
+      color-mix(in srgb, var(--color-accent) 45%, transparent),
+      transparent 55%
+    ),
+    radial-gradient(
+      circle at 85% 85%,
+      color-mix(in srgb, var(--color-accent-alt) 45%, transparent),
+      transparent 55%
+    ),
+    var(--color-surface);
+}
+.signin-preview__posters {
+  position: absolute;
+  inset: -10%;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.3rem;
+  transform: rotate(-8deg);
+  opacity: 0.55;
+}
+.signin-preview__posters > span {
+  aspect-ratio: 2 / 3;
+  border-radius: 0.2rem;
+  background: color-mix(in srgb, var(--color-text) calc(10% + 4% * var(--i, 1)), var(--color-surface));
+}
+.signin-preview__posters > span:nth-child(3n) {
+  background: color-mix(in srgb, var(--color-accent) 35%, var(--color-surface));
+}
+.signin-preview__posters > span:nth-child(4n + 1) {
+  background: color-mix(in srgb, var(--color-accent-alt) 35%, var(--color-surface));
+}
+.signin-preview__card {
+  position: absolute;
+  inset: 32% 16%;
+  z-index: 1;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background: var(--glass-bg);
+  backdrop-filter: blur(6px);
+}
+@media (max-width: 40rem) {
+  .signin-picker {
+    grid-template-columns: 1fr;
+  }
+  .signin-preview {
+    max-inline-size: 12rem;
+    justify-self: center;
+  }
+}

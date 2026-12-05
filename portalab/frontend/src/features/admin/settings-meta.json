@@ -1502,5 +1502,9 @@
   "wiki.maxPageBytes": {
     "advanced": true,
     "group": "media"
+  },
+  "visuals.signInBackground": {
+    "group": "general",
+    "advanced": false
   }
 }

@@ -952,5 +952,7 @@
   "notify.purchase.hero.price": "{price} Coins",
   "notify.purchase.hero.free": "Free",
   "notify.purchase.hero.discount": "−{discount} %{campaign, select, none {} other { · {campaign}}}",
-  "notify.purchase.hero.saved": "{saved} Coins saved"
+  "notify.purchase.hero.saved": "{saved} Coins saved",
+  "type.login_backdrop": "Your own sign-in background",
+  "what.login_backdrop": "Choose the sign-in page's background yourself, among the animated backgrounds you own: the devices you sign in on show it."
 }

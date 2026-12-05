@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { liveAmbiences } from "../../motion/budget";
-import { externalFx, externalLook, fxName } from "../../visuals/registry";
+import { ambientElement, externalFx, fxName } from "../../visuals/registry";
 import type { Uniforms } from "./shaderRunner";
 
 /**
@@ -25,7 +25,7 @@ interface Layers {
 const WEATHER_SKY: Layers = { shader: "weathersky" };
 
 function packLayers(kind: string): Layers | undefined {
-  const element = externalLook("ambient", kind) ?? externalLook("profile_background", kind);
+  const element = ambientElement(kind);
   if (!element) return undefined;
   const params = element.params ?? {};
   const flow = Array.isArray(params.flow)
@@ -53,7 +53,7 @@ export function isPremiumAmbient(kind: string): boolean {
 /** The CSS ambience standing in for a premium one (its pack says which). */
 export function premiumFallback(kind: string): string {
   if (kind === "weathersky") return "skyclouds";
-  const element = externalLook("ambient", kind) ?? externalLook("profile_background", kind);
+  const element = ambientElement(kind);
   const fallback = element?.params?.fallback;
   return typeof fallback === "string" ? fallback : "none";
 }

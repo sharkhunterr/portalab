@@ -1,7 +1,7 @@
 import { type CSSProperties, memo } from "react";
 import type { Ambient } from "../a11y/preferences";
 import "./ambient.css";
-import { externalLook, useExternalRevision } from "../visuals/registry";
+import { ambientElement, useExternalRevision } from "../visuals/registry";
 import { isPremiumAmbient, PremiumAmbient, premiumFallback } from "./premium/PremiumAmbient";
 import { WeatherAmbient } from "./premium/WeatherAmbient";
 
@@ -107,7 +107,7 @@ function particles(kind: Ambient, count: number) {
 const PACK_PARTICLES = 36;
 
 function packCount(kind: string): number | undefined {
-  const element = externalLook("ambient", kind) ?? externalLook("profile_background", kind);
+  const element = ambientElement(kind);
   return element?.kind === "css" ? PACK_PARTICLES : undefined;
 }
 

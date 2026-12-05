@@ -10,6 +10,7 @@ import { ArrivalWizard } from "../admin/arrival/ArrivalWizard";
 import { useArrivalHeld } from "../admin/arrival/hold";
 import { Resetting } from "../admin/arrival/Resetting";
 import { LoginForm } from "./LoginForm";
+import { RememberSignInBackground, SignInBackdrop } from "./SignInBackdrop";
 import { clearSignedOut } from "./ssoDirect";
 import { useAuthStrings } from "./strings";
 import { type Me, useMe } from "./useAuth";
@@ -38,7 +39,8 @@ export function AuthGate({
   // issue 159: the site's name, logo and slogan (in the browser's language, else the default one)
   const site = useSite();
   const tagline = inLanguage(site.tagline, globalThis.navigator?.language ?? "en") ?? t.tagline;
-  const layout = { brand: site.name, logo: site.logo, tagline };
+  // issue 545: the sign-in page's background (the administrator's, or this browser's last member's)
+  const layout = { brand: site.name, logo: site.logo, tagline, backdrop: <SignInBackdrop /> };
   // issue 246: a portal nobody has set up yet shows its arrival wizard, whatever the address; signed in, the
   // wizard goes on at /setup inside the portal's router (issue 249)
   if (location?.pathname === "/resetting") return <Resetting />; // issue 247: the session goes with the data
@@ -65,7 +67,12 @@ export function AuthGate({
         <LoginForm />
       </AuthLayout>
     );
-  return <>{children(me.data)}</>;
+  return (
+    <>
+      {children(me.data)}
+      <RememberSignInBackground />
+    </>
+  );
 }
 
 /** issue 280: the token of a single-purpose link — after « # », which the browser never sends (older links: in

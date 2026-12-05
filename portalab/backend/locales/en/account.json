@@ -661,5 +661,15 @@
   "sessions.lastSeen": "Last active {when}",
   "sessions.signOut": "Sign out",
   "sessions.signOutOthers": "Sign out everywhere else",
-  "sessions.unknownDevice": "Unknown device"
+  "sessions.unknownDevice": "Unknown device",
+  "signInBackground.title": "Sign-in page background",
+  "signInBackground.hint": "The background of the sign-in page on the devices you sign in on (the last member signed in on a device chooses it).",
+  "signInBackground.legend": "Your background, among your animated backgrounds",
+  "signInBackground.portal": "The portal's",
+  "signInBackground.posters": "Wall of posters",
+  "signInBackground.neutral": "Neutral",
+  "signInBackground.locked": "Sold in the shop",
+  "signInBackground.preview": "Preview",
+  "signInBackground.perk": "Choosing your own sign-in background is sold in the shop: {price}, from level {level}.",
+  "signInBackground.perkUnsold": "Choosing your own sign-in background is not offered on this portal."
 }

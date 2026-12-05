@@ -9,16 +9,20 @@ export function AuthLayout({
   brand = "Portalab",
   logo,
   tagline,
+  backdrop,
   children,
 }: {
   brand?: string;
   /** issue 159: the site's logo, in place of the mark */
   logo?: string | null | undefined;
   tagline?: string | undefined;
+  /** issue 545: what is drawn behind the card (the sign-in page's background) */
+  backdrop?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <div className="ds-auth">
+    <div className="ds-auth" data-backdrop={backdrop ? "" : undefined}>
+      {backdrop}
       <div className="ds-auth__card">
         <div className="ds-auth__brand">
           {logo ? (

@@ -40,6 +40,7 @@ const TYPES = [
   "profile_banner",
   "avatar_frame",
   "profile_background",
+  "login_backdrop", // issue 545: the perk of choosing one's own sign-in background
   "name_style",
   "level_badge",
   "level_up",
@@ -611,6 +612,8 @@ export function NewProductDialog({
       case "media_rescue":
       case "radio_requests":
         return { count: units };
+      case "login_backdrop":
+        return { feature: "signin" }; // issue 545: owning it is the perk
       case "xp_boost":
         return { factor, hours, values: ["xp"] };
       case "ai_capacity":

@@ -20,6 +20,7 @@ from portalab.modules.visuals import event_types as _event_types  # noqa: F401 â
 from portalab.modules.visuals.builtin import BuiltinSync
 from portalab.modules.visuals.github import GitHub
 from portalab.modules.visuals.service import VisualPacks
+from portalab.modules.visuals.sign_in import SignInBackgrounds
 from portalab.modules.visuals.widgets import PackWidgets
 
 OWNER = "module:visuals"
@@ -59,6 +60,7 @@ class VisualsModule:
         self._refresher: asyncio.Task[None] | None = None
         self._syncing: asyncio.Task[None] | None = None
         self.builtin_root = builtin_root()
+        self.sign_in = SignInBackgrounds(self.packs, capabilities)  # issue 545
 
     async def _sync_builtin(self) -> None:
         try:
