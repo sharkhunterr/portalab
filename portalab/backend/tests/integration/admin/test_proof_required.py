@@ -1,7 +1,7 @@
-"""Issue 280 — the sensitive actions ask the session's holder to prove who they are again: a sign-in counts a few
-minutes, then a sensitive setting (the outbound allow-list, the single sign-on…), a backup or a service asks for
-the password (or a code) once more; a plain setting does not. The member sees their sessions and signs the
-others out."""
+"""Issue 280 — the sensitive actions ask the session's holder to prove who they are again: a sign-in counts
+a few minutes, then a sensitive setting (the outbound allow-list, the single sign-on…), a backup or a service
+asks for the password (or a code) once more; a plain setting does not. The member sees their sessions and
+signs the others out."""
 
 from datetime import timedelta
 
