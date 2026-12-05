@@ -61,6 +61,7 @@ function display(value: unknown): string {
 export const GROUPS = [
   ["general", "settings"],
   ["members", "users"],
+  ["authentication", "key"],
   ["services", "server"],
   ["media", "film"],
   ["communication", "mail"],
@@ -69,6 +70,29 @@ export const GROUPS = [
   ["security", "shield"],
 ] as const;
 type Group = (typeof GROUPS)[number][0];
+
+/** How the administrator signs the members in — the single sign-on first, in the order it is set up, then
+ * the sessions, then the passwords (an area of its own: it was lost among the members' settings). */
+export const AUTHENTICATION: ReadonlyArray<readonly [section: string, keys: readonly string[]]> = [
+  [
+    "sso",
+    [
+      "identity.oidc.enabled",
+      "identity.oidc.label",
+      "identity.oidc.issuer",
+      "identity.oidc.clientId",
+      "identity.oidc.clientSecret",
+      "identity.oidc.direct",
+      "identity.oidc.createAccounts",
+      "identity.oidc.trustUnverifiedEmail",
+    ],
+  ],
+  [
+    "sessions",
+    ["identity.sessionIdleMinutes", "identity.adminSessionIdleMinutes", "identity.sessionAbsoluteHours"],
+  ],
+  ["passwords", ["identity.passwordPolicy", "identity.argon2Params"]],
+];
 const meta = META as Record<string, { group: Group; advanced: boolean }>;
 
 export function groupOf(key: string): Group {
@@ -459,7 +483,25 @@ function SettingsExplorer({
           <p className="admin-muted settings-explorer__lead">{t(`admin:config.groupHint.${tab}`)}</p>
         ) : null}
         {!needle && tab === "communication" && !advanced ? <EmailSettings /> : null}
-        {shown.length ? (
+        {!needle && tab === "authentication" && shown.length ? (
+          AUTHENTICATION.map(([section, keys]) => {
+            const cards = keys.flatMap((key) => shown.filter((item) => item.key === key));
+            return cards.length ? (
+              <section key={section} className="settings-explorer__section">
+                <h3>{t(`admin:config.authentication.${section}`)}</h3>
+                <ul className="setting-cards">
+                  {cards.map((item) => (
+                    <SettingCard
+                      key={`${item.key}:${JSON.stringify(item.value)}`}
+                      item={item}
+                      advanced={advanced}
+                    />
+                  ))}
+                </ul>
+              </section>
+            ) : null;
+          })
+        ) : shown.length ? (
           <ul className="setting-cards">
             {shown.map((item) => (
               <SettingCard

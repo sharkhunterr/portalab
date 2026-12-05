@@ -513,6 +513,14 @@
 .settings-explorer__lead {
   margin: 0 0 var(--space-3);
 }
+/* the Authentication area: the single sign-on, the sessions, the passwords — each under its title */
+.settings-explorer__section + .settings-explorer__section {
+  margin-block-start: var(--space-5);
+}
+.settings-explorer__section > h3 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-md);
+}
 .setting-card__key {
   overflow: hidden;
   color: var(--color-text-muted);

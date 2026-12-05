@@ -529,11 +529,11 @@
   },
   "identity.adminSessionIdleMinutes": {
     "advanced": false,
-    "group": "security"
+    "group": "authentication"
   },
   "identity.argon2Params": {
     "advanced": true,
-    "group": "security"
+    "group": "authentication"
   },
   "identity.deletionGraceDays": {
     "advanced": false,
@@ -549,35 +549,35 @@
   },
   "identity.oidc.clientId": {
     "advanced": false,
-    "group": "members"
+    "group": "authentication"
   },
   "identity.oidc.clientSecret": {
     "advanced": false,
-    "group": "members"
+    "group": "authentication"
   },
   "identity.oidc.createAccounts": {
     "advanced": false,
-    "group": "members"
+    "group": "authentication"
   },
   "identity.oidc.direct": {
     "advanced": false,
-    "group": "members"
+    "group": "authentication"
   },
   "identity.oidc.enabled": {
     "advanced": false,
-    "group": "members"
+    "group": "authentication"
   },
   "identity.oidc.issuer": {
     "advanced": false,
-    "group": "members"
+    "group": "authentication"
   },
   "identity.oidc.label": {
     "advanced": false,
-    "group": "members"
+    "group": "authentication"
   },
   "identity.oidc.trustUnverifiedEmail": {
     "advanced": true,
-    "group": "members"
+    "group": "authentication"
   },
   "identity.onboarding.enabled": {
     "advanced": false,
@@ -589,7 +589,7 @@
   },
   "identity.passwordPolicy": {
     "advanced": false,
-    "group": "security"
+    "group": "authentication"
   },
   "identity.registrationMode": {
     "advanced": false,
@@ -597,11 +597,11 @@
   },
   "identity.sessionAbsoluteHours": {
     "advanced": false,
-    "group": "security"
+    "group": "authentication"
   },
   "identity.sessionIdleMinutes": {
     "advanced": false,
-    "group": "security"
+    "group": "authentication"
   },
   "identity.verificationTtlHours": {
     "advanced": true,
