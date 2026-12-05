@@ -4404,6 +4404,80 @@
         "title": "CampaignCreateIn",
         "type": "object"
       },
+      "CampaignListItemOut": {
+        "description": "Issue 529: a campaign as the overview lists it \u2014 what it is, whether it runs, is to come or is over,\nits dates (the window running, the next one, else the last one) and what it multiplies.",
+        "properties": {
+          "boosts": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CampaignBoostOut"
+            },
+            "title": "Boosts",
+            "type": "array"
+          },
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "names": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "title": "Names",
+            "type": "object"
+          },
+          "starts_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts At"
+          },
+          "status": {
+            "enum": [
+              "live",
+              "upcoming",
+              "ended"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "status"
+        ],
+        "title": "CampaignListItemOut",
+        "type": "object"
+      },
       "CampaignOut": {
         "properties": {
           "created_at": {
@@ -45691,6 +45765,32 @@
         "summary": "Calendar",
         "tags": [
           "calendar"
+        ]
+      }
+    },
+    "/api/v1/campaigns": {
+      "get": {
+        "description": "Issue 529: every published campaign \u2014 running, to come, over \u2014 as the overview lists them; each one's\npage (``/campaigns/{key}``) keeps the details. Seen by whoever may read a campaign's page.",
+        "operationId": "campaigns_api_v1_campaigns_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CampaignListItemOut"
+                  },
+                  "title": "Response Campaigns Api V1 Campaigns Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Campaigns",
+        "tags": [
+          "campaigns"
         ]
       }
     },

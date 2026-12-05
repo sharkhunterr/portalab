@@ -670,6 +670,7 @@ export async function stubTourPortal(page: Page, options: TourPortalOptions = {}
     ["GET", /^\/api\/v1\/games\/leaderboard$/, { game: "poster", period: "week", entries: [], me: null }],
     ["GET", /^\/api\/v1\/community\/quests$/, { state: "ok", items: QUESTS }],
     ["GET", /^\/api\/v1\/campaigns\/active$/, []],
+    ["GET", /^\/api\/v1\/campaigns$/, []],
     [
       "GET",
       /^\/api\/v1\/me\/wheel$/,

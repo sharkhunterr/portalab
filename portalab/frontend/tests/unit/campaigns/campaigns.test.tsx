@@ -178,3 +178,98 @@ describe("a campaign's page", () => {
     expect(screen.getByText(/A special achievement to unlock/).textContent).toContain("Pumpkin hunter");
   });
 });
+
+describe("the campaigns overview (issue 529)", () => {
+  const day = 86_400_000;
+  const at = (days: number) => new Date(Date.now() + days * day).toISOString();
+
+  it("lists every campaign by where it stands, briefly, each opening its page", async () => {
+    const asked: string[] = [];
+    fake.handler = (request) => {
+      asked.push(new URL(request.url).pathname);
+      return json(200, [
+        {
+          key: "christmas",
+          name: "Christmas",
+          names: { en: "Christmas" },
+          description: "Cosy holidays",
+          status: "live",
+          starts_at: at(-3),
+          ends_at: at(20),
+          boosts: [
+            { value: "xp", factor: 1.5 },
+            { value: "coins", factor: 2 },
+            { value: "contribution", factor: 2 },
+            { value: "xp", factor: 3 },
+          ],
+        },
+        {
+          key: "spring",
+          name: "Spring",
+          description: "",
+          status: "upcoming",
+          starts_at: at(100),
+          ends_at: at(110),
+          boosts: [],
+        },
+        {
+          key: "harvest",
+          name: "Harvest",
+          description: "",
+          status: "ended",
+          starts_at: at(-60),
+          ends_at: at(-55),
+          boosts: [],
+        },
+      ]);
+    };
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <RouterProvider
+          router={createMemoryRouter([{ path: "/campaigns", element: <CampaignsPage /> }], {
+            initialEntries: ["/campaigns"],
+          })}
+        />
+      </QueryClientProvider>,
+    );
+    const running = await screen.findByRole("region", { name: /Running now/ });
+    expect(screen.getByRole("region", { name: /Coming up/ })).toBeTruthy();
+    expect(screen.getByRole("region", { name: /Over/ })).toBeTruthy();
+    const christmas = screen.getByRole("link", { name: /Christmas/ });
+    expect(christmas.getAttribute("href")).toBe("/campaigns/christmas");
+    expect(running.contains(christmas)).toBe(true);
+    expect(christmas.textContent).toContain("Cosy holidays");
+    expect(christmas.textContent).toContain("+1"); // three boosts shown, the rest counted
+    expect(screen.getByRole("link", { name: /Spring/ }).textContent).toMatch(/starts in/);
+    expect(screen.getByRole("link", { name: /Harvest/ }).textContent).toMatch(/ended on/);
+    // briefly: never the full detail (what it brings, objectives) — that is the campaign's page
+    expect(screen.queryByText("What it brings you")).toBeNull();
+    expect(asked).toEqual(["/api/v1/campaigns"]);
+  });
+
+  it("a campaign still to come says when it starts on its page", async () => {
+    fake.handler = () =>
+      json(200, {
+        key: "spring",
+        name: "Spring",
+        description: "",
+        state: "scheduled",
+        timezone: "Europe/Paris",
+        windows: [{ start_at: at(10), end_at: at(20) }],
+        modifiers: [],
+      });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <RouterProvider
+          router={createMemoryRouter([{ path: "/campaigns/:key", element: <CampaignsPage /> }], {
+            initialEntries: ["/campaigns/spring"],
+          })}
+        />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText(/starts in 10 days/)).toBeTruthy();
+    expect(screen.queryByText(/ends in/)).toBeNull();
+  });
+});

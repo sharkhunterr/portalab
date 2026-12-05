@@ -5717,6 +5717,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/campaigns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Campaigns
+         * @description Issue 529: every published campaign — running, to come, over — as the overview lists them; each one's
+         *     page (``/campaigns/{key}``) keeps the details. Seen by whoever may read a campaign's page.
+         */
+        get: operations["campaigns_api_v1_campaigns_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/campaigns/active": {
         parameters: {
             query?: never;
@@ -15331,6 +15352,43 @@ export interface components {
             draft: boolean;
             /** Key */
             key: string;
+        };
+        /**
+         * CampaignListItemOut
+         * @description Issue 529: a campaign as the overview lists it — what it is, whether it runs, is to come or is over,
+         *     its dates (the window running, the next one, else the last one) and what it multiplies.
+         */
+        CampaignListItemOut: {
+            /**
+             * Boosts
+             * @default []
+             */
+            boosts: components["schemas"]["CampaignBoostOut"][];
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Ends At */
+            ends_at?: string | null;
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /**
+             * Names
+             * @default {}
+             */
+            names: {
+                [key: string]: string;
+            };
+            /** Starts At */
+            starts_at?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "live" | "upcoming" | "ended";
         };
         /** CampaignOut */
         CampaignOut: {
@@ -35269,6 +35327,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    campaigns_api_v1_campaigns_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignListItemOut"][];
                 };
             };
         };

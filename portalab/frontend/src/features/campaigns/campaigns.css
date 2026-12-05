@@ -648,3 +648,162 @@ a.campaign-badge:focus-visible {
   background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface));
   font-weight: 600;
 }
+
+/* Issue 529: the overview — every campaign by where it stands, each as a tile that opens its page */
+.campaign-section {
+  display: grid;
+  gap: var(--space-3);
+}
+.campaign-section__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--font-size-lg);
+}
+.campaign-section__count {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 1.6rem;
+  padding: 0 0.4rem;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-text) 9%, transparent);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+}
+.campaign-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.campaign-tiles > li {
+  display: grid;
+}
+.campaign-tile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-1);
+  color: inherit;
+  text-decoration: none;
+  transition:
+    border-color 0.15s ease,
+    transform 0.15s ease;
+}
+.campaign-tile:hover {
+  border-color: color-mix(in srgb, var(--color-accent) 60%, var(--color-border));
+  transform: translateY(-1px);
+}
+.campaign-tile:focus-visible {
+  outline: 2px solid var(--color-focus, var(--color-accent));
+  outline-offset: 2px;
+}
+.campaign-tile[data-status="live"] {
+  border-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-border));
+  background:
+    radial-gradient(
+      circle at 100% 0%,
+      color-mix(in srgb, var(--color-accent) 18%, transparent),
+      transparent 60%
+    ),
+    var(--color-surface);
+}
+.campaign-tile[data-status="ended"] {
+  opacity: 0.78;
+}
+.campaign-tile__badge {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  inline-size: 3rem;
+  block-size: 3rem;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-text) 7%, transparent);
+  line-height: 1.05;
+}
+.campaign-tile__badge strong {
+  font-size: var(--font-size-lg);
+}
+.campaign-tile__badge span {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  text-transform: uppercase;
+}
+.campaign-tile[data-status="live"] .campaign-tile__badge {
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+}
+.campaign-tile__body {
+  display: grid;
+  gap: 0.3rem;
+  min-inline-size: 0;
+}
+.campaign-tile__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.campaign-tile__name {
+  font-size: var(--font-size-md, 1rem);
+}
+.campaign-tile__when {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+.campaign-tile__range {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+.campaign-tile__pitch {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.campaign-tile__boosts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.campaign-tile__boost {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.1rem 0.55rem;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-accent) 15%, transparent);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+}
+.campaign-tile__chevron {
+  color: var(--color-text-muted);
+}
+@media (prefers-reduced-motion: reduce) {
+  .campaign-tile {
+    transition: none;
+  }
+  .campaign-tile:hover {
+    transform: none;
+  }
+}
+:root[data-motion="none"] .campaign-tile:hover {
+  transform: none;
+}

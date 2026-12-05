@@ -4,6 +4,8 @@ import type { components } from "../../api/generated/schema";
 
 export type CampaignPresentation = components["schemas"]["CampaignPresentationOut"];
 export type Campaign = components["schemas"]["CampaignOut"];
+/** Issue 529: a campaign as the overview lists it — running, to come or over, with its dates. */
+export type CampaignListItem = components["schemas"]["CampaignListItemOut"];
 
 export interface CampaignView {
   key: string;
@@ -86,6 +88,14 @@ export function useActiveCampaigns() {
     queryKey: [...KEY, "active"],
     staleTime: 60_000,
     queryFn: async () => (await api.GET("/api/v1/campaigns/active")).data ?? [],
+  });
+}
+
+export function useCampaigns() {
+  return useQuery({
+    queryKey: [...KEY, "all"],
+    staleTime: 60_000,
+    queryFn: async () => ((await api.GET("/api/v1/campaigns")).data ?? []) as CampaignListItem[],
   });
 }
 

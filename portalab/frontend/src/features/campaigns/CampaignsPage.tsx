@@ -8,7 +8,14 @@ import { useFormat } from "../../i18n/format/useFormat";
 import { useT } from "../../i18n/hooks/useT";
 import { AdventCalendar } from "../gamification/advent/AdventCalendar";
 import { useAdvent } from "../gamification/advent/api";
-import { type CampaignView, discountScope, useActiveCampaigns, useCampaign } from "./api";
+import {
+  type CampaignListItem,
+  type CampaignView,
+  discountScope,
+  useActiveCampaigns,
+  useCampaign,
+  useCampaigns,
+} from "./api";
 import { useCampaignName } from "./CampaignBadge";
 import { CampaignObjectives } from "./CampaignObjectives";
 import { WindowProgress } from "./WindowProgress";
@@ -16,23 +23,27 @@ import "./campaigns.css";
 
 const VALUE_ICONS: Record<string, string> = { xp: "sparkles", coins: "coins", contribution: "heart" };
 
-/** ``/campaigns`` and ``/campaigns/:key`` (spec 014; 027 redesign): what runs now, each campaign as a card —
- * its pitch, how long it lasts, its boosts and the next windows. */
+/** ``/campaigns`` and ``/campaigns/:key`` (spec 014; 027 redesign; issue 529): the overview lists every
+ * campaign — running, to come, over — briefly; a campaign's page shows it in full (its pitch, boosts,
+ * windows, objectives and Advent calendar). */
 export default function CampaignsPage() {
   const { key } = useParams();
-  return key ? <CampaignDetail campaignKey={key} /> : <ActiveList />;
+  return key ? <CampaignDetail campaignKey={key} /> : <Overview />;
 }
 
-function Countdown({ endsAt }: { endsAt: string }) {
+function Countdown({ endsAt, startsAt }: { endsAt?: string | null; startsAt?: string | null }) {
   const t = useT();
   const format = useFormat();
-  const seconds = (Date.parse(endsAt) - Date.now()) / 1000;
+  const toStart = startsAt ? (Date.parse(startsAt) - Date.now()) / 1000 : 0;
+  const toEnd = endsAt ? (Date.parse(endsAt) - Date.now()) / 1000 : 0;
   return (
     <span className="campaign-card__ends">
       <Icon name="hourglass" size={14} />
-      {seconds > 0
-        ? t("campaigns:page.endsIn", { when: format.relative(seconds) })
-        : t("campaigns:page.ended")}
+      {toStart > 0
+        ? t("campaigns:page.startsIn", { when: format.relative(toStart) })
+        : toEnd > 0
+          ? t("campaigns:page.endsIn", { when: format.relative(toEnd) })
+          : t("campaigns:page.ended")}
     </span>
   );
 }
@@ -61,6 +72,8 @@ function CampaignCard({
   const current = view.windows.find(
     (w) => Date.parse(w.start_at) <= Date.now() && Date.parse(w.end_at) > Date.now(),
   );
+  // issue 529: a campaign still to come says when it starts, not when its first window ends
+  const next = live ? null : view.windows.find((w) => Date.parse(w.start_at) > Date.now());
   return (
     <article className="campaign-card" data-live={live || undefined}>
       <div className="campaign-card__main">
@@ -77,7 +90,7 @@ function CampaignCard({
         <Brings view={view} />
       </div>
       <aside className="campaign-card__side">
-        {until ? <Countdown endsAt={until} /> : null}
+        {next ? <Countdown startsAt={next.start_at} /> : until ? <Countdown endsAt={until} /> : null}
         {current ? <WindowProgress start={current.start_at} end={current.end_at} /> : null}
         {view.windows.length ? (
           <section className="campaign-windows" aria-label={t("campaigns:page.windows")}>
@@ -272,14 +285,17 @@ export function RunningCampaigns() {
   );
 }
 
-function ActiveList() {
+const SECTIONS = ["live", "upcoming", "ended"] as const;
+
+/** Issue 529: every campaign by where it stands — running, to come, over — each one briefly. */
+function Overview() {
   const t = useT();
-  const active = useActiveCampaigns();
+  const all = useCampaigns();
   return (
     <div className="ds-stack">
       <PageHeader icon="star" title={t("campaigns:page.title")} context={t("campaigns:page.intro")} />
-      {active.isPending ? <Skeleton shape="tile" count={2} label={t("campaigns:page.title")} /> : null}
-      {active.data?.length === 0 ? (
+      {all.isPending ? <Skeleton shape="tile" count={3} label={t("campaigns:page.title")} /> : null}
+      {all.data?.length === 0 ? (
         <EmptyState
           icon="star"
           title={t("campaigns:page.empty")}
@@ -290,24 +306,109 @@ function ActiveList() {
           }
         />
       ) : null}
-      {/* issue 523: each running campaign with what it asks — its objectives, its Advent calendar */}
-      {(active.data ?? []).map((c) => (
-        <CampaignGroup key={c.key} campaignKey={c.key} endsAt={c.ends_at} />
-      ))}
+      {SECTIONS.map((status) => {
+        const shown = (all.data ?? []).filter((c) => c.status === status);
+        if (!shown.length) return null;
+        return (
+          <section
+            key={status}
+            className="campaign-section"
+            data-status={status}
+            aria-labelledby={`campaigns-${status}`}
+          >
+            <h2 id={`campaigns-${status}`} className="campaign-section__title">
+              {t(`campaigns:page.section.${status}`)}
+              <span className="campaign-section__count">{shown.length}</span>
+            </h2>
+            <ul className="campaign-tiles">
+              {shown.map((c) => (
+                <li key={c.key}>
+                  <CampaignTile campaign={c} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
     </div>
   );
 }
 
-function CampaignGroup({ campaignKey, endsAt }: { campaignKey: string; endsAt: string | null }) {
-  const campaign = useCampaign(campaignKey);
+const SHOWN_BOOSTS = 3;
+
+/** Issue 529: a campaign in the overview — its name, where it stands and when, a line of its pitch and
+ * what it multiplies; the whole tile opens its page. */
+function CampaignTile({ campaign }: { campaign: CampaignListItem }) {
+  const t = useT();
+  const format = useFormat();
+  const campaignName = useCampaignName();
+  const title = campaignName({ key: campaign.key, names: campaign.names ?? null, name: campaign.name });
+  const leafAt = campaign.status === "ended" ? campaign.ends_at : campaign.starts_at;
+  const leaf = leafAt ? format.dayMonth(leafAt) : null;
+  const boosts = campaign.boosts ?? [];
+  const when =
+    campaign.status === "live"
+      ? campaign.ends_at
+        ? t("campaigns:page.endsIn", {
+            when: format.relative((Date.parse(campaign.ends_at) - Date.now()) / 1000),
+          })
+        : null
+      : campaign.status === "upcoming"
+        ? campaign.starts_at
+          ? t("campaigns:page.startsIn", {
+              when: format.relative((Date.parse(campaign.starts_at) - Date.now()) / 1000),
+            })
+          : null
+        : campaign.ends_at
+          ? t("campaigns:page.endedOn", { date: format.date(campaign.ends_at) })
+          : t("campaigns:page.ended");
+  const range =
+    campaign.status !== "live" && campaign.starts_at && campaign.ends_at
+      ? `${format.date(campaign.starts_at, "short")} – ${format.date(campaign.ends_at, "short")}`
+      : null;
   return (
-    <div className="campaign-group">
-      <div className="campaign-list">
-        <CampaignCard campaignKey={campaignKey} endsAt={endsAt} />
-      </div>
-      <CampaignAdvent campaignKey={campaignKey} />
-      {campaign.data ? <CampaignObjectives view={campaign.data} /> : null}
-    </div>
+    <Link to={`/campaigns/${campaign.key}`} className="campaign-tile" data-status={campaign.status}>
+      <span className="campaign-tile__badge" aria-hidden="true">
+        {campaign.status === "live" || !leaf ? (
+          <Icon name="star" size={22} />
+        ) : (
+          <>
+            <strong>{leaf.day}</strong>
+            <span>{leaf.month}</span>
+          </>
+        )}
+      </span>
+      <span className="campaign-tile__body">
+        <span className="campaign-tile__head">
+          <strong className="campaign-tile__name">{title}</strong>
+          {campaign.status === "live" ? (
+            <span className="campaign-card__live">{t("campaigns:page.live")}</span>
+          ) : null}
+        </span>
+        {when ? (
+          <span className="campaign-tile__when">
+            <Icon name="hourglass" size={14} />
+            {when}
+          </span>
+        ) : null}
+        {range ? <span className="campaign-tile__range">{range}</span> : null}
+        {campaign.description ? <span className="campaign-tile__pitch">{campaign.description}</span> : null}
+        {boosts.length ? (
+          <span className="campaign-tile__boosts">
+            {boosts.slice(0, SHOWN_BOOSTS).map((b) => (
+              <span key={`${b.value}-${b.factor}`} className="campaign-tile__boost" data-value={b.value}>
+                <Icon name={VALUE_ICONS[b.value] ?? "zap"} size={14} />×{b.factor}{" "}
+                {t(`gamification:value.${b.value}`)}
+              </span>
+            ))}
+            {boosts.length > SHOWN_BOOSTS ? (
+              <span className="campaign-tile__boost">+{boosts.length - SHOWN_BOOSTS}</span>
+            ) : null}
+          </span>
+        ) : null}
+      </span>
+      <Icon name="chevron-right" size={18} className="campaign-tile__chevron" />
+    </Link>
   );
 }
 
