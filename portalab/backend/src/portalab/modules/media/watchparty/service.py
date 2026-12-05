@@ -43,6 +43,7 @@ from portalab.modules.media.watchparty.library import Library
 
 CATEGORY = "media.watchparty"
 MEMBER_LISTING = "member_listing"  # the community's datum for « shown in the members directory » (021)
+PROGRESSION = "progression"  # owned by gamification (013): « public » or « anonymous » in the community
 ACTIVE = ("invited", "joined")
 CLOSED_SHOWN = 20  # the last closed or cancelled parties kept in « my parties »
 
@@ -113,6 +114,17 @@ class WatchParties:
             result = await self.visibility.filter(viewer, member, MEMBER_LISTING, None, True)
         return not isinstance(result, Redacted)
 
+    async def _named(self, viewer: Principal, member: UUID) -> bool:
+        """Issue 527: as in the members directory (issues 347, 443), an anonymous member (progression kept
+        to themself, a dispatched profile its master shows anonymously) is never found nor invited by name."""
+        if member == (viewer.acting_for or viewer.user_id):
+            return True
+        result = await self.visibility.filter(viewer, member, PROGRESSION, None, True)
+        return not isinstance(result, Redacted)
+
+    async def _invitable(self, viewer: Principal, member: UUID) -> bool:
+        return await self._listed(viewer, member) and await self._named(viewer, member)
+
     async def names(self, users: Iterable[UUID]) -> dict[UUID, str]:
         directory = self._provider(DIRECTORY)
         out: dict[UUID, str] = {}
@@ -134,7 +146,7 @@ class WatchParties:
         if listing is not None:
             page = await listing.active_members(query=(query or "").strip()[:80] or None, limit=30)
             for entry in page.items:
-                if entry.id in mine or entry.id in hidden or not await self._listed(viewer, entry.id):
+                if entry.id in mine or entry.id in hidden or not await self._invitable(viewer, entry.id):
                     continue
                 members.append({"id": entry.id, "display_name": entry.display_name})
         names = await self.names(mine - {me})
@@ -162,7 +174,7 @@ class WatchParties:
             summary = await directory.get_user_summary(member) if directory is not None else None
             if summary is None or not summary.is_active or listing is None:
                 raise BadRequest("This member cannot be invited.", code="watchparty.invitee")
-            if not await self._listed(viewer, member):
+            if not await self._invitable(viewer, member):
                 raise BadRequest("This member cannot be invited.", code="watchparty.invitee")
         if len(members) + len(profiles) + 1 > rules.MAX_PARTICIPANTS:
             raise BadRequest("Too many participants.", code="watchparty.invitee")

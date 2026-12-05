@@ -14,11 +14,13 @@ from sqlalchemy import select, update
 
 from portalab.capabilities.media.testkit import library_record
 from portalab.capabilities.notifications import NOTIFY
+from portalab.capabilities.visibility import PREFERENCE_CAPABILITY
 from portalab.core.authz_port import Principal
 from portalab.core.time import FixedClock
 from portalab.modules.media.models import MediaObject, ObjectMetadata, WatchParty, WatchPartyVote
 from portalab.modules.media.participant import MediaParticipant
 from portalab.modules.media.watchparty.calendar import WatchPartyCalendarSource
+from tests.integration.community.conftest import ProgressionPreferences
 from tests.integration.content.conftest import Outbox
 from tests.integration.identity.helpers import login
 from tests.integration.media.conftest import MediaHarness, users
@@ -360,6 +362,38 @@ async def test_a_party_is_gated_when_read_and_closed_to_who_declined(
         assert (await zoe.get(f"{BASE}/{party}")).json()["chosen"] is None
     async with media.database.session() as session:
         assert (await session.get(WatchParty, party)).chosen_id is None  # type: ignore[union-attr]
+
+
+async def test_an_anonymous_member_is_neither_found_nor_invited(
+    app: FastAPI, media: MediaHarness, clock: FixedClock
+) -> None:
+    """Issue 527: as in the members directory (issue 347), a member who keeps their progression to themself
+    is never offered as an invitee, by a search neither, nor accepted as one."""
+    await _library(media, clock)
+    people = await users(app, media, "zoe", "max", "ana")
+    preferences = ProgressionPreferences()
+    media.module.capabilities.provide(
+        PREFERENCE_CAPABILITY,
+        preferences,
+        instance_ref="fake013",
+        owner="module:test",
+        metadata={"datum_classes": ["progression"]},
+    )
+    await preferences.set_preference(people["max"], "progression", None, "private")
+    async with as_member(app, "zoe") as zoe, as_member(app, "max") as max_:
+        ids = {m["id"] for m in (await zoe.get(f"{BASE}/invitable")).json()["members"]}
+        assert str(people["ana"]) in ids and str(people["max"]) not in ids
+        assert (await zoe.get(f"{BASE}/invitable", params={"q": "max"})).json()["members"] == []
+        res = await zoe.post(f"{BASE}/preview", json={"kind": "movie", "members": [str(people["max"])]})
+        assert res.json()["code"] == "watchparty.invitee"
+        body = {"kind": "movie", "deck_size": 12, "screening_at": at(clock), "members": [str(people["max"])]}
+        assert (await zoe.post(BASE, json=body)).json()["code"] == "watchparty.invitee"
+        party = await _create(zoe, clock)
+        res = await zoe.post(f"{BASE}/{party}/participants", json={"members": [str(people["max"])]})
+        assert res.json()["code"] == "watchparty.invitee"
+        # max still invites whom he sees: being anonymous hides him, not the others from him
+        ids = {m["id"] for m in (await max_.get(f"{BASE}/invitable")).json()["members"]}
+        assert {str(people["zoe"]), str(people["ana"])} <= ids
 
 
 async def test_a_members_data_is_exported_and_erased(
