@@ -25,6 +25,10 @@
   color: var(--color-accent);
   cursor: pointer;
 }
+/* issue 534: on a single row, the same inner margin as every compact form — off the block's edges */
+.radio-card[data-compact] {
+  padding-inline: var(--space-3);
+}
 .radio-card[data-compact] .radio-card__cover {
   inline-size: 2.5rem;
   block-size: 2.5rem;
