@@ -55,6 +55,23 @@
 
 ---
 
+# v1.11.1
+
+## Portalab v1.11.1 — v1.11.0, published
+
+v1.11.0's release pipeline stopped on a test that did not know the sign-in page now asks for its background;
+this release is v1.11.0 as described below, with that test brought up to date.
+
+### Closed issues
+
+#### Documentation and tooling
+- `doc` The sign-in page's end-to-end test allows its background, as the server does.
+
+### Upgrading
+- `docker compose pull && docker compose up -d`; see v1.11.0 below.
+
+---
+
 # v1.11.0
 
 ## Portalab v1.11.0 — a sign-in page of its own, and who watches what
