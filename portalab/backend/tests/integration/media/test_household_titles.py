@@ -21,6 +21,26 @@ from portalab.modules.media.restrictions import _scrub
 from tests.integration.identity.helpers import login
 from tests.integration.media.conftest import MediaHarness, users
 
+
+class _Noon(datetime):
+    """Issue 539: the screen-time code's clock, stopped at today's noon (UTC) — what a test stores before
+    « now » never falls on the day before when the suite runs just after midnight (the nightly does)."""
+
+    frozen = datetime(2026, 1, 1, 12, tzinfo=UTC)
+
+    @classmethod
+    def now(cls, tz: Any = None) -> datetime:  # type: ignore[override]
+        return cls.frozen.astimezone(tz) if tz is not None else cls.frozen.replace(tzinfo=None)
+
+
+@pytest.fixture
+def noon(monkeypatch: pytest.MonkeyPatch) -> datetime:
+    at = datetime.now(UTC).replace(hour=12, minute=0, second=0, microsecond=0)
+    _Noon.frozen = at
+    monkeypatch.setattr("portalab.modules.media.restrictions.datetime", _Noon)
+    return at
+
+
 RATINGS = {"Toy Story": "Tous publics", "Alien": "16", "Coco": "PG"}
 
 
@@ -500,7 +520,7 @@ async def test_spans_shape_what_a_profile_may_open_now(
 
 
 async def test_the_household_dashboard_shows_each_members_watching(
-    app: FastAPI, client: httpx.AsyncClient, media: MediaHarness
+    app: FastAPI, client: httpx.AsyncClient, media: MediaHarness, noon: datetime
 ) -> None:
     """Issue 428: every member sees the family's watching lately — minutes, sittings, kinds, day by day, the
     days in a row, the last title; a restricted profile its screen time now."""
@@ -513,7 +533,7 @@ async def test_the_household_dashboard_shows_each_members_watching(
     )
     lea = UUID(str(created["id"]))
     store = PortalActivity(media.database)
-    now = datetime.now(UTC)
+    now = noon  # issue 539: never across midnight
     for days_ago, minutes in ((0, 30), (1, 20), (2, 15)):
         await store.store(
             ref=f"portal:lea{days_ago}",
@@ -643,7 +663,7 @@ async def test_a_portal_set_up_in_french_rates_as_france(
 
 
 async def test_each_profiles_screen_time_is_its_own(
-    app: FastAPI, client: httpx.AsyncClient, media: MediaHarness
+    app: FastAPI, client: httpx.AsyncClient, media: MediaHarness, noon: datetime
 ) -> None:
     """Issue 439: with several profiles, its master reads each one's own screen time — its minutes, its
     allowance, its scope — and a profile never reads a sibling's."""
@@ -671,7 +691,7 @@ async def test_each_profiles_screen_time_is_its_own(
     await households(app).change(
         owner, tom, restrictions=RestrictionSettings(daily_minutes=90, screen_scope="portal")
     )
-    now = datetime.now(UTC).replace(second=0, microsecond=0)
+    now = noon  # issue 539: never across midnight
     await PortalActivity(media.database).store(  # Léa: a 20-minute film
         ref="portal:lea",
         user=lea,
