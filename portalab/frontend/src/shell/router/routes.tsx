@@ -41,6 +41,8 @@ const NotificationSettings = lazy(
   () => import("../../features/notifications/preferences/NotificationPreferences"),
 );
 const MediaHome = lazy(() => import("../../features/media/home/MediaHome"));
+// POC « Media Center »: the library as a TV screen or a phone app, over the whole window
+const MediaCenter = lazy(() => import("../../features/mediacenter/MediaCenter"));
 const MediaCatalog = lazy(() => import("../../features/media/catalog/CatalogPage"));
 const MediaDetail = lazy(() => import("../../features/media/detail/DetailPage"));
 const MediaPlayer = lazy(() => import("../../features/media/player/PlayerPage"));
@@ -162,6 +164,16 @@ export function routes(shell: RouteObject["element"]): RouteObject[] {
       handle: h({ crumb: "Home" }),
       children: [
         { index: true, element: <Home /> },
+        {
+          path: "tv",
+          element: <MediaCenter variant="tv" />,
+          handle: h({ crumb: "TV", requiredPermission: "media.read" }),
+        },
+        {
+          path: "app",
+          element: <MediaCenter variant="app" />,
+          handle: h({ crumb: "App", requiredPermission: "media.read" }),
+        },
         {
           path: "incidents",
           handle: h({ crumb: "Incidents", requiredPermission: "incidents.read" }),

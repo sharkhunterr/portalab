@@ -255,5 +255,7 @@
   "searchOn": "On {date}",
   "crumb.whatAreWeWatching": "What are we watching?",
   "crumb.new": "New",
-  "crumb.aWatchParty": "A watch party"
+  "crumb.aWatchParty": "A watch party",
+  "crumb.tv": "TV",
+  "crumb.app": "App"
 }
