@@ -274,9 +274,16 @@ class WatchParties:
     ) -> tuple[WatchParty, WatchPartyMember]:
         party = await session.get(WatchParty, party_id)
         member = await session.get(WatchPartyMember, (party_id, me))
-        if party is None or member is None:
+        # issue 527: who declined or left sees the party no more (its titles were never gated for them)
+        if party is None or member is None or member.state not in ACTIVE:
             raise NotFound("No such watch party.", code="watchparty.not_found")
         return party, member
+
+    async def _shown(self, me: UUID, kind: str, ids: Sequence[UUID]) -> dict[UUID, dict[str, Any]]:
+        """Issue 527: the cards of these titles my restrictions allow — gated when read, whatever happened
+        since the pool was drawn (an invitation not answered yet, a profile's restrictions tightened)."""
+        blocked = await self.gate.blocked(me)
+        return await self.cards(kind, [i for i in ids if i not in blocked])
 
     async def _joined(self, session: AsyncSession, party_id: UUID) -> list[UUID]:
         rows = await session.execute(
@@ -399,7 +406,9 @@ class WatchParties:
         matches = sum(1 for t in pool if t.matched_at is not None)
         names = await self.names([party.creator_id])
         chosen = (
-            (await self.cards(party.kind, [party.chosen_id]))[party.chosen_id] if party.chosen_id else None
+            (await self._shown(member.user_id, party.kind, [party.chosen_id])).get(party.chosen_id)
+            if party.chosen_id
+            else None
         )
         return {
             "id": party.id,
@@ -450,7 +459,7 @@ class WatchParties:
             result_ids = [
                 UUID(x["id"]) for x in [*party.result.get("matches", []), *party.result.get("closest", [])]
             ]
-        cards = await self.cards(party.kind, list(dict.fromkeys([*ids, *result_ids])))
+        cards = await self._shown(me, party.kind, list(dict.fromkeys([*ids, *result_ids])))
         out = summary | {
             "rule_min": party.rule_min,
             "deck_size": party.deck_size,
@@ -496,12 +505,13 @@ class WatchParties:
 
     async def deck(self, viewer: Principal, party_id: UUID) -> dict[str, Any]:
         me = me_of(viewer)
+        blocked = await self.gate.blocked(me)  # issue 527: restrictions tightened since joining
         async with self.database.session() as session:
             party, member = await self._party(session, party_id, me)
             if member.state != "joined":
                 raise Forbidden("Join the party to swipe.", code="watchparty.not_joined")
-            pool = await self._pool(session, party_id)
-            answered = await self._answered(session, party_id, me)
+            pool = [t for t in await self._pool(session, party_id) if t.object_id not in blocked]
+            answered = await self._answered(session, party_id, me) & {t.object_id for t in pool}
         left = [t for t in rules.order_for((t.object_id for t in pool), party_id, me) if t not in answered]
         cards = await self.cards(party.kind, left) if party.state == "open" else {}
         return {
@@ -516,6 +526,7 @@ class WatchParties:
         now = utc_now(self.clock)
         matched: list[tuple[UUID, int]] = []
         finished_now = False
+        blocked = await self.gate.blocked(me)  # issue 527: restrictions tightened since joining
         async with self.database.unit_of_work() as uow:
             session = uow.session
             party, member = await self._party(session, party_id, me)
@@ -523,7 +534,7 @@ class WatchParties:
             if member.state != "joined":
                 raise Forbidden("Join the party to swipe.", code="watchparty.not_joined")
             title = await session.get(WatchPartyTitle, (party_id, object_id))
-            if title is None or title.withdrawn:
+            if title is None or title.withdrawn or object_id in blocked:
                 raise NotFound("This title is not in the party.", code="watchparty.not_in_pool")
             existing = await session.get(WatchPartyVote, (party_id, me, object_id))
             if existing is None:
@@ -534,8 +545,8 @@ class WatchParties:
                 existing.liked, existing.at = liked, now
             await session.flush()
             matched = await self._evaluate(session, party, [object_id], now)
-            pool = await self._pool(session, party_id)
-            answered = await self._answered(session, party_id, me)
+            pool = [t for t in await self._pool(session, party_id) if t.object_id not in blocked]
+            answered = await self._answered(session, party_id, me) & {t.object_id for t in pool}
             if member.finished_at is None and len(answered) >= len(pool):
                 member.finished_at = now
                 member.updated_at = now
@@ -660,6 +671,8 @@ class WatchParties:
                     .where(WatchPartyTitle.party_id == party_id, WatchPartyTitle.object_id.in_(blocked))
                     .values(withdrawn=True)
                 )
+                if party.chosen_id in blocked:
+                    party.chosen_id = None  # issue 527: « the one » withdrawn is chosen no more
             await session.flush()
             matched = await self._evaluate(session, party, None, now)
             joined = await self._joined(session, party_id)
@@ -737,6 +750,8 @@ class WatchParties:
                     .where(WatchPartyTitle.party_id == party_id, WatchPartyTitle.object_id.in_(blocked))
                     .values(withdrawn=True)
                 )
+                if party.chosen_id in blocked:
+                    party.chosen_id = None  # issue 527: « the one » withdrawn is chosen no more
             kind, at = party.kind, party.screening_at
         names = await self.names([me])
         await self._notify(
@@ -959,7 +974,7 @@ class WatchParties:
         out = []
         for party in rows:
             chosen = (
-                (await self.cards(party.kind, [party.chosen_id]))[party.chosen_id]
+                (await self._shown(me, party.kind, [party.chosen_id])).get(party.chosen_id)
                 if party.chosen_id
                 else None
             )

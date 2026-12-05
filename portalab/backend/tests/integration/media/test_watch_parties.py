@@ -307,6 +307,61 @@ async def test_a_childs_restrictions_apply_to_everyone(
         assert res.json()["code"] == "watchparty.invitee"
 
 
+async def _child(app: FastAPI, master: UUID, name: str) -> UUID:
+    profile = await app.state.household_module.service.create(
+        Principal(user_id=master), display_name=name, kind="child", color=None, pin=None
+    )
+    return UUID(str(profile["id"]))
+
+
+async def test_a_party_is_gated_when_read_and_closed_to_who_declined(
+    app: FastAPI, media: MediaHarness, clock: FixedClock
+) -> None:
+    """Issue 527: what a participant reads of a party (its matches, « the one », in « my parties » and the
+    calendar) is kept by their own restrictions, an invitation not answered yet too; who declined or left
+    sees it no more; « the one » withdrawn by a restricted profile joining is chosen no more."""
+    await _library(media, clock)
+    people = await users(app, media, "zoe", "max", "ana")
+    tom = await _child(app, people["max"], "Tom")
+    lea = await _child(app, people["zoe"], "Léa")
+    households = app.state.household_module.service
+    await households.set_economy(Principal(user_id=people["max"]), "dispatch")  # Tom in the community
+    await households.change(Principal(user_id=people["max"]), tom, community_visible=True)
+    async with as_member(app, "zoe") as zoe, as_member(app, "ana") as ana, as_member(app, "max") as max_:
+        party = await _create(zoe, clock, deck_size=18, members=[str(people["ana"])])
+        assert (await ana.post(f"{BASE}/{party}/answer", json={"accept": True})).status_code == 204
+        await _swipe(zoe, party, like={"Thriller 0"})
+        await _swipe(ana, party, like={"Thriller 0"})
+        thriller = (await zoe.get(f"{BASE}/{party}")).json()["match_list"][0]["card"]["id"]
+        assert (await zoe.patch(f"{BASE}/{party}", json={"chosen_id": thriller})).status_code == 204
+        # Tom, a child of another household, invited afterwards: what he reads is kept by his restrictions
+        res = await zoe.post(f"{BASE}/{party}/participants", json={"members": [str(tom)]})
+        assert res.status_code == 204, res.text
+        assert (await max_.post("/api/v1/household/switch", json={"user_id": str(tom)})).status_code == 200
+        view = (await max_.get(f"{BASE}/{party}")).json()
+        assert view["me"]["state"] == "invited"
+        assert view["match_list"] == [] and view["chosen"] is None
+        assert [p["chosen"] for p in (await max_.get(BASE)).json()["items"]] == [None]
+        start, end = clock.now(), clock.now() + timedelta(days=1)
+        shown = await media.module.watch_parties.calendar(Principal(user_id=tom), start, end)
+        assert [p["chosen"] for p in shown] == [None]
+        assert (await zoe.get(f"{BASE}/{party}")).json()["chosen"]["id"] == thriller  # zoe's to see
+        # declined: the party is no more his to read
+        assert (await max_.post(f"{BASE}/{party}/answer", json={"accept": False})).status_code == 204
+        assert (await max_.get(f"{BASE}/{party}")).status_code == 404
+        assert (await max_.post(f"{BASE}/{party}/leave")).status_code == 404
+        # ana left: the same
+        assert (await ana.post(f"{BASE}/{party}/leave")).status_code == 204
+        assert (await ana.get(f"{BASE}/{party}")).status_code == 404
+        assert (await ana.get(f"{BASE}/{party}/deck")).status_code == 404
+        # Léa joins: the thrillers are withdrawn, « the one » with them
+        res = await zoe.post(f"{BASE}/{party}/participants", json={"profiles": [str(lea)]})
+        assert res.status_code == 204, res.text
+        assert (await zoe.get(f"{BASE}/{party}")).json()["chosen"] is None
+    async with media.database.session() as session:
+        assert (await session.get(WatchParty, party)).chosen_id is None  # type: ignore[union-attr]
+
+
 async def test_a_members_data_is_exported_and_erased(
     app: FastAPI, media: MediaHarness, clock: FixedClock
 ) -> None:

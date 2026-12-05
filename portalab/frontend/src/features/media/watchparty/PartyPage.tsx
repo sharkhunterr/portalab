@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { Button } from "../../../design-system/components/Button";
 import { TextField } from "../../../design-system/components/Field";
 import { Icon } from "../../../design-system/components/Icon";
@@ -188,6 +188,9 @@ export function PartyPage() {
   const party = useParty(partyId);
   const answer = useAnswer(partyId);
   const leave = useLeave(partyId);
+  const navigate = useNavigate();
+  // issue 527: declined or left, the party is no longer mine to see — back to my parties
+  const gone = () => navigate("/media/watch-parties");
   const [match, setMatch] = useState<PartyMatch | null>(null);
   const [bring, setBring] = useState<string[]>([]);
   const session = useHouseholdSession();
@@ -260,7 +263,10 @@ export function PartyPage() {
             </fieldset>
           ) : null}
           <div className="watchparty-nav">
-            <Button variant="secondary" onClick={() => answer.mutate({ accept: false, profiles: [] })}>
+            <Button
+              variant="secondary"
+              onClick={() => answer.mutate({ accept: false, profiles: [] }, { onSuccess: gone })}
+            >
               {t("media:watchparty.invite.decline")}
             </Button>
             <Button
@@ -339,7 +345,7 @@ export function PartyPage() {
       {open && mine.state === "joined" ? <PassPhone party={p} /> : null}
       {p.can_manage ? <Manage party={p} /> : null}
       {open && mine.state === "joined" && !p.can_manage && p.creator.id !== mine.id ? (
-        <Button variant="ghost" onClick={() => leave.mutate(undefined)}>
+        <Button variant="ghost" onClick={() => leave.mutate(undefined, { onSuccess: gone })}>
           {t("media:watchparty.leave")}
         </Button>
       ) : null}
