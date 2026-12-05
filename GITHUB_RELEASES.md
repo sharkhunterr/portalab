@@ -55,6 +55,59 @@
 
 ---
 
+# v1.11.0
+
+## Portalab v1.11.0 — a sign-in page of its own, and who watches what
+
+The sign-in page now shows a wall of the library's posters — or an animated background of the visual packs,
+the administrator's choice or a member's own. « Playing on the server » can name who watches, the base
+catalog holds the newest widgets, and setting up the single sign-on says what the provider needs.
+
+### Highlights
+
+- **A sign-in page background** — by default a wall of the library's posters drifting behind the card: every
+  kind of media (films, series, books, audiobooks, games, albums), as many of each, never a title rated 16 or
+  more; a neutral background without a media server. The administrator may choose the neutral background or
+  any animated background of the visual packs (*Settings → General*).
+- **Your own sign-in background** — a perk of the shop (3000 Coins, from level 15): choose one of the animated
+  backgrounds you own; the devices you sign in on show it.
+- **Who watches** — a setting of « Playing on the server » sold in the shop (and in the « Server room » pack):
+  the name of the member beside each title, unless they hide it in their privacy settings.
+- **The single sign-on set up in one read** — the redirect URI and launch URL to copy, the client type, the
+  scopes, the signing key and the subject mode, shown in the settings and the setup wizard.
+
+### Closed issues
+
+#### Fixed
+- `bug` A wrong single sign-on provider address answered « Internal error »: the sign-in page now says the
+  single sign-on is not working, and the log says why (the address, the provider out of reach, another
+  issuer). The provider's discovery address pasted whole is accepted too.
+
+#### New
+- `feat` The sign-in page's background: a wall of the library's posters, a neutral background or an animated
+  background of the visual packs; a member's own with a perk of the shop.
+- `feat` « Playing on the server » can name who watches (a widget option of the shop, in the « Server room »
+  pack too), as each member's privacy allows.
+- `feat` The playback state in its colour in « Playing on the server »: playing green, paused amber, loading
+  blue.
+- `feat` The base catalog sells the newest widgets — Storage, Live chart, Shuffle, Radio, Leaderboard, My feed
+  — and the sign-in background perk (each can be given instead: take it off sale).
+- `feat` The single sign-on settings show what to enter at the provider (redirect URI, launch URL, client
+  type, scopes, signing key, subject mode).
+
+#### Documentation and tooling
+- `doc` *Putting Portalab on the internet*: the provider's set-up table, the verified e-mail mapping, and what
+  the sign-in page shows without a session.
+
+### Upgrading
+- `docker compose pull && docker compose up -d` (the migrations run before Portalab restarts).
+- The sign-in page shows the library's posters to every visitor by default (no title rated 16 or more): choose
+  *Neutral* in *Settings → General* to keep the library private.
+- The new products come with a new installation's catalog; on an existing portal, add them in the shop's
+  administration (*Your own sign-in background*, the widgets, *Who watches*) if wanted.
+
+---
+
 # v1.10.2
 
 ## Portalab v1.10.2 — ready for the internet behind Authentik
