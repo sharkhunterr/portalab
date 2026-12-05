@@ -38,6 +38,7 @@ export const CONFIGURE = [
   "appearance",
   "play",
   "ai",
+  "security", // issue 280: the Admin's second factor and the outbound allow-list, before opening
 ] as const;
 export type Configure = (typeof CONFIGURE)[number];
 // a step for a feature left out is not on the way

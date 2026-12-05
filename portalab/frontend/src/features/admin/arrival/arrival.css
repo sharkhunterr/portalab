@@ -887,3 +887,14 @@ li[data-state="running"] > .launch__mark {
     transform: none;
   }
 }
+
+/* issue 541: the single sign-on under the access choice, with its own title */
+.arrival__section {
+  display: grid;
+  gap: var(--space-2);
+  margin-block-start: var(--space-5);
+}
+.arrival__section > h3 {
+  margin: 0;
+  font-size: var(--font-size-md);
+}

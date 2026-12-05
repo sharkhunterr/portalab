@@ -287,6 +287,7 @@ describe("admin screens", () => {
     );
     expect(await screen.findByRole("heading", { name: "Who may join the portal" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /By invitation/ })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("heading", { name: "Sign in with Authentik (optional)" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Open sign-up/ }));
     await vi.waitFor(() =>
       expect(
@@ -313,6 +314,10 @@ describe("admin screens", () => {
     expect(await screen.findByRole("heading", { name: "The game" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Skip/ }));
     expect(await screen.findByRole("heading", { name: "The AI assistant" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Skip/ }));
+    // issue 280: the Admin's second factor and the outbound allow-list, before opening
+    expect(await screen.findByRole("heading", { name: "Security" })).toBeInTheDocument();
+    await expectAccessible(container);
     fireEvent.click(screen.getByRole("button", { name: /Skip/ }));
     expect(await screen.findByRole("heading", { name: "Everything is ready" })).toBeInTheDocument();
     expect(screen.getByText("no service yet")).toBeInTheDocument();

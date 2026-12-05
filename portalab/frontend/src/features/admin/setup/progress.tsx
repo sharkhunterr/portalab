@@ -22,6 +22,7 @@ export type StepKey =
   | "appearance"
   | "play"
   | "ai"
+  | "security"
   | "summary";
 
 export interface Step {
@@ -122,6 +123,18 @@ export const STEPS: readonly Step[] = [
       "ai.provider.apiKey",
     ],
     links: [["/admin/ai", "ai"]],
+  },
+  {
+    // issue 280: before opening the portal to the internet — the Admin's second factor (My account), the
+    // outbound allow-list once the services are in, the backups
+    key: "security",
+    icon: "shield",
+    settings: ["security.egress.enabled", "security.egress.hosts"],
+    links: [
+      ["/account", "account"],
+      ["/admin/backups", "backups"],
+      ["/admin/version", "version"],
+    ],
   },
   { key: "summary", icon: "check" },
 ];

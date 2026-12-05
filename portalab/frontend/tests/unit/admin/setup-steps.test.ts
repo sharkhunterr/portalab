@@ -22,4 +22,14 @@ describe("the setup assistant", () => {
   it("offers households among the portal's features", () => {
     expect(FEATURES.find((feature) => feature.key === "household")?.modules).toEqual(["household"]);
   });
+
+  it("sets up the single sign-on with its direct sign-in, and has a security step before the summary", () => {
+    const access = STEPS.find((step) => step.key === "access");
+    expect(access?.settings).toContain("identity.oidc.direct");
+    const keys = STEPS.map((step) => step.key);
+    expect(keys.indexOf("security")).toBe(keys.indexOf("summary") - 1);
+    const security = STEPS.find((step) => step.key === "security");
+    expect(security?.settings).toContain("security.egress.enabled");
+    expect(security?.links?.map(([to]) => to)).toEqual(["/account", "/admin/backups", "/admin/version"]);
+  });
 });

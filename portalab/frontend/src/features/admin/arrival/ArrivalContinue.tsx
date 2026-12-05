@@ -27,6 +27,9 @@ import { Launch, useTasks } from "./Launch";
 import { Stage, StepCard } from "./Stage";
 import "../../ai/ai.css";
 import "./arrival.css";
+import { ProofDialog } from "../../auth/ProofDialog";
+import { TwoFactorSection } from "../../auth/TwoFactorSection";
+import { useMe } from "../../auth/useAuth";
 
 /**
  * Issue 249 — the arrival wizard, signed in: right after the account is created, at ``/setup``, still a page of
@@ -49,6 +52,7 @@ const COVERS: Record<Configure, StepKey> = {
   appearance: "appearance",
   play: "play",
   ai: "ai",
+  security: "security",
 };
 const ICONS: Record<Step, string> = {
   services: "server",
@@ -59,6 +63,7 @@ const ICONS: Record<Step, string> = {
   appearance: "palette",
   play: "trophy",
   ai: "bot",
+  security: "shield",
   open: "rocket",
 };
 
@@ -195,7 +200,12 @@ function Way({
           {step === "services" ? <ServicesStep /> : null}
           {step === "quotas" ? <RequestQuotaDefaults /> : null}
           {step === "members" ? <ServiceAccountsPanel /> : null}
-          {step === "access" ? <AccessStep /> : null}
+          {step === "access" ? (
+            <>
+              <AccessStep />
+              <SingleSignOnSettings />
+            </>
+          ) : null}
           {step === "email" ? <EmailSettings /> : null}
           {step === "appearance" ? <AppearanceStep /> : null}
           {step === "play" ? (
@@ -209,8 +219,11 @@ function Way({
             />
           ) : null}
           {step === "ai" ? <ModelSettings /> : null}
+          {step === "security" ? <SecurityStep /> : null}
         </StepCard>
       )}
+      {/* issue 280: a sensitive action here (a service, the single sign-on) asks to confirm it is you too */}
+      <ProofDialog />
     </Stage>
   );
 }
@@ -301,6 +314,48 @@ function AccessStep() {
       ))}
       {set.isError ? <p role="alert">{t("account:arrival.error")}</p> : null}
     </div>
+  );
+}
+
+/** Issue 541: the single sign-on (Authentik), optional — in the order it is set up. */
+const SSO = [
+  "identity.oidc.enabled",
+  "identity.oidc.label",
+  "identity.oidc.issuer",
+  "identity.oidc.clientId",
+  "identity.oidc.clientSecret",
+  "identity.oidc.direct",
+  "identity.oidc.createAccounts",
+] as const;
+
+function SingleSignOnSettings() {
+  const t = useT();
+  return (
+    <section className="arrival__section">
+      <h3>{t("account:arrival.access.sso")}</h3>
+      <p className="arrival__note">
+        <Icon name="info" size={16} />
+        {t("account:arrival.access.ssoHint")}
+      </p>
+      <Settings keys={SSO} />
+    </section>
+  );
+}
+
+/** Issue 280: before opening the portal — the Admin's second factor, then the outbound allow-list (the
+ * services just added are known to it); the backups are set in System. */
+function SecurityStep() {
+  const t = useT();
+  const me = useMe();
+  return (
+    <>
+      <TwoFactorSection hasPassword={me.data?.has_password ?? true} />
+      <Settings keys={["security.egress.enabled"]} />
+      <p className="arrival__note">
+        <Icon name="info" size={16} />
+        {t("account:arrival.security.backups")}
+      </p>
+    </>
   );
 }
 
