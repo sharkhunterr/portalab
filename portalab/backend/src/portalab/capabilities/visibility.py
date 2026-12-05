@@ -19,6 +19,9 @@ DataClass = Literal["personal", "activity", "technical", "history", "audit", "ag
 DATA_CLASSES: tuple[str, ...] = get_args(DataClass)
 
 PREFERENCE_CAPABILITY = "privacy.visibility_preference"
+# issue 547: what a member is watching right now, named in « Playing on the server » (Community holds the
+# preference: shown to the community unless the member hides it)
+NOW_PLAYING = "now_playing"
 
 
 class DatumClassError(ValueError):

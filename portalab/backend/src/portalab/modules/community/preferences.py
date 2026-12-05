@@ -7,7 +7,7 @@ from uuid import UUID
 
 from sqlalchemy.dialects.postgresql import insert
 
-from portalab.capabilities.visibility import Level, register_datum_class
+from portalab.capabilities.visibility import NOW_PLAYING, Level, register_datum_class
 from portalab.core.authz_port import Principal
 from portalab.core.db import Database
 from portalab.core.errors import ValidationFailed
@@ -20,7 +20,7 @@ MEMBER_LISTING = "member_listing"
 ACTIVITY = "community_activity"
 PROJECTS = "projects"
 VOTES = "votes"
-CLASSES = (MEMBER_LISTING, ACTIVITY, PROJECTS, VOTES)
+CLASSES = (MEMBER_LISTING, ACTIVITY, PROJECTS, VOTES, NOW_PLAYING)
 Surface = Literal["profile", "leaderboard", "listing", "history", "other"]
 
 for _key, _level, _description in (
@@ -28,6 +28,8 @@ for _key, _level, _description in (
     (ACTIVITY, "community", "My community activity (feed entries)"),
     (PROJECTS, "community", "The projects I propose or take part in"),
     (VOTES, "private", "Which projects I voted for"),
+    # issue 547: my name beside what I am watching now, in « Playing on the server » (its sold option)
+    (NOW_PLAYING, "community", "What I am watching right now (« Playing on the server »)"),
 ):
     register_datum_class(
         _key, owner=OWNER, default_level=_level, classification="activity", description=_description

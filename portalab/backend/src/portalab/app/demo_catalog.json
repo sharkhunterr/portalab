@@ -1204,8 +1204,8 @@
     "fr": "Qui regarde, pour « En lecture sur le serveur »"
    },
    "descriptions": {
-    "en": "The name of the member watching each title — for the members who let you see their media history.",
-    "fr": "Le nom du membre qui regarde chaque titre — pour les membres qui vous laissent voir leur historique."
+    "en": "The name of the member watching each title — unless they hide it in their privacy settings.",
+    "fr": "Le nom du membre qui regarde chaque titre — sauf s'il le masque dans sa confidentialité."
    },
    "payload": {
     "option": "media.server_playing:viewers=named"

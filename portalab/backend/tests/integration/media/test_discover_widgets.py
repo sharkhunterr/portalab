@@ -189,8 +189,8 @@ async def test_detailed_cards_tell_about_their_title(media: MediaHarness) -> Non
 
 
 async def test_who_watches_only_as_each_member_allows(app: FastAPI, media: MediaHarness) -> None:
-    """Issue 547: with the « who watches » setting (sold in the shop), a member's name shows to those their
-    media history's visibility lets see it; the others are « a member », the viewer's own stream « you »."""
+    """Issue 547: with the « who watches » setting (sold in the shop), a member's name shows as their « what I
+    am watching now » visibility allows; the others are « a member », the viewer's own stream « you »."""
     people = await users(app, media, "zoe", "max", "ada")
     await media.module.library.upsert(
         [library_record(k, title=t, year=2000) for k, t in (("m1", "Alien"), ("m2", "Heat"), ("m3", "Up"))],
@@ -206,9 +206,9 @@ async def test_who_watches_only_as_each_member_allows(app: FastAPI, media: Media
             ]
         )
 
-    class OpenToZoe:  # max shows his history to the community, ada keeps hers to herself
+    class OpenToZoe:  # max shows what he watches to the community, ada keeps it to herself
         async def filter(self, viewer: Any, subject: UUID, datum: str, ref: Any, value: Any) -> Any:
-            assert datum == "media_history"
+            assert datum == "now_playing"
             return value if subject == people["max"] else object()
 
     class Directory:

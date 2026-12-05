@@ -23,6 +23,7 @@ from portalab.capabilities.dashboard import (
 from portalab.capabilities.i18n import LocaleContext
 from portalab.capabilities.identity_directory import CAPABILITY as DIRECTORY
 from portalab.capabilities.registry import CapabilityRegistry
+from portalab.capabilities.visibility import NOW_PLAYING
 from portalab.core.authz_port import Principal
 from portalab.core.db import Database
 from portalab.core.time import Clock, utc_now
@@ -51,7 +52,6 @@ from portalab.modules.media.requests.insights import (
     told,
 )
 from portalab.modules.media.restrictions import excluded
-from portalab.modules.media.sections.service import HISTORY_CLASS
 
 OWNER = "module:media"
 CHARTS = ("bars", "area", "donut", "top", "figures")
@@ -179,8 +179,8 @@ SERVER_PLAYING = replace(  # 027 (#31): what plays on the server now — titles 
         icon="play",
         size=SizeLimits(default=Size(6, 3), min=Size(3, 1), max=Size(12, 6)),
         # 027: everyone's streams or only mine — it replaced « now playing »; issue 547: who watches, a
-        # setting sold in the shop (``media.server_playing:viewers=named``), each member's name shown only
-        # to those their media history's visibility lets see it
+        # setting sold in the shop (``media.server_playing:viewers=named``), each member's name shown as
+        # their « what I am watching now » visibility allows (the community's by default)
         schema={
             "type": "object",
             "properties": {
@@ -815,8 +815,8 @@ class LivingWallWidget(ShuffleWidget):
 class ServerPlayingWidget(_Base):
     """027 (#31): « playing on the server » — the sessions running now (playing, paused, buffering), each
     with its title, poster and progress; the viewer's own are marked, the others name nobody — issue 547:
-    unless the viewer owns the « who watches » setting, and then only the members whose media history they
-    may see (its visibility, each member's choice; the others « a member »)."""
+    unless the viewer owns the « who watches » setting, and then each member as their « what I am watching
+    now » visibility allows (the community's by default, a member may hide it: « a member »)."""
 
     def __init__(
         self,
@@ -832,7 +832,7 @@ class ServerPlayingWidget(_Base):
         self.capabilities = capabilities
 
     async def viewers(self, principal: Principal, users: set[UUID]) -> dict[UUID, str]:
-        """The names this viewer may read: a member's media history visible to them (never an error)."""
+        """The names this viewer may read, as each member's « what I am watching now » allows."""
         named: dict[UUID, str] = {}
         directory = None
         if self.capabilities is not None:
@@ -842,7 +842,7 @@ class ServerPlayingWidget(_Base):
         for user in users:
             seen: Any = None
             with suppress(Exception):  # unreadable: nobody named (fail closed)
-                seen = await self.visibility.filter(principal, user, HISTORY_CLASS, None, True)
+                seen = await self.visibility.filter(principal, user, NOW_PLAYING, None, True)
             if seen is not True or directory is None:
                 continue
             with suppress(Exception):
@@ -913,7 +913,7 @@ class ServerPlayingWidget(_Base):
                 "channel": session_row.channel if live else None,
             }
             if named and session_row.user_id is not None and session_row.user_id != me:
-                # issue 547: the member's name, or « a member » when their history is not theirs to see
+                # issue 547: the member's name, or « a member » when they keep it to themselves
                 card["viewer"] = names.get(session_row.user_id)
                 card["viewer_hidden"] = session_row.user_id not in names
             if shown is None and session_row.title:
