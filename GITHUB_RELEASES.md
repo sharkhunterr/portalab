@@ -91,6 +91,8 @@ shorter and listed in *My account*. A watch party keeps each member's restrictio
 
 #### New
 - `feat` Sign in straight with the single sign-on (a setting); sessions listed and signed out in *My account*.
+- `feat` An *Authentication* area in the settings: the single sign-on in the order it is set up, the sessions
+  and the passwords.
 
 #### Documentation and tooling
 - `doc` *Putting Portalab on the internet*: Authentik's forward-auth, the direct sign-in, the proof of who
@@ -99,7 +101,8 @@ shorter and listed in *My account*. A watch party keeps each member's restrictio
 ### Upgrading
 - `docker compose pull && docker compose up -d` (the migrations run before Portalab restarts).
 - Sessions opened before the upgrade follow the new, shorter limits.
-- Behind Authentik's forward-auth: turn on *Settings → Access → Sign in straight with the single sign-on*.
+- Behind Authentik's forward-auth: turn on *Settings → Authentication → Sign in straight with the single
+  sign-on*.
 
 ---
 

@@ -69,7 +69,7 @@ local, whatever the proxy's own address.
 - In NPM, put the Authentik outpost in front of the whole proxy host (Authentik's *Proxy provider*, mode
   *Forward auth (single application)*): nobody reaches a single page of Portalab without an Authentik session,
   and a member disabled in Authentik no longer reaches it at all.
-- In Portalab, *Settings → Access*: turn on **Sign in straight with the single sign-on** (`identity.oidc.direct`).
+- In Portalab, *Settings → Authentication*: turn on **Sign in straight with the single sign-on** (`identity.oidc.direct`).
   The sign-in page then goes to Authentik by itself; already signed in there, the member comes back signed in.
   Signing out keeps the member on the sign-in page (no immediate sign-in again in that tab).
 - The portal password stays reachable at `/login?local=1` — keep it for the Admin, in case Authentik is down.
