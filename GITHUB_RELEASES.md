@@ -55,6 +55,54 @@
 
 ---
 
+# v1.10.2
+
+## Portalab v1.10.2 — ready for the internet behind Authentik
+
+Authentik can now stand in front of every page and sign members in without a click; the actions that reach
+beyond the portal (plugins, backups, services, outbound connections) ask to confirm it is you; sessions are
+shorter and listed in *My account*. A watch party keeps each member's restrictions and privacy.
+
+### Highlights
+
+- **Sign in straight with Authentik** — with Authentik's forward-auth in front of the portal, the sign-in page
+  goes to Authentik by itself: signed in there, signed in here. Signing out stays possible, and the portal
+  password stays reachable at `/login?local=1`.
+- **Confirm it is you** — installing a plugin, creating or downloading a backup, adding or changing a service,
+  and the security, single sign-on and session settings ask for the password, an authenticator code or a new
+  Authentik sign-in when the last proof is more than 5 minutes old; the action then goes through by itself.
+- **Your sessions** — *My account → Sessions* lists where the account is signed in; sign one device, or every
+  other one, out.
+
+### Closed issues
+
+#### Security
+- `security` A stolen session alone no longer reaches the plugins, the backups (which hold every secret), the
+  services or the outbound and sign-on settings: the holder proves who they are again.
+- `security` A second Authentik account carrying a linked member's e-mail can no longer take that member over.
+- `security` A sign-in through Authentik riding on an older Authentik session does not count as a proof.
+- `security` Managing the configuration, the plugins, the modules and the services is reserved to the Admin.
+- `security` Sessions last 3 days without activity and 14 days at most; the Admin's, 1 day without activity.
+- `security` Viewing boosters need half of the film or season actually watched (skipping to the credits gives
+  none; two evenings add up); an optional daily share for the administrators (none by default).
+- `security` A watch party applies each member's restrictions when they read it, is closed to those who
+  declined or left, never lists anonymous members, and its preview no longer tells an invitee's history or a
+  child's age limit.
+
+#### New
+- `feat` Sign in straight with the single sign-on (a setting); sessions listed and signed out in *My account*.
+
+#### Documentation and tooling
+- `doc` *Putting Portalab on the internet*: Authentik's forward-auth, the direct sign-in, the proof of who
+  holds a session, an updated checklist.
+
+### Upgrading
+- `docker compose pull && docker compose up -d` (the migrations run before Portalab restarts).
+- Sessions opened before the upgrade follow the new, shorter limits.
+- Behind Authentik's forward-auth: turn on *Settings → Access → Sign in straight with the single sign-on*.
+
+---
+
 # v1.10.1
 
 ## Portalab v1.10.1 — widgets that fit every block, a bottom bar on phones, livelier e-mails

@@ -243,7 +243,12 @@ describe("proof of who holds the session (issue 280)", () => {
     const uninstall = setProofHandler(asked);
     try {
       const answer = await api.PUT("/api/v1/admin/config", {
-        body: { changes: [{ key: "security.egress.enabled", value: true }] },
+        body: {
+          changes: [
+            { key: "security.egress.enabled", value: true, scope: "global", scope_ref: "", unset: false },
+          ],
+          reason: "",
+        },
       });
       expect(answer.data).toEqual({ applied: true });
       expect(asked).toHaveBeenCalledTimes(1);
@@ -262,7 +267,9 @@ describe("proof of who holds the session (issue 280)", () => {
     const uninstall = setProofHandler(async () => false);
     try {
       await expect(
-        api.POST("/api/v1/admin/backups", { body: { passphrase: "a long passphrase" } }),
+        api.POST("/api/v1/admin/backups", {
+          body: { passphrase: "a long passphrase", history: false, media: true },
+        }),
       ).rejects.toMatchObject({
         code: "auth.confirm_required",
       });
