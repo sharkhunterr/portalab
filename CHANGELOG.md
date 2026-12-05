@@ -3,6 +3,8 @@
 All notable changes to Portalab. The release pages (GitLab, GitHub) show the curated notes of
 [GITHUB_RELEASES.md](GITHUB_RELEASES.md); this file is generated from the commits by `npm run release`.
 
+### [1.10.1](https://github.com/sharkhunterr/portalab/compare/v1.10.0...v1.10.1) (2026-12-05)
+
 ## [1.10.0](https://github.com/sharkhunterr/portalab/compare/v1.9.1...v1.10.0) (2026-12-05)
 
 
