@@ -3,7 +3,8 @@
 ``start`` sends the browser to the provider (authorization code with PKCE; the state, nonce and verifier are
 kept a few minutes, used once). ``finish`` exchanges the code, checks the ID token — its signature against
 the provider's published keys, issuer, audience, expiry and nonce — then finds the member: the provider
-account already linked, else the portal account with the same verified e-mail (linked then), else — when the
+account already linked, else the portal account with the same verified e-mail (linked then — never one
+already linked to another account of the provider, issue 541), else — when the
 administrators allow it — a new portal account. The session is opened like a password sign-in (the account's
 state rules apply)."""
 
@@ -36,6 +37,7 @@ from portalab.modules.identity.settings import (
     OIDC_CLIENT_ID,
     OIDC_CLIENT_SECRET,
     OIDC_CREATE,
+    OIDC_DIRECT,
     OIDC_ENABLED,
     OIDC_ISSUER,
     OIDC_LABEL,
@@ -55,6 +57,7 @@ class OidcSettings:
     label: str
     create_accounts: bool
     trust_unverified_email: bool = False  # issue 403: an e-mail the provider does not vouch for links nobody
+    direct: bool = False  # issue 541: the sign-in page goes straight to the provider
 
     @property
     def ready(self) -> bool:
@@ -111,6 +114,7 @@ class OidcService:
             OIDC_LABEL,
             OIDC_CREATE,
             OIDC_TRUST_EMAIL,
+            OIDC_DIRECT,
         )
         for key in keys:
             try:
@@ -125,6 +129,7 @@ class OidcService:
             label=str(values[OIDC_LABEL] or "Authentik")[:60],
             create_accounts=values[OIDC_CREATE] is not False,
             trust_unverified_email=values[OIDC_TRUST_EMAIL] is True,
+            direct=values[OIDC_DIRECT] is True,
         )
 
     async def _metadata(self, issuer: str) -> Mapping[str, Any]:
@@ -310,6 +315,15 @@ class OidcService:
                     and await self.ctx.admin_authority().is_admin(session, user.id)
                 ):
                     raise SignOnFailed("the provider does not vouch for the Admin's e-mail")
+                if user is not None and await session.scalar(
+                    select(ExternalIdentity.user_id).where(
+                        ExternalIdentity.user_id == user.id, ExternalIdentity.issuer == issuer
+                    )
+                ):
+                    # issue 541: a member already linked to another account of this provider is not taken
+                    # over by an e-mail (a second account, an e-mail changed there) — only from their own
+                    # signed-in browser
+                    raise SignOnFailed("the member is linked to another provider account")
             if user is None:
                 if not config.create_accounts:
                     raise SignOnFailed("no portal account for this provider account")

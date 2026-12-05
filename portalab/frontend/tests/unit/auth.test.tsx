@@ -175,6 +175,59 @@ describe("LoginForm terms (issue 157)", () => {
   });
 });
 
+describe("LoginForm direct single sign-on (issue 541)", () => {
+  const sso = (direct: boolean) => (request: Request) =>
+    request.url.endsWith("/api/v1/auth/oidc")
+      ? json(200, { enabled: true, label: "Authentik", direct })
+      : json(404, {});
+
+  function at(search: string) {
+    const replace = vi.fn();
+    vi.stubGlobal("location", { ...window.location, search, pathname: "/media", replace });
+    return replace;
+  }
+
+  beforeEach(() => {
+    sessionStorage.clear();
+    vi.unstubAllGlobals();
+  });
+
+  it("goes straight to the provider, back where the visitor was", async () => {
+    fake.handler = sso(true);
+    const replace = at("");
+    render(withClient(<LoginForm />));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/api/v1/auth/oidc/start?next=%2Fmedia"));
+    expect(screen.getByRole("link", { name: "Signing in with Authentik…" })).toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
+
+  it("stays on the page when the administrators did not choose it", async () => {
+    fake.handler = sso(false);
+    const replace = at("");
+    render(withClient(<LoginForm />));
+    expect(await screen.findByRole("link", { name: "Sign in with Authentik" })).toBeInTheDocument();
+    expect(replace).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it("stays for the local password, after a failed sign-on, and after signing out here", async () => {
+    for (const search of ["?local=1", "?sso=failed"]) {
+      fake.handler = sso(true);
+      const replace = at(search);
+      const { unmount } = render(withClient(<LoginForm />));
+      expect(await screen.findByRole("link", { name: "Sign in with Authentik" })).toBeInTheDocument();
+      expect(replace).not.toHaveBeenCalled();
+      unmount();
+    }
+    sessionStorage.setItem("portalab.signedOut", "1");
+    const replace = at("");
+    render(withClient(<LoginForm />));
+    expect(await screen.findByText("You are signed out.")).toBeInTheDocument();
+    expect(replace).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+});
+
 describe("CSRF", () => {
   it("sends the CSRF header on unsafe methods only", async () => {
     // jsdom refuses __Host- cookies outside a secure context, so the cookie jar is stubbed

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect } from "react";
 import { api } from "../../api/client";
 import { AuthLayout } from "../../design-system/components/AuthLayout";
 import { PortalUnreachable } from "../../shell/router/PortalUnreachable";
@@ -10,6 +10,7 @@ import { ArrivalWizard } from "../admin/arrival/ArrivalWizard";
 import { useArrivalHeld } from "../admin/arrival/hold";
 import { Resetting } from "../admin/arrival/Resetting";
 import { LoginForm } from "./LoginForm";
+import { clearSignedOut } from "./ssoDirect";
 import { useAuthStrings } from "./strings";
 import { type Me, useMe } from "./useAuth";
 import { VerifyForm } from "./VerifyForm";
@@ -28,6 +29,10 @@ export function AuthGate({
   const t = useAuthStrings();
   const me = useMe();
   const anonymous = me.isSuccess && !me.data;
+  const signedIn = me.isSuccess && Boolean(me.data);
+  useEffect(() => {
+    if (signedIn) clearSignedOut(); // issue 541: signed in again, a later sign-in page may go direct
+  }, [signedIn]);
   const arrival = useArrivalOpen(anonymous);
   const held = useArrivalHeld(); // issue 249: the wizard signs in midway, and goes on until it is over
   // issue 159: the site's name, logo and slogan (in the browser's language, else the default one)

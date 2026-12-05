@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { components } from "../../api/generated/schema";
 import { ApiError } from "../../state/regions";
+import { markSignedOut } from "./ssoDirect";
 
 export type Me = components["schemas"]["Me"];
 export type SessionInfo = components["schemas"]["SessionInfo"];
@@ -64,6 +65,9 @@ export function useLogout() {
     mutationFn: async () => {
       await api.POST("/api/v1/auth/logout");
     },
-    onSuccess: () => queryClient.setQueryData(ME_KEY, null),
+    onSuccess: () => {
+      markSignedOut(); // issue 541: the direct single sign-on does not sign this tab in again at once
+      queryClient.setQueryData(ME_KEY, null);
+    },
   });
 }

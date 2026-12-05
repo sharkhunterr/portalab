@@ -551,6 +551,10 @@
     "advanced": false,
     "group": "members"
   },
+  "identity.oidc.direct": {
+    "advanced": false,
+    "group": "members"
+  },
   "identity.oidc.enabled": {
     "advanced": false,
     "group": "members"

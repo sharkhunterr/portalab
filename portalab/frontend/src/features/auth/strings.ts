@@ -25,6 +25,8 @@ export const authStrings = {
   ssoOr: "or with your portal password",
   ssoFailed: "The single sign-on did not succeed. Try again, or sign in with your password.",
   ssoUnavailable: "This account cannot sign in right now.",
+  ssoRedirecting: (provider: string) => `Signing in with ${provider}…`,
+  ssoSignedOut: "You are signed out.",
   // issue 408: the second factor
   mfaTitle: "Two-step verification",
   mfaHint: "Enter the 6-digit code shown by your authenticator app, or one of your recovery codes.",
@@ -80,6 +82,7 @@ export function useAuthStrings() {
     throttled: ["seconds"],
     pendingDeletion: ["until"],
     ssoSignIn: ["provider"],
+    ssoRedirecting: ["provider"],
     exportStatus: ["status"],
     deletionRequested: ["until"],
   });

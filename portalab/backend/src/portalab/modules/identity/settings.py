@@ -117,6 +117,7 @@ OIDC_CLIENT_SECRET = "identity.oidc.clientSecret"  # noqa: S105 — the setting'
 OIDC_LABEL = "identity.oidc.label"
 OIDC_CREATE = "identity.oidc.createAccounts"
 OIDC_TRUST_EMAIL = "identity.oidc.trustUnverifiedEmail"
+OIDC_DIRECT = "identity.oidc.direct"  # issue 541: the sign-in page goes straight to the provider
 _OIDC: tuple[tuple[str, Any, Any, str, bool], ...] = (
     (OIDC_ENABLED, bool, False, "Offer « Sign in with » the single sign-on on the sign-in page.", False),
     (
@@ -129,6 +130,14 @@ _OIDC: tuple[tuple[str, Any, Any, str, bool], ...] = (
     (OIDC_CLIENT_ID, str | None, None, "The OAuth2/OpenID client ID given by the provider.", False),
     (OIDC_CLIENT_SECRET, str | None, None, "The client secret given by the provider (secret).", True),
     (OIDC_LABEL, str, "Authentik", "The provider's name on the sign-in button.", False),
+    (
+        OIDC_DIRECT,
+        bool,
+        False,
+        "Send the sign-in page straight to the provider (with a forward-auth proxy in front of the portal: "
+        "signed in there, signed in here). The local password stays reachable at /login?local=1.",
+        False,
+    ),
     (
         OIDC_CREATE,
         bool,

@@ -22609,6 +22609,11 @@
       "SingleSignOn": {
         "description": "027: whether the sign-in page offers the single sign-on, and under which name.",
         "properties": {
+          "direct": {
+            "default": false,
+            "title": "Direct",
+            "type": "boolean"
+          },
           "enabled": {
             "title": "Enabled",
             "type": "boolean"

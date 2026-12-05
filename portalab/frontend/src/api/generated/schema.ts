@@ -21744,6 +21744,11 @@ export interface components {
          * @description 027: whether the sign-in page offers the single sign-on, and under which name.
          */
         SingleSignOn: {
+            /**
+             * Direct
+             * @default false
+             */
+            direct: boolean;
             /** Enabled */
             enabled: boolean;
             /** Label */

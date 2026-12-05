@@ -7,6 +7,7 @@ import { useSignInTerms } from "../terms/api";
 import "../content/content.css";
 import { uiLocale } from "../../i18n/format/uiLocale";
 import { FormMessage } from "./FormMessage";
+import { goesDirect, signedOutHere } from "./ssoDirect";
 import { authStrings, useAuthStrings } from "./strings";
 import { isMfaRequired, useLogin, useLoginMfa } from "./useAuth";
 
@@ -26,7 +27,8 @@ export function loginErrorMessage(error: unknown, t = authStrings): string {
   return t.invalidCredentials;
 }
 
-/** 027: « Sign in with Authentik » when the single sign-on is set up; it comes back with the session. */
+/** 027: « Sign in with Authentik » when the single sign-on is set up; it comes back with the session.
+ * Issue 541: when the administrators chose the direct sign-on, the page goes there by itself. */
 function SingleSignOn() {
   const t = useAuthStrings();
   const sso = useQuery({
@@ -34,21 +36,34 @@ function SingleSignOn() {
     retry: false,
     staleTime: 60_000,
     queryFn: async () =>
-      ((await api.GET("/api/v1/auth/oidc")).data ?? { enabled: false, label: "" }) as {
+      ((await api.GET("/api/v1/auth/oidc")).data ?? { enabled: false, label: "", direct: false }) as {
         enabled: boolean;
         label: string;
+        direct?: boolean;
       },
   });
+  const search = window.location.search;
+  const next = new URLSearchParams(search).get("next") ?? `${window.location.pathname}${search}`;
+  const href = `/api/v1/auth/oidc/start?next=${encodeURIComponent(safeNext(next))}`;
+  const direct = Boolean(sso.data?.enabled && sso.data.direct && goesDirect(search));
+  useEffect(() => {
+    if (direct) window.location.replace(href);
+  }, [direct, href]);
   if (!sso.data?.enabled) return null;
-  const next = new URLSearchParams(window.location.search).get("next") ?? "/";
   return (
     <div className="auth-sso">
-      <a className="auth-sso__button" href={`/api/v1/auth/oidc/start?next=${encodeURIComponent(next)}`}>
-        {t.ssoSignIn(sso.data.label)}
+      {signedOutHere() ? <FormMessage kind="success">{t.ssoSignedOut}</FormMessage> : null}
+      <a className="auth-sso__button" href={href} aria-busy={direct || undefined}>
+        {direct ? t.ssoRedirecting(sso.data.label) : t.ssoSignIn(sso.data.label)}
       </a>
       <p className="auth-sso__or">{t.ssoOr}</p>
     </div>
   );
+}
+
+/** Only a route of the portal itself — the server checks it again. */
+function safeNext(path: string): string {
+  return path.startsWith("/") && !path.startsWith("//") && !path.includes("\\") ? path : "/";
 }
 
 /** Issue 157: the terms of use in force, readable before signing in — only when the administrators offer

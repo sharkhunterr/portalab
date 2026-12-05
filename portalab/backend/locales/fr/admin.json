@@ -1131,6 +1131,8 @@
   "setting.identity.oidc.clientSecret.label": "Secret client SSO",
   "setting.identity.oidc.createAccounts.hint": "Crée un compte sur le portail pour un utilisateur du fournisseur qui se connecte pour la première fois.",
   "setting.identity.oidc.createAccounts.label": "Créer les comptes à la première connexion",
+  "setting.identity.oidc.direct.hint": "La page de connexion part directement chez le fournisseur : avec Authentik devant le portail (forward-auth), connecté là-bas signifie connecté ici. La déconnexion reste possible ; le mot de passe du portail reste accessible sur /login?local=1 (par exemple si le fournisseur est en panne).",
+  "setting.identity.oidc.direct.label": "Connexion directe par l'authentification unique",
   "setting.identity.oidc.enabled.hint": "Propose un bouton « Se connecter avec » pour le fournisseur d'authentification unique sur la page de connexion.",
   "setting.identity.oidc.enabled.label": "Activer l'authentification unique",
   "setting.identity.oidc.issuer.hint": "URL de l'émetteur du fournisseur, ex. https://sso.example.org/application/o/portalab/.",

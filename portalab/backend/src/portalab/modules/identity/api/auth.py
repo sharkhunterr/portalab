@@ -103,6 +103,7 @@ class SingleSignOn(BaseModel):
 
     enabled: bool
     label: str
+    direct: bool = False  # issue 541: the sign-in page goes straight to the provider (« ?local=1 »: not)
 
 
 def _forget_sso(response: Response) -> None:
@@ -118,7 +119,7 @@ def _callback(request: Request) -> str:
 @public
 async def oidc_status(module: Module) -> SingleSignOn:
     config = await module.oidc.settings()
-    return SingleSignOn(enabled=config.ready, label=config.label)
+    return SingleSignOn(enabled=config.ready, label=config.label, direct=config.ready and config.direct)
 
 
 @router.get("/auth/oidc/start", response_class=RedirectResponse, status_code=status.HTTP_302_FOUND)

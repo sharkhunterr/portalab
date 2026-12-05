@@ -57,6 +57,7 @@ export const STEPS: readonly Step[] = [
       "identity.oidc.issuer",
       "identity.oidc.clientId",
       "identity.oidc.clientSecret",
+      "identity.oidc.direct",
       "identity.oidc.createAccounts",
       "identity.oidc.trustUnverifiedEmail",
     ],

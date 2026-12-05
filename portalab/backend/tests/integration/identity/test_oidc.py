@@ -241,3 +241,39 @@ async def test_a_provider_naming_another_issuer_is_refused(module: IdentityModul
     module.oidc._discovery.clear()
     with pytest.raises(Unavailable):
         await module.oidc.start(REDIRECT, "/")
+
+
+async def test_a_linked_member_is_not_linked_again_by_e_mail(module: IdentityModule) -> None:
+    """Issue 541: a second provider account carrying a linked member's e-mail (an account made there, an
+    e-mail changed there) does not take that member over — only their own signed-in browser links it."""
+    provider = Provider()
+    ready(module, provider, create=False)
+    user_id = await create_user(module, "grace")
+    async with module.ctx.database.unit_of_work() as uow:
+        await uow.session.execute(update(User).where(User.id == user_id).values(email="grace@example.org"))
+    first, _ = await sign_on(
+        module, provider, {"sub": "ak-2", "email": "grace@example.org", "email_verified": True}
+    )
+    assert first.user_id == user_id
+    with pytest.raises(SignOnFailed) as refused:
+        await sign_on(module, provider, {"sub": "ak-9", "email": "grace@example.org", "email_verified": True})
+    assert refused.value.reason == "the member is linked to another provider account"
+    # from Grace's own signed-in browser, her new provider account is linked
+    again, _ = await sign_on(
+        module,
+        provider,
+        {"sub": "ak-9", "email": "grace@example.org", "email_verified": True},
+        token=first.issued.token,
+    )
+    assert again.user_id == user_id
+    async with module.ctx.database.session() as session:
+        subjects = sorted(
+            (
+                await session.execute(
+                    select(ExternalIdentity.subject).where(ExternalIdentity.user_id == user_id)
+                )
+            )
+            .scalars()
+            .all()
+        )
+    assert subjects == ["ak-2", "ak-9"]
