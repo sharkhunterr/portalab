@@ -182,7 +182,7 @@ async def oidc_callback(
         log.warning(
             "single sign-on refused",
             extra={
-                "fields": {"code": code_name, "reason": str(getattr(exc, "reason", type(exc).__name__))[:120]}
+                "fields": {"code": code_name, "reason": str(getattr(exc, "reason", type(exc).__name__))[:200]}
             },
         )
         reason = "unavailable" if code_name == "auth.account_unavailable" else "failed"

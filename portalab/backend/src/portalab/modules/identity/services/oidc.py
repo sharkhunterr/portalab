@@ -379,7 +379,14 @@ class OidcService:
                     raise SignOnFailed("the member is linked to another provider account")
             if user is None:
                 if not config.create_accounts:
-                    raise SignOnFailed("no portal account for this provider account")
+                    # #543: why nobody was found, for the administrator (never the e-mail itself)
+                    if not email:
+                        why = "the provider sent no e-mail (its 'email' scope)"
+                    elif claims.get("email_verified") is False:
+                        why = "the provider says the e-mail is not verified"
+                    else:
+                        why = "no portal account has the provider's e-mail"
+                    raise SignOnFailed(f"no portal account for this provider account: {why}")
                 login_name = str(claims.get("preferred_username") or (email or "").split("@")[0] or subject)
                 name = str(claims.get("name") or login_name)
                 user = None
