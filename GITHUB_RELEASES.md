@@ -93,6 +93,8 @@ shorter and listed in *My account*. A watch party keeps each member's restrictio
 - `feat` Sign in straight with the single sign-on (a setting); sessions listed and signed out in *My account*.
 - `feat` An *Authentication* area in the settings: the single sign-on in the order it is set up, the sessions
   and the passwords.
+- `feat` The setup wizards set up Authentik (with the direct sign-in) and end with a *Security* step: two-step
+  verification for the Admin, the outbound allow-list, the backups.
 
 #### Documentation and tooling
 - `doc` *Putting Portalab on the internet*: Authentik's forward-auth, the direct sign-in, the proof of who
