@@ -153,5 +153,5 @@
   "page.section.live": "Running now",
   "page.section.upcoming": "Coming up",
   "page.section.ended": "Over",
-  "widget.daysLeft": "{count, plural, one {# day left} other {# days left}}"
+  "widget.daysLeft": "{count, plural, one {#d left} other {#d left}}"
 }

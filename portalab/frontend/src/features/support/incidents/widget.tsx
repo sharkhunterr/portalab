@@ -41,7 +41,7 @@ function IncidentsWidget({ payload, compact }: WidgetProps) {
         </span>
         <span className="incidents-compact__main">
           <strong>
-            {ok ? t("support:status.allGood") : t("support:incident.count", { count: data.open ?? 0 })}
+            {ok ? t("support:widget.allGood") : t("support:incident.count", { count: data.open ?? 0 })}
           </strong>
           <small>
             {ok

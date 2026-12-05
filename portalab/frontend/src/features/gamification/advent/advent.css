@@ -600,10 +600,11 @@
     font-size: calc(var(--door) * 0.8);
   }
 }
-/* …and the day's word under them, where it still fits beside doors at their full size */
-@container (min-width: 19rem) and (max-width: 24rem) and (min-height: 22.5rem) {
+/* …and the day's word under them, where it still fits beside doors at their full size: the height four
+   rows of doors (as wide as the block allows) leave for it, width band by width band */
+@container (min-width: 19rem) and (max-width: 21.5rem) and (min-height: 21.5rem) {
   .advent[data-variant="widget"] .advent__block {
-    --below: 6.5rem;
+    --below: 5.6rem;
   }
   .advent[data-variant="widget"] .advent__live {
     position: relative;
@@ -614,9 +615,9 @@
     white-space: normal;
   }
 }
-@container (min-width: 24rem) and (max-width: 30rem) and (min-height: 27rem) {
+@container (min-width: 21.5rem) and (max-width: 24rem) and (min-height: 23rem) {
   .advent[data-variant="widget"] .advent__block {
-    --below: 6.5rem;
+    --below: 5.6rem;
   }
   .advent[data-variant="widget"] .advent__live {
     position: relative;
@@ -627,9 +628,48 @@
     white-space: normal;
   }
 }
-@container (min-width: 30rem) and (min-height: 29.5rem) {
+@container (min-width: 24rem) and (max-width: 27rem) and (min-height: 24.5rem) {
   .advent[data-variant="widget"] .advent__block {
-    --below: 6.5rem;
+    --below: 5.6rem;
+  }
+  .advent[data-variant="widget"] .advent__live {
+    position: relative;
+    inline-size: auto;
+    block-size: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+  }
+}
+@container (min-width: 27rem) and (max-width: 30rem) and (min-height: 26.5rem) {
+  .advent[data-variant="widget"] .advent__block {
+    --below: 5.6rem;
+  }
+  .advent[data-variant="widget"] .advent__live {
+    position: relative;
+    inline-size: auto;
+    block-size: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+  }
+}
+@container (min-width: 30rem) and (max-width: 34rem) and (min-height: 28.5rem) {
+  .advent[data-variant="widget"] .advent__block {
+    --below: 5.6rem;
+  }
+  .advent[data-variant="widget"] .advent__live {
+    position: relative;
+    inline-size: auto;
+    block-size: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+  }
+}
+@container (min-width: 34rem) and (min-height: 29rem) {
+  .advent[data-variant="widget"] .advent__block {
+    --below: 5.6rem;
   }
   .advent[data-variant="widget"] .advent__live {
     position: relative;

@@ -180,7 +180,7 @@ describe("compact widgets", () => {
     );
     // issue 531: its name in the member's language, the days left, how far through its window
     expect(screen.getByText("Autumn festival")).toBeInTheDocument();
-    expect(screen.getByText("3 days left")).toBeInTheDocument();
+    expect(screen.getByText("3d left")).toBeInTheDocument();
     expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("50");
     expect(screen.getByText("×1.5 XP")).toBeInTheDocument();
   });
