@@ -23,6 +23,7 @@ from portalab.modules.identity.services.oidc import (
     ProviderUnavailable,
     SignOnFailed,
     browser_binding,
+    issuer_of,
     safe_next,
 )
 from tests.identity_fakes import IdentityHarness
@@ -329,3 +330,16 @@ async def test_a_sign_on_proves_who_holds_the_session_only_when_the_provider_sig
         proven = await session.get(UserSession, fresh.issued.session_id)
     assert stale is not None and stale.confirmed_at is None
     assert proven is not None and proven.confirmed_at is not None
+
+
+def test_the_provider_address_is_taken_as_pasted() -> None:
+    """#543: the issuer, or the discovery document's full address copied from Authentik, both work."""
+    issuer = "https://auth.example.org/application/o/portalab"
+    for pasted in (
+        f"{issuer}/",
+        issuer,
+        f" {issuer}/.well-known/openid-configuration ",
+        f"{issuer}/.well-known/openid-configuration/",
+    ):
+        assert issuer_of(pasted) == issuer
+    assert issuer_of(None) == ""

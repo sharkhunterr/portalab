@@ -52,7 +52,10 @@ function SingleSignOn() {
   if (!sso.data?.enabled) return null;
   return (
     <div className="auth-sso">
-      {signedOutHere() ? <FormMessage kind="success">{t.ssoSignedOut}</FormMessage> : null}
+      {/* #543: back from a failed sign-on, its error says enough — not « signed out » under it */}
+      {signedOutHere() && !new URLSearchParams(search).has("sso") ? (
+        <FormMessage kind="success">{t.ssoSignedOut}</FormMessage>
+      ) : null}
       <a className="auth-sso__button" href={href} aria-busy={direct || undefined}>
         {direct ? t.ssoRedirecting(sso.data.label) : t.ssoSignIn(sso.data.label)}
       </a>

@@ -79,6 +79,18 @@ class ProviderUnavailable(Unavailable):
         self.reason = reason
 
 
+DISCOVERY = "/.well-known/openid-configuration"
+
+
+def issuer_of(value: object) -> str:
+    """#543: the provider's address as the administrator pasted it — its issuer, or its discovery document's
+    full address (« …/.well-known/openid-configuration »), with or without its last slash."""
+    issuer = str(value or "").strip().rstrip("/")
+    if issuer.endswith(DISCOVERY):
+        issuer = issuer[: -len(DISCOVERY)].rstrip("/")
+    return issuer
+
+
 def _b64(data: bytes) -> str:
     return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
 
@@ -142,7 +154,7 @@ class OidcService:
                 values[key] = None
         return OidcSettings(
             enabled=bool(values[OIDC_ENABLED]),
-            issuer=str(values[OIDC_ISSUER] or "").rstrip("/"),
+            issuer=issuer_of(values[OIDC_ISSUER]),
             client_id=str(values[OIDC_CLIENT_ID] or ""),
             client_secret=str(values[OIDC_CLIENT_SECRET] or ""),
             label=str(values[OIDC_LABEL] or "Authentik")[:60],
@@ -160,7 +172,7 @@ class OidcService:
                 # #543: a provider that cannot be reached or a wrong address is said so, never a 500 — with
                 # Authentik the issuer is the application's (https://host/application/o/<slug>/)
                 try:
-                    answer = await client.get(f"{issuer.rstrip('/')}/.well-known/openid-configuration")
+                    answer = await client.get(f"{issuer.rstrip('/')}{DISCOVERY}")
                     answer.raise_for_status()
                     metadata = answer.json()
                 except httpx.HTTPStatusError as exc:
