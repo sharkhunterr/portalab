@@ -4,18 +4,29 @@ import { Icon } from "../../../design-system/components/Icon";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
 import { useLocaleContext } from "../../../i18n/provider/I18nProvider";
+import { useMe } from "../../auth/useAuth";
 import { imageUrl } from "../../media/api";
 import { metadataImage } from "../../media/detail/Enrichment";
 import {
   type Category,
+  INSIGHT_SECTIONS,
   type Insights,
   LONG_PERIOD,
+  type Scope,
   useInsightCategories,
   useInsights,
   useLockedStatistics,
   useMeasures,
 } from "../../media/insights/api";
+import {
+  CastingTab,
+  PlaybackTab,
+  ProductionTab,
+  ProfileTab,
+  RequestsTab,
+} from "../../media/insights/DeepTabs";
 import { AppTop } from "./home";
+import "../../media/insights/insights.css";
 import { Chips, useApp } from "./ui";
 
 /**
@@ -37,9 +48,29 @@ export function StatsView({ scrolled }: { scrolled: boolean }) {
   const periods = PERIODS.filter((p) => !(locked.history && LONG_PERIOD.test(p)));
   const asked = params.get("period") ?? "30d";
   const period = (periods as readonly string[]).includes(asked) ? asked : "30d";
-  const categories = (useInsightCategories().data ?? ["all"]).filter((c) => c !== "requests");
-  const category = (params.get("category") ?? "all") as Category;
-  const query = useInsights("me", category, period);
+  // whose figures: mine, my household's (032), everybody's (unless the shop sells it)
+  const household = (useMe().data?.household_profiles ?? 0) > 0;
+  const askedScope = params.get("scope");
+  const scope: Scope =
+    askedScope === "all" && !locked.server
+      ? "all"
+      : askedScope === "household" && household
+        ? "household"
+        : "me";
+  const scopes: Scope[] = [
+    "me",
+    ...(household ? (["household"] as const) : []),
+    ...(locked.server ? [] : (["all"] as const)),
+  ];
+  const categories = useInsightCategories().data ?? ["all"];
+  const askedCategory = params.get("category") ?? "all";
+  const category = (categories.includes(askedCategory) ? askedCategory : "all") as Category | "requests";
+  const requests = category === "requests";
+  // the portal's deeper tabs (casting, production, playback, profile) for the categories that have them
+  const sections = requests ? [] : (INSIGHT_SECTIONS[category as Category] ?? ["overview"]);
+  const askedTab = params.get("tab") ?? "overview";
+  const section = sections.includes(askedTab) && !locked.tab(askedTab) ? askedTab : "overview";
+  const query = useInsights(scope, category as Category, period, !requests && section === "overview");
   const data = query.data;
   const set = (key: string, value: string, fallback: string) =>
     setParams(
@@ -47,10 +78,12 @@ export function StatsView({ scrolled }: { scrolled: boolean }) {
         const next = new URLSearchParams(current);
         if (value === fallback) next.delete(key);
         else next.set(key, value);
+        if (key === "category") next.delete("tab");
         return next;
       },
       { replace: true },
     );
+  const deep = { scope, category: category as Category, period };
 
   return (
     <>
@@ -67,18 +100,55 @@ export function StatsView({ scrolled }: { scrolled: boolean }) {
         />
       </AppTop>
       <main className="mc-stats">
+        {scopes.length > 1 ? (
+          <fieldset className="mc-segments mc-stats__scopes">
+            <legend className="mc-sr">{t("media:center.stats.whose")}</legend>
+            {scopes.map((value) => (
+              <button
+                key={value}
+                type="button"
+                className="mc-segment"
+                aria-pressed={value === scope}
+                onClick={() => set("scope", value, "me")}
+              >
+                {t(`media:insights.scope.${value}`)}
+              </button>
+            ))}
+          </fieldset>
+        ) : null}
         {categories.length > 1 ? (
           <Chips
             label={t("media:insights.category")}
             value={category}
             onChange={(value) => set("category", value, "all")}
             options={categories.map((c) => ({
-              value: c as Category,
+              value: c as Category | "requests",
               label: t(`media:insights.categories.${c}`),
             }))}
           />
         ) : null}
-        {query.isPending ? (
+        {sections.filter((key) => key === "overview" || !locked.tab(key)).length > 1 ? (
+          <Chips
+            label={t("media:deep.tabs.label")}
+            value={section}
+            onChange={(value) => set("tab", value, "overview")}
+            options={sections
+              .filter((key) => key === "overview" || !locked.tab(key))
+              .map((key) => ({ value: key, label: t(`media:deep.tabs.${key}`) }))}
+          />
+        ) : null}
+        {requests ? (
+          <div className="mc-stats__deep">
+            <RequestsTab period={period} />
+          </div>
+        ) : section !== "overview" ? (
+          <div className="mc-stats__deep">
+            {section === "casting" ? <CastingTab {...deep} /> : null}
+            {section === "production" ? <ProductionTab {...deep} /> : null}
+            {section === "playback" ? <PlaybackTab {...deep} /> : null}
+            {section === "profile" ? <ProfileTab {...deep} /> : null}
+          </div>
+        ) : query.isPending ? (
           <div className="mc-stats__ghost" aria-busy="true">
             <span />
             <span />
@@ -103,7 +173,29 @@ export function StatsView({ scrolled }: { scrolled: boolean }) {
                 .map((g) => ({ name: g.name, seconds: g.seconds, plays: g.plays }))}
             />
             <People data={data} />
+            <Ranked
+              title={t("media:insights.decades")}
+              rows={[...data.decades]
+                .sort((a, b) => a.decade - b.decade)
+                .map((d) => ({
+                  name: t("media:center.stats.decade", { decade: d.decade }),
+                  seconds: d.seconds,
+                  plays: d.plays,
+                }))}
+            />
+            {data.platforms?.length ? (
+              <Ranked
+                title={t("media:insights.platforms")}
+                rows={data.platforms
+                  .slice(0, 6)
+                  .map((p) => ({ name: p.name, seconds: p.seconds, plays: p.plays }))}
+              />
+            ) : null}
             <Records data={data} />
+            {data.box_office?.films ? <BoxOffice data={data.box_office} /> : null}
+            {data.requests?.total ? <Requests data={data.requests} /> : null}
+            {data.members?.length ? <Members rows={data.members} /> : null}
+            {data.recent?.length ? <Recent rows={data.recent} /> : null}
             <Locked names={data.locked ?? []} />
           </>
         )}
@@ -187,36 +279,44 @@ function Kinds({ data }: { data: Insights }) {
   );
 }
 
-/** The time spent day by day (or week, month): columns, one touched tells its figure; a table for readers. */
+/** The time spent day by day (or week, month), each column cut by what it went to (films, series, books…, the
+ * colours of « what it went to »); one touched tells its figures; a table for readers. */
 function Timeline({ data }: { data: Insights }) {
   const t = useT();
   const format = useFormat();
   const measures = useMeasures();
   const { locale } = useLocaleContext();
-  const points = data.timeline.points.map((p) => ({
-    date: p.date,
-    seconds: Object.values(p.seconds).reduce((a, b) => a + b, 0),
-  }));
+  const known = (kind: string) => (KIND_ORDER.includes(kind) ? kind : "other");
+  const points = data.timeline.points.map((p) => {
+    const parts = Object.entries(p.seconds)
+      .filter(([, seconds]) => seconds > 0)
+      .sort(([a], [b]) => KIND_ORDER.indexOf(a) - KIND_ORDER.indexOf(b));
+    return { date: p.date, parts, seconds: parts.reduce((sum, [, seconds]) => sum + seconds, 0) };
+  });
   const [picked, setPicked] = useState<number | null>(null);
   if (points.length < 2) return null;
   const max = Math.max(1, ...points.map((p) => p.seconds));
+  const kinds = [...new Set(points.flatMap((p) => p.parts.map(([kind]) => known(kind))))];
+  const label = (kind: string) => t(`media:insights.kind.${known(kind)}`);
   const when = (date: string) =>
     data.timeline.unit === "month"
       ? new Intl.DateTimeFormat(locale, { month: "short", year: "2-digit", timeZone: "UTC" }).format(
           new Date(date),
         )
       : format.date(date, "medium");
+  const told = (p: (typeof points)[number]) =>
+    p.parts.map(([kind, seconds]) => `${label(kind)} ${measures.duration(seconds)}`).join(" · ");
   const shown = picked !== null ? points[picked] : null;
   const best = points.reduce(
     (a, b) => (b.seconds > a.seconds ? b : a),
-    points[0] ?? { date: "", seconds: 0 },
+    points[0] ?? { date: "", parts: [], seconds: 0 },
   );
   return (
     <section className="mc-stats__card">
       <h2 className="mc-row__title">{t(`media:center.stats.course.${data.timeline.unit}`)}</h2>
       <p className="mc-stats__caption" aria-live="polite">
         {shown
-          ? `${when(shown.date)} — ${measures.duration(shown.seconds)}`
+          ? `${when(shown.date)} — ${measures.duration(shown.seconds)}${shown.parts.length > 1 ? ` (${told(shown)})` : ""}`
           : t("media:center.stats.peak", { when: when(best.date), time: measures.duration(best.seconds) })}
       </p>
       <div className="mc-stats__columns" aria-hidden="true" onPointerLeave={() => setPicked(null)}>
@@ -229,7 +329,14 @@ function Timeline({ data }: { data: Insights }) {
             onPointerEnter={() => setPicked(i)}
             onClick={() => setPicked(picked === i ? null : i)}
           >
-            <span style={{ blockSize: `${Math.max(p.seconds ? 4 : 0, (p.seconds / max) * 100)}%` }} />
+            <span
+              className="mc-stats__column"
+              style={{ blockSize: `${Math.max(p.seconds ? 4 : 0, (p.seconds / max) * 100)}%` }}
+            >
+              {p.parts.map(([kind, seconds]) => (
+                <span key={kind} data-kind={known(kind)} style={{ flexGrow: seconds }} />
+              ))}
+            </span>
           </button>
         ))}
       </div>
@@ -237,13 +344,26 @@ function Timeline({ data }: { data: Insights }) {
         <span>{when(points[0]?.date ?? "")}</span>
         <span>{when(points[points.length - 1]?.date ?? "")}</span>
       </div>
+      {kinds.length > 1 ? (
+        <ul className="mc-stats__keys" aria-hidden="true">
+          {kinds.map((kind) => (
+            <li key={kind} data-kind={kind}>
+              <span className="mc-stats__swatch" />
+              {label(kind)}
+            </li>
+          ))}
+        </ul>
+      ) : null}
       <table className="mc-sr">
         <caption>{t(`media:center.stats.course.${data.timeline.unit}`)}</caption>
         <tbody>
           {points.map((p) => (
             <tr key={p.date}>
               <th scope="row">{when(p.date)}</th>
-              <td>{measures.duration(p.seconds)}</td>
+              <td>
+                {measures.duration(p.seconds)}
+                {p.parts.length > 1 ? ` (${told(p)})` : ""}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -485,6 +605,152 @@ function Records({ data }: { data: Insights }) {
 }
 
 /** What the shop sells of this page and I have not unlocked: named, and the way to it. */
+/** The films' money: what they cost and brought in, the biggest box offices. */
+function BoxOffice({ data }: { data: NonNullable<Insights["box_office"]> }) {
+  const t = useT();
+  const format = useFormat();
+  const measures = useMeasures();
+  const { open } = useApp();
+  return (
+    <section className="mc-stats__card" aria-label={t("media:insights.box.title")}>
+      <h2 className="mc-row__title">{t("media:insights.box.title")}</h2>
+      <p className="mc-stats__caption">{t("media:insights.box.hint")}</p>
+      <div className="mc-stats__tiles">
+        <span>
+          <strong>{format.number(data.films)}</strong>
+          <small>{t("media:center.stats.films")}</small>
+        </span>
+        <span>
+          <strong>{measures.money(data.budget)}</strong>
+          <small>{t("media:center.stats.budget")}</small>
+        </span>
+        <span>
+          <strong>{measures.money(data.revenue)}</strong>
+          <small>{t("media:center.stats.revenue")}</small>
+        </span>
+      </div>
+      {data.top.length ? (
+        <ol className="mc-stats__list">
+          {data.top.slice(0, 5).map((film) => (
+            <li key={film.id}>
+              <button type="button" onClick={() => open({ id: film.id })}>
+                <span className="mc-stats__thumb" aria-hidden="true">
+                  {film.image_id ? <img src={imageUrl(film.image_id) ?? ""} alt="" loading="lazy" /> : null}
+                </span>
+                <strong>{film.title}</strong>
+                <small>{measures.money(film.revenue)}</small>
+              </button>
+            </li>
+          ))}
+        </ol>
+      ) : null}
+    </section>
+  );
+}
+
+/** My requests over the period, by where they stand. */
+function Requests({ data }: { data: NonNullable<Insights["requests"]> }) {
+  const t = useT();
+  const format = useFormat();
+  const rows = Object.entries(data.states).filter(([, count]) => count > 0);
+  const max = Math.max(1, ...rows.map(([, count]) => count));
+  return (
+    <section className="mc-stats__card" aria-label={t("media:insights.requests")}>
+      <h2 className="mc-row__title">{t("media:insights.requests")}</h2>
+      {data.available_rate !== null ? (
+        <p className="mc-stats__caption">
+          {t("media:center.stats.availableRate", { percent: format.percent(data.available_rate) })}
+        </p>
+      ) : null}
+      <ol className="mc-ranked">
+        {rows.map(([state, count]) => (
+          <li key={state}>
+            <span className="mc-ranked__name">{t(`media:requests.state.${state}`)}</span>
+            <span className="mc-ranked__value">{format.number(count)}</span>
+            <span className="mc-ranked__bar" aria-hidden="true">
+              <span style={{ inlineSize: `${(count / max) * 100}%` }} />
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+/** Who watched what (the household's or everybody's figures). */
+function Members({ rows }: { rows: NonNullable<Insights["members"]> }) {
+  const t = useT();
+  const format = useFormat();
+  const measures = useMeasures();
+  return (
+    <section className="mc-stats__card" aria-label={t("media:insights.members")}>
+      <h2 className="mc-row__title">{t("media:insights.members")}</h2>
+      <ul className="mc-stats__list">
+        {rows.slice(0, 12).map((m) => (
+          <li key={m.user_id ?? "unknown"}>
+            <span className="mc-stats__row">
+              <strong>{m.name ?? t("media:insights.unknownMember")}</strong>
+              <small>
+                {measures.duration(m.seconds)} · {t("media:insights.plays", { count: m.plays })} ·{" "}
+                {t("media:center.stats.days", { count: m.active_days })} · {format.date(m.last_day)}
+              </small>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** What was played last: the show first (an episode, a programme), a book by its title. */
+function Recent({ rows }: { rows: NonNullable<Insights["recent"]> }) {
+  const t = useT();
+  const format = useFormat();
+  const measures = useMeasures();
+  const { open } = useApp();
+  return (
+    <section className="mc-stats__card" aria-label={t("media:insights.recent")}>
+      <h2 className="mc-row__title">{t("media:insights.recent")}</h2>
+      <ul className="mc-stats__list">
+        {rows.slice(0, 15).map((r) => {
+          const grouped = r.parent_title && !["book", "audiobook"].includes(r.kind);
+          const head = grouped ? (r.parent_title as string) : r.title;
+          const sub = grouped ? r.title : r.parent_title;
+          const thumb = imageUrl(r.image_id) ?? metadataImage(r.poster_ref, "w185");
+          const line = [
+            sub,
+            t(`media:insights.kind.${KIND_ORDER.includes(r.kind) ? r.kind : "other"}`),
+            format.dateTime(r.at),
+            measures.duration(r.seconds),
+            r.member,
+            r.platform,
+          ]
+            .filter(Boolean)
+            .join(" · ");
+          return (
+            <li key={`${r.at}-${r.title}`}>
+              <button
+                type="button"
+                disabled={!r.work_id}
+                onClick={() => r.work_id && open({ id: r.work_id })}
+              >
+                <span className="mc-stats__thumb" aria-hidden="true">
+                  {thumb ? <img src={thumb} alt="" loading="lazy" /> : null}
+                </span>
+                <span className="mc-stats__row">
+                  <strong>{head}</strong>
+                  <small>{line}</small>
+                </span>
+                {r.progress !== null ? <small>{format.percent(r.progress)}</small> : null}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 function Locked({ names }: { names: string[] }) {
   const t = useT();
   const navigate = useNavigate();

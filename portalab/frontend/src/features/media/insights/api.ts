@@ -408,3 +408,16 @@ export function useRunNow() {
     onSuccess: () => void client.invalidateQueries({ queryKey: ["media", "insights"] }),
   });
 }
+
+/** The tabs of a category's statistics (issue 548: the portal's page and the phone app's) — « overview » first. */
+export const INSIGHT_SECTIONS: Record<Category, string[]> = {
+  all: ["overview", "playback", "profile"],
+  movies: ["overview", "casting", "production", "playback", "profile"],
+  series: ["overview", "casting", "production", "playback", "profile"],
+  live: ["overview", "playback", "profile"],
+  music: ["overview", "profile"],
+  books: ["overview", "profile"],
+  audiobooks: ["overview", "profile"],
+  radio: ["overview"],
+  games: ["overview"],
+};

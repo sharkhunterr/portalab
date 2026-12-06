@@ -22,6 +22,7 @@ import { KIND_ICONS } from "../MediaGrid";
 import {
   CATEGORIES,
   type Category,
+  INSIGHT_SECTIONS,
   type Insights,
   LONG_PERIOD,
   PERIODS,
@@ -47,17 +48,6 @@ import { uiLocale } from "../../../i18n/format/uiLocale";
 const KIND_ORDER = ["movie", "episode", "live", "track", "book", "audiobook", "radio", "game", "other"];
 
 /** 027: the tabs of each category (after Telemetra): overview, casting, production, playback, profile. */
-const SECTIONS: Record<Category, string[]> = {
-  all: ["overview", "playback", "profile"],
-  movies: ["overview", "casting", "production", "playback", "profile"],
-  series: ["overview", "casting", "production", "playback", "profile"],
-  live: ["overview", "playback", "profile"],
-  music: ["overview", "profile"],
-  books: ["overview", "profile"],
-  audiobooks: ["overview", "profile"],
-  radio: ["overview"],
-  games: ["overview"],
-};
 
 function Trend({ now, before }: { now: number; before: number | undefined }) {
   const t = useT();
@@ -450,7 +440,7 @@ export default function InsightsPage() {
     ? (params.get("category") as Category)
     : "all";
   const available = useInsightCategories().data; // issue 283: only the tabs a configured service feeds
-  const sections = SECTIONS[category];
+  const sections = INSIGHT_SECTIONS[category];
   const section = sections.includes(params.get("tab") ?? "") ? (params.get("tab") as string) : "overview";
   const [period, setPeriod] = useState(params.get("period") ?? "30d");
   const shop = useLockedStatistics(); // 061: tabs, the long history and the server's view are sold

@@ -1353,3 +1353,160 @@ button.mc-status__card:focus-visible {
   ) {
   animation: none;
 }
+
+/* --- statistics: whose figures, a day cut by kind, the portal's deeper tabs (issue 548) --------------------- */
+.mc-stats__scopes {
+  margin-inline: var(--mc-pad);
+}
+.mc-stats__columns button > .mc-stats__column {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 1px;
+  overflow: hidden;
+  background: none;
+  transition:
+    opacity 160ms ease,
+    block-size 500ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.mc-stats__column > span {
+  flex-basis: 0;
+  min-block-size: 2px;
+  background: var(--kind, var(--kind-other));
+}
+.mc-stats__columns:hover button > .mc-stats__column,
+.mc-stats__columns:has([data-picked]) button > .mc-stats__column {
+  background: none;
+  opacity: 0.45;
+}
+.mc-stats__columns button[data-picked] > .mc-stats__column,
+.mc-stats__columns button:hover > .mc-stats__column {
+  background: none;
+  opacity: 1;
+}
+.mc-stats__keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.9rem;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  color: var(--mc-muted);
+  font-size: 0.78rem;
+  list-style: none;
+}
+.mc-stats__keys li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.mc-stats__tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-block: 0.6rem;
+}
+.mc-stats__tiles span {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.6rem;
+  border-radius: calc(var(--mc-radius) * 0.8);
+  background: color-mix(in oklab, var(--mc-ink) 6%, transparent);
+}
+.mc-stats__tiles strong {
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+.mc-stats__tiles small {
+  color: var(--mc-muted);
+  font-size: 0.72rem;
+}
+.mc-stats__list {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mc-stats__list li > button,
+.mc-stats__list li > .mc-stats__row {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  inline-size: 100%;
+  padding: 0.45rem 0;
+  border: 0;
+  background: none;
+  color: var(--mc-ink);
+  font: inherit;
+  text-align: start;
+}
+.mc-stats__list li > button {
+  cursor: pointer;
+}
+.mc-stats__list li > button:disabled {
+  cursor: default;
+}
+.mc-stats__list li > button > strong {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mc-stats__list small {
+  color: var(--mc-muted);
+  font-size: 0.75rem;
+}
+.mc-stats__row {
+  display: grid;
+  flex: 1;
+  gap: 0.1rem;
+  min-inline-size: 0;
+}
+.mc-stats__row strong,
+.mc-stats__row small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mc-stats__thumb {
+  flex: none;
+  inline-size: 2.2rem;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: 0.35rem;
+  background: var(--mc-glass);
+}
+.mc-stats__thumb img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+/* the portal's deeper tabs, as cards of the app */
+.mc-stats__deep {
+  display: grid;
+  gap: 1rem;
+  padding-inline: var(--mc-pad);
+  color: var(--mc-ink);
+}
+.mc-stats__deep .admin-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+.mc-stats__deep .admin-section {
+  min-inline-size: 0;
+  padding: 1rem;
+  border: 0;
+  border-radius: var(--mc-radius);
+  background: var(--mc-glass);
+}
+.mc-stats__deep .deep-split,
+.mc-stats__deep .deep-wheels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+.mc-stats__deep svg {
+  max-inline-size: 100%;
+  block-size: auto;
+}

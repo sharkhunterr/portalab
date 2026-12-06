@@ -220,6 +220,39 @@ describe("my statistics", () => {
     expect(screen.getByTestId("where").textContent).toContain("period=7d");
   });
 
+  it("cuts each day by kind, and tells the recent plays and the portal's deeper tabs", async () => {
+    const { asked } = serve({
+      "/api/v1/media/insights": {
+        ...INSIGHTS,
+        recent: [
+          {
+            title: "Episode 3",
+            parent_title: "Severance",
+            kind: "episode",
+            work_id: "s-1",
+            at: "2026-11-02T21:00:00Z",
+            seconds: 3000,
+            progress: null,
+            platform: null,
+          },
+        ],
+        requests: { total: 3, states: { available: 2, pending: 1 }, kinds: {}, available_rate: 0.66 },
+      },
+      "/api/v1/media/insights/categories": { categories: ["all", "movies", "series"] },
+      "/api/v1/me/media/insights/locked": { locked: [] },
+    });
+    mount(<StatsView scrolled={false} />, "/app/me/stats");
+    const day = await screen.findByRole("table", { name: "Day by day" });
+    expect(within(day).getByText(/2 hr 30 min \(Films 2 hr · Series 30 min\)/)).toBeTruthy();
+    expect(screen.getByText("Severance")).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Requests" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Series" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Casting" }));
+    await vi.waitFor(() =>
+      expect(asked.some((u) => u.pathname.startsWith("/api/v1/media/insights/casting"))).toBe(true),
+    );
+  });
+
   it("leaves out the long periods while the full history is not unlocked", async () => {
     serve({
       "/api/v1/media/insights": { ...INSIGHTS, totals: { ...INSIGHTS.totals, plays: 0 } },
