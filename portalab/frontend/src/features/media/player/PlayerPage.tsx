@@ -4,6 +4,7 @@ import { Icon } from "../../../design-system/components/Icon";
 import { useT } from "../../../i18n/hooks/useT";
 import { ApiError } from "../../../state/regions";
 import { usePlayerInfo } from "./api";
+import { backFrom, inMediaCenter } from "./backFrom";
 import { VideoPlayer } from "./VideoPlayer";
 import "./player.css";
 
@@ -19,11 +20,11 @@ export function PlayerPage() {
   const item = search.get("item");
   const fromStart = search.get("start") === "0"; // « Start over » from the title's page
   const info = usePlayerInfo(objectId, item);
-  // issue 548: from the phone app, back where the film was started (its page in the app)
+  // issue 548: from the phone app or the TV, back where the film was started (its page, the TV's home)
   const exit = useCallback(() => {
-    if (!window.location.pathname?.startsWith("/app/")) navigate(`/media/${objectId}`);
+    if (!inMediaCenter()) navigate(`/media/${objectId}`);
     else if (((window.history.state as { idx?: number } | null)?.idx ?? 0) > 0) navigate(-1);
-    else navigate(`/app/title/${objectId}`, { replace: true });
+    else navigate(backFrom(objectId), { replace: true });
   }, [navigate, objectId]);
   const episode = useCallback((next: string) => setSearch({ item: next }, { replace: true }), [setSearch]);
 

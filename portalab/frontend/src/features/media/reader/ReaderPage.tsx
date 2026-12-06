@@ -5,6 +5,7 @@ import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
 import { ApiError } from "../../../state/regions";
 import { type BookFormat, useReadInfo } from "../books/api";
+import { backFrom } from "../player/backFrom";
 import { ComicView } from "./ComicView";
 import { EpubView } from "./EpubView";
 import { PdfView } from "./PdfView";
@@ -17,11 +18,9 @@ const OPENS = ["epub", "pdf", "cbx"];
 const PREFERRED = ["epub", "pdf", "cbx"];
 
 /** Leaving reloads the title's page (the portal's stricter policy comes back with it) — the phone app's own
- * when the page was opened from the app (issue 548: ``/app/read/<id>``, ``/app/game/<id>``). */
+ * or the TV's home when opened from them (issue 548: ``/app/…``, ``/tv/…``). */
 function leave(objectId: string) {
-  window.location.assign(
-    window.location.pathname?.startsWith("/app/") ? `/app/title/${objectId}` : `/media/${objectId}`,
-  );
+  window.location.assign(backFrom(objectId));
 }
 
 /**

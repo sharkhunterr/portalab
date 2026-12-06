@@ -36,7 +36,7 @@ const PlayerPage = lazy(() => import("../../media/player/PlayerPage"));
 const ReaderPage = lazy(() => import("../../media/reader/ReaderPage"));
 const RetroPage = lazy(() => import("../../retro/RetroPage"));
 
-export const PLAYING = /^\/app\/(watch|read|game)\/[^/]+\/?$/;
+export const PLAYING = /^\/(app|tv)\/(watch|read|game)\/[^/]+\/?$/;
 
 /** A film, a book or a game over the whole screen. */
 export function FullPlayer({ watching }: { watching: boolean }) {

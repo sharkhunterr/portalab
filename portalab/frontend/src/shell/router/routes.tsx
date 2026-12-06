@@ -165,7 +165,7 @@ export function routes(shell: RouteObject["element"]): RouteObject[] {
       children: [
         { index: true, element: <Home /> },
         {
-          path: "tv",
+          path: "tv/*", // issue 548: and its players (/tv/watch|read|game/<id>)
           element: <MediaCenter variant="tv" />,
           handle: h({ crumb: "TV", requiredPermission: "media.read" }),
         },

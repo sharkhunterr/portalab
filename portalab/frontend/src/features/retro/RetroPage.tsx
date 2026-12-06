@@ -5,6 +5,7 @@ import { useFormat } from "../../i18n/format/useFormat";
 import { useT } from "../../i18n/hooks/useT";
 import { useLocaleContext } from "../../i18n/provider/I18nProvider";
 import { ApiError } from "../../state/regions";
+import { backFrom } from "../media/player/backFrom";
 import {
   beat,
   chooseFirmware,
@@ -31,11 +32,9 @@ type Stage = "ready" | "starting" | "playing" | "over";
 const QUIT_WAIT_MS = 8000; // the most the page waits for its saves when the member leaves
 
 /** Leaving reloads the title's page (the portal's stricter policy comes back with it) — the phone app's own
- * when the page was opened from the app (issue 548: ``/app/read/<id>``, ``/app/game/<id>``). */
+ * or the TV's home when opened from them (issue 548: ``/app/…``, ``/tv/…``). */
 function leave(objectId: string) {
-  window.location.assign(
-    window.location.pathname?.startsWith("/app/") ? `/app/title/${objectId}` : `/media/${objectId}`,
-  );
+  window.location.assign(backFrom(objectId));
 }
 
 type Hooks = {

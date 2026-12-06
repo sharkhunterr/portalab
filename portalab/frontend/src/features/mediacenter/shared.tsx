@@ -11,9 +11,9 @@ import { useNavigate } from "react-router";
 import { api } from "../../api/client";
 import { Icon } from "../../design-system/components/Icon";
 import { useT } from "../../i18n/hooks/useT";
-import { imageUrl, type MediaCard, type ShelfName, useCatalogPage, useShelf } from "../media/api";
+import { imageUrl, type MediaCard, type ShelfName, useCatalogPage, useSection, useShelf } from "../media/api";
 import { type Metadata, metadataImage, normalize } from "../media/detail/Enrichment";
-import { openBook, toggle, useListen, useListenValue } from "../media/listen/store";
+import { coverOf, openBook, toggle, useListen, useListenValue } from "../media/listen/store";
 import { useSpatialNav } from "./spatial";
 
 /**
@@ -358,7 +358,7 @@ export function Sheet({
 }) {
   const t = useT();
   const navigate = useNavigate();
-  const primaryOf = usePrimary();
+  const primaryOf = usePrimary(variant === "tv" ? "tv" : true);
   const panel = useRef<HTMLDivElement>(null);
   const { detail, metadata, backdrop } = useArtwork(card);
   const poster = imageUrl(card.image_id);
@@ -370,7 +370,15 @@ export function Sheet({
   }, [variant]);
   const available = detail?.available !== false;
   const kind = card.kind;
-  const primary = primaryOf(card, onClose);
+  const tvSeries = variant === "tv" && (card.kind === "series" || card.kind === "season");
+  // a series on the TV: its episodes in the sheet itself — « Episodes » goes down to them
+  const primary = tvSeries
+    ? {
+        label: t("media:center.episodes"),
+        icon: "tv",
+        run: () => panel.current?.querySelector<HTMLElement>("[data-episode]")?.focus(),
+      }
+    : primaryOf(card, onClose);
   const drag = useDragDown(panel, onClose);
   const overview = metadata?.overview ?? detail?.overview ?? "";
   return (
@@ -418,23 +426,112 @@ export function Sheet({
                   {available ? primary.label : t("media:center.unavailable")}
                 </button>
               ) : null}
-              <button
-                type="button"
-                data-nav
-                className="mc-button"
-                onClick={() => navigate(variant === "app" ? `/app/title/${card.id}` : `/media/${card.id}`)}
-              >
-                <Icon name="info" size={20} />
-                {t("media:center.details")}
-              </button>
+              {variant === "app" ? (
+                <button
+                  type="button"
+                  data-nav
+                  className="mc-button"
+                  onClick={() => navigate(`/app/title/${card.id}`)}
+                >
+                  <Icon name="info" size={20} />
+                  {t("media:center.details")}
+                </button>
+              ) : null}
               <button type="button" data-nav className="mc-button mc-button--ghost" onClick={onClose}>
                 <Icon name="back" size={20} />
                 {t("media:center.back")}
               </button>
             </div>
+            {tvSeries ? <TvEpisodes id={card.id} kind={card.kind} /> : null}
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+interface Child {
+  id: string;
+  kind: string;
+  title: string;
+  position?: number | null;
+  available?: boolean | null;
+  image_id?: string | null;
+  duration_s?: number | null;
+}
+
+/** A series' seasons and episodes on the TV, within reach of the remote: a season, then its episodes in a row. */
+function TvEpisodes({ id, kind }: { id: string; kind: string }) {
+  const t = useT();
+  const navigate = useNavigate();
+  const own = (useSection(id, "info").data?.data ?? {}) as { children?: Child[] };
+  const seasons = kind === "series" ? (own.children ?? []).filter((c) => c.kind === "season") : [];
+  const [season, setSeason] = useState<string | null>(null);
+  const first = seasons.find((s) => (s.position ?? 0) > 0) ?? seasons[0];
+  const chosen = kind === "season" ? id : (season ?? first?.id ?? null);
+  const section = useSection(chosen ?? "", "info");
+  const episodes = (
+    (kind === "season" ? own.children : ((section.data?.data ?? {}) as { children?: Child[] }).children) ?? []
+  ).filter((c) => c.kind === "episode");
+  return (
+    <div className="mc-tv-episodes">
+      {seasons.length > 1 ? (
+        <fieldset className="mc-tv-episodes__seasons">
+          <legend className="mc-sr">{t("media:center.title.seasons")}</legend>
+          {seasons.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              data-nav
+              className="mc-chip"
+              aria-pressed={s.id === chosen}
+              onClick={() => setSeason(s.id)}
+              onFocus={() => setSeason(s.id)}
+            >
+              {s.position === 0
+                ? t("media:center.title.specials")
+                : s.position
+                  ? t("media:center.title.season", { n: s.position })
+                  : s.title}
+            </button>
+          ))}
+        </fieldset>
+      ) : null}
+      <ol className="mc-tv-episodes__row">
+        {episodes.map((episode) => {
+          const still = imageUrl(episode.image_id);
+          const available = episode.available !== false;
+          return (
+            <li key={episode.id}>
+              <button
+                type="button"
+                data-nav
+                data-episode
+                className="mc-tv-episode"
+                disabled={!available}
+                onClick={() => navigate(`/tv/watch/${episode.id}`)}
+              >
+                <span className="mc-tv-episode__still">
+                  {still ? <img src={still} alt="" loading="lazy" /> : <Icon name="tv" size={28} />}
+                  {available ? (
+                    <span className="mc-card__play" aria-hidden="true">
+                      <Icon name="play" size={18} />
+                    </span>
+                  ) : null}
+                </span>
+                <strong>
+                  {episode.position ? `${episode.position}. ` : ""}
+                  {episode.title}
+                </strong>
+                <small>
+                  {episode.duration_s ? `${Math.round(episode.duration_s / 60)} min` : null}
+                  {!available ? ` · ${t("media:center.unavailable")}` : null}
+                </small>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
     </div>
   );
 }
@@ -446,9 +543,11 @@ export interface Action {
   run: () => void;
 }
 
-export function usePrimary(app = false) {
+/** A title's first action — ``app``: the phone app's players (``true``), the TV's (``"tv"``), else the portal's. */
+export function usePrimary(app: boolean | "tv" = false) {
   const t = useT();
   const navigate = useNavigate();
+  const base = app === "tv" ? "/tv" : app ? "/app" : null;
   return useCallback(
     (card: MediaCard, done?: () => void): Action | null => {
       const kind = card.kind;
@@ -456,7 +555,7 @@ export function usePrimary(app = false) {
         return {
           label: t("media:center.watch"),
           icon: "play",
-          run: () => navigate(app ? `/app/watch/${card.id}` : `/media/${card.id}/watch`),
+          run: () => navigate(base ? `${base}/watch/${card.id}` : `/media/${card.id}/watch`),
         };
       if (kind === "audiobook")
         return {
@@ -471,27 +570,26 @@ export function usePrimary(app = false) {
         return {
           label: t("media:center.play"),
           icon: "gamepad",
-          run: () => window.location.assign(app ? `/app/game/${card.id}` : `/media/${card.id}/play`),
+          run: () => window.location.assign(base ? `${base}/game/${card.id}` : `/media/${card.id}/play`),
         };
       if (READ.has(kind))
         return {
           label: t("media:center.read"),
           icon: "book-open",
-          run: () => window.location.assign(app ? `/app/read/${card.id}` : `/media/${card.id}/read`),
+          run: () => window.location.assign(base ? `${base}/read/${card.id}` : `/media/${card.id}/read`),
         };
       if (kind === "series")
         return {
           label: t("media:center.episodes"),
           icon: "tv",
-          run: () => navigate(app ? `/app/title/${card.id}` : `/media/${card.id}`),
+          run: () => navigate(base === "/app" ? `/app/title/${card.id}` : `/media/${card.id}`),
         };
       return null;
     },
-    [t, navigate, app],
+    [t, navigate, base],
   );
 }
 
-/** A sheet pulled down by its top (the grabber, the artwork) follows the finger and closes past a threshold. */
 export function useDragDown(panel: { current: HTMLElement | null }, onClose: () => void) {
   const start = useRef<number | null>(null);
   const offset = useRef(0);
@@ -532,7 +630,11 @@ export function Listening() {
       aria-label={t(listen.playing ? "media:listen.pause" : "media:listen.play")}
       onClick={() => toggle()}
     >
-      {listen.image ? <img src={listen.image} alt="" /> : <Icon name="headphones" size={18} />}
+      {coverOf(listen.image) ? (
+        <img src={coverOf(listen.image) ?? ""} alt="" />
+      ) : (
+        <Icon name="headphones" size={18} />
+      )}
       <span className="mc-listening__title">{listen.title}</span>
       <Icon name={listen.playing ? "pause" : "play"} size={18} />
     </button>

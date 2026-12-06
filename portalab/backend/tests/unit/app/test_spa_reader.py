@@ -44,21 +44,27 @@ def test_the_retro_page_runs_the_emulator_isolated(tmp_path: Path) -> None:
 
 
 def test_the_phone_app_opens_the_same_pages_under_its_own_addresses(tmp_path: Path) -> None:
-    """Issue 548: the phone app's reader and game pages get the portal's policies — and only them."""
+    """Issue 548: the phone app's and the TV's reader and game pages get the portal's policies — and only
+    them."""
     (tmp_path / "index.html").write_text("<!doctype html><title>Portalab</title>")
     app = Starlette()
     app.mount("/", SPAStaticFiles(directory=tmp_path, html=True))
     client = TestClient(app)
-    assert client.get(f"/app/read/{OBJECT}").headers["content-security-policy"] == READER_CSP
-    game = client.get(f"/app/game/{OBJECT}")
-    assert game.headers["cross-origin-embedder-policy"] == "require-corp"
-    assert "wasm-unsafe-eval" in game.headers["content-security-policy"]
+    for app_ in ("app", "tv"):
+        assert client.get(f"/{app_}/read/{OBJECT}").headers["content-security-policy"] == READER_CSP
+        game = client.get(f"/{app_}/game/{OBJECT}")
+        assert game.headers["cross-origin-embedder-policy"] == "require-corp"
+        assert "wasm-unsafe-eval" in game.headers["content-security-policy"]
     for path in (
         f"/app/title/{OBJECT}",
         f"/app/watch/{OBJECT}",
         "/app/read/x",
         f"/app/game/{OBJECT}/x",
         "/app",
+        "/tv",
+        f"/tv/watch/{OBJECT}",
+        f"/tv/game/{OBJECT}/x",
+        f"/other/game/{OBJECT}",
     ):
         headers = client.get(path).headers
         assert "content-security-policy" not in headers and "cross-origin-embedder-policy" not in headers
