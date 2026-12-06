@@ -2,19 +2,23 @@ import { type UIEvent, useCallback, useLayoutEffect, useMemo, useRef, useState }
 import { Navigate, Route, Routes, useLocation, useNavigate, useNavigationType } from "react-router";
 import { Icon } from "../../../design-system/components/Icon";
 import { useT } from "../../../i18n/hooks/useT";
+import { useMe } from "../../auth/useAuth";
 import type { MediaCard } from "../../media/api";
 import { CATEGORIES, type Category, ROWS, RowView, Sheet } from "../shared";
 import { DiscoverView } from "./DiscoverView";
 import { AppHero, AppTop } from "./home";
 import { LibraryView } from "./LibraryView";
+import { ProfileView } from "./ProfileView";
 import { SearchView } from "./SearchView";
+import { StatsView } from "./StatsView";
 import { TitlePage } from "./TitlePage";
 import { type AppActions, AppContext, Chips, useApp, useOpenTitle, useProgress } from "./ui";
 import "./app.css";
+import "./me.css";
 
 /**
- * The phone app (issue 548): four tabs — home, discover, the library with its filters, search — and a title's
- * full page, each its own address under ``/app`` (the phone's back button goes back, a link opens the same
+ * The phone app (issue 548): five tabs — home, discover, the library with its filters, search, me (my profile,
+ * my settings, my statistics) — and a title's full page, each its own address under ``/app`` (the phone's back button goes back, a link opens the same
  * page). Each page finds its scroll again when one comes back to it.
  */
 const TABS = [
@@ -22,6 +26,7 @@ const TABS = [
   { key: "discover", path: "/app/discover", icon: "compass" },
   { key: "library", path: "/app/library", icon: "library" },
   { key: "search", path: "/app/search", icon: "search" },
+  { key: "me", path: "/app/me", icon: "user" },
 ] as const;
 
 export function AppShell() {
@@ -72,6 +77,8 @@ export function AppShell() {
           <Route path="library" element={<LibraryView scrolled={scrolled} />} />
           <Route path="search" element={<SearchView scrolled={scrolled} />} />
           <Route path="title/:id" element={<TitlePage scrolled={scrolled} />} />
+          <Route path="me" element={<ProfileView scrolled={scrolled} />} />
+          <Route path="me/stats" element={<StatsView scrolled={scrolled} />} />
           <Route path="*" element={<Navigate to="/app" replace />} />
         </Routes>
         <Dock />
@@ -85,6 +92,7 @@ function Dock() {
   const t = useT();
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const me = useMe().data;
   const current = TABS.find((tab) => tab.path !== "/app" && pathname.startsWith(tab.path))?.key ?? "home";
   return (
     <nav className="mc-dock" aria-label={t("media:center.sections")}>
@@ -96,7 +104,11 @@ function Dock() {
           aria-current={tab.key === current && !pathname.startsWith("/app/title") ? "page" : undefined}
           onClick={() => navigate(tab.path, { viewTransition: true })}
         >
-          <Icon name={tab.icon} size={21} />
+          {tab.key === "me" && me?.has_avatar ? (
+            <img className="mc-dock__face" src={`/api/v1/users/${me.id}/avatar`} alt="" />
+          ) : (
+            <Icon name={tab.icon} size={21} />
+          )}
           <span>{t(`media:center.dock.${tab.key}`)}</span>
         </button>
       ))}

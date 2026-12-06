@@ -1,0 +1,291 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+// Issue 548: the phone app's heart (the portal's state), « me » (profile and settings) and my statistics.
+
+const fake = vi.hoisted(() => ({
+  handler: (_: Request): Response | Promise<Response> => new Response(null),
+  services: false,
+}));
+vi.mock("../../../src/api/client", async (importOriginal) => {
+  const { installFakeApi } = await import("../../support/fake-api");
+  const installed = installFakeApi();
+  Object.defineProperty(installed, "handler", { get: () => fake.handler });
+  return importOriginal();
+});
+vi.mock("../../../src/shell/nav/NavigationProvider", async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+  return {
+    ...actual,
+    useNavigationView: () => ({
+      view: { groups: fake.services ? [{ entries: [{ key: "health.services" }] }] : [] },
+    }),
+  };
+});
+
+import { ProfileView } from "../../../src/features/mediacenter/app/ProfileView";
+import { StatsView } from "../../../src/features/mediacenter/app/StatsView";
+import { StatusPulse } from "../../../src/features/mediacenter/app/StatusPulse";
+import { json } from "../../support/fake-api";
+
+type Answers = Record<string, unknown | ((request: Request) => unknown)>;
+
+function serve(routes: Answers) {
+  const asked: URL[] = [];
+  const bodies: Array<{ path: string; body: unknown }> = [];
+  fake.handler = async (request) => {
+    const url = new URL(request.url);
+    asked.push(url);
+    if (request.method !== "GET") {
+      bodies.push({ path: url.pathname, body: await request.json().catch(() => null) });
+      return json(200, {});
+    }
+    const answer = routes[url.pathname];
+    if (answer === undefined) return json(200, url.pathname.endsWith("/list") ? { items: [] } : []);
+    return json(200, typeof answer === "function" ? (answer as (r: Request) => unknown)(request) : answer);
+  };
+  return { asked, bodies };
+}
+
+function Where() {
+  const location = useLocation();
+  return <output data-testid="where">{location.pathname + location.search}</output>;
+}
+
+function mount(children: ReactNode, at = "/app") {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[at]}>
+        <Routes>
+          <Route path="*" element={children} />
+        </Routes>
+        <Where />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+afterEach(() => {
+  fake.services = false;
+});
+
+const NOW = Date.now();
+const INCIDENT = {
+  id: "i-1",
+  title: "Streaming is slow",
+  severity: "critical",
+  state: "identified",
+  summary: "Playback buffers",
+  created_at: new Date(NOW - 3600_000).toISOString(),
+  updates: [{ seq: 1, message: "The cause is found, a fix is on its way", at: new Date(NOW).toISOString() }],
+  services: [{ id: "s-1", name: "Plex" }],
+};
+const MAINTENANCE = {
+  id: "m-1",
+  title: "Disk swap",
+  starts_at: new Date(NOW - 1800_000).toISOString(),
+  ends_at: new Date(NOW + 1800_000).toISOString(),
+  status: "scheduled",
+};
+
+describe("the app's heart", () => {
+  it("beats while all is well and says so", async () => {
+    serve({ "/api/v1/maintenance": { items: [] } });
+    mount(<StatusPulse />);
+    const button = await screen.findByRole("button", { name: /Service status — Everything is working/ });
+    expect(button.dataset.state).toBe("ok");
+    fireEvent.click(button);
+    const sheet = await screen.findByRole("dialog", { name: "Service status" });
+    expect(within(sheet).getByRole("heading", { name: "Everything is working" })).toBeTruthy();
+  });
+
+  it("turns into the incident, and its sheet tells where it stands, the maintenance and the services", async () => {
+    fake.services = true;
+    serve({
+      "/api/v1/incidents": [INCIDENT],
+      "/api/v1/maintenance": { items: [MAINTENANCE] },
+      "/api/v1/services/health": {
+        items: [
+          { id: "s-1", name: "Plex", state: "unavailable", degrades_portal: true },
+          { id: "s-2", name: "Sonarr", state: "operational", availability: 0.99 },
+          { id: "s-3", name: "Radarr", state: "operational", availability: 1 },
+        ],
+      },
+    });
+    mount(<StatusPulse />);
+    const button = await screen.findByRole("button", { name: /1 incident in progress/ });
+    expect(button.dataset.state).toBe("incident");
+    expect(button.getAttribute("aria-label")).toMatch(/1 service in trouble/);
+    fireEvent.click(button);
+    const sheet = await screen.findByRole("dialog", { name: "Service status" });
+    expect(within(sheet).getByRole("heading", { name: "1 incident in progress" })).toBeTruthy();
+    const incident = within(sheet).getByRole("button", { name: /Streaming is slow/ });
+    expect(incident.textContent).toContain("The cause is found");
+    const steps = within(incident).getByRole("list", { name: "Identified" });
+    expect(steps.querySelector("[data-current]")?.textContent).toBe("Identified");
+    expect(within(sheet).getByText("Disk swap")).toBeTruthy();
+    expect(within(sheet).getByRole("progressbar")).toBeTruthy();
+    expect(within(sheet).getByText("2 of 3 operational")).toBeTruthy();
+    // the service in trouble comes first
+    const names = [...sheet.querySelectorAll(".mc-status__service-name")].map((n) => n.textContent);
+    expect(names[0]).toBe("Plex");
+    fireEvent.click(incident);
+    expect(screen.getByTestId("where").textContent).toBe("/incidents/i-1");
+  });
+});
+
+const INSIGHTS = {
+  period: { key: "30d", start: null, end: new Date(NOW).toISOString() },
+  scope: "me",
+  category: "all",
+  manager: false,
+  totals: { plays: 12, completed: 7, seconds: 36_000, active_days: 9, works: 8, members: null },
+  previous: { plays: 6, seconds: 18_000 },
+  by_kind: [
+    { kind: "movie", plays: 5, seconds: 24_000 },
+    { kind: "episode", plays: 7, seconds: 12_000 },
+  ],
+  timeline: {
+    unit: "day",
+    points: [
+      { date: "2026-11-01", seconds: { movie: 3600 }, plays: 1 },
+      { date: "2026-11-02", seconds: { movie: 7200, episode: 1800 }, plays: 3 },
+      { date: "2026-11-03", seconds: {}, plays: 0 },
+    ],
+  },
+  heatmap: [
+    { weekday: 6, hour: 21, plays: 4, seconds: 14_400 },
+    { weekday: 2, hour: 20, plays: 1, seconds: 3600 },
+  ],
+  top_works: [
+    {
+      id: "w-1",
+      title: "Alien",
+      kind: "movie",
+      year: 1979,
+      plays: 2,
+      seconds: 7000,
+      members: null,
+      last_at: null,
+      image_id: null,
+    },
+  ],
+  genres: [{ name: "Science Fiction", plays: 4, seconds: 20_000 }],
+  people: [{ name: "Sigourney Weaver", plays: 2, seconds: 7000, image: null }],
+  decades: [],
+  records: {
+    longest: { title: "Aliens", parent_title: null, seconds: 8000, at: "2026-11-02T20:00:00Z" },
+    busiest_day: { date: "2026-11-02", seconds: 9000, plays: 3 },
+    best_streak: 4,
+    completed: 7,
+    first_at: null,
+  },
+  box_office: null,
+  platforms: null,
+  recent: null,
+  members: null,
+  requests: null,
+  unattributed: null,
+};
+
+describe("my statistics", () => {
+  it("tells the time spent and how it moves, what it went to, when, and the records", async () => {
+    const { asked } = serve({
+      "/api/v1/media/insights": INSIGHTS,
+      "/api/v1/media/insights/categories": { categories: ["all", "movies", "series"] },
+      "/api/v1/me/media/insights/locked": { locked: [] },
+    });
+    mount(<StatsView scrolled={false} />, "/app/me/stats");
+    expect(await screen.findByText("10 hr")).toBeTruthy(); // 36 000 s
+    expect(screen.getByText(/100% against the previous period/)).toBeTruthy();
+    const legend = screen.getByRole("region", { name: "Where your time goes" });
+    expect(within(legend).getByText("Films")).toBeTruthy();
+    expect(within(legend).getByText("Series")).toBeTruthy();
+    expect(screen.getByText(/Your best: .*2 hr 30 min/)).toBeTruthy();
+    expect(screen.getByText(/Mostly on Saturday around 21:00/)).toBeTruthy();
+    expect(screen.getByText("Alien")).toBeTruthy();
+    expect(screen.getByText("Best streak")).toBeTruthy();
+    // the course has its table for those who do not see the columns
+    expect(screen.getByRole("table", { name: "Day by day" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "7 days" }));
+    await vi.waitFor(() =>
+      expect(
+        asked.some((u) => u.pathname === "/api/v1/media/insights" && u.searchParams.get("period") === "7d"),
+      ).toBe(true),
+    );
+    expect(screen.getByTestId("where").textContent).toContain("period=7d");
+  });
+
+  it("leaves out the long periods while the full history is not unlocked", async () => {
+    serve({
+      "/api/v1/media/insights": { ...INSIGHTS, totals: { ...INSIGHTS.totals, plays: 0 } },
+      "/api/v1/me/media/insights/locked": { locked: ["media.insights.history"] },
+    });
+    mount(<StatsView scrolled={false} />, "/app/me/stats");
+    expect(await screen.findByText(/Nothing watched over this period yet/)).toBeTruthy();
+    await vi.waitFor(() => expect(screen.queryByRole("button", { name: "All time" })).toBeNull());
+    expect(screen.getByRole("button", { name: "30 days" })).toBeTruthy();
+  });
+});
+
+describe("me", () => {
+  const ME = {
+    id: "u-1",
+    login: "noemie",
+    display_name: "Noémie",
+    email: null,
+    has_avatar: false,
+    has_password: true,
+    household_profiles: 0,
+    onboarding: [],
+    state: "active",
+    verified_at: null,
+    created_at: "2025-03-01T10:00:00Z",
+  };
+
+  it("shows who I am, my level and my month, and sets the language right here", async () => {
+    const { bodies } = serve({
+      "/api/v1/me": ME,
+      "/api/v1/me/progression": { level: 7, xp: 1500, level_floor: 1000, next_level_at: 2000, coins: 320 },
+      "/api/v1/me/streak": { enabled: true, days: 5, best: 9 },
+      "/api/v1/media/insights": INSIGHTS,
+      "/api/v1/i18n/languages": {
+        default: "en",
+        items: [
+          { code: "en", name_native: "English", direction: "ltr" },
+          { code: "fr", name_native: "Français", direction: "ltr" },
+        ],
+      },
+      "/api/v1/me/preferences": { preferences: [{ key: "i18n.language", user_value: null }] },
+    });
+    mount(<ProfileView scrolled={false} />, "/app/me");
+    expect(await screen.findByRole("heading", { name: "Noémie" })).toBeTruthy();
+    expect(await screen.findByText("Level 7")).toBeTruthy();
+    expect(screen.getByText("500 XP to the next level")).toBeTruthy();
+    expect(screen.getByText("5 days in a row")).toBeTruthy();
+    expect(await screen.findByText("10 hr")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /My last 30 days/ }));
+    expect(screen.getByTestId("where").textContent).toBe("/app/me/stats");
+
+    fireEvent.click(screen.getByRole("button", { name: /^Language/ }));
+    const sheet = await screen.findByRole("dialog", { name: "Language" });
+    fireEvent.click(await within(sheet).findByRole("button", { name: "Français" }));
+    await vi.waitFor(() =>
+      expect(bodies).toContainEqual({ path: "/api/v1/me/preferences", body: { "i18n.language": "fr" } }),
+    );
+  });
+
+  it("opens the portal's state from the settings", async () => {
+    serve({ "/api/v1/me": ME, "/api/v1/maintenance": { items: [] } });
+    mount(<ProfileView scrolled={false} />, "/app/me");
+    await screen.findByRole("heading", { name: "Noémie" });
+    const row = await screen.findByRole("button", { name: /^Service status\s?Everything is working$/ });
+    expect(row.classList.contains("mc-setting")).toBe(true);
+    fireEvent.click(row);
+    expect(await screen.findByRole("dialog", { name: "Service status" })).toBeTruthy();
+  });
+});

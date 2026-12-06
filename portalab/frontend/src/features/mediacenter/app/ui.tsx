@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { createContext, type ReactNode, useContext, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router";
 import { api } from "../../../api/client";
 import { Icon } from "../../../design-system/components/Icon";
@@ -71,7 +72,9 @@ export function BottomSheet({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
-  return (
+  // over the whole app whoever opens it (the sticky top bar would hold it in its own layer otherwise)
+  const host = document.querySelector<HTMLElement>(".mc[data-variant='app']") ?? document.body;
+  return createPortal(
     <div className="mc-sheet mc-bsheet" data-variant="app" role="dialog" aria-modal="true" aria-label={label}>
       <button
         type="button"
@@ -87,7 +90,8 @@ export function BottomSheet({
         <div className="mc-bsheet__body">{children}</div>
         {footer ? <div className="mc-bsheet__footer">{footer}</div> : null}
       </div>
-    </div>
+    </div>,
+    host,
   );
 }
 

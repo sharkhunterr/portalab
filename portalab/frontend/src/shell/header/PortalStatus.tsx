@@ -1,67 +1,10 @@
 import * as PopoverPrimitive from "@radix-ui/react-popover";
-import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { api } from "../../api/client";
-import { systemPrefersReducedMotion } from "../../design-system/a11y/motion";
 import { Icon } from "../../design-system/components/Icon";
 import { useFormat } from "../../i18n/format/useFormat";
 import { useT } from "../../i18n/hooks/useT";
-import { useNavigationView } from "../nav/NavigationProvider";
-import {
-  ANNOUNCEMENT_ICONS,
-  type AnnouncementTone,
-  announcementTone,
-  DAY,
-  isRunning,
-  upcoming,
-  useAnnouncementBanners,
-  useMaintenances,
-  useOpenIncidents,
-} from "../status/portalStatus";
-import { useNow } from "../status/StatusBanner";
-
-const WEEK = 7 * DAY;
-const ICONS = {
-  ok: "heart",
-  incident: "alert",
-  maintenance: "wrench",
-  degraded: "warning",
-  announcement: "megaphone",
-  planned: "wrench",
-} as const;
-type State = keyof typeof ICONS;
-// the strongest tone among the announcements gives the icon and its colour
-const TONE_RANK: AnnouncementTone[] = ["critical", "warning", "success", "info"];
-// how long each signal stays when the icon goes round them: the first (the most serious) twice as long
-const STEP = 2400;
-
-interface Signal {
-  state: State;
-  count: number;
-  label: string;
-  icon: string;
-  tone?: AnnouncementTone;
-}
-
-function motionReduced(): boolean {
-  return document.documentElement.dataset.motion === "none" || systemPrefersReducedMotion();
-}
-
-/** Which signal the button shows now: the first, then each in turn when there are several. */
-function useTurn(length: number): number {
-  const [turn, setTurn] = useState(0);
-  useEffect(() => {
-    if (length < 2 || motionReduced()) {
-      setTurn(0);
-      return;
-    }
-    const at = turn % length;
-    const timer = window.setTimeout(() => setTurn((at + 1) % length), at === 0 ? STEP * 2 : STEP);
-    return () => window.clearTimeout(timer);
-  }, [turn, length]);
-  return length ? turn % length : 0;
-}
+import { announcementTone, isRunning } from "../status/portalStatus";
+import { usePortalSignals, useTurn } from "../status/signals";
 
 /**
  * 027: the control center — the portal's state at a glance in the header: a heart beating while all is
@@ -76,75 +19,20 @@ function useTurn(length: number): number {
 export function ControlCenterButton() {
   const t = useT();
   const format = useFormat();
-  const now = useNow();
-  const { view } = useNavigationView();
-  const canRead = view.groups.some((g) => g.entries.some((e) => e.key === "health.services"));
-  const open = useOpenIncidents();
-  const windows = useMaintenances();
-  const banners = useAnnouncementBanners();
-  const services = useQuery({
-    queryKey: ["shell", "health-summary"],
-    enabled: canRead,
-    retry: false,
-    refetchInterval: 60_000,
-    queryFn: async () =>
-      (
-        (await api.GET("/api/v1/services/health")).data as unknown as {
-          items: Array<{ state: string; degrades_portal?: boolean }>;
-        }
-      ).items,
-  });
-  const incidents = Array.isArray(open.data) ? open.data : [];
-  const week = upcoming(windows.data, WEEK, now);
-  const running = week.filter((m) => isRunning(m, now));
-  const soon = week.filter((m) => !isRunning(m, now) && Date.parse(m.starts_at) - now < DAY);
-  const announcements = Array.isArray(banners.data) ? banners.data : [];
-  const items = Array.isArray(services.data) ? services.data : [];
-  // services whose alerting rule leaves them out of the portal's health (internal ones) do not count
-  const troubled = items.filter(
-    (s) => s.degrades_portal !== false && (s.state === "unavailable" || s.state === "degraded"),
-  ).length;
-  const strongest =
-    TONE_RANK.find((tone) => announcements.some((a) => announcementTone(a.tone) === tone)) ?? "info";
-  const signals: Signal[] = [
-    incidents.length
-      ? {
-          state: "incident",
-          count: incidents.length,
-          label: t("shell:incidents", { count: incidents.length }),
-        }
-      : null,
-    running.length
-      ? {
-          state: "maintenance",
-          count: running.length,
-          label: t("shell:status.maintenanceRunning", { count: running.length }),
-        }
-      : null,
-    troubled
-      ? { state: "degraded", count: troubled, label: t("shell:health.degraded", { count: troubled }) }
-      : null,
-    announcements.length
-      ? {
-          state: "announcement",
-          count: announcements.length,
-          label: t("shell:status.announcementsShown", { count: announcements.length }),
-          tone: strongest,
-        }
-      : null,
-    soon.length
-      ? {
-          state: "planned",
-          count: soon.length,
-          label: t("shell:status.maintenancePlanned", { count: soon.length }),
-        }
-      : null,
-  ]
-    .filter((s): s is Omit<Signal, "icon"> => s !== null)
-    .map((s) => ({ ...s, icon: s.tone ? ANNOUNCEMENT_ICONS[s.tone] : ICONS[s.state] }));
+  const {
+    now,
+    canRead,
+    incidents,
+    week,
+    announcements,
+    services: items,
+    troubled,
+    signals,
+    ok,
+    empty,
+  } = usePortalSignals();
   const turn = useTurn(signals.length);
-  if (!incidents.length && !week.length && !announcements.length && !items.length) return null;
-  const ok: Signal = { state: "ok", count: 0, label: t("shell:health.ok"), icon: ICONS.ok };
+  if (empty) return null;
   const top = signals[0] ?? ok;
   const shown = signals[turn] ?? ok;
   const label = signals.length ? signals.map((s) => s.label).join(" · ") : ok.label;

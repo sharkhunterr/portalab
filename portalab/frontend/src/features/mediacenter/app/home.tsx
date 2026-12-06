@@ -7,6 +7,7 @@ import { useSite } from "../../../shell/site/site";
 import { useMe } from "../../auth/useAuth";
 import { imageUrl, type MediaCard, useShelf } from "../../media/api";
 import { type Category, Facts, Listening, usePrimary } from "../shared";
+import { StatusPulse } from "./StatusPulse";
 
 // --- the phone's top: who is here, the way out -----------------------------------------------------------
 function greetingKey(hour: number): string {
@@ -19,10 +20,13 @@ function greetingKey(hour: number): string {
 export function AppTop({
   scrolled,
   title,
+  onBack,
   children,
 }: {
   scrolled: boolean;
   title?: string | undefined;
+  /** a page under a tab (my statistics): the way back to it */
+  onBack?: (() => void) | undefined;
   children?: ReactNode;
 }) {
   const t = useT();
@@ -38,9 +42,26 @@ export function AppTop({
     >
       <div className="mc-apptop__bar">
         {title ? (
-          <h1 className="mc-apptop__title">{title}</h1>
+          <span className="mc-apptop__titled">
+            {onBack ? (
+              <button
+                type="button"
+                className="mc-icon-button"
+                aria-label={t("media:center.back")}
+                onClick={onBack}
+              >
+                <Icon name="chevron-left" size={22} />
+              </button>
+            ) : null}
+            <h1 className="mc-apptop__title">{title}</h1>
+          </span>
         ) : (
-          <span className="mc-hello">
+          <button
+            type="button"
+            className="mc-hello"
+            aria-label={t("media:center.me.open")}
+            onClick={() => navigate("/app/me", { viewTransition: true })}
+          >
             {me && name ? (
               <Avatar
                 name={name}
@@ -62,9 +83,10 @@ export function AppTop({
                   : site.name}
               </strong>
             </span>
-          </span>
+          </button>
         )}
         <span className="mc-top__end">
+          <StatusPulse />
           <Listening />
           <button
             type="button"

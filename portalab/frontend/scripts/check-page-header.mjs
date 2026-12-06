@@ -17,6 +17,7 @@ const EXEMPT = new Set([
   "features/media/player/PlayerPage", // 027 (#2): the video player covers the whole window, no page chrome
   "features/media/reader/ReaderPage", // #21: the book reader covers the whole window, no page chrome
   "features/retro/RetroPage", // 419: a game in its emulator covers the whole window, no page chrome
+  "features/mediacenter/MediaCenter", // issue 548: the TV screen and the phone app cover the whole window
 ]);
 
 function resolveModule(spec) {
