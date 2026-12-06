@@ -238,6 +238,7 @@ describe("my statistics", () => {
         ],
         requests: { total: 3, states: { available: 2, pending: 1 }, kinds: {}, available_rate: 0.66 },
       },
+      "/api/v1/media/insights/casting": { directors: [], actors: [] },
       "/api/v1/media/insights/categories": { categories: ["all", "movies", "series"] },
       "/api/v1/me/media/insights/locked": { locked: [] },
     });
