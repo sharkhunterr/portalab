@@ -16,7 +16,7 @@ import { BannerArt, FramedAvatar, StyledName, WornBadge } from "../../community/
 import { useCatalog } from "../../dashboard/api";
 import { WidgetPreview } from "../../dashboard/catalog/WidgetPreview";
 import { LevelUpPreview } from "../../gamification/levelup/LevelUpMoment";
-import { type Product, useProducts } from "../api";
+import { type Product, useProductsByKeys } from "../api";
 import { TYPE_ICONS } from "./ProductPoster";
 import "../../appearance/notification-looks.css";
 import { CardBoosterPack, ProductPack } from "../boosters/Boosters";
@@ -240,7 +240,7 @@ function CelebrationArt({ effect, size }: { effect: string | undefined; size: Ar
 }
 
 function PackArt({ keys, fallback }: { keys: string[]; fallback: ReactNode }) {
-  const products = useProducts({ category: "", q: "" });
+  const products = useProductsByKeys(keys.slice(0, 4)); // the four it shows, not the whole catalogue
   const inner = keys
     .map((key) => (products.data ?? []).find((p) => p.key === key))
     .filter((p): p is Product => Boolean(p))

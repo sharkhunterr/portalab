@@ -109,6 +109,41 @@ export function useCategories() {
   });
 }
 
+/** Issue 548: a few products by their keys (a pack's contents) — a page of the shop, not its whole catalogue. */
+export function useProductsByKeys(keys: readonly string[]) {
+  const wanted = [...new Set(keys)].sort().slice(0, 200);
+  return useQuery({
+    queryKey: [...KEY, "by-keys", wanted],
+    enabled: wanted.length > 0,
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const page = (
+        await api.GET("/api/v1/marketplace/products/page", {
+          params: { query: { keys: wanted.join(","), limit: 60 } as never },
+        })
+      ).data as { items?: Product[] } | undefined;
+      return Array.isArray(page?.items) ? page.items : [];
+    },
+  });
+}
+
+/** Issue 548: the packs that hold a product — asked of the server, not found in the whole catalogue. */
+export function usePacksContaining(key: string) {
+  return useQuery({
+    queryKey: [...KEY, "containing", key],
+    enabled: key !== "",
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const page = (
+        await api.GET("/api/v1/marketplace/products/page", {
+          params: { query: { contains: key, limit: 24 } as never },
+        })
+      ).data as { items?: Product[] } | undefined;
+      return Array.isArray(page?.items) ? page.items : [];
+    },
+  });
+}
+
 export function useProducts(filters: { category?: string; q?: string }) {
   return useQuery({
     queryKey: [...KEY, "products", filters],

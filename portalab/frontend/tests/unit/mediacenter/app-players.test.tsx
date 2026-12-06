@@ -136,23 +136,55 @@ describe("the shop", () => {
     ...extra,
   });
 
-  it("shows shelves from one catalogue, and filters it in the phone as one types", async () => {
+  it("asks the server a page at a time: the front's picks, a department's grid, its filters", async () => {
     const items = [
       product("gold", "Golden frame", { discount: { percent: 10, name: "Xmas" }, price_now: 90 }),
       product("neon", "Neon frame", { featured: true }),
       ...Array.from({ length: 40 }, (_, i) => product(`b-${i}`, `Badge ${i}`)),
     ];
-    const { asked } = serve({
-      "/api/v1/marketplace/products": items,
-      "/api/v1/marketplace/categories": [{ key: "looks", label_key: "marketplace:category.looks" }],
-    });
+    const asked: URL[] = [];
+    fake.handler = (request) => {
+      const url = new URL(request.url);
+      asked.push(url);
+      if (url.pathname === "/api/v1/marketplace/products/counts")
+        return json(200, [{ type: "badge", category: null, count: 42 }]);
+      if (url.pathname === "/api/v1/marketplace/products/page") {
+        const pick = url.searchParams.get("pick");
+        const q = url.searchParams.get("q");
+        const chosen = items.filter(
+          (p) =>
+            (pick !== "featured" || p.featured) &&
+            (pick !== "deal" || "discount" in p) &&
+            (!q || p.name.toLowerCase().includes(q)) &&
+            !["afford", "soon", "boosters", "mediacards", "free"].includes(pick ?? ""),
+        );
+        const offset = Number(url.searchParams.get("offset") ?? 0);
+        const limit = Number(url.searchParams.get("limit") ?? 24);
+        return json(200, { items: chosen.slice(offset, offset + limit), total: chosen.length });
+      }
+      return json(200, url.pathname.endsWith("/list") ? { items: [] } : []);
+    };
     mount(<ShopView scrolled={false} />, "/app/shop");
-    // the portal's showcase: the spotlight, then its picks
     expect(await screen.findByRole("region", { name: "Spotlight" })).toBeTruthy();
-    expect(screen.getByRole("region", { name: "On sale" })).toBeTruthy();
+    expect(await screen.findByRole("region", { name: "On sale" })).toBeTruthy();
+    // the whole catalogue is never asked
+    expect(asked.some((u) => u.pathname === "/api/v1/marketplace/products")).toBe(false);
+    expect(
+      asked.every((u) => !u.pathname.endsWith("/page") || Number(u.searchParams.get("limit")) <= 24),
+    ).toBe(true);
     fireEvent.change(screen.getByPlaceholderText(/search/i), { target: { value: "neon" } });
     expect(await screen.findByText("1 product")).toBeTruthy();
-    expect(screen.getAllByText("Neon frame").length).toBeGreaterThan(0); // its card (and its poster's art)
-    expect(asked.filter((u) => u.pathname === "/api/v1/marketplace/products")).toHaveLength(1);
+    expect(asked.some((u) => u.pathname.endsWith("/page") && u.searchParams.get("q") === "neon")).toBe(true);
+    // the showcase's filters, in a sheet
+    fireEvent.click(screen.getByRole("button", { name: /Filters/ }));
+    const sheet = await screen.findByRole("dialog", { name: "Filters" });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Price, low to high" }));
+    await vi.waitFor(() =>
+      expect(
+        asked.some(
+          (u) => u.pathname.endsWith("/page") && (u.searchParams.get("sort") ?? "").startsWith("price"),
+        ),
+      ).toBe(true),
+    );
   });
 });

@@ -2020,6 +2020,7 @@
   "center.shop.noProject": "This project does not exist or is not visible to you.",
   "center.shop.nothing": "Nothing matches in the shop.",
   "center.shop.search": "Search the shop",
+  "center.shop.clearFilters": "Clear the filters",
   "center.shop.short": "{amount} Coins short",
   "center.media.requestsTab": "Requests",
   "center.today.agenda": "Agenda",

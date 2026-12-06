@@ -1175,3 +1175,28 @@ button.mc-project:focus-visible {
     animation: none;
   }
 }
+/* a department's products: their number, the filters' button */
+.mc-shop__count {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+.mc-shop__count p {
+  margin: 0;
+}
+.mc-shop__filters {
+  display: grid;
+  gap: 0.6rem;
+}
+.mc-shop__filters h3 {
+  margin: 0.4rem 0 0;
+  color: var(--mc-muted);
+  font-size: 0.78rem;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.mc-shop__shelfchips {
+  padding-inline: var(--mc-pad); /* the chips scroll to the screen's edges from there */
+}

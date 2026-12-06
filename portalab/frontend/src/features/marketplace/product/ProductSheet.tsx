@@ -13,7 +13,7 @@ import { useAssistantPage } from "../../ai/pageContext";
 import { HdTag, isHdProduct } from "../../appearance/Rarity";
 import { useHasPermission } from "../../authz/useMyPermissions";
 import { showLevelUp } from "../../gamification/levelup/LevelUpMoment";
-import { type Product, useAcquire, useDescribe, useProducts } from "../api";
+import { type Product, useAcquire, useDescribe, usePacksContaining, useProductsByKeys } from "../api";
 import { BoosterActions, BoosterDetails } from "../boosters/Boosters";
 import { Price, priceOf } from "../catalog/Price";
 import { ProductArt, TYPE_BADGE_ICON } from "../catalog/ProductArt";
@@ -64,8 +64,8 @@ function PackItem({ item }: { item: Product }) {
 
 function PackContents({ product }: { product: Product }) {
   const t = useT();
-  const products = useProducts({ category: "", q: "" });
   const keys = Array.isArray(product.preview?.products) ? (product.preview.products as string[]) : [];
+  const products = useProductsByKeys(keys); // issue 548: the pack's contents only, not the catalogue
   const items = keys
     .map((key) => (products.data ?? []).find((p) => p.key === key))
     .filter((p): p is Product => Boolean(p));
@@ -96,7 +96,7 @@ function PackContents({ product }: { product: Product }) {
  */
 function InPacks({ product }: { product: Product }) {
   const t = useT();
-  const products = useProducts({ category: "", q: "" });
+  const products = usePacksContaining(product.key); // issue 548: asked of the server
   const packs = (products.data ?? []).filter(
     (p) =>
       p.type === "bundle" &&

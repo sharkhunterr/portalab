@@ -2020,6 +2020,7 @@
   "center.shop.noProject": "Ce projet n’existe pas ou ne t’est pas visible.",
   "center.shop.nothing": "Rien ne correspond dans la boutique.",
   "center.shop.search": "Chercher dans la boutique",
+  "center.shop.clearFilters": "Effacer les filtres",
   "center.shop.short": "Il te manque {amount} Coins",
   "center.media.requestsTab": "Demandes",
   "center.today.agenda": "Agenda",

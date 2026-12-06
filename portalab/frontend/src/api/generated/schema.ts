@@ -7930,6 +7930,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/marketplace/products/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Products Counts
+         * @description Issue 548: how many products of each kind (and collection) are on offer — the departments' and shelves'
+         *     counts, without the catalogue.
+         */
+        get: operations["products_counts_api_v1_marketplace_products_counts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/marketplace/products/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Products Page
+         * @description Issue 548: a page of the shop, filtered and sorted on the server (the whole catalogue is heavy on a
+         *     phone) — the portal showcase's departments (their kinds and collection), search, rarity, « only » flags,
+         *     picks and sorts; ``coins``: the member's, for what is within reach; ``cards``: the Mediacards' boosters
+         *     too; ``keys``: these products only (a pack's contents); ``contains``: the packs holding that product.
+         */
+        get: operations["products_page_api_v1_marketplace_products_page_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/marketplace/products/{key}": {
         parameters: {
             query?: never;
@@ -18381,6 +18425,15 @@ export interface components {
             /** Confirmation */
             confirmation?: string | null;
         };
+        /** MarketplaceCountOut */
+        MarketplaceCountOut: {
+            /** Category */
+            category: string | null;
+            /** Count */
+            count: number;
+            /** Type */
+            type: string;
+        };
         /** MarketplaceDiscountOut */
         MarketplaceDiscountOut: {
             /** Campaign */
@@ -18469,6 +18522,13 @@ export interface components {
             revoke_ground: string | null;
             /** State */
             state: string;
+        };
+        /** MarketplacePageOut */
+        MarketplacePageOut: {
+            /** Items */
+            items: components["schemas"]["MarketplaceProductOut"][];
+            /** Total */
+            total: number;
         };
         /**
          * MarketplacePresentationIn
@@ -39889,6 +39949,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MarketplaceProductOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    products_counts_api_v1_marketplace_products_counts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketplaceCountOut"][];
+                };
+            };
+        };
+    };
+    products_page_api_v1_marketplace_products_page_get: {
+        parameters: {
+            query?: {
+                types?: string | null;
+                category?: string | null;
+                not_category?: string | null;
+                q?: string | null;
+                keys?: string | null;
+                contains?: string | null;
+                rarity?: string | null;
+                only?: string | null;
+                pick?: string | null;
+                sort?: string;
+                coins?: number;
+                cards?: boolean;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketplacePageOut"];
                 };
             };
             /** @description Validation Error */

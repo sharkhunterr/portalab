@@ -3,6 +3,8 @@ type, price, conditions **with the viewer's eligibility by name**, refund policy
 ownership), ``marketplace.purchase`` to acquire (``Idempotency-Key``), and the member's own purchases,
 owned products, configuration and refunds."""
 
+import asyncio
+import time
 from collections.abc import Mapping, Sequence
 from datetime import date, datetime, timedelta
 from typing import Annotated, Any
@@ -327,6 +329,41 @@ async def products(
     type: Annotated[str | None, Query(max_length=96)] = None,
     q: Annotated[str | None, Query(max_length=64)] = None,
 ) -> list[MarketplaceProductOut]:
+    return await _offered(principal, module, category, type, q)
+
+
+# issue 548: the shop's front asks several pages at once — the offer computed once for them, a few seconds
+KEPT_SECONDS = 10.0
+_KEPT: dict[tuple[UUID, str, str], tuple[float, list[MarketplaceProductOut]]] = {}
+_KEEPING: dict[tuple[UUID, str, str], asyncio.Lock] = {}
+
+
+async def _offered_kept(
+    principal: Principal, module: MarketplaceModule, category: str | None, q: str | None
+) -> list[MarketplaceProductOut]:
+    key = (_me(principal), category or "", q or "")
+    async with _KEEPING.setdefault(key, asyncio.Lock()):
+        kept = _KEPT.get(key)
+        if kept is not None and time.monotonic() - kept[0] < KEPT_SECONDS:
+            return kept[1]
+        offered = await _offered(principal, module, category, None, q)
+        if len(_KEPT) > 2000:
+            _KEPT.clear()
+            _KEEPING.clear()
+        _KEPT[key] = (time.monotonic(), offered)
+        return offered
+
+
+def _forget(user: UUID) -> None:
+    """A purchase changes what the member owns: the offer kept for them is asked again."""
+    for key in [k for k in _KEPT if k[0] == user]:
+        _KEPT.pop(key, None)
+
+
+async def _offered(
+    principal: Principal, module: MarketplaceModule, category: str | None, type: str | None, q: str | None
+) -> list[MarketplaceProductOut]:
+    """The products on offer to the member, as the shop tells them (owned, locked, stock, discounts…)."""
     user = _me(principal)
     await module.openings.unlock(user)  # #81: what a booster gave early, usable once its conditions are met
     mine = await owned_ids(module, user)
@@ -355,6 +392,156 @@ async def products(
         )
         for p, v in rows
     ]
+
+
+# --- issue 548: the shop a page at a time (the phone app), filtered and sorted as the portal's showcase -----
+RARITY_RANK = {"legendary": 0, "epic": 1, "rare": 2, "common": 3}
+SORTS = ("recommended", "priceAsc", "priceDesc", "rarity", "name")
+PICKS = ("afford", "deal", "soon", "boosters", "mediacards", "free", "featured")
+ONLY = ("afford", "unowned", "deal")
+PICK = r"^(afford|deal|soon|boosters|mediacards|free|featured)$"
+
+
+class MarketplacePageOut(BaseModel):
+    items: list[MarketplaceProductOut]
+    total: int
+
+
+class MarketplaceCountOut(BaseModel):
+    type: str
+    category: str | None
+    count: int
+
+
+def _price(p: MarketplaceProductOut) -> int:
+    return p.price_now if p.price_now is not None else (p.price_coins or 0)
+
+
+def _mine(p: MarketplaceProductOut) -> bool:
+    return p.owned and not p.repeatable
+
+
+def _sold_out(p: MarketplaceProductOut) -> bool:
+    return p.remaining == 0 and not _mine(p)
+
+
+def _buyable(p: MarketplaceProductOut) -> bool:
+    return not _mine(p) and not _sold_out(p)
+
+
+def _pick(name: str, p: MarketplaceProductOut, coins: int) -> bool:
+    if name == "featured":
+        return p.featured and _buyable(p)
+    if not _buyable(p):
+        return False
+    if name == "afford":
+        return not p.locked and 0 < _price(p) <= coins
+    if name == "deal":
+        return p.discount is not None
+    if name == "soon":
+        return p.remaining is not None and 0 < p.remaining <= 5
+    if name == "boosters":
+        return p.type == "booster"
+    if name == "mediacards":
+        return p.type == "card_booster"
+    return not p.price_coins  # free
+
+
+def _order(sort: str) -> Any:
+    if sort == "priceAsc":
+        return lambda p: (_price(p), p.name)
+    if sort == "priceDesc":
+        return lambda p: (-_price(p), p.name)
+    if sort == "rarity":
+        return lambda p: (RARITY_RANK.get(p.rarity, 3), -_price(p), p.name)
+    if sort == "name":
+        return lambda p: p.name.casefold()
+    return lambda p: (_sold_out(p), not p.featured, p.discount is None, _price(p), p.name)
+
+
+def _shelf(token: str) -> tuple[str, str | None, str | None]:
+    """A kind of product, with the collection it must (``bundle@ultimate``) or must not (``bundle!ultimate``)
+    be in — the showcase's shelves (theme packs among the themes, the other packs apart)."""
+    if "@" in token:
+        kind, collection = token.split("@", 1)
+        return kind, collection, None
+    if "!" in token:
+        kind, collection = token.split("!", 1)
+        return kind, None, collection
+    return token, None, None
+
+
+def _on(shelf: tuple[str, str | None, str | None], p: MarketplaceProductOut) -> bool:
+    kind, inside, outside = shelf
+    if p.type != kind:
+        return False
+    return (inside is None or p.category == inside) and (outside is None or p.category != outside)
+
+
+def _held(p: MarketplaceProductOut) -> list[str]:
+    """The products a pack holds (its preview), by key."""
+    held = (p.preview or {}).get("products")
+    return [str(k) for k in held] if isinstance(held, list) else []
+
+
+def _words(value: str | None, allowed: tuple[str, ...] | None = None, limit: int = 40) -> list[str]:
+    words = [w.strip() for w in (value or "").split(",") if w.strip()][:limit]
+    return [w for w in words if allowed is None or w in allowed]
+
+
+@router.get("/marketplace/products/page", response_model=MarketplacePageOut)
+async def products_page(
+    principal: Reader,
+    module: Module,
+    types: Annotated[str | None, Query(max_length=2000, pattern=r"^[a-z0-9_.:,@!-]*$")] = None,
+    category: Annotated[str | None, Query(max_length=64)] = None,
+    not_category: Annotated[str | None, Query(max_length=64)] = None,
+    q: Annotated[str | None, Query(max_length=64)] = None,
+    keys: Annotated[str | None, Query(max_length=4000, pattern=r"^[A-Za-z0-9_.:,-]*$")] = None,
+    contains: Annotated[str | None, Query(max_length=96)] = None,
+    rarity: Annotated[str | None, Query(pattern=r"^(common|rare|epic|legendary)$")] = None,
+    only: Annotated[str | None, Query(max_length=64, pattern=r"^[a-z,]*$")] = None,
+    pick: Annotated[str | None, Query(pattern=PICK)] = None,
+    sort: Annotated[str, Query(pattern=r"^(recommended|priceAsc|priceDesc|rarity|name)$")] = "recommended",
+    coins: Annotated[int, Query(ge=0, le=10**9)] = 0,
+    cards: bool = True,
+    offset: Annotated[int, Query(ge=0, le=100_000)] = 0,
+    limit: Annotated[int, Query(ge=1, le=60)] = 24,
+) -> MarketplacePageOut:
+    """Issue 548: a page of the shop, filtered and sorted on the server (the whole catalogue is heavy on a
+    phone) — the portal showcase's departments (their kinds and collection), search, rarity, « only » flags,
+    picks and sorts; ``coins``: the member's, for what is within reach; ``cards``: the Mediacards' boosters
+    too; ``keys``: these products only (a pack's contents); ``contains``: the packs holding that product."""
+    wanted = [_shelf(token) for token in _words(types, limit=60)]
+    chosen = set(_words(keys, limit=200))
+    flags = set(_words(only, ONLY))
+    rows = [
+        p
+        for p in await _offered_kept(principal, module, category or None, q)
+        if (not wanted or any(_on(shelf, p) for shelf in wanted))
+        and (not chosen or p.key in chosen)
+        and (not contains or contains in _held(p))
+        and (not not_category or p.category != not_category)
+        and (cards or p.type != "card_booster")
+        and (not rarity or p.rarity == rarity)
+        and (not pick or _pick(pick, p, coins))
+        and ("afford" not in flags or _pick("afford", p, coins))
+        and ("unowned" not in flags or not _mine(p))
+        and ("deal" not in flags or _pick("deal", p, coins))
+    ]
+    rows.sort(key=_order(sort))
+    return MarketplacePageOut(items=rows[offset : offset + limit], total=len(rows))
+
+
+@router.get("/marketplace/products/counts", response_model=list[MarketplaceCountOut])
+async def products_counts(principal: Reader, module: Module) -> list[MarketplaceCountOut]:
+    """Issue 548: how many products of each kind (and collection) are on offer — the departments' and shelves'
+    counts, without the catalogue."""
+    counted: dict[tuple[str, str | None], int] = {}
+    for p in await _offered_kept(principal, module, None, None):
+        counted[(p.type, p.category)] = counted.get((p.type, p.category), 0) + 1
+    ordered = sorted(counted.items(), key=str)
+    return [MarketplaceCountOut(type=t, category=c, count=n) for (t, c), n in ordered]
 
 
 @router.get("/marketplace/products/{key}", response_model=MarketplaceProductOut)
@@ -394,6 +581,7 @@ async def acquire(
     idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key", max_length=100)] = None,
 ) -> MarketplaceOwnershipOut:
     row = await module.purchases.acquire(principal, key, idempotency_key or str(uuid4()))
+    _forget(_me(principal))
     return await ownership_out(module, row)
 
 

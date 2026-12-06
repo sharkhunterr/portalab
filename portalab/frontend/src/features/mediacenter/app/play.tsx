@@ -24,7 +24,7 @@ import { useMyStreak } from "../../gamification/boost";
 import { fillDays, useTimeline } from "../../gamification/progression/GainTimeline";
 import { deadlineOf, ordered, type QuestItem, useQuestText } from "../../gamification/quests/QuestList";
 import { Empty, Ghosts, Group, Item, Pill, Screen, Section, Tile, Tiles, useAgo, useAllowed } from "./kit";
-import { ShopCard, useCatalogue } from "./shop";
+import { ShopCard, useShopPages } from "./shop";
 import { BottomSheet, Chips, Progress } from "./ui";
 import "./play.css";
 
@@ -150,10 +150,11 @@ export function PlayView({ scrolled }: { scrolled: boolean }) {
   };
   const quests = useMyQuests(can.quests);
   const packs = usePacks(can.cards);
-  const catalogue = useCatalogue(can.shop);
+  // the shop's featured products: one small page, never the whole catalogue
+  const catalogue = useShopPages({ pick: "featured" }, 12, can.shop);
   const open = ordered(quests.data ?? []).open;
   const unopened = (packs.data ?? []).filter((p) => !p.opened_at);
-  const featured = (catalogue.data ?? []).filter((p) => p.featured && !p.owned).slice(0, 12);
+  const featured = catalogue.data?.pages[0]?.items ?? [];
   const go = (to: string) => navigate(to, { viewTransition: true });
   const playing = can.games || can.quests;
   const nothing = !Object.values(can).some(Boolean);

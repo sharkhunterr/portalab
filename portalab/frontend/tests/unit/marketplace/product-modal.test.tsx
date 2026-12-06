@@ -56,6 +56,18 @@ function show(entry = "/marketplace", products = PRODUCTS) {
       return json(200, { permissions: ["marketplace.read", "marketplace.purchase"], roles: ["user"] });
     }
     if (path === "/api/v1/marketplace/products") return json(200, products);
+    if (path === "/api/v1/marketplace/products/page") {
+      // issue 548: a pack's contents (keys) or the packs holding a product (contains), asked of the server
+      const query = new URL(request.url).searchParams;
+      const keys = (query.get("keys") ?? "").split(",").filter(Boolean);
+      const contains = query.get("contains");
+      const items = products.filter(
+        (p) =>
+          (!keys.length || keys.includes(p.key)) &&
+          (!contains || ((p.preview?.products as string[] | undefined) ?? []).includes(contains)),
+      );
+      return json(200, { items, total: items.length });
+    }
     if (path.startsWith("/api/v1/marketplace/products/")) {
       return json(
         200,

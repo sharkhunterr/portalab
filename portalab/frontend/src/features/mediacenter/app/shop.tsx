@@ -1,6 +1,16 @@
-import { useQuery } from "@tanstack/react-query";
-import { type CSSProperties, useEffect, useId, useMemo, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { type CSSProperties, useEffect, useId, useRef, useState } from "react";
+import { useNavigate, useParams, useSearchParams } from "react-router";
+import { useCollectsCards } from "../../cards/collects";
+import {
+  DEPARTMENTS,
+  type Department,
+  onShelf,
+  type Shelf,
+  shelfLabel,
+  usePluginShelves,
+  withPluginShelves,
+} from "../../marketplace/catalog/departments";
 import { LazyArt } from "../../marketplace/catalog/LazyArt";
 import { ProductSheet, TryOn } from "../../marketplace/product/ProductSheet";
 import "../../marketplace/marketplace.css";
@@ -16,7 +26,6 @@ import {
   type Product,
   type Project,
   useAcquire,
-  useCategories,
   useFund,
   useProduct,
   useProject,
@@ -26,7 +35,7 @@ import {
 } from "../../marketplace/api";
 import { TYPE_ICONS } from "../../marketplace/catalog/ProductPoster";
 import { productTypeLabel } from "../../marketplace/typeLabel";
-import { Empty, Ghosts, Group, Item, Pill, Screen, Section, useAgo, useGo } from "./kit";
+import { Empty, Ghosts, Group, Item, Pill, Screen, Section, Tile, Tiles, useAgo, useGo } from "./kit";
 import { BottomSheet, Chips, Progress, Sentinel } from "./ui";
 import "./play.css";
 
@@ -128,21 +137,83 @@ function Balance() {
   );
 }
 
-/** The shop's whole catalogue, asked once and kept a while (the shop, its shelves, the « play » hub share it):
- * choosing a department or typing filters it in the phone, with no new request. */
-export function useCatalogue(enabled = true) {
-  return useQuery({
-    queryKey: ["marketplace", "products", {}],
+// --- issue 548: the shop a page at a time, filtered and sorted by the server (the catalogue is 1.5 MB) ----------
+export interface ShopQuery {
+  types?: string | undefined;
+  q?: string | undefined;
+  rarity?: string | undefined;
+  only?: string | undefined;
+  pick?: string | undefined;
+  sort?: string | undefined;
+}
+
+const PAGE = 24;
+const RAIL = 12;
+const SORTS = ["recommended", "priceAsc", "priceDesc", "rarity", "name"] as const;
+const RARITIES = ["common", "rare", "epic", "legendary"] as const;
+const ONLY = ["afford", "unowned", "deal"] as const;
+
+/** A shelf's kinds as the server reads them: a kind within (``@``) or without (``!``) a collection. */
+function typesOf(shelves: Shelf[]): string {
+  return shelves
+    .flatMap((shelf) =>
+      shelf.types.map((type) =>
+        shelf.category
+          ? `${type}@${shelf.category}`
+          : shelf.notCategory
+            ? `${type}!${shelf.notCategory}`
+            : type,
+      ),
+    )
+    .join(",");
+}
+
+/** Pages of the shop for a query — the member's coins (what is within reach) and whether they collect cards. */
+export function useShopPages(query: ShopQuery, limit = PAGE, enabled = true) {
+  const coins = useProgression().data?.coins ?? 0;
+  const cards = useCollectsCards();
+  return useInfiniteQuery({
+    queryKey: ["marketplace", "page", query, limit, coins, cards],
     enabled,
-    staleTime: 5 * 60_000,
-    queryFn: async () =>
-      ((await api.GET("/api/v1/marketplace/products", { params: { query: {} } })).data ?? []) as Product[],
+    staleTime: 60_000,
+    initialPageParam: 0,
+    getNextPageParam: (last: { items: Product[]; total: number }, pages) => {
+      const loaded = pages.reduce((sum, page) => sum + page.items.length, 0);
+      return loaded < last.total && last.items.length ? loaded : undefined;
+    },
+    queryFn: async ({ pageParam }) => {
+      const params = Object.fromEntries(Object.entries(query).filter(([, value]) => value));
+      const page = (
+        await api.GET("/api/v1/marketplace/products/page", {
+          params: { query: { ...params, coins, cards, offset: pageParam, limit } as never },
+        })
+      ).data as { items?: Product[]; total?: number } | undefined;
+      return { items: Array.isArray(page?.items) ? page.items : [], total: page?.total ?? 0 };
+    },
   });
 }
 
-const PAGE = 30;
+/** How many products of each kind (and collection) are on offer: the departments' and shelves' counts. */
+function useCounts() {
+  return useQuery({
+    queryKey: ["marketplace", "counts"],
+    staleTime: 5 * 60_000,
+    queryFn: async () =>
+      ((await api.GET("/api/v1/marketplace/products/counts")).data ?? []) as Array<{
+        type: string;
+        category: string | null;
+        count: number;
+      }>,
+  });
+}
 
-function useDebounced<T>(value: T, ms = 220): T {
+function countOn(counts: Array<{ type: string; category: string | null; count: number }>, shelves: Shelf[]) {
+  return counts
+    .filter((c) => shelves.some((s) => onShelf(s, { type: c.type, category: c.category } as Product)))
+    .reduce((sum, c) => sum + c.count, 0);
+}
+
+function useDebounced<T>(value: T, ms = 300): T {
   const [settled, setSettled] = useState(value);
   useEffect(() => {
     const timer = window.setTimeout(() => setSettled(value), ms);
@@ -151,42 +222,53 @@ function useDebounced<T>(value: T, ms = 220): T {
   return settled;
 }
 
-function fold(text: string): string {
-  return text
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLocaleLowerCase();
-}
-
+/**
+ * The shop as the portal's showcase (issue 548): its departments as chips, a search, and — on its front — the
+ * spotlight, the picks made for me and the departments as tiles with their counts; a department (or a search)
+ * its shelves, the filters of the showcase (sort, rarity, « only… ») in a sheet, and a grid growing as one
+ * scrolls. Every list is a page asked of the server: the catalogue is never loaded whole.
+ */
 export function ShopView({ scrolled }: { scrolled: boolean }) {
   const t = useT();
   const navigate = useNavigate();
   const id = useId();
-  const nameOf = useProductName();
-  const categories = useCategories();
-  const [category, setCategory] = useState("");
-  const [typed, setTyped] = useState("");
-  const q = fold(useDebounced(typed.trim()));
-  const catalogue = useCatalogue();
-  const all = catalogue.data ?? [];
-  const [shown, setShown] = useState(PAGE);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new filter starts from its first cards
-  useEffect(() => setShown(PAGE), [category, q]);
-  const browsing = !category && !q;
-  const list = useMemo(
-    () =>
-      browsing
-        ? []
-        : all.filter(
-            (p) =>
-              (!category || p.category === category) &&
-              (!q ||
-                fold(nameOf(p)).includes(q) ||
-                Object.values(p.names ?? {}).some((n) => fold(String(n)).includes(q)) ||
-                fold(productTypeLabel(t, p.type)).includes(q)),
-          ),
-    [all, category, q, nameOf, t, browsing],
-  );
+  const [params, setParams] = useSearchParams();
+  const counts = useCounts().data ?? [];
+  const departments = withPluginShelves(DEPARTMENTS, usePluginShelves());
+  const department = departments.find((d) => d.key === params.get("d")) ?? null;
+  const shelf = department?.shelves.find((s) => s.key === params.get("s")) ?? null;
+  const [typed, setTyped] = useState(params.get("q") ?? "");
+  const q = useDebounced(typed.trim());
+  const sort = (SORTS as readonly string[]).includes(params.get("sort") ?? "")
+    ? (params.get("sort") as string)
+    : "recommended";
+  const rarity = params.get("r") ?? "";
+  const only = (params.get("only") ?? "").split(",").filter((f) => (ONLY as readonly string[]).includes(f));
+  const [filtering, setFiltering] = useState(false);
+  const set = (changes: Record<string, string | null>) =>
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        for (const [name, value] of Object.entries(changes)) {
+          if (value) next.set(name, value);
+          else next.delete(name);
+        }
+        return next;
+      },
+      { replace: true },
+    );
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the search in the address, for « back »
+  useEffect(() => set({ q: q || null }), [q]);
+  const home = !department && !q;
+  const shelves = shelf ? [shelf] : (department?.shelves ?? []);
+  const query: ShopQuery = {
+    types: shelves.length ? typesOf(shelves) : undefined,
+    q: q || undefined,
+    rarity: rarity || undefined,
+    only: only.join(",") || undefined,
+    sort,
+  };
+  const filters = (rarity ? 1 : 0) + only.length + (sort !== "recommended" ? 1 : 0);
   return (
     <Screen
       title={t("nav:nav.marketplace")}
@@ -206,21 +288,17 @@ export function ShopView({ scrolled }: { scrolled: boolean }) {
               {t("marketplace:owned.title")}
             </button>
           </div>
-          {categories.data?.length ? (
-            <Chips
-              label={t("marketplace:vitrine.departments")}
-              value={category}
-              onChange={setCategory}
-              options={[
-                { value: "", label: t("marketplace:vitrine.everything") },
-                ...categories.data.map((c) => ({
-                  value: c.key,
-                  label: t(c.label_key),
-                  icon: c.icon ?? undefined,
-                })),
-              ]}
-            />
-          ) : null}
+          <Chips
+            label={t("marketplace:vitrine.departments")}
+            value={department?.key ?? ""}
+            onChange={(key) => set({ d: key || null, s: null })}
+            options={[
+              { value: "", label: t("marketplace:vitrine.home"), icon: "sparkles" },
+              ...departments
+                .filter((d) => countOn(counts, d.shelves) > 0 || !counts.length)
+                .map((d) => ({ value: d.key, label: t(`marketplace:department.${d.key}`), icon: d.icon })),
+            ]}
+          />
         </>
       }
     >
@@ -231,25 +309,139 @@ export function ShopView({ scrolled }: { scrolled: boolean }) {
           id={`${id}-q`}
           type="search"
           value={typed}
+          maxLength={64}
           placeholder={t("media:center.shop.search")}
           onChange={(event) => setTyped(event.target.value)}
         />
       </label>
-      {catalogue.isPending ? (
-        <Ghosts count={4} />
-      ) : browsing ? (
-        <ShopShelves
-          products={all}
-          categories={categories.data ?? []}
-          onCategory={(key) => setCategory(key)}
+      {home ? (
+        <ShopFront
+          departments={departments}
+          counts={counts}
+          onDepartment={(key) => set({ d: key, s: null })}
         />
-      ) : !list.length ? (
+      ) : (
+        <>
+          {department && department.shelves.length > 1 ? (
+            <div className="mc-shop__shelfchips">
+              <Chips
+                label={t("marketplace:shop.byType")}
+                value={shelf?.key ?? ""}
+                onChange={(key) => set({ s: key || null })}
+                options={[
+                  {
+                    value: "",
+                    label: `${t("marketplace:vitrine.all")} · ${countOn(counts, department.shelves)}`,
+                  },
+                  ...department.shelves
+                    .filter((s) => countOn(counts, [s]) > 0 || !counts.length)
+                    .map((s) => ({ value: s.key, label: `${shelfLabel(t, s)} · ${countOn(counts, [s])}` })),
+                ]}
+              />
+            </div>
+          ) : null}
+          <ShopGrid query={query} filters={filters} onFilters={() => setFiltering(true)} />
+        </>
+      )}
+      {filtering ? (
+        <BottomSheet
+          label={t("marketplace:vitrine.filters")}
+          title={t("marketplace:vitrine.filters")}
+          onClose={() => setFiltering(false)}
+        >
+          <div className="mc-shop__filters">
+            <h3>{t("marketplace:vitrine.sort")}</h3>
+            <Chips
+              label={t("marketplace:vitrine.sort")}
+              wrap
+              value={sort}
+              onChange={(value) => set({ sort: value === "recommended" ? null : value })}
+              options={SORTS.map((s) => ({ value: s, label: t(`marketplace:vitrine.sortBy.${s}`) }))}
+            />
+            <h3>{t("marketplace:shop.rarity")}</h3>
+            <Chips
+              label={t("marketplace:shop.rarity")}
+              wrap
+              value={rarity}
+              onChange={(value) => set({ r: value || null })}
+              options={[
+                { value: "", label: t("marketplace:vitrine.all") },
+                ...RARITIES.map((r) => ({ value: r, label: t(`marketplace:rarity.${r}`) })),
+              ]}
+            />
+            <h3>{t("marketplace:vitrine.filters")}</h3>
+            <fieldset className="mc-chips" data-wrap>
+              <legend className="mc-sr">{t("marketplace:vitrine.filters")}</legend>
+              {ONLY.map((flag) => (
+                <button
+                  key={flag}
+                  type="button"
+                  className="mc-chip"
+                  aria-pressed={only.includes(flag)}
+                  onClick={() =>
+                    set({
+                      only:
+                        (only.includes(flag) ? only.filter((f) => f !== flag) : [...only, flag]).join(",") ||
+                        null,
+                    })
+                  }
+                >
+                  {only.includes(flag) ? <Icon name="check" size={14} /> : null}
+                  {t(`marketplace:vitrine.only.${flag}`)}
+                </button>
+              ))}
+            </fieldset>
+            {filters ? (
+              <button
+                type="button"
+                className="mc-button"
+                onClick={() => set({ sort: null, r: null, only: null })}
+              >
+                <Icon name="close" size={18} />
+                {t("media:center.shop.clearFilters")}
+              </button>
+            ) : null}
+          </div>
+        </BottomSheet>
+      ) : null}
+    </Screen>
+  );
+}
+
+/** A department's (or a search's) products: their number, the filters' button, a grid growing as one scrolls. */
+function ShopGrid({
+  query,
+  filters,
+  onFilters,
+}: {
+  query: ShopQuery;
+  filters: number;
+  onFilters: () => void;
+}) {
+  const t = useT();
+  const pages = useShopPages(query);
+  const items = (pages.data?.pages ?? []).flatMap((page) => page.items);
+  const total = pages.data?.pages[0]?.total ?? 0;
+  return (
+    <>
+      <div className="mc-shop__count mc-pad">
+        <p className="mc-muted">
+          {pages.isPending ? "\u00a0" : t("media:center.shop.count", { count: total })}
+        </p>
+        <button type="button" className="mc-chip" aria-pressed={filters > 0} onClick={onFilters}>
+          <Icon name="sliders" size={15} />
+          {t("marketplace:vitrine.filters")}
+          {filters ? ` · ${filters}` : ""}
+        </button>
+      </div>
+      {pages.isPending ? (
+        <Ghosts count={4} />
+      ) : !items.length ? (
         <Empty icon="shop" title={t("media:center.shop.nothing")} />
       ) : (
         <>
-          <p className="mc-muted mc-pad">{t("media:center.shop.count", { count: list.length })}</p>
           <div className="mc-shop__grid">
-            {list.slice(0, shown).map((product, i) => (
+            {items.map((product, i) => (
               <span
                 key={product.key}
                 className="mc-shop__cell"
@@ -259,66 +451,73 @@ export function ShopView({ scrolled }: { scrolled: boolean }) {
               </span>
             ))}
           </div>
-          <Sentinel enabled={shown < list.length} onVisible={() => setShown((n) => n + PAGE)} />
+          <Sentinel
+            enabled={Boolean(pages.hasNextPage) && !pages.isFetchingNextPage}
+            onVisible={() => void pages.fetchNextPage()}
+          />
         </>
       )}
-    </Screen>
+    </>
   );
 }
 
-/** The shop's front: the deals, what is put forward, then each department as a shelf of a dozen. */
-function ShopShelves({
-  products,
-  categories,
-  onCategory,
+/** The shop's front, as the portal's showcase: the spotlight, the picks made for me, then the departments. */
+function ShopFront({
+  departments,
+  counts,
+  onDepartment,
 }: {
-  products: Product[];
-  categories: Array<{ key: string; label_key: string; icon?: string | null }>;
-  onCategory: (key: string) => void;
+  departments: Department[];
+  counts: Array<{ type: string; category: string | null; count: number }>;
+  onDepartment: (key: string) => void;
 }) {
   const t = useT();
-  const coins = useProgression().data?.coins ?? 0;
-  // the portal's showcase picks (vitrine): what is for sale, then what I can afford, the deals, the last copies…
-  const forSale = products.filter((p) => !(p.owned && !p.repeatable) && p.remaining !== 0);
-  const featured = forSale.filter((p) => p.featured).slice(0, 8);
-  const picks: Array<[string, Product[]]> = [
-    ["afford", forSale.filter((p) => !p.locked && priceOf(p) > 0 && priceOf(p) <= coins)],
-    ["deal", forSale.filter((p) => p.discount)],
-    ["soon", forSale.filter((p) => p.remaining != null && p.remaining > 0 && p.remaining <= 5)],
-    ["boosters", forSale.filter((p) => p.type === "booster")],
-    ["mediacards", forSale.filter((p) => p.type === "card_booster")],
-    ["free", forSale.filter((p) => !p.price_coins)],
-  ];
+  const cards = useCollectsCards();
+  const featured = useShopPages({ pick: "featured" }, 8).data?.pages[0]?.items ?? [];
+  const picks = ["afford", "deal", "soon", "boosters", ...(cards ? ["mediacards"] : []), "free"];
   return (
     <div className="mc-shop__shelves">
       {featured.length ? <Spotlight items={featured} /> : null}
-      {picks.map(([pick, items]) =>
-        items.length ? (
-          <Shelf
-            key={pick}
-            title={
-              pick === "afford"
-                ? t("marketplace:vitrine.affordCount", { count: items.length })
-                : t(`marketplace:vitrine.pick.${pick}`)
-            }
-            items={items.slice(0, 12)}
-          />
-        ) : null,
-      )}
-      {categories.map((c) => {
-        const items = forSale.filter((p) => p.category === c.key);
-        if (!items.length) return null;
-        return (
-          <Shelf
-            key={c.key}
-            title={t(c.label_key)}
-            items={items.slice(0, 12)}
-            more={items.length > 12 ? t("media:center.shop.all", { count: items.length }) : undefined}
-            onMore={() => onCategory(c.key)}
-          />
-        );
-      })}
+      {picks.map((pick) => (
+        <PickShelf key={pick} pick={pick} />
+      ))}
+      <Section title={t("marketplace:vitrine.browse")}>
+        <Tiles label={t("marketplace:vitrine.browse")}>
+          {departments.map((d) => {
+            const count = countOn(counts, d.shelves);
+            if (counts.length && !count) return null;
+            return (
+              <Tile
+                key={d.key}
+                icon={d.icon}
+                label={t(`marketplace:department.${d.key}`)}
+                hint={count ? t("media:center.shop.count", { count }) : undefined}
+                tone="shop"
+                onClick={() => onDepartment(d.key)}
+              />
+            );
+          })}
+        </Tiles>
+      </Section>
     </div>
+  );
+}
+
+/** One of the showcase's picks (within reach, on sale…), a dozen of its products. */
+function PickShelf({ pick }: { pick: string }) {
+  const t = useT();
+  const page = useShopPages({ pick }, RAIL);
+  const first = page.data?.pages[0];
+  if (!first?.items.length) return null;
+  return (
+    <ProductRail
+      title={
+        pick === "afford"
+          ? t("marketplace:vitrine.affordCount", { count: first.total })
+          : t(`marketplace:vitrine.pick.${pick}`)
+      }
+      items={first.items}
+    />
   );
 }
 
@@ -391,7 +590,7 @@ function Spotlight({ items }: { items: Product[] }) {
   );
 }
 
-function Shelf({
+function ProductRail({
   title,
   items,
   more,
