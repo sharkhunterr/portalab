@@ -271,7 +271,9 @@
   background: #e2b45a22;
   color: #fff;
 }
-@media (max-width: 47.99rem) {
+/* the chart (up to 34rem) and its panel (at least 14rem) side by side need about 56rem: narrower — a tablet held
+   upright — the panel goes under the chart, never over it (issue 469's nightly matrix: it hid a section) */
+@media (max-width: 55.99rem) {
   .planisphere__sky {
     grid-template-columns: 1fr;
     align-content: start;
