@@ -47,6 +47,7 @@ import { AchievementsView, CardsView, GamesView, PlayView, ProgressionView, Ques
 import { FullPlayer, NowPlaying, PLAYING } from "./players";
 import { SearchView } from "./SearchView";
 import { StatsView } from "./StatsView";
+import { SettingsScreen } from "./settings";
 import { OwnedView, ProductView, ProjectsView, ProjectView, ShopView } from "./shop";
 import { FeedbackView, IncidentsView, IncidentView, NewTicketView, SupportView, TicketView } from "./support";
 import { TitlePage } from "./TitlePage";
@@ -224,6 +225,7 @@ export function AppShell() {
           <Route path="projects/:id" element={<ProjectView {...s} />} />
           <Route path="me" element={<ProfileView {...s} />} />
           <Route path="me/stats" element={<StatsView {...s} />} />
+          <Route path="me/settings/*" element={<SettingsScreen {...s} />} />
           <Route path="*" element={<Navigate to="/app" replace />} />
         </Routes>
         <NowPlaying />

@@ -89,6 +89,12 @@ describe("the portal's addresses in the app", () => {
     expect(appPath("/community/quests")).toBe("/app/play/quests");
     expect(appPath("/marketplace/products/frame-gold")).toBe("/app/shop/product/frame-gold");
     expect(appPath("/admin/services")).toBeNull();
+    // issue 548: my settings stay in the app
+    expect(appPath("/settings")).toBe("/app/me/settings");
+    expect(appPath("/settings/appearance")).toBe("/app/me/settings/appearance");
+    expect(appPath("/account")).toBe("/app/me/settings/account");
+    expect(appPath("/privacy")).toBe("/app/me/settings/privacy");
+    expect(appPath("/settings/unknown")).toBeNull();
     expect(appPath("https://example.org/x")).toBeNull();
     expect(appPath("//evil.example/x")).toBeNull();
   });

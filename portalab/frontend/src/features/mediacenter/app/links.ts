@@ -59,6 +59,14 @@ const RULES: Rule[] = [
   [/^\/marketplace\/?$/, () => "/app/shop"],
   [/^\/marketplace\/owned\/?$/, () => "/app/shop/owned"],
   [/^\/marketplace\/products\/([^/?#]+)\/?$/, (m) => `/app/shop/product/${m[1]}`],
+  // issue 548: my settings, inside the app
+  [/^\/settings\/?$/, () => "/app/me/settings"],
+  [
+    /^\/settings\/(appearance|language|notifications|media-accounts|play)\/?$/,
+    (m) => `/app/me/settings/${m[1]}`,
+  ],
+  [/^\/account\/?$/, () => "/app/me/settings/account"],
+  [/^\/privacy\/?$/, () => "/app/me/settings/privacy"],
   [/^\/projects\/?$/, () => "/app/projects"],
   [/^\/projects\/([^/?#]+)\/?$/, (m) => `/app/projects/${m[1]}`],
 ];

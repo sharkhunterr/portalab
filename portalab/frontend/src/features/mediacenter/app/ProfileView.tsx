@@ -55,6 +55,7 @@ export function ProfileView({ scrolled }: { scrolled: boolean }) {
   const days = gaming && streak.data?.enabled ? (streak.data.days ?? 0) : 0;
   const others = (household.data?.members ?? []).length > 1;
   const portal = (path: string) => navigate(path);
+  const inside = (path: string) => navigate(path, { viewTransition: true }); // issue 548: settings in the app
   const to = (path: string) => navigate(path, { viewTransition: true });
   const allowed = useAllowed();
 
@@ -161,36 +162,31 @@ export function ProfileView({ scrolled }: { scrolled: boolean }) {
           <SettingRow
             icon="user"
             label={t("media:center.me.editProfile")}
-            external
-            onClick={() => portal("/account")}
+            onClick={() => inside("/app/me/settings/account")}
           />
           <SettingRow
             icon="bell"
             label={t("media:center.me.notifications")}
-            external
-            onClick={() => portal("/settings/notifications")}
+            onClick={() => inside("/app/me/settings/notifications")}
           />
           {profile ? null : (
             <>
               <SettingRow
                 icon="link"
                 label={t("media:center.me.accounts")}
-                external
-                onClick={() => portal("/settings/media-accounts")}
+                onClick={() => inside("/app/me/settings/media-accounts")}
               />
               <SettingRow
                 icon="lock"
                 label={t("media:center.me.privacy")}
-                external
-                onClick={() => portal("/privacy")}
+                onClick={() => inside("/app/me/settings/privacy")}
               />
             </>
           )}
           <SettingRow
             icon="settings"
             label={t("media:center.me.allSettings")}
-            external
-            onClick={() => portal("/settings")}
+            onClick={() => inside("/app/me/settings")}
           />
         </SettingsGroup>
 

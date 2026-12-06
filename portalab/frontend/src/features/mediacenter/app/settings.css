@@ -1,0 +1,20 @@
+/* --- the portal's settings pages inside the phone app (issue 548) ------------------------------------------- */
+.mc-portal__page {
+  display: grid;
+  gap: 1rem;
+  min-inline-size: 0;
+  padding-inline: var(--mc-pad);
+  padding-block-end: 2rem;
+  color: var(--mc-ink);
+}
+/* the screen says the title already */
+.mc-portal__page .ds-page-header {
+  display: none;
+}
+.mc-portal__page :is(.settings-home__card, .ds-card, .ds-panel, .admin-section) {
+  border-radius: var(--mc-radius);
+}
+.mc-portal__page img,
+.mc-portal__page svg {
+  max-inline-size: 100%;
+}
