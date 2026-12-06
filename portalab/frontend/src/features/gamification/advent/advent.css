@@ -247,21 +247,52 @@
   opacity: 0.85;
 }
 
-/* states */
+/* states — today's door is the one to open: wrapped like a gift (a gold ribbon across it), raised, a ring
+   breathing around it and « open » on a pill; the others step back */
+.advent-door[data-status="today"] {
+  z-index: 1;
+  transform: scale(1.08);
+}
 .advent-door[data-status="today"] .advent-door__leaf {
-  animation: advent-glow 2.4s ease-in-out infinite;
+  background:
+    linear-gradient(90deg, transparent 43%, var(--advent-gold) 43% 57%, transparent 57%),
+    linear-gradient(
+      0deg,
+      transparent 43%,
+      color-mix(in srgb, var(--advent-gold) 90%, black) 43% 57%,
+      transparent 57%
+    ),
+    radial-gradient(circle at 30% 20%, color-mix(in srgb, white 28%, transparent), transparent 55%),
+    var(--leaf);
+  animation: advent-glow 1.8s ease-in-out infinite;
+}
+.advent-door[data-status="today"] .advent-door__number {
+  position: relative;
+  padding: 0 0.2rem;
+  border-radius: 0.3rem;
+  background: color-mix(in srgb, var(--leaf) 80%, black);
+}
+.advent-door[data-status="today"] .advent-door__hint {
+  position: relative;
+  padding: 0.1rem 0.4rem;
+  border-radius: 999px;
+  background: var(--advent-gold);
+  color: var(--season-ink-dark);
+  box-shadow: 0 1px 3px color-mix(in srgb, black 35%, transparent);
 }
 @keyframes advent-glow {
   0%,
   100% {
     box-shadow:
-      inset 0 0 0 2px var(--advent-gold),
-      0 0 0 0 color-mix(in srgb, var(--advent-gold) 60%, transparent);
+      inset 0 0 0 3px var(--advent-gold),
+      0 0 0 0 color-mix(in srgb, var(--advent-gold) 75%, transparent),
+      0 0 14px color-mix(in srgb, var(--advent-gold) 55%, transparent);
   }
   50% {
     box-shadow:
-      inset 0 0 0 2px var(--advent-gold),
-      0 0 0 6px color-mix(in srgb, var(--advent-gold) 0%, transparent);
+      inset 0 0 0 3px var(--advent-gold),
+      0 0 0 9px color-mix(in srgb, var(--advent-gold) 0%, transparent),
+      0 0 24px color-mix(in srgb, var(--advent-gold) 70%, transparent);
   }
 }
 .advent-door[data-status="today"]:hover .advent-door__leaf,
@@ -269,7 +300,7 @@
   transform: rotateY(-18deg);
 }
 .advent-door[data-status="locked"] .advent-door__leaf {
-  filter: saturate(0.55) brightness(0.92);
+  filter: saturate(0.45) brightness(0.78);
 }
 .advent-door[data-status="missed"] .advent-door__leaf {
   filter: grayscale(0.8);
