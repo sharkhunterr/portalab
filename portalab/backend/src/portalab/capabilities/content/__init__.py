@@ -115,6 +115,9 @@ class CalendarItem:
     url_ref: str | None = None  # SPA route or ``portalab://`` ref
     category: str | None = None  # 027: a finer kind shown apart (a media release: movie, series, book)
     image: str | None = None  # issue 502: a portal image route (a media release: its title's poster)
+    # issue 548: a media release's episode (« S02E05 », its title the series' then) and its title's genres
+    episode: str | None = None
+    genres: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

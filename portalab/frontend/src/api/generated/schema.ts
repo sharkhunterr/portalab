@@ -15412,6 +15412,13 @@ export interface components {
             date: string | null;
             /** Ends At */
             ends_at: string | null;
+            /** Episode */
+            episode?: string | null;
+            /**
+             * Genres
+             * @default []
+             */
+            genres: string[];
             /** Image */
             image?: string | null;
             /** Reference Tz */

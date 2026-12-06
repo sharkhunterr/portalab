@@ -6,7 +6,7 @@ import { api } from "../../../api/client";
 import { Icon } from "../../../design-system/components/Icon";
 import { useT } from "../../../i18n/hooks/useT";
 import type { MediaCard } from "../../media/api";
-import { useDragDown } from "../shared";
+import { type Resume, useDragDown } from "../shared";
 
 /**
  * The phone app's building blocks (issue 548): what a page asks of the app (open a title, peek at one), a sheet
@@ -36,13 +36,26 @@ export function useOpenTitle() {
 export function useProgress() {
   return useQuery({
     queryKey: ["media", "me", "continue"],
-    staleTime: 60_000,
+    staleTime: 0, // asked again whenever « Continue » shows (back from a player, the app brought back)
     retry: false,
     queryFn: async () => {
       const items = (await api.GET("/api/v1/me/media/continue")).data ?? [];
-      const out: Record<string, number> = {};
-      for (const item of items as { object_id: string; percent?: number | null }[])
-        if (item.percent) out[item.object_id] = item.percent;
+      const out: Record<string, Resume> = {};
+      for (const item of items as {
+        object_id: string;
+        percent?: number | null;
+        resume_position_s?: number;
+      }[]) {
+        // the server tells a share (0–1); a percent once (0–100) is told as is
+        const share = item.percent ?? 0;
+        const fraction = share > 1 ? share / 100 : share;
+        if (fraction <= 0) continue;
+        const at = item.resume_position_s ?? 0;
+        out[item.object_id] = {
+          percent: fraction * 100,
+          left: at > 0 && fraction < 1 ? at / fraction - at : null,
+        };
+      }
       return out;
     },
   });

@@ -2,11 +2,11 @@ import { type CSSProperties, lazy, Suspense, useEffect, useState } from "react";
 import { Route, Routes } from "react-router";
 import { Icon } from "../../../design-system/components/Icon";
 import { useT } from "../../../i18n/hooks/useT";
-import { imageUrl } from "../../media/api";
 import { clock } from "../../media/books/api";
 import {
   chapterStep,
   closeBook,
+  coverOf,
   currentChapter,
   RATES,
   SKIP_S,
@@ -79,7 +79,7 @@ export function NowPlaying() {
   if (book) {
     const chapter = currentChapter(listen.position);
     const share = listen.duration ? Math.min(1, listen.position / listen.duration) : 0;
-    const cover = imageUrl(listen.image);
+    const cover = coverOf(listen.image);
     return (
       <>
         <section className="mc-now" aria-label={t("media:listen.player")}>
@@ -135,7 +135,7 @@ function BookPlayer({ onClose }: { onClose: () => void }) {
   const listen = useListen();
   const [dragging, setDragging] = useState<number | null>(null);
   const chapter = currentChapter(listen.position);
-  const cover = imageUrl(listen.image);
+  const cover = coverOf(listen.image);
   const position = dragging ?? listen.position;
   const left = Math.max(0, listen.duration - position);
   return (

@@ -13,7 +13,7 @@ import { Icon } from "../../design-system/components/Icon";
 import { useT } from "../../i18n/hooks/useT";
 import { imageUrl, type MediaCard, type ShelfName, useCatalogPage, useShelf } from "../media/api";
 import { type Metadata, metadataImage, normalize } from "../media/detail/Enrichment";
-import { openBook, toggle, useListen } from "../media/listen/store";
+import { openBook, toggle, useListen, useListenValue } from "../media/listen/store";
 import { useSpatialNav } from "./spatial";
 
 /**
@@ -69,7 +69,31 @@ export interface RowProps {
   onOpen: (card: MediaCard, from: HTMLElement) => void;
   onPeek?: ((card: MediaCard, from: HTMLElement) => void) | undefined;
   /** how far I got in each title (the phone shows it under « Continue ») */
-  progress?: Record<string, number> | undefined;
+  progress?: Record<string, Resume> | undefined;
+}
+
+/** Where I stand in a title: the share done (0–100) and, for what plays, the seconds left. */
+export interface Resume {
+  percent: number;
+  left: number | null;
+}
+
+/** « Continue »'s line under a card: what it is (its episode, else its kind) and what is left of it. */
+export function useResumeLine() {
+  const t = useT();
+  return (card: MediaCard, resume: Resume | undefined) => {
+    const what = card.episode ?? t(`media:kind.${card.kind}`);
+    if (!resume) return what;
+    if (READ.has(card.kind))
+      return `${what} · ${t("media:center.resume.read", { percent: Math.round(resume.percent) })}`;
+    if (resume.left === null || resume.left < 60) return what;
+    const minutes = Math.round(resume.left / 60);
+    const time =
+      minutes >= 60
+        ? `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")}`
+        : `${minutes} min`;
+    return `${what} · ${t("media:center.resume.left", { time })}`;
+  };
 }
 
 export function RowView(props: RowProps) {
@@ -98,6 +122,8 @@ function RowBody({
   loading,
 }: RowProps & { items: MediaCard[]; loading: boolean }) {
   const t = useT();
+  const line = useResumeLine();
+  const playing = useListenValue((state) => state.objectId);
   const size = row.key === "new" && !row.kind ? "large" : row.key === "continue" ? "resume" : undefined;
   if (loading)
     return (
@@ -112,18 +138,30 @@ function RowBody({
   if (!shown.length) return null;
   return (
     <Track title={t(`media:center.row.${row.key}`)} size={size}>
-      {shown.map((card) => (
-        <CardView
-          key={card.id}
-          card={card}
-          variant={variant}
-          resume={row.key === "continue"}
-          onFocus={onFocus}
-          onOpen={onOpen}
-          onPeek={onPeek}
-          percent={progress?.[card.id]}
-        />
-      ))}
+      {shown.map((card) =>
+        row.key === "continue" && card.id === playing ? (
+          <LiveResume
+            key={card.id}
+            card={card}
+            variant={variant}
+            onFocus={onFocus}
+            onOpen={onOpen}
+            onPeek={onPeek}
+          />
+        ) : (
+          <CardView
+            key={card.id}
+            card={card}
+            variant={variant}
+            resume={row.key === "continue"}
+            onFocus={onFocus}
+            onOpen={onOpen}
+            onPeek={onPeek}
+            percent={progress?.[card.id]?.percent}
+            sub={row.key === "continue" && progress ? line(card, progress[card.id]) : undefined}
+          />
+        ),
+      )}
     </Track>
   );
 }
@@ -150,6 +188,21 @@ export function Track({
   );
 }
 
+/** « Continue »'s card of the audiobook playing: how far I am, as I listen (to the half percent, so the page is
+ * not drawn again at every tick). */
+function LiveResume({
+  card,
+  ...props
+}: Pick<RowProps, "variant" | "onFocus" | "onOpen" | "onPeek"> & { card: MediaCard }) {
+  const line = useResumeLine();
+  const percent = useListenValue((s) =>
+    s.duration > 0 ? Math.round((s.position / s.duration) * 200) / 2 : 0,
+  );
+  const left = useListenValue((s) => (s.duration > 0 ? Math.round((s.duration - s.position) / 60) * 60 : -1));
+  const resume = percent ? { percent, left: left >= 0 ? left : null } : undefined;
+  return <CardView card={card} resume {...props} percent={resume?.percent} sub={line(card, resume)} />;
+}
+
 export function CardView({
   card,
   variant,
@@ -158,6 +211,7 @@ export function CardView({
   onOpen,
   onPeek,
   percent,
+  sub: told,
 }: {
   card: MediaCard;
   variant: Variant;
@@ -166,11 +220,13 @@ export function CardView({
   onOpen: (card: MediaCard, from: HTMLElement) => void;
   onPeek?: ((card: MediaCard, from: HTMLElement) => void) | undefined;
   percent?: number | undefined;
+  /** the line under its title, when the row tells more than its year (« Continue ») */
+  sub?: string | undefined;
 }) {
   const t = useT();
   const press = useLongPress(onPeek ? (el) => onPeek(card, el) : undefined);
   const src = imageUrl(card.image_id);
-  const sub = card.episode ?? (card.year ? String(card.year) : t(`media:kind.${card.kind}`));
+  const sub = told ?? card.episode ?? (card.year ? String(card.year) : t(`media:kind.${card.kind}`));
   return (
     <button
       type="button"
@@ -407,7 +463,7 @@ export function usePrimary(app = false) {
           label: t("media:center.listen"),
           icon: "headphones",
           run: () => {
-            void openBook(card.id, { title: card.title, image: imageUrl(card.image_id) });
+            void openBook(card.id, { title: card.title, image: card.image_id ?? null });
             done?.();
           },
         };

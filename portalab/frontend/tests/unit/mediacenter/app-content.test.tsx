@@ -239,6 +239,64 @@ describe("the agenda", () => {
   });
 });
 
+describe("the agenda's seasons and releases", () => {
+  it("tells a begun campaign « ongoing » on top, and a release with its poster, episode and genres", async () => {
+    const day = 86400_000;
+    const soon = new Date(Date.now() + 2 * day).toISOString().slice(0, 10);
+    serve({
+      "/api/v1/calendar": {
+        as_of: new Date().toISOString(),
+        lead_options: [60],
+        sources: {},
+        source_states: {},
+        items: [
+          {
+            source_kind: "campaign",
+            source_id: "c-1",
+            title: "Christmas",
+            type: "campaign",
+            status: "scheduled",
+            all_day: false,
+            starts_at: new Date(Date.now() - 5 * day).toISOString(),
+            ends_at: new Date(Date.now() + 25 * day).toISOString(),
+            date: null,
+            reference_tz: null,
+            url_ref: "/campaigns/christmas",
+          },
+          {
+            source_kind: "media_release",
+            source_id: "r-2",
+            title: "The Institute S02E05",
+            type: "publication",
+            category: "series",
+            status: "scheduled",
+            all_day: true,
+            starts_at: null,
+            ends_at: null,
+            date: soon,
+            reference_tz: null,
+            url_ref: null,
+            image: "/api/v1/media/images/p-1",
+            episode: "S02E05",
+            genres: ["Drama", "Mystery", "Sci-Fi"],
+          },
+        ],
+      },
+      "/api/v1/me/calendar/reminders": [],
+    });
+    mount([["/app/agenda", <AgendaView key="a" scrolled={false} />]], "/app/agenda");
+    const now = await screen.findByRole("region", { name: "Happening now" });
+    expect(within(now).getByText("Christmas")).toBeTruthy();
+    expect(within(now).getByText("Ongoing")).toBeTruthy();
+    const show = await screen.findByText("The Institute");
+    const row = show.closest("li") as HTMLElement;
+    expect(within(row).getByText("S02E05")).toBeTruthy();
+    expect(within(row).getByText("Drama")).toBeTruthy();
+    expect(within(row).queryByText("Sci-Fi")).toBeNull(); // two genres at most
+    expect(row.querySelector("img")?.getAttribute("src")).toBe("/api/v1/media/images/p-1");
+  });
+});
+
 const TICKET = {
   id: "t-1",
   reference: "SUP-12",

@@ -199,6 +199,12 @@ function kindOf(item: CalendarItem): string {
   return categoryOf({ kind: item.source_kind, category: item.category ?? null });
 }
 
+/** Over several days (a campaign's season…): told « ongoing » once begun. */
+function isSpan(item: CalendarItem): boolean {
+  if (!item.starts_at || !item.ends_at) return false;
+  return Date.parse(item.ends_at) - Date.parse(item.starts_at) > 20 * 3600_000;
+}
+
 /** The local day an item falls on (``YYYY-MM-DD``), from its start or its all-day date. */
 function dayKey(item: CalendarItem): string | null {
   if (item.date) return item.date.slice(0, 10);
@@ -257,7 +263,14 @@ export function AgendaView({ scrolled }: { scrolled: boolean }) {
     return kind === "media" ? MEDIA_CATEGORIES.has(category) : category === kind;
   });
   const present = new Set(all.map((item) => (MEDIA_CATEGORIES.has(kindOf(item)) ? "media" : kindOf(item))));
-  const days = groupByDay(shown);
+  // what runs over several days and has begun (a season's campaign…): « ongoing » on top, not on its first day
+  const now = Date.now();
+  const ongoing = shown.filter((item) => isSpan(item) && Date.parse(item.starts_at ?? "") <= now);
+  const days = groupByDay(shown.filter((item) => !ongoing.includes(item)));
+  const dayOf = (iso: string) => {
+    const parts = format.dayMonth(new Date(iso));
+    return `${parts.day} ${parts.month}`;
+  };
   const today = dayKey({ starts_at: new Date().toISOString() } as CalendarItem);
 
   return (
@@ -283,9 +296,49 @@ export function AgendaView({ scrolled }: { scrolled: boolean }) {
         />
       }
     >
+      {ongoing.length ? (
+        <section className="mc-agenda__ongoing" aria-label={t("media:center.agenda.ongoing")}>
+          <h2 className="mc-row__title">{t("media:center.agenda.ongoing")}</h2>
+          <ul className="mc-agenda__items">
+            {ongoing.map((item) => {
+              const start = Date.parse(item.starts_at ?? "");
+              const end = Date.parse(item.ends_at ?? "");
+              const elapsed = Math.min(100, Math.max(2, ((now - start) / (end - start)) * 100));
+              return (
+                <li
+                  key={`${item.source_kind}:${item.source_id}`}
+                  className="mc-agenda__item mc-agenda__item--span"
+                  data-category={kindOf(item)}
+                >
+                  <button
+                    type="button"
+                    className="mc-agenda__main"
+                    disabled={!item.url_ref}
+                    onClick={() => go(item.url_ref)}
+                  >
+                    <span className="mc-agenda__icon" aria-hidden="true">
+                      <Icon name={CATEGORY_ICONS[kindOf(item)] ?? "calendar"} size={16} />
+                    </span>
+                    <span className="mc-item__text">
+                      <span className="mc-item__title">{item.title}</span>
+                      <span className="mc-item__sub">
+                        <span className="mc-agenda__live">{t("media:center.agenda.continuous")}</span>
+                        {` · ${t("media:center.agenda.until", { date: dayOf(item.ends_at ?? "") })}`}
+                      </span>
+                      <span className="mc-agenda__elapsed" aria-hidden="true">
+                        <span style={{ inlineSize: `${elapsed}%` }} />
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
       {calendar.isPending ? (
         <Ghosts count={6} />
-      ) : !days.length ? (
+      ) : !days.length && !ongoing.length ? (
         <Empty page icon="calendar" title={t("calendar:empty")} />
       ) : (
         days.map(([day, list]) => {
@@ -312,15 +365,41 @@ export function AgendaView({ scrolled }: { scrolled: boolean }) {
                         disabled={!item.url_ref}
                         onClick={() => go(item.url_ref)}
                       >
-                        <span className="mc-agenda__icon" aria-hidden="true">
-                          <Icon name={CATEGORY_ICONS[category] ?? "calendar"} size={16} />
-                        </span>
+                        {item.image ? (
+                          <span className="mc-agenda__poster" aria-hidden="true">
+                            <img src={item.image} alt="" loading="lazy" />
+                          </span>
+                        ) : (
+                          <span className="mc-agenda__icon" aria-hidden="true">
+                            <Icon name={CATEGORY_ICONS[category] ?? "calendar"} size={16} />
+                          </span>
+                        )}
                         <span className="mc-item__text">
-                          <span className="mc-item__title">{item.title}</span>
+                          <span className="mc-item__title">
+                            {item.episode ? item.title.replace(` ${item.episode}`, "") : item.title}
+                          </span>
                           <span className="mc-item__sub">
                             {t(`calendar:category.${category}`)}
-                            {item.starts_at && !item.all_day ? ` · ${format.time(item.starts_at)}` : ""}
+                            {isSpan(item)
+                              ? ` · ${t("media:center.agenda.span", { from: dayOf(item.starts_at ?? ""), to: dayOf(item.ends_at ?? "") })}`
+                              : item.starts_at && !item.all_day
+                                ? ` · ${format.time(item.starts_at)}`
+                                : ""}
                           </span>
+                          {item.episode || item.genres?.length ? (
+                            <span className="mc-agenda__badges">
+                              {item.episode ? (
+                                <span className="mc-agenda__badge" data-strong>
+                                  {item.episode}
+                                </span>
+                              ) : null}
+                              {(item.genres ?? []).slice(0, 2).map((genre) => (
+                                <span key={genre} className="mc-agenda__badge">
+                                  {genre}
+                                </span>
+                              ))}
+                            </span>
+                          ) : null}
                         </span>
                       </button>
                       {future ? (

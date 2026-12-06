@@ -81,6 +81,24 @@ export function useListen(): ListenState {
   );
 }
 
+/** One value of the player, re-rendering only when it changes (« Continue »'s card of the book playing: its share
+ * heard, rounded — not the whole page at every tick). */
+export function useListenValue<T extends string | number | boolean | null>(
+  pick: (state: ListenState) => T,
+): T {
+  return useSyncExternalStore(
+    subscribe,
+    () => pick(state),
+    () => pick(initial),
+  );
+}
+
+/** The cover of the book playing: the library's image id (a page passing its URL is told as is). */
+export function coverOf(image: string | null | undefined): string | null {
+  if (!image) return null;
+  return image.startsWith("/") ? image : imageUrl(image);
+}
+
 function remember() {
   try {
     if (state.objectId) {
@@ -369,7 +387,7 @@ export function leaving() {
 function mediaSession() {
   if (!("mediaSession" in navigator) || !state.info) return;
   const session = navigator.mediaSession;
-  const cover = imageUrl(state.image);
+  const cover = coverOf(state.image);
   session.metadata = new MediaMetadata({
     title: state.title || state.info.item.title,
     artist: state.info.item.author ?? "",

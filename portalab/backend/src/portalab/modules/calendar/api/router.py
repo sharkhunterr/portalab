@@ -44,6 +44,11 @@ class CalendarItemOut(BaseModel):
     url_ref: str | None
     category: str | None = None  # 027: movie | series | book for media releases
     image: str | None = None  # issue 502: a portal image route (a media release: its title's poster)
+    episode: str | None = None  # issue 548: a release's episode (« S02E05 »)
+    genres: list[str] = []  # issue 548: its title's genres
+
+
+FIELDS = [k for k in CalendarItemOut.model_fields if k != "genres"]
 
 
 class CalendarOut(BaseModel):
@@ -97,7 +102,7 @@ async def calendar(
     )
     return CalendarOut(
         items=[
-            CalendarItemOut(**{k: getattr(i, k) for k in CalendarItemOut.model_fields}) for i in view.items
+            CalendarItemOut(**{k: getattr(i, k) for k in FIELDS}, genres=list(i.genres)) for i in view.items
         ],
         source_states=view.source_states,
         sources={s.kind: s.label_key for s in module.sources.all() if s.kind in view.source_states},

@@ -883,7 +883,12 @@ async def test_a_coming_episode_tells_its_series_and_shows_its_poster(
     one = media.service(1)
     media.library(one).images["p"] = PNG_1PX
     await media.module.library.upsert(
-        [library_record("7", kind="series", title="Harry Potter", ids={"tvdb": "4242"}, image="p")], one
+        [
+            library_record(
+                "7", kind="series", title="Harry Potter", ids={"tvdb": "4242"}, image="p", genres=["Fantasy"]
+            )
+        ],
+        one,
     )
     media.provide(CALENDAR, media.service(4, "sonarr"), _Episodes())
     source = MediaReleaseCalendarSource(media.module.upcoming)
@@ -903,6 +908,7 @@ async def test_a_coming_episode_tells_its_series_and_shows_its_poster(
         now - timedelta(days=1), now + timedelta(days=30), Principal(user_id=people["zoe"]), LocaleContext()
     )
     first = seen.items[0]
+    assert (first.episode, first.genres) == ("S01E01", ("Fantasy",))  # issue 548: as badges
     assert first.url_ref == f"/media/{series}"
     assert first.image is not None and first.image.startswith("/api/v1/media/images/")
     assert (await source.item(first.source_id, Principal(user_id=people["zoe"]))) == first

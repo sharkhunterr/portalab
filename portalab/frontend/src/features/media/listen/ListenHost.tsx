@@ -4,11 +4,11 @@ import { Link, useLocation } from "react-router";
 import { Icon } from "../../../design-system/components/Icon";
 import { useT } from "../../../i18n/hooks/useT";
 import { bottomOverlay } from "../../../shell/bottomOverlays";
-import { imageUrl } from "../api";
 import { clock } from "../books/api";
 import {
   chapterStep,
   closeBook,
+  coverOf,
   currentChapter,
   leaving,
   RATES,
@@ -52,7 +52,7 @@ export function ListenHost() {
 
 function Cover({ size }: { size: "small" | "large" }) {
   const listen = useListen();
-  const src = imageUrl(listen.image);
+  const src = coverOf(listen.image);
   return (
     <span className="listen-cover" data-size={size}>
       {src ? <img src={src} alt="" /> : <Icon name="headphones" size={size === "large" ? 64 : 22} />}

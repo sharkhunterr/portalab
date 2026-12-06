@@ -263,6 +263,89 @@
   background: color-mix(in oklab, var(--cat) 30%, transparent);
   color: color-mix(in oklab, var(--cat) 55%, white);
 }
+.mc-agenda__poster {
+  flex: none;
+  inline-size: 2.6rem;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: 0.45rem;
+  background: var(--mc-glass);
+  box-shadow: 0 4px 12px color-mix(in oklab, black 35%, transparent);
+}
+.mc-agenda__poster img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.mc-agenda__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-block-start: 0.3rem;
+}
+.mc-agenda__badge {
+  padding: 0.08rem 0.45rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--mc-ink) 9%, transparent);
+  color: var(--mc-muted);
+  font-size: 0.7rem;
+}
+.mc-agenda__badge[data-strong] {
+  background: color-mix(in oklab, var(--cat) 35%, transparent);
+  color: var(--mc-ink);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+/* what runs over days and has begun: « ongoing », a live dot, how far it got */
+.mc-agenda__ongoing {
+  display: grid;
+  gap: 0.2rem;
+  margin-block-end: 0.6rem;
+  padding-inline: var(--mc-pad);
+}
+.mc-agenda__ongoing .mc-row__title {
+  padding-inline: 0;
+}
+.mc-agenda__live {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: color-mix(in oklab, var(--cat) 60%, var(--mc-ink));
+  font-weight: var(--font-weight-semibold);
+}
+.mc-agenda__live::before {
+  content: "";
+  inline-size: 0.45rem;
+  block-size: 0.45rem;
+  border-radius: 50%;
+  background: currentColor;
+  animation: mc-agenda-pulse 1.6s ease-in-out infinite;
+}
+@keyframes mc-agenda-pulse {
+  50% {
+    opacity: 0.25;
+    transform: scale(0.8);
+  }
+}
+.mc-agenda__elapsed {
+  display: block;
+  block-size: 0.22rem;
+  margin-block-start: 0.45rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--mc-ink) 12%, transparent);
+}
+.mc-agenda__elapsed span {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--cat);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mc-agenda__live::before {
+    animation: none;
+  }
+}
 .mc-agenda__bell {
   flex: none;
   inline-size: 2.2rem;
