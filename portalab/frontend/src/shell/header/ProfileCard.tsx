@@ -13,6 +13,7 @@ import { Icon } from "../../design-system/components/Icon";
 import { FRAME_CLIPS, fxFrameOf } from "../../design-system/themes/premium/fxLooks";
 import { useExternalRevision } from "../../design-system/visuals/registry";
 import { useMe } from "../../features/auth/useAuth";
+import { useHasPermission } from "../../features/authz/useMyPermissions";
 import { useProfileLooks } from "../../features/community/profile/looks";
 import { BannerArt } from "../../features/community/profile/ProfileHero";
 import { chooseProfile } from "../../features/household/api";
@@ -41,6 +42,7 @@ export function ProfileCard({
   onSignOut?: () => void;
 }) {
   const t = useT();
+  const media = useHasPermission("media.read"); // issue 548: the media center's apps, in beta
   const strings = useShellStrings();
   const household = (useMe().data?.household_profiles ?? 0) > 0; // 032: « Who's there? » one tap away
   const { locale } = useLocaleContext();
@@ -158,6 +160,22 @@ export function ProfileCard({
                 </Link>
               </li>
             ))}
+          {media ? (
+            <>
+              <li>
+                <Link to="/app" onClick={onNavigate}>
+                  <Icon name="smartphone" size={16} />
+                  {t("shell:beta.app")}
+                </Link>
+              </li>
+              <li>
+                <Link to="/tv" onClick={onNavigate}>
+                  <Icon name="tv" size={16} />
+                  {t("shell:beta.tv")}
+                </Link>
+              </li>
+            </>
+          ) : null}
           <li>
             <button type="button" onClick={onSignOut}>
               <Icon name="logout" size={16} />
