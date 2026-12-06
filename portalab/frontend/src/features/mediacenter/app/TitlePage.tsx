@@ -1,0 +1,884 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { type ReactNode, useEffect, useId, useState } from "react";
+import { useNavigate, useParams } from "react-router";
+import { api } from "../../../api/client";
+import { Icon } from "../../../design-system/components/Icon";
+import { useFormat } from "../../../i18n/format/useFormat";
+import { useT } from "../../../i18n/hooks/useT";
+import {
+  imageUrl,
+  type MediaCard,
+  personPath,
+  useMediaDetail,
+  useRequestActions,
+  useSection,
+  useTitleCollection,
+} from "../../media/api";
+import { metadataImage, useMetadata } from "../../media/detail/Enrichment";
+import { useExtras } from "../../media/detail/Extras";
+import { useReviews } from "../../media/detail/Reviews";
+import { useFollows, useFollowToggle } from "../../media/feed/api";
+import { useJudge, useRecommendations, useVerdict, type Verdict } from "../../media/taste/api";
+import { embeddable, YouTubePlayer } from "../../news/YouTube";
+import { useMediaTickets } from "../../support/tickets/MediaTickets";
+import { CardView, Facts, Track, usePrimary } from "../shared";
+import { ReportSheet } from "./ReportSheet";
+import { Progress, useApp } from "./ui";
+
+/**
+ * A title's full page in the phone app (issue 548): its backdrop, poster, facts and scores; the button that plays
+ * it (or resumes, or asks for it); what I think of it (later, liked, not for me), following it, reporting a
+ * problem; then its episodes, what it is about, who made it, its videos, the members' reviews, its saga and
+ * titles like it — all inside the app.
+ */
+interface Child {
+  id: string;
+  kind: string;
+  title: string;
+  position?: number | null;
+  available?: boolean | null;
+  image_id?: string | null;
+  overview?: string | null;
+  duration_s?: number | null;
+}
+interface Info {
+  children?: Child[];
+  duration_s?: number;
+  pages?: number;
+  authors?: string[];
+  narrators?: string[];
+  publisher?: string;
+  released?: string;
+  platform?: string;
+  series?: string;
+}
+const EXTRA_KINDS = new Set([
+  "behind_the_scenes",
+  "bloopers",
+  "clip",
+  "deleted",
+  "featurette",
+  "gameplay",
+  "interview",
+  "teaser",
+  "trailer",
+]);
+type Tab = "episodes" | "about" | "cast" | "videos" | "reviews";
+
+export function TitlePage({ scrolled }: { scrolled: boolean }) {
+  const { id = "" } = useParams();
+  const t = useT();
+  const navigate = useNavigate();
+  const detail = useMediaDetail(id);
+  const meta = useMetadata(id).data ?? null;
+  const info = (useSection(id, "info").data?.data ?? {}) as Info;
+  const viewing = (useSection(id, "viewing").data?.data ?? {}) as {
+    status?: string | null;
+    percent?: number | null;
+  };
+  const primaryOf = usePrimary(true);
+  const [tab, setTab] = useState<Tab | null>(null);
+  const [report, setReport] = useState(false);
+  const back = () => (window.history.length > 1 ? navigate(-1) : navigate("/app"));
+
+  // the poster that flew here keeps its name only for the flight
+  useEffect(() => {
+    for (const el of document.querySelectorAll<HTMLElement>("[style*='view-transition-name']"))
+      if (!el.closest(".mc-title")) el.style.removeProperty("view-transition-name");
+  }, []);
+
+  const d = detail.data;
+  if (detail.isError)
+    return (
+      <div className="mc-empty mc-empty--page">
+        <Icon name="alert" size={32} />
+        <p>{t("media:center.title.missing")}</p>
+        <button type="button" className="mc-button" onClick={back}>
+          {t("media:center.back")}
+        </button>
+      </div>
+    );
+  if (!d) return <div className="mc-title mc-title--loading" aria-busy="true" />;
+
+  const card = d as unknown as MediaCard;
+  const poster = imageUrl(d.image_id);
+  const backdrop = meta ? metadataImage(meta.backdrop ?? meta.backdrops[0], "w1280") : null;
+  const hasEpisodes = d.kind === "series" || d.kind === "season";
+  const people = meta?.people ?? [];
+  const tabs: Tab[] = [
+    ...(hasEpisodes ? (["episodes"] as Tab[]) : []),
+    "about",
+    ...(people.length ? (["cast"] as Tab[]) : []),
+    "videos",
+    "reviews",
+  ];
+  const current = tab && tabs.includes(tab) ? tab : (tabs[0] ?? "about");
+  const genres = meta?.genres?.length ? meta.genres : (d.genres ?? []);
+  const facts = [d.year ? String(d.year) : null, t(`media:kind.${d.kind}`)].filter(Boolean).join(" · ");
+
+  return (
+    <article className="mc-title" data-kind={d.kind} aria-labelledby="mc-title-name">
+      <div className="mc-title__backdrop" aria-hidden="true">
+        {backdrop || poster ? (
+          <img
+            src={backdrop ?? poster ?? ""}
+            alt=""
+            data-blur={(!backdrop && d.kind !== "episode") || undefined}
+          />
+        ) : null}
+      </div>
+      <div className="mc-title__bar" data-scrolled={scrolled || undefined}>
+        <button type="button" className="mc-icon-button" aria-label={t("media:center.back")} onClick={back}>
+          <Icon name="chevron-left" size={22} />
+        </button>
+        <span className="mc-title__bar-name" aria-hidden="true">
+          {d.title}
+        </span>
+        <span className="mc-title__bar-end">
+          {typeof navigator.share === "function" ? (
+            <button
+              type="button"
+              className="mc-icon-button"
+              aria-label={t("media:center.title.share")}
+              onClick={() =>
+                void navigator.share({ title: d.title, url: window.location.href }).catch(() => {})
+              }
+            >
+              <Icon name="share" size={19} />
+            </button>
+          ) : null}
+          <button
+            type="button"
+            className="mc-icon-button"
+            aria-label={t("support:media.report")}
+            onClick={() => setReport(true)}
+          >
+            <Icon name="flag" size={19} />
+          </button>
+        </span>
+      </div>
+
+      <header className="mc-title__head">
+        {poster ? <img className="mc-title__poster" src={poster} alt="" data-kind={d.kind} /> : null}
+        <div className="mc-title__heading">
+          {d.parent_id ? (
+            <button
+              type="button"
+              className="mc-title__parent"
+              onClick={() => navigate(`/app/title/${d.parent_id}`)}
+            >
+              <Icon name="chevron-left" size={14} />
+              {t("media:center.title.parent")}
+            </button>
+          ) : null}
+          <h1 id="mc-title-name">{d.title}</h1>
+          {meta?.tagline ? <p className="mc-title__tagline">{meta.tagline}</p> : null}
+          <Facts card={card} genres={genres} />
+          <Scores
+            id={id}
+            vote={meta?.vote_average ?? null}
+            runtime={meta?.runtime_min ?? (info.duration_s ? Math.round(info.duration_s / 60) : null)}
+            age={d.age ?? null}
+          />
+        </div>
+      </header>
+
+      <section className="mc-title__cta">
+        <PrimaryAction
+          id={id}
+          card={card}
+          available={d.available !== false}
+          requested={Boolean(d.requested)}
+          percent={viewing.status === "in_progress" ? (viewing.percent ?? 0) : 0}
+          seen={viewing.status === "seen"}
+          primary={
+            hasEpisodes
+              ? {
+                  label: t("media:center.episodes"),
+                  icon: "tv",
+                  run: () => {
+                    setTab("episodes");
+                    revealPanel();
+                  },
+                }
+              : primaryOf(card)
+          }
+        />
+        <Actions id={id} title={d.title} onReport={() => setReport(true)} />
+        <Tickets id={id} />
+      </section>
+
+      <div className="mc-segments" role="tablist" aria-label={t("media:center.title.sections")}>
+        {tabs.map((key) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={key === current}
+            className="mc-segment"
+            onClick={() => setTab(key)}
+          >
+            {t(`media:center.title.tab.${key}`)}
+          </button>
+        ))}
+      </div>
+      <div className="mc-title__panel" role="tabpanel" key={current}>
+        {current === "episodes" ? <Episodes id={id} kind={d.kind} info={info} /> : null}
+        {current === "about" ? (
+          <About
+            overview={meta?.overview ?? d.overview ?? ""}
+            meta={meta}
+            info={info}
+            warnings={d.age_rating?.warnings ?? []}
+          />
+        ) : null}
+        {current === "cast" ? <Cast people={people} /> : null}
+        {current === "videos" ? <Videos id={id} title={d.title} /> : null}
+        {current === "reviews" ? <ReviewsPanel id={id} /> : null}
+      </div>
+
+      <Saga id={id} />
+      <Alike id={id} kind={d.kind} />
+
+      {report ? (
+        <ReportSheet
+          objectId={id}
+          title={d.title}
+          poster={poster}
+          facts={facts}
+          onClose={() => setReport(false)}
+        />
+      ) : null}
+    </article>
+  );
+}
+
+/** Bring the sections up under the page's bar (the segmented control stays in sight above them). */
+function revealPanel() {
+  const segments = document.querySelector<HTMLElement>(".mc-title .mc-segments");
+  const stage = segments?.closest<HTMLElement>(".mc");
+  if (!segments || !stage) return;
+  const bar = document.querySelector<HTMLElement>(".mc-title__bar")?.offsetHeight ?? 0;
+  const top = stage.scrollTop + segments.getBoundingClientRect().top - stage.getBoundingClientRect().top;
+  stage.scrollTo({ top: Math.max(0, top - bar - 8), behavior: "smooth" });
+}
+
+// --- the head: scores, the first action, what I think of it ---------------------------------------------
+function duration(minutes: number): string {
+  if (minutes < 60) return `${minutes} min`;
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return m ? `${h} h ${String(m).padStart(2, "0")}` : `${h} h`;
+}
+
+function Scores({
+  id,
+  vote,
+  runtime,
+  age,
+}: {
+  id: string;
+  vote: number | null;
+  runtime: number | null;
+  age: number | null;
+}) {
+  const t = useT();
+  const format = useFormat();
+  const reviews = useReviews(id).data;
+  const items: ReactNode[] = [];
+  if (vote)
+    items.push(
+      <span key="vote" className="mc-score" title={t("media:center.title.vote")}>
+        <Icon name="star" size={14} />
+        {format.number(Math.round(vote * 10) / 10)}
+        <small>/10</small>
+      </span>,
+    );
+  if (reviews?.count)
+    items.push(
+      <span key="members" className="mc-score mc-score--members">
+        <Icon name="users" size={14} />
+        {format.number(Math.round((reviews.average ?? 0) * 10) / 10)}
+        <small>/5 · {t("media:center.title.reviewsCount", { count: reviews.count })}</small>
+      </span>,
+    );
+  if (runtime)
+    items.push(
+      <span key="runtime" className="mc-score mc-score--plain">
+        <Icon name="clock" size={14} />
+        {duration(runtime)}
+      </span>,
+    );
+  if (age)
+    items.push(
+      <span key="age" className="mc-age">
+        {age}+
+      </span>,
+    );
+  return items.length ? <p className="mc-scores">{items}</p> : null;
+}
+
+function PrimaryAction({
+  id,
+  card,
+  available,
+  requested,
+  percent,
+  seen,
+  primary,
+}: {
+  id: string;
+  card: MediaCard;
+  available: boolean;
+  requested: boolean;
+  percent: number;
+  seen: boolean;
+  primary: ReturnType<ReturnType<typeof usePrimary>>;
+}) {
+  const t = useT();
+  const { submit } = useRequestActions();
+  const [key] = useState(() => crypto.randomUUID());
+  if (!available) {
+    const asked = requested || submit.isSuccess;
+    return (
+      <button
+        type="button"
+        className="mc-button mc-button--primary mc-button--block mc-button--big"
+        disabled={asked || submit.isPending}
+        onClick={() => submit.mutate({ object_id: id, idempotency_key: key, is4k: false })}
+      >
+        <Icon name={asked ? "clock" : "plus"} size={20} />
+        {asked ? t("media:center.title.requested") : t("media:center.title.request")}
+      </button>
+    );
+  }
+  if (!primary) return null;
+  const resuming = percent > 1 && percent < 97 && (card.kind === "movie" || card.kind === "episode");
+  return (
+    <div className="mc-title__play">
+      <button
+        type="button"
+        className="mc-button mc-button--primary mc-button--block mc-button--big"
+        onClick={primary.run}
+      >
+        <Icon name={primary.icon} size={22} />
+        {resuming ? t("media:center.title.resume") : primary.label}
+        {seen ? <span className="mc-seen">{t("media:center.title.seen")}</span> : null}
+      </button>
+      {resuming ? (
+        <span className="mc-title__resume">
+          <Progress
+            percent={percent}
+            label={t("media:center.title.progress", { percent: Math.round(percent) })}
+          />
+          <small>{t("media:center.title.progress", { percent: Math.round(percent) })}</small>
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
+function Actions({ id, title, onReport }: { id: string; title: string; onReport: () => void }) {
+  const t = useT();
+  const verdict = useVerdict(id).data ?? null;
+  const judge = useJudge();
+  const follows = useFollows();
+  const follow = useFollowToggle();
+  const following = Boolean(follows.data?.some((f) => f.kind === "title" && f.ref === id));
+  const say = (next: Verdict) => judge.mutate({ objectId: id, verdict: verdict === next ? null : next });
+  const items: { key: string; icon: string; on: boolean; label: string; run: () => void }[] = [
+    {
+      key: "later",
+      icon: "bookmark",
+      on: verdict === "later",
+      label: t("media:center.act.later"),
+      run: () => say("later"),
+    },
+    {
+      key: "like",
+      icon: "thumbs-up",
+      on: verdict === "like",
+      label: t("media:center.act.like"),
+      run: () => say("like"),
+    },
+    {
+      key: "dislike",
+      icon: "thumbs-down",
+      on: verdict === "dislike",
+      label: t("media:center.act.dislike"),
+      run: () => say("dislike"),
+    },
+    {
+      key: "follow",
+      icon: following ? "bell-ring" : "bell",
+      on: following,
+      label: t("media:center.act.follow"),
+      run: () => follow.mutate({ kind: "title", ref: id, on: !following }),
+    },
+    { key: "report", icon: "flag", on: false, label: t("media:center.act.report"), run: onReport },
+  ];
+  return (
+    <fieldset className="mc-actions">
+      <legend className="mc-sr">{t("media:center.act.label", { title })}</legend>
+      {items.map((item) => (
+        <button
+          key={item.key}
+          type="button"
+          className="mc-action"
+          aria-pressed={item.key === "report" ? undefined : item.on}
+          data-key={item.key}
+          onClick={item.run}
+        >
+          <span className="mc-action__icon">
+            <Icon name={item.icon} size={20} />
+          </span>
+          <span>{item.label}</span>
+        </button>
+      ))}
+    </fieldset>
+  );
+}
+
+function Tickets({ id }: { id: string }) {
+  const t = useT();
+  const data = useMediaTickets(id).data;
+  if (!data?.open) return null;
+  return (
+    <p className="mc-title__tickets">
+      <Icon name="lifebuoy" size={16} />
+      {t("support:media.openBadge", { count: data.open })}
+    </p>
+  );
+}
+
+// --- the panels ---------------------------------------------------------------------------------------------
+function Episodes({ id, kind, info }: { id: string; kind: string; info: Info }) {
+  const t = useT();
+  const seasons = kind === "series" ? (info.children ?? []).filter((c) => c.kind === "season") : [];
+  const [season, setSeason] = useState<string | null>(null);
+  const first = seasons.find((s) => (s.position ?? 0) > 0) ?? seasons[0];
+  const chosen = kind === "season" ? id : (season ?? first?.id ?? null);
+  return (
+    <div className="mc-episodes">
+      {seasons.length > 1 ? (
+        <fieldset className="mc-chips">
+          <legend className="mc-sr">{t("media:center.title.seasons")}</legend>
+          {seasons.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              aria-pressed={s.id === chosen}
+              className="mc-chip"
+              onClick={() => setSeason(s.id)}
+            >
+              {s.position === 0
+                ? t("media:center.title.specials")
+                : s.position
+                  ? t("media:center.title.season", { n: s.position })
+                  : s.title}
+            </button>
+          ))}
+        </fieldset>
+      ) : null}
+      {chosen ? (
+        <EpisodeList seasonId={chosen} own={kind === "season" ? info.children : undefined} />
+      ) : (
+        <p className="mc-muted">{t("media:center.title.noEpisodes")}</p>
+      )}
+    </div>
+  );
+}
+
+function EpisodeList({ seasonId, own }: { seasonId: string; own?: Child[] | undefined }) {
+  const t = useT();
+  const navigate = useNavigate();
+  const section = useSection(seasonId, "info");
+  const episodes = (own ?? ((section.data?.data ?? {}) as Info).children ?? []).filter(
+    (c) => c.kind === "episode",
+  );
+  if (section.isPending && !own)
+    return (
+      <ul className="mc-episode-list" aria-busy="true">
+        {[0, 1, 2].map((n) => (
+          <li key={n} className="mc-episode mc-episode--ghost" />
+        ))}
+      </ul>
+    );
+  if (!episodes.length) return <p className="mc-muted">{t("media:center.title.noEpisodes")}</p>;
+  return (
+    <ul className="mc-episode-list">
+      {episodes.map((episode) => {
+        const still = imageUrl(episode.image_id);
+        const available = episode.available !== false;
+        return (
+          <li key={episode.id} className="mc-episode" data-available={available || undefined}>
+            <button
+              type="button"
+              className="mc-episode__art"
+              aria-label={t("media:center.title.playEpisode", { title: episode.title })}
+              disabled={!available}
+              onClick={() => navigate(`/media/${episode.id}/watch`)}
+            >
+              {still ? <img src={still} alt="" loading="lazy" /> : <Icon name="tv" size={24} />}
+              {available ? (
+                <span className="mc-episode__play" aria-hidden="true">
+                  <Icon name="play" size={16} />
+                </span>
+              ) : null}
+            </button>
+            <button
+              type="button"
+              className="mc-episode__text"
+              onClick={() => navigate(`/app/title/${episode.id}`)}
+            >
+              <strong>
+                {episode.position ? `${episode.position}. ` : ""}
+                {episode.title}
+              </strong>
+              <small>
+                {episode.duration_s ? duration(Math.round(episode.duration_s / 60)) : null}
+                {!available ? ` · ${t("media:center.unavailable")}` : null}
+              </small>
+              {episode.overview ? <span className="mc-episode__overview">{episode.overview}</span> : null}
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function About({
+  overview,
+  meta,
+  info,
+  warnings,
+}: {
+  overview: string;
+  meta: ReturnType<typeof useMetadata>["data"];
+  info: Info;
+  warnings: string[];
+}) {
+  const t = useT();
+  const format = useFormat();
+  const [more, setMore] = useState(false);
+  const rows: [string, string][] = [];
+  const add = (key: string, value: string | null | undefined) => {
+    if (value) rows.push([t(`media:center.about.${key}`), value]);
+  };
+  const released = meta?.release_date ?? info.released;
+  if (released) {
+    const date = new Date(released);
+    add("released", Number.isNaN(date.getTime()) ? released : format.date(date));
+  }
+  if (meta?.runtime_min) add("runtime", duration(meta.runtime_min));
+  add("authors", info.authors?.join(", "));
+  add("narrators", info.narrators?.join(", "));
+  add("publisher", info.publisher);
+  add("series", info.series);
+  add("platform", info.platform);
+  if (info.pages) add("pages", format.number(info.pages));
+  add("studios", (meta?.studios ?? []).slice(0, 3).join(", "));
+  add("networks", (meta?.networks ?? []).slice(0, 3).join(", "));
+  add("countries", (meta?.countries ?? []).join(", "));
+  add("languages", (meta?.languages ?? []).join(", "));
+  if (meta?.seasons) add("seasons", format.number(meta.seasons));
+  if (meta?.episodes) add("episodes", format.number(meta.episodes));
+  if (meta?.budget) add("budget", format.number(meta.budget));
+  add("status", meta?.status);
+  return (
+    <div className="mc-about">
+      {overview ? (
+        <div className="mc-about__overview">
+          <p data-open={more || undefined}>{overview}</p>
+          {overview.length > 280 ? (
+            <button type="button" className="mc-link" onClick={() => setMore((v) => !v)}>
+              {more ? t("media:center.about.less") : t("media:center.about.more")}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+      {warnings.length ? (
+        <p className="mc-about__warnings">
+          <Icon name="warning" size={16} />
+          {warnings.join(" · ")}
+        </p>
+      ) : null}
+      {rows.length ? (
+        <dl className="mc-about__facts">
+          {rows.map(([label, value]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+      {meta?.keywords?.length ? (
+        <div className="mc-tags">
+          {meta.keywords.slice(0, 14).map((word) => (
+            <span key={word} className="mc-tag">
+              {word}
+            </span>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function Cast({
+  people,
+}: {
+  people: { name: string; role?: string | null; department?: string | null; image?: string | null }[];
+}) {
+  const t = useT();
+  const navigate = useNavigate();
+  const cast = people.filter((p) => p.department === "cast").slice(0, 24);
+  const crew = people.filter((p) => p.department !== "cast").slice(0, 8);
+  return (
+    <div className="mc-cast">
+      {cast.length ? (
+        <div className="mc-cast__row">
+          {cast.map((person) => (
+            <button
+              key={`${person.name}-${person.role ?? ""}`}
+              type="button"
+              className="mc-person"
+              onClick={() => navigate(personPath(person.name))}
+            >
+              <span className="mc-person__face">
+                {person.image ? (
+                  <img src={metadataImage(person.image, "w185") ?? ""} alt="" loading="lazy" />
+                ) : (
+                  <Icon name="user" size={22} />
+                )}
+              </span>
+              <strong>{person.name}</strong>
+              {person.role ? <small>{person.role}</small> : null}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {crew.length ? (
+        <dl className="mc-about__facts">
+          {crew.map((person) => (
+            <div key={`${person.name}-${person.role ?? ""}`}>
+              <dt>{person.role ?? t("media:center.about.crew")}</dt>
+              <dd>{person.name}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+    </div>
+  );
+}
+
+function Videos({ id, title }: { id: string; title: string }) {
+  const t = useT();
+  const extras = useExtras(id).data;
+  const [playing, setPlaying] = useState<number | null>(null);
+  const videos = extras?.videos ?? [];
+  const images = extras?.images ?? [];
+  if (!extras) return <p className="mc-muted">…</p>;
+  if (!videos.length && !images.length) return <p className="mc-muted">{t("media:center.title.noVideos")}</p>;
+  const video = videos.find((v) => v.index === playing);
+  return (
+    <div className="mc-videos">
+      {video ? (
+        <div className="mc-videos__player">
+          {video.youtube ? (
+            <YouTubePlayer id={video.youtube} title={video.name || title} />
+          ) : video.play ? (
+            // biome-ignore lint/a11y/useMediaCaption: a trailer from the library, its captions are its own
+            <video src={video.play} controls autoPlay playsInline />
+          ) : null}
+        </div>
+      ) : null}
+      <div className="mc-videos__list">
+        {videos.map((v) => {
+          const external = v.youtube && !embeddable();
+          const body = (
+            <>
+              <span className="mc-videos__thumb">
+                {v.picture ? <img src={v.picture} alt="" loading="lazy" /> : null}
+                <span className="mc-episode__play" aria-hidden="true">
+                  <Icon name={external ? "external" : "play"} size={16} />
+                </span>
+              </span>
+              <strong>{v.name || t("media:center.title.trailer")}</strong>
+              <small>{t(`media:extras.kind.${EXTRA_KINDS.has(v.kind) ? v.kind : "other"}`)}</small>
+            </>
+          );
+          return external ? (
+            <a
+              key={v.index}
+              className="mc-videos__item"
+              href={`https://www.youtube.com/watch?v=${v.youtube}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {body}
+            </a>
+          ) : (
+            <button
+              key={v.index}
+              type="button"
+              className="mc-videos__item"
+              aria-current={v.index === playing || undefined}
+              onClick={() => setPlaying(v.index)}
+            >
+              {body}
+            </button>
+          );
+        })}
+      </div>
+      {images.length ? (
+        <div className="mc-gallery">
+          {images.slice(0, 12).map((image) => (
+            <img key={image.index} src={image.preview} alt="" loading="lazy" />
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function ReviewsPanel({ id }: { id: string }) {
+  const t = useT();
+  const format = useFormat();
+  const field = useId();
+  const client = useQueryClient();
+  const reviews = useReviews(id).data;
+  const [rating, setRating] = useState(0);
+  const [comment, setComment] = useState("");
+  const save = useMutation({
+    mutationFn: async () => {
+      const { error } = await api.PUT("/api/v1/media/{object_id}/reviews/mine", {
+        params: { path: { object_id: id } },
+        body: { rating, ...(comment.trim() ? { comment: comment.trim() } : {}) },
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      setComment("");
+      void client.invalidateQueries({ queryKey: ["media", "reviews", id] });
+    },
+  });
+  if (!reviews) return <p className="mc-muted">…</p>;
+  return (
+    <div className="mc-reviews">
+      {reviews.can_review ? (
+        <form
+          className="mc-review-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (rating) save.mutate();
+          }}
+        >
+          <fieldset className="mc-stars">
+            <legend>
+              {reviews.mine ? t("media:center.reviews.change") : t("media:center.reviews.give")}
+            </legend>
+            {[1, 2, 3, 4, 5].map((n) => (
+              <button
+                key={n}
+                type="button"
+                aria-pressed={n <= (rating || reviews.mine?.rating || 0)}
+                aria-label={t("media:center.reviews.stars", { count: n })}
+                onClick={() => setRating(n)}
+              >
+                <Icon name="star" size={28} />
+              </button>
+            ))}
+          </fieldset>
+          <label className="mc-field" htmlFor={field}>
+            <span className="mc-sr">{t("media:center.reviews.comment")}</span>
+            <textarea
+              id={field}
+              rows={2}
+              maxLength={2000}
+              value={comment}
+              placeholder={t("media:center.reviews.comment")}
+              onChange={(event) => setComment(event.target.value)}
+            />
+          </label>
+          <button type="submit" className="mc-button mc-button--primary" disabled={!rating || save.isPending}>
+            <Icon name={save.isSuccess ? "check" : "send"} size={18} />
+            {save.isSuccess ? t("media:center.reviews.saved") : t("media:center.reviews.send")}
+          </button>
+        </form>
+      ) : reviews.reviewable ? (
+        <p className="mc-muted">{t("media:center.reviews.after")}</p>
+      ) : null}
+      {reviews.items.length ? (
+        <ul className="mc-review-list">
+          {reviews.items.map((review, index) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: reviews carry no id
+            <li key={index} className="mc-review">
+              <span className="mc-review__head">
+                <strong>{review.author ?? t("media:center.reviews.anonymous")}</strong>
+                <span
+                  className="mc-review__stars"
+                  role="img"
+                  aria-label={t("media:center.reviews.stars", { count: review.rating })}
+                >
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <Icon key={n} name="star" size={13} className={n <= review.rating ? "is-on" : ""} />
+                  ))}
+                </span>
+                {review.at ? <small>{format.date(new Date(review.at))}</small> : null}
+              </span>
+              {review.comment ? <p>{review.comment}</p> : null}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mc-muted">{t("media:center.reviews.none")}</p>
+      )}
+    </div>
+  );
+}
+
+// --- after the panels: its saga, titles like it ----------------------------------------------------------
+function Saga({ id }: { id: string }) {
+  const { open } = useApp();
+  const collection = useTitleCollection(id).data;
+  const items = ((collection?.items ?? []) as unknown as MediaCard[]).filter((c) => c.id && c.id !== id);
+  if (!collection || !items.length) return null;
+  return (
+    <Track title={collection.name}>
+      {items.map((c) => (
+        <CardView
+          key={c.id}
+          card={c}
+          variant="app"
+          onFocus={() => {}}
+          onOpen={(card, el) => open(card, el)}
+        />
+      ))}
+    </Track>
+  );
+}
+
+function Alike({ id, kind }: { id: string; kind: string }) {
+  const t = useT();
+  const { open } = useApp();
+  const family = kind === "episode" || kind === "season" ? "series" : kind;
+  const recs = useRecommendations(family, 16).data ?? [];
+  const items = (recs as unknown as MediaCard[]).filter((c) => c.id !== id).slice(0, 14);
+  if (!items.length) return null;
+  return (
+    <Track title={t("media:center.title.alike")}>
+      {items.map((c) => (
+        <CardView
+          key={c.id}
+          card={c}
+          variant="app"
+          onFocus={() => {}}
+          onOpen={(card, el) => open(card, el)}
+        />
+      ))}
+    </Track>
+  );
+}

@@ -345,7 +345,8 @@ class CatalogQuery:
                 .scalars()
                 .all()
             )
-            images = await self._images(session, [row.id])
+            # #548: a season's episodes (a series' seasons) carry their still, summary and length
+            images = await self._images(session, [row.id, *(c.id for c in children)])
         return ObjectView(
             id=row.id,
             kind=row.kind,
@@ -365,6 +366,9 @@ class CatalogQuery:
                     "title": c.title,
                     "position": c.position,
                     "available": c.available,
+                    "image_id": str(images[c.id]) if c.id in images else None,
+                    "overview": str((c.effective or {}).get("overview") or "")[:400] or None,
+                    "duration_s": (c.effective or {}).get("duration_s"),
                 }
                 for c in children
             ],

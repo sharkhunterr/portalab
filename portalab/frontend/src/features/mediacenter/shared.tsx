@@ -1,0 +1,535 @@
+import { useQuery } from "@tanstack/react-query";
+import {
+  type ReactNode,
+  type PointerEvent as ReactPointerEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import { useNavigate } from "react-router";
+import { api } from "../../api/client";
+import { Icon } from "../../design-system/components/Icon";
+import { useT } from "../../i18n/hooks/useT";
+import { imageUrl, type MediaCard, type ShelfName, useCatalogPage, useShelf } from "../media/api";
+import { type Metadata, metadataImage, normalize } from "../media/detail/Enrichment";
+import { openBook, toggle, useListen } from "../media/listen/store";
+import { useSpatialNav } from "./spatial";
+
+/**
+ * POC « Media Center » (issue 548): what the TV screen and the phone app share — the sections and their rows, a
+ * title's card, its artwork, its facts, its sheet and its first action (watch, listen, read, play).
+ */
+export type Variant = "tv" | "app";
+export type Category = "home" | "movie" | "series" | "audiobook" | "book" | "game";
+export interface Row {
+  key: string;
+  shelf?: ShelfName;
+  kind?: string;
+  catalog?: string;
+}
+
+export const CATEGORIES: { key: Category; icon: string }[] = [
+  { key: "home", icon: "home" },
+  { key: "movie", icon: "film" },
+  { key: "series", icon: "tv" },
+  { key: "audiobook", icon: "headphones" },
+  { key: "book", icon: "book-open" },
+  { key: "game", icon: "gamepad" },
+];
+export const kindRows = (kind: string): Row[] => [
+  { key: "new", shelf: "new", kind },
+  { key: "released", shelf: "released", kind },
+  { key: "library", catalog: kind },
+];
+export const ROWS: Record<Category, Row[]> = {
+  home: [
+    { key: "continue", shelf: "continue" },
+    { key: "new", shelf: "new" },
+    { key: "movies", shelf: "new", kind: "movie" },
+    { key: "series", shelf: "new", kind: "series" },
+    { key: "audiobooks", shelf: "new", kind: "audiobook" },
+    { key: "games", shelf: "new", kind: "game" },
+    { key: "books", shelf: "new", kind: "book" },
+    { key: "recommended", shelf: "recommended" },
+  ],
+  movie: kindRows("movie"),
+  series: kindRows("series"),
+  audiobook: kindRows("audiobook"),
+  book: kindRows("book"),
+  game: kindRows("game"),
+};
+export const READ = new Set(["book", "comic", "manga", "magazine"]);
+
+// --- the rows ------------------------------------------------------------------------------------------
+export interface RowProps {
+  row: Row;
+  variant: Variant;
+  onFocus: (card: MediaCard) => void;
+  onOpen: (card: MediaCard, from: HTMLElement) => void;
+  onPeek?: ((card: MediaCard, from: HTMLElement) => void) | undefined;
+  /** how far I got in each title (the phone shows it under « Continue ») */
+  progress?: Record<string, number> | undefined;
+}
+
+export function RowView(props: RowProps) {
+  return props.row.catalog ? <CatalogRow {...props} /> : <ShelfRow {...props} />;
+}
+
+function ShelfRow(props: RowProps) {
+  const shelf = useShelf(props.row.shelf ?? "new", props.row.kind);
+  return <RowBody {...props} items={(shelf.data?.items ?? []) as MediaCard[]} loading={shelf.isPending} />;
+}
+
+function CatalogRow(props: RowProps) {
+  const catalog = useCatalogPage({ kind: props.row.catalog ?? "" });
+  const items = (catalog.data?.pages[0]?.items ?? []) as MediaCard[];
+  return <RowBody {...props} items={items} loading={catalog.isPending} />;
+}
+
+function RowBody({
+  row,
+  variant,
+  onFocus,
+  onOpen,
+  onPeek,
+  progress,
+  items,
+  loading,
+}: RowProps & { items: MediaCard[]; loading: boolean }) {
+  const t = useT();
+  const size = row.key === "new" && !row.kind ? "large" : row.key === "continue" ? "resume" : undefined;
+  if (loading)
+    return (
+      <Track title={null} size={size}>
+        {Array.from({ length: 8 }, (_, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: placeholders
+          <span key={i} className="mc-card mc-card--ghost" />
+        ))}
+      </Track>
+    );
+  const shown = items.filter((card) => card.available !== false || row.shelf === "continue").slice(0, 24);
+  if (!shown.length) return null;
+  return (
+    <Track title={t(`media:center.row.${row.key}`)} size={size}>
+      {shown.map((card) => (
+        <CardView
+          key={card.id}
+          card={card}
+          variant={variant}
+          resume={row.key === "continue"}
+          onFocus={onFocus}
+          onOpen={onOpen}
+          onPeek={onPeek}
+          percent={progress?.[card.id]}
+        />
+      ))}
+    </Track>
+  );
+}
+
+export function Track({
+  title,
+  size,
+  children,
+}: {
+  title: string | null;
+  size?: "large" | "resume" | undefined;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      className="mc-row"
+      data-size={size}
+      aria-label={title ?? undefined}
+      aria-busy={title === null || undefined}
+    >
+      <h2 className="mc-row__title">{title ?? "\u00a0"}</h2>
+      <div className="mc-row__track">{children}</div>
+    </section>
+  );
+}
+
+export function CardView({
+  card,
+  variant,
+  resume = false,
+  onFocus,
+  onOpen,
+  onPeek,
+  percent,
+}: {
+  card: MediaCard;
+  variant: Variant;
+  resume?: boolean;
+  onFocus: (card: MediaCard) => void;
+  onOpen: (card: MediaCard, from: HTMLElement) => void;
+  onPeek?: ((card: MediaCard, from: HTMLElement) => void) | undefined;
+  percent?: number | undefined;
+}) {
+  const t = useT();
+  const press = useLongPress(onPeek ? (el) => onPeek(card, el) : undefined);
+  const src = imageUrl(card.image_id);
+  const sub = card.episode ?? (card.year ? String(card.year) : t(`media:kind.${card.kind}`));
+  return (
+    <button
+      type="button"
+      data-nav
+      className="mc-card"
+      data-kind={card.kind}
+      onFocus={() => onFocus(card)}
+      onMouseEnter={variant === "tv" ? () => onFocus(card) : undefined}
+      onClick={(event) => {
+        if (press.fired()) return;
+        onOpen(card, event.currentTarget);
+      }}
+      {...press.handlers}
+    >
+      <span className="mc-card__art">
+        {src ? (
+          <img src={src} alt="" loading="lazy" decoding="async" />
+        ) : (
+          <span className="mc-card__placeholder">
+            <Icon name={iconOf(card.kind)} size={32} />
+          </span>
+        )}
+        {percent ? (
+          <span className="mc-card__progress" aria-hidden="true">
+            <span style={{ inlineSize: `${Math.min(100, Math.max(2, percent))}%` }} />
+          </span>
+        ) : null}
+        {resume ? (
+          <span className="mc-card__play" aria-hidden="true">
+            <Icon name="play" size={18} />
+          </span>
+        ) : null}
+      </span>
+      <span className="mc-card__title">{card.title}</span>
+      <span className="mc-card__sub">{sub}</span>
+    </button>
+  );
+}
+
+export function iconOf(kind: string): string {
+  if (kind === "movie") return "film";
+  if (kind === "series" || kind === "episode" || kind === "season") return "tv";
+  if (kind === "audiobook") return "headphones";
+  if (kind === "game") return "gamepad";
+  if (READ.has(kind)) return "book-open";
+  return "clapperboard";
+}
+
+// --- the TV's banner: the title in focus, its backdrop behind the whole screen ---------------------------
+export function useSettled<T>(value: T, delay = 220): T {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSettled(value), delay);
+    return () => window.clearTimeout(timer);
+  }, [value, delay]);
+  return settled;
+}
+
+export interface Detail {
+  available?: boolean | null;
+  overview?: string | null;
+  genres?: string[] | null;
+}
+
+/** The title in focus: its details and its enriched metadata (the backdrop), asked only once settled. */
+export function useArtwork(card: MediaCard | null) {
+  const id = card?.id ?? "";
+  const detail = useQuery({
+    queryKey: ["media", "detail", id],
+    enabled: id !== "",
+    retry: false,
+    staleTime: 60_000,
+    queryFn: async () =>
+      (await api.GET("/api/v1/media/{object_id}", { params: { path: { object_id: id } } })).data as
+        | Detail
+        | undefined,
+  });
+  const metadata = useQuery({
+    queryKey: ["media", id, "metadata"],
+    enabled: id !== "",
+    retry: false,
+    staleTime: 10 * 60_000,
+    queryFn: async (): Promise<Metadata | null> => {
+      try {
+        const raw = (
+          await api.GET("/api/v1/media/{object_id}/metadata", { params: { path: { object_id: id } } })
+        ).data as Partial<Metadata> | undefined;
+        return raw?.title ? normalize(raw) : null;
+      } catch {
+        return null;
+      }
+    },
+  });
+  const data = id ? metadata.data : undefined;
+  return {
+    detail: id ? detail.data : undefined,
+    metadata: data ?? undefined,
+    backdrop: data ? metadataImage(data.backdrop ?? data.backdrops[0], "w1280") : null,
+  };
+}
+
+export function Facts({ card, genres }: { card: MediaCard; genres?: string[] | null | undefined }) {
+  const t = useT();
+  const facts = [
+    card.episode ?? null,
+    card.year ? String(card.year) : null,
+    t(`media:kind.${card.kind}`),
+    ...(genres ?? []).slice(0, 2),
+  ].filter(Boolean);
+  return (
+    <p className="mc-facts">
+      {facts.map((fact, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: a fixed list of words
+        <span key={i}>{fact}</span>
+      ))}
+    </p>
+  );
+}
+
+// --- a title's sheet: what it is, and the button that plays it ------------------------------------------
+export function Sheet({
+  card,
+  variant,
+  onClose,
+}: {
+  card: MediaCard;
+  variant: Variant;
+  onClose: () => void;
+}) {
+  const t = useT();
+  const navigate = useNavigate();
+  const primaryOf = usePrimary();
+  const panel = useRef<HTMLDivElement>(null);
+  const { detail, metadata, backdrop } = useArtwork(card);
+  const poster = imageUrl(card.image_id);
+  useSpatialNav(panel, { enabled: true, onBack: onClose });
+  useEffect(() => {
+    // a remote needs a button in focus; a finger does not (no ring around « Watch » on a phone)
+    if (variant !== "tv") return;
+    panel.current?.querySelector<HTMLElement>("[data-nav]")?.focus({ preventScroll: true });
+  }, [variant]);
+  const available = detail?.available !== false;
+  const kind = card.kind;
+  const primary = primaryOf(card, onClose);
+  const drag = useDragDown(panel, onClose);
+  const overview = metadata?.overview ?? detail?.overview ?? "";
+  return (
+    <div
+      className="mc-sheet"
+      data-variant={variant}
+      data-kind={kind}
+      role="dialog"
+      aria-modal="true"
+      aria-label={card.title}
+    >
+      <button
+        type="button"
+        className="mc-sheet__scrim"
+        aria-label={t("media:center.close")}
+        onClick={onClose}
+      />
+      <div ref={panel} className="mc-sheet__panel">
+        {variant === "app" ? <span className="mc-sheet__grabber" aria-hidden="true" {...drag} /> : null}
+        <div className="mc-sheet__art" aria-hidden="true" {...(variant === "app" ? drag : {})}>
+          {backdrop || poster ? (
+            <img
+              src={backdrop ?? poster ?? ""}
+              alt=""
+              data-blur={(!backdrop && kind !== "episode") || undefined}
+            />
+          ) : null}
+        </div>
+        <div className="mc-sheet__body">
+          {poster ? <img className="mc-sheet__poster" src={poster} alt="" data-kind={kind} /> : null}
+          <div className="mc-sheet__text">
+            <h2>{card.title}</h2>
+            <Facts card={card} genres={metadata?.genres ?? detail?.genres} />
+            {overview ? <p className="mc-sheet__overview">{overview}</p> : null}
+            <div className="mc-sheet__actions">
+              {primary ? (
+                <button
+                  type="button"
+                  data-nav
+                  className="mc-button mc-button--primary"
+                  disabled={!available}
+                  onClick={primary.run}
+                >
+                  <Icon name={primary.icon} size={20} />
+                  {available ? primary.label : t("media:center.unavailable")}
+                </button>
+              ) : null}
+              <button
+                type="button"
+                data-nav
+                className="mc-button"
+                onClick={() => navigate(variant === "app" ? `/app/title/${card.id}` : `/media/${card.id}`)}
+              >
+                <Icon name="info" size={20} />
+                {t("media:center.details")}
+              </button>
+              <button type="button" data-nav className="mc-button mc-button--ghost" onClick={onClose}>
+                <Icon name="back" size={20} />
+                {t("media:center.back")}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// --- a title's first action: watch, listen, play, read — what its kind calls for ------------------------
+export interface Action {
+  label: string;
+  icon: string;
+  run: () => void;
+}
+
+export function usePrimary(app = false) {
+  const t = useT();
+  const navigate = useNavigate();
+  return useCallback(
+    (card: MediaCard, done?: () => void): Action | null => {
+      const kind = card.kind;
+      if (kind === "movie" || kind === "episode")
+        return {
+          label: t("media:center.watch"),
+          icon: "play",
+          run: () => navigate(`/media/${card.id}/watch`),
+        };
+      if (kind === "audiobook")
+        return {
+          label: t("media:center.listen"),
+          icon: "headphones",
+          run: () => {
+            void openBook(card.id, { title: card.title, image: imageUrl(card.image_id) });
+            done?.();
+          },
+        };
+      if (kind === "game")
+        return {
+          label: t("media:center.play"),
+          icon: "gamepad",
+          run: () => window.location.assign(`/media/${card.id}/play`),
+        };
+      if (READ.has(kind))
+        return {
+          label: t("media:center.read"),
+          icon: "book-open",
+          run: () => window.location.assign(`/media/${card.id}/read`),
+        };
+      if (kind === "series")
+        return {
+          label: t("media:center.episodes"),
+          icon: "tv",
+          run: () => navigate(app ? `/app/title/${card.id}` : `/media/${card.id}`),
+        };
+      return null;
+    },
+    [t, navigate, app],
+  );
+}
+
+/** A sheet pulled down by its top (the grabber, the artwork) follows the finger and closes past a threshold. */
+export function useDragDown(panel: { current: HTMLElement | null }, onClose: () => void) {
+  const start = useRef<number | null>(null);
+  const offset = useRef(0);
+  const settle = (closing: boolean) => {
+    const el = panel.current;
+    start.current = null;
+    if (!el) return;
+    el.style.transition = "transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1)";
+    el.style.transform = closing ? "translateY(100%)" : "";
+    if (closing) window.setTimeout(onClose, 200);
+  };
+  return {
+    onPointerDown: (event: ReactPointerEvent<HTMLElement>) => {
+      start.current = event.clientY;
+      offset.current = 0;
+      event.currentTarget.setPointerCapture(event.pointerId);
+      if (panel.current) panel.current.style.transition = "none";
+    },
+    onPointerMove: (event: ReactPointerEvent<HTMLElement>) => {
+      if (start.current === null || !panel.current) return;
+      offset.current = Math.max(0, event.clientY - start.current);
+      panel.current.style.transform = `translateY(${offset.current}px)`;
+    },
+    onPointerUp: () => settle(offset.current > 110),
+    onPointerCancel: () => settle(false),
+  };
+}
+
+export function Listening() {
+  const t = useT();
+  const listen = useListen();
+  if (!listen.objectId) return null;
+  return (
+    <button
+      type="button"
+      data-nav
+      className="mc-listening"
+      aria-label={t(listen.playing ? "media:listen.pause" : "media:listen.play")}
+      onClick={() => toggle()}
+    >
+      {listen.image ? <img src={listen.image} alt="" /> : <Icon name="headphones" size={18} />}
+      <span className="mc-listening__title">{listen.title}</span>
+      <Icon name={listen.playing ? "pause" : "play"} size={18} />
+    </button>
+  );
+}
+
+/** A finger held on a card (half a second) peeks at it instead of opening it. The click that follows the
+ * finger's lifting is swallowed, wherever it lands — the peek may have opened right under the finger. */
+export function useLongPress(onLong: ((el: HTMLElement) => void) | undefined) {
+  const timer = useRef<number | null>(null);
+  const fired = useRef(false);
+  const origin = useRef<{ x: number; y: number } | null>(null);
+  const cancel = () => {
+    if (timer.current !== null) window.clearTimeout(timer.current);
+    timer.current = null;
+  };
+  const swallow = (event: Event) => {
+    event.stopPropagation();
+    event.preventDefault();
+  };
+  const release = () => {
+    cancel();
+    if (fired.current)
+      window.setTimeout(() => window.removeEventListener("click", swallow, { capture: true }), 400);
+  };
+  return {
+    fired: () => {
+      const was = fired.current;
+      fired.current = false;
+      return was;
+    },
+    handlers: onLong
+      ? {
+          onPointerDown: (event: ReactPointerEvent<HTMLElement>) => {
+            fired.current = false;
+            origin.current = { x: event.clientX, y: event.clientY };
+            const el = event.currentTarget;
+            cancel();
+            timer.current = window.setTimeout(() => {
+              fired.current = true;
+              window.addEventListener("click", swallow, { capture: true, once: true });
+              navigator.vibrate?.(12);
+              onLong(el);
+            }, 480);
+          },
+          onPointerMove: (event: ReactPointerEvent<HTMLElement>) => {
+            const o = origin.current;
+            if (o && Math.hypot(event.clientX - o.x, event.clientY - o.y) > 10) cancel();
+          },
+          onPointerUp: release,
+          onPointerCancel: release,
+          onContextMenu: (event: { preventDefault: () => void }) => event.preventDefault(),
+        }
+      : {},
+  };
+}

@@ -170,7 +170,7 @@ export function routes(shell: RouteObject["element"]): RouteObject[] {
           handle: h({ crumb: "TV", requiredPermission: "media.read" }),
         },
         {
-          path: "app",
+          path: "app/*",
           element: <MediaCenter variant="app" />,
           handle: h({ crumb: "App", requiredPermission: "media.read" }),
         },
