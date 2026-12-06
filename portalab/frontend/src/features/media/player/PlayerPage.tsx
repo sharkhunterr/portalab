@@ -19,7 +19,12 @@ export function PlayerPage() {
   const item = search.get("item");
   const fromStart = search.get("start") === "0"; // « Start over » from the title's page
   const info = usePlayerInfo(objectId, item);
-  const exit = useCallback(() => navigate(`/media/${objectId}`), [navigate, objectId]);
+  // issue 548: from the phone app, back where the film was started (its page in the app)
+  const exit = useCallback(() => {
+    if (!window.location.pathname?.startsWith("/app/")) navigate(`/media/${objectId}`);
+    else if (((window.history.state as { idx?: number } | null)?.idx ?? 0) > 0) navigate(-1);
+    else navigate(`/app/title/${objectId}`, { replace: true });
+  }, [navigate, objectId]);
   const episode = useCallback((next: string) => setSearch({ item: next }, { replace: true }), [setSearch]);
 
   useEffect(() => {

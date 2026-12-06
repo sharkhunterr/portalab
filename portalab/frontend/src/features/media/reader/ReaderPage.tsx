@@ -16,9 +16,12 @@ import "./reader.css";
 const OPENS = ["epub", "pdf", "cbx"];
 const PREFERRED = ["epub", "pdf", "cbx"];
 
-/** Leaving the reader reloads the title's page: the portal's stricter policy comes back with it. */
+/** Leaving reloads the title's page (the portal's stricter policy comes back with it) — the phone app's own
+ * when the page was opened from the app (issue 548: ``/app/read/<id>``, ``/app/game/<id>``). */
 function leave(objectId: string) {
-  window.location.assign(`/media/${objectId}`);
+  window.location.assign(
+    window.location.pathname?.startsWith("/app/") ? `/app/title/${objectId}` : `/media/${objectId}`,
+  );
 }
 
 /**

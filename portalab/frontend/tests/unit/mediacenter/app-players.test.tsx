@@ -1,0 +1,157 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+
+// Issue 548: the phone app plays the library's real streams in its own players — a film over the whole screen
+// (no tabs), the radio and audiobooks in a bar above the tabs — and its shop shows a front of shelves from one
+// cached catalogue, filtered in the phone.
+
+const fake = vi.hoisted(() => ({
+  handler: (_: Request): Response | Promise<Response> => new Response(null),
+  entries: [] as string[],
+}));
+vi.mock("../../../src/api/client", async (importOriginal) => {
+  const { installFakeApi } = await import("../../support/fake-api");
+  const installed = installFakeApi();
+  Object.defineProperty(installed, "handler", { get: () => fake.handler });
+  return importOriginal();
+});
+vi.mock("../../../src/shell/nav/NavigationProvider", async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+  return {
+    ...actual,
+    useNavigationView: () => ({
+      view: { groups: [{ entries: fake.entries.map((key) => ({ key })) }], sections: [], personal: [] },
+    }),
+  };
+});
+
+import { closeRadio } from "../../../src/features/media/radio/store";
+import { AppShell } from "../../../src/features/mediacenter/app/AppShell";
+import { NowPlaying, RadioCard } from "../../../src/features/mediacenter/app/players";
+import { ShopView } from "../../../src/features/mediacenter/app/shop";
+import { json } from "../../support/fake-api";
+
+function serve(routes: Record<string, unknown>) {
+  const asked: URL[] = [];
+  fake.handler = async (request) => {
+    const url = new URL(request.url);
+    asked.push(url);
+    const answer = routes[`${request.method} ${url.pathname}`] ?? routes[url.pathname];
+    if (answer === undefined) return json(200, url.pathname.endsWith("/list") ? { items: [] } : []);
+    return json(200, answer);
+  };
+  return { asked };
+}
+
+function Where() {
+  const location = useLocation();
+  return <output data-testid="where">{location.pathname + location.search}</output>;
+}
+
+function mount(children: ReactNode, at: string, path = "*") {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[at]}>
+        <Routes>
+          <Route path={path} element={children} />
+        </Routes>
+        <Where />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+beforeAll(() => {
+  // the test browser plays nothing: a play that resolves at once
+  Object.defineProperty(HTMLMediaElement.prototype, "play", {
+    configurable: true,
+    value: () => Promise.resolve(),
+  });
+  Object.defineProperty(HTMLMediaElement.prototype, "pause", { configurable: true, value: () => {} });
+  Object.defineProperty(HTMLMediaElement.prototype, "load", { configurable: true, value: () => {} });
+});
+
+afterEach(() => {
+  fake.entries = [];
+  closeRadio();
+});
+
+describe("a film in the app", () => {
+  it("plays over the whole screen, without the tabs", async () => {
+    serve({ "/api/v1/media/m-1/player": { item: null } });
+    mount(<AppShell />, "/app/watch/m-1", "/app/*");
+    expect(await screen.findByRole("status", { name: /loading|chargement/i })).toBeTruthy();
+    expect(screen.queryByRole("navigation", { name: "Sections" })).toBeNull();
+  });
+});
+
+describe("the radio", () => {
+  const RADIO = {
+    available: true,
+    on_air: true,
+    station: "SUB/WAVE",
+    current: { title: "Midnight City", artist: "M83", cover_ref: null },
+    upcoming: [{ title: "Intro", artist: "The xx" }],
+  };
+
+  it("tunes in from « today »'s card, then shows in the bar and its whole player", async () => {
+    serve({ "/api/v1/media/radio": RADIO });
+    mount(
+      <>
+        <RadioCard />
+        <NowPlaying />
+      </>,
+      "/app",
+    );
+    fireEvent.click(await screen.findByRole("button", { name: /Radio — Play/ }));
+    const bar = await screen.findByRole("region", { name: "Radio" });
+    expect(within(bar).getByText("Midnight City")).toBeTruthy();
+    fireEvent.click(within(bar).getByRole("button", { name: /expand|open/i }));
+    const player = await screen.findByRole("dialog", { name: "Radio" });
+    expect(within(player).getByText("Intro")).toBeTruthy();
+  });
+});
+
+describe("the shop", () => {
+  const product = (key: string, name: string, extra: Record<string, unknown> = {}) => ({
+    key,
+    name,
+    names: {},
+    descriptions: {},
+    type: "badge",
+    category: "looks",
+    rarity: "common",
+    price_coins: 100,
+    owned: false,
+    locked: false,
+    eligibility: [],
+    repeatable: false,
+    featured: false,
+    state: "published",
+    config_required: false,
+    ...extra,
+  });
+
+  it("shows shelves from one catalogue, and filters it in the phone as one types", async () => {
+    const items = [
+      product("gold", "Golden frame", { discount: { percent: 10, name: "Xmas" }, price_now: 90 }),
+      product("neon", "Neon frame", { featured: true }),
+      ...Array.from({ length: 40 }, (_, i) => product(`b-${i}`, `Badge ${i}`)),
+    ];
+    const { asked } = serve({
+      "/api/v1/marketplace/products": items,
+      "/api/v1/marketplace/categories": [{ key: "looks", label_key: "marketplace:category.looks" }],
+    });
+    mount(<ShopView scrolled={false} />, "/app/shop");
+    expect(await screen.findByRole("region", { name: "Deals" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Featured in the shop" })).toBeTruthy();
+    fireEvent.change(screen.getByPlaceholderText(/search/i), { target: { value: "neon" } });
+    expect(await screen.findByText("1 product")).toBeTruthy();
+    expect(screen.getByText("Neon frame")).toBeTruthy();
+    expect(asked.filter((u) => u.pathname === "/api/v1/marketplace/products")).toHaveLength(1);
+  });
+});

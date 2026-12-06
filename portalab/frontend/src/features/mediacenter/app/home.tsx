@@ -6,7 +6,7 @@ import { useT } from "../../../i18n/hooks/useT";
 import { useSite } from "../../../shell/site/site";
 import { useMe } from "../../auth/useAuth";
 import { imageUrl, type MediaCard, useShelf } from "../../media/api";
-import { type Category, Facts, Listening, usePrimary } from "../shared";
+import { type Category, Facts, usePrimary } from "../shared";
 import { Bell } from "./inbox";
 import { StatusPulse } from "./StatusPulse";
 
@@ -87,7 +87,6 @@ export function AppTop({
           </button>
         )}
         <span className="mc-top__end">
-          <Listening />
           <button
             type="button"
             className="mc-icon-button"

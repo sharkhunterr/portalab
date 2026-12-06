@@ -23,9 +23,8 @@ import { type AchievementView, toQuestItem, useAchievements, useProgression } fr
 import { useMyStreak } from "../../gamification/boost";
 import { fillDays, useTimeline } from "../../gamification/progression/GainTimeline";
 import { deadlineOf, ordered, type QuestItem, useQuestText } from "../../gamification/quests/QuestList";
-import type { Product } from "../../marketplace/api";
 import { Empty, Ghosts, Group, Item, Pill, Screen, Section, Tile, Tiles, useAgo, useAllowed } from "./kit";
-import { ShopCard } from "./shop";
+import { ShopCard, useCatalogue } from "./shop";
 import { BottomSheet, Chips, Progress } from "./ui";
 import "./play.css";
 
@@ -54,16 +53,6 @@ function useMyQuests(enabled: boolean) {
       (
         ((await api.GET("/api/v1/me/quests")).data ?? []) as unknown as Parameters<typeof toQuestItem>[0][]
       ).map(toQuestItem),
-  });
-}
-
-/** The shop's whole catalogue (the same cache as the shop's « everything »), asked only when it is in the menu. */
-function useCatalogue(enabled: boolean) {
-  return useQuery({
-    queryKey: ["marketplace", "products", {}],
-    enabled,
-    queryFn: async () =>
-      ((await api.GET("/api/v1/marketplace/products", { params: { query: {} } })).data ?? []) as Product[],
   });
 }
 

@@ -1,5 +1,7 @@
-import { type CSSProperties, useId, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { type CSSProperties, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
+import { api } from "../../../api/client";
 import { Icon } from "../../../design-system/components/Icon";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
@@ -15,7 +17,6 @@ import {
   useDescribe,
   useFund,
   useProduct,
-  useProducts,
   useProject,
   useProjectFunders,
   useProjects,
@@ -24,7 +25,7 @@ import {
 import { TYPE_ICONS } from "../../marketplace/catalog/ProductPoster";
 import { productTypeLabel } from "../../marketplace/typeLabel";
 import { Empty, Ghosts, Group, Item, Pill, Screen, Section, useAgo, useGo } from "./kit";
-import { BottomSheet, Chips, Progress } from "./ui";
+import { BottomSheet, Chips, Progress, Sentinel } from "./ui";
 import "./play.css";
 
 /**
@@ -131,15 +132,65 @@ function Balance() {
   );
 }
 
+/** The shop's whole catalogue, asked once and kept a while (the shop, its shelves, the « play » hub share it):
+ * choosing a department or typing filters it in the phone, with no new request. */
+export function useCatalogue(enabled = true) {
+  return useQuery({
+    queryKey: ["marketplace", "products", {}],
+    enabled,
+    staleTime: 5 * 60_000,
+    queryFn: async () =>
+      ((await api.GET("/api/v1/marketplace/products", { params: { query: {} } })).data ?? []) as Product[],
+  });
+}
+
+const PAGE = 30;
+
+function useDebounced<T>(value: T, ms = 220): T {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSettled(value), ms);
+    return () => window.clearTimeout(timer);
+  }, [value, ms]);
+  return settled;
+}
+
+function fold(text: string): string {
+  return text
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLocaleLowerCase();
+}
+
 export function ShopView({ scrolled }: { scrolled: boolean }) {
   const t = useT();
   const navigate = useNavigate();
   const id = useId();
+  const nameOf = useProductName();
   const categories = useCategories();
   const [category, setCategory] = useState("");
-  const [q, setQ] = useState("");
-  const products = useProducts({ category, q: q.trim() });
-  const list = products.data ?? [];
+  const [typed, setTyped] = useState("");
+  const q = fold(useDebounced(typed.trim()));
+  const catalogue = useCatalogue();
+  const all = catalogue.data ?? [];
+  const [shown, setShown] = useState(PAGE);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new filter starts from its first cards
+  useEffect(() => setShown(PAGE), [category, q]);
+  const browsing = !category && !q;
+  const list = useMemo(
+    () =>
+      browsing
+        ? []
+        : all.filter(
+            (p) =>
+              (!category || p.category === category) &&
+              (!q ||
+                fold(nameOf(p)).includes(q) ||
+                Object.values(p.names ?? {}).some((n) => fold(String(n)).includes(q)) ||
+                fold(productTypeLabel(t, p.type)).includes(q)),
+          ),
+    [all, category, q, nameOf, t, browsing],
+  );
   return (
     <Screen
       title={t("nav:nav.marketplace")}
@@ -183,29 +234,96 @@ export function ShopView({ scrolled }: { scrolled: boolean }) {
         <input
           id={`${id}-q`}
           type="search"
-          value={q}
+          value={typed}
           placeholder={t("media:center.shop.search")}
-          onChange={(event) => setQ(event.target.value)}
+          onChange={(event) => setTyped(event.target.value)}
         />
       </label>
-      {products.isPending ? (
+      {catalogue.isPending ? (
         <Ghosts count={4} />
+      ) : browsing ? (
+        <ShopShelves
+          products={all}
+          categories={categories.data ?? []}
+          onCategory={(key) => setCategory(key)}
+        />
       ) : !list.length ? (
         <Empty icon="shop" title={t("media:center.shop.nothing")} />
       ) : (
-        <div className="mc-shop__grid">
-          {list.map((product, i) => (
-            <span
-              key={product.key}
-              className="mc-shop__cell"
-              style={{ "--i": Math.min(i, 16) } as CSSProperties}
-            >
-              <ShopCard product={product} />
-            </span>
-          ))}
-        </div>
+        <>
+          <p className="mc-muted mc-pad">{t("media:center.shop.count", { count: list.length })}</p>
+          <div className="mc-shop__grid">
+            {list.slice(0, shown).map((product, i) => (
+              <span
+                key={product.key}
+                className="mc-shop__cell"
+                style={{ "--i": Math.min(i % PAGE, 12) } as CSSProperties}
+              >
+                <ShopCard product={product} />
+              </span>
+            ))}
+          </div>
+          <Sentinel enabled={shown < list.length} onVisible={() => setShown((n) => n + PAGE)} />
+        </>
       )}
     </Screen>
+  );
+}
+
+/** The shop's front: the deals, what is put forward, then each department as a shelf of a dozen. */
+function ShopShelves({
+  products,
+  categories,
+  onCategory,
+}: {
+  products: Product[];
+  categories: Array<{ key: string; label_key: string; icon?: string | null }>;
+  onCategory: (key: string) => void;
+}) {
+  const t = useT();
+  const forSale = products.filter((p) => !(p.owned && !p.repeatable));
+  const deals = forSale.filter((p) => p.discount).slice(0, 12);
+  const featured = forSale.filter((p) => p.featured && !p.discount).slice(0, 12);
+  return (
+    <div className="mc-shop__shelves">
+      {deals.length ? <Shelf title={t("media:center.shop.deals")} items={deals} /> : null}
+      {featured.length ? <Shelf title={t("media:center.shop.featured")} items={featured} /> : null}
+      {categories.map((c) => {
+        const items = forSale.filter((p) => p.category === c.key);
+        if (!items.length) return null;
+        return (
+          <Shelf
+            key={c.key}
+            title={t(c.label_key)}
+            items={items.slice(0, 12)}
+            more={items.length > 12 ? t("media:center.shop.all", { count: items.length }) : undefined}
+            onMore={() => onCategory(c.key)}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
+function Shelf({
+  title,
+  items,
+  more,
+  onMore,
+}: {
+  title: string;
+  items: Product[];
+  more?: string | undefined;
+  onMore?: (() => void) | undefined;
+}) {
+  return (
+    <Section title={title} more={more} onMore={more ? onMore : undefined}>
+      <div className="mc-shop__rail">
+        {items.map((product) => (
+          <ShopCard key={product.key} product={product} />
+        ))}
+      </div>
+    </Section>
   );
 }
 

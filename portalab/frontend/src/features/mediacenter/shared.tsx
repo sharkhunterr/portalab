@@ -400,7 +400,7 @@ export function usePrimary(app = false) {
         return {
           label: t("media:center.watch"),
           icon: "play",
-          run: () => navigate(`/media/${card.id}/watch`),
+          run: () => navigate(app ? `/app/watch/${card.id}` : `/media/${card.id}/watch`),
         };
       if (kind === "audiobook")
         return {
@@ -415,13 +415,13 @@ export function usePrimary(app = false) {
         return {
           label: t("media:center.play"),
           icon: "gamepad",
-          run: () => window.location.assign(`/media/${card.id}/play`),
+          run: () => window.location.assign(app ? `/app/game/${card.id}` : `/media/${card.id}/play`),
         };
       if (READ.has(kind))
         return {
           label: t("media:center.read"),
           icon: "book-open",
-          run: () => window.location.assign(`/media/${card.id}/read`),
+          run: () => window.location.assign(app ? `/app/read/${card.id}` : `/media/${card.id}/read`),
         };
       if (kind === "series")
         return {

@@ -29,7 +29,8 @@ from starlette.types import Scope
 
 NEVER_FALLBACK = ("/api/", "/healthz", "/readyz", "/assets/")
 NO_STORE = {"Cache-Control": "no-cache, no-store, must-revalidate"}
-READER = re.compile(r"^/media/[0-9a-fA-F-]{36}/read/?$")
+# issue 548: the phone app opens the same pages at its own addresses (``/app/read/…``, ``/app/game/…``)
+READER = re.compile(r"^/(?:media/[0-9a-fA-F-]{36}/read|app/read/[0-9a-fA-F-]{36})/?$")
 READER_CSP = (
     "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' blob:; "
     "img-src 'self' data: blob:; font-src 'self' data: blob:; connect-src 'self'; media-src 'self' blob:; "
@@ -37,7 +38,7 @@ READER_CSP = (
     "form-action 'self'; frame-ancestors 'none'"
 )
 
-RETRO = re.compile(r"^/media/[0-9a-fA-F-]{36}/play/?$")
+RETRO = re.compile(r"^/(?:media/[0-9a-fA-F-]{36}/play|app/game/[0-9a-fA-F-]{36})/?$")
 RETRO_HEADERS = {
     "Content-Security-Policy": (
         "default-src 'self'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval' blob:; "

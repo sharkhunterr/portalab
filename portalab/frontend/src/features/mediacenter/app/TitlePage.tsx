@@ -517,7 +517,7 @@ function EpisodeList({ seasonId, own }: { seasonId: string; own?: Child[] | unde
               className="mc-episode__art"
               aria-label={t("media:center.title.playEpisode", { title: episode.title })}
               disabled={!available}
-              onClick={() => navigate(`/media/${episode.id}/watch`)}
+              onClick={() => navigate(`/app/watch/${episode.id}`)}
             >
               {still ? <img src={still} alt="" loading="lazy" /> : <Icon name="tv" size={24} />}
               {available ? (

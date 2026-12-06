@@ -14,6 +14,8 @@ import { Icon } from "../../../design-system/components/Icon";
 import { useT } from "../../../i18n/hooks/useT";
 import { useMe } from "../../auth/useAuth";
 import type { MediaCard } from "../../media/api";
+import { useListen } from "../../media/listen/store";
+import { useRadioPlayback } from "../../media/radio/store";
 import { CATEGORIES, type Category, ROWS, RowView, Sheet } from "../shared";
 import {
   CommunityView,
@@ -42,6 +44,7 @@ import { LibraryView } from "./LibraryView";
 import { MediaTabs, RequestsView } from "./mediaTabs";
 import { ProfileView } from "./ProfileView";
 import { AchievementsView, CardsView, GamesView, PlayView, ProgressionView, QuestsView } from "./play";
+import { FullPlayer, NowPlaying, PLAYING } from "./players";
 import { SearchView } from "./SearchView";
 import { StatsView } from "./StatsView";
 import { OwnedView, ProductView, ProjectsView, ProjectView, ShopView } from "./shop";
@@ -156,12 +159,19 @@ export function AppShell() {
   );
 
   const s = { scrolled };
+  const book = useListen().objectId;
+  const radio = useRadioPlayback().open;
+  const listening = Boolean(book) || radio;
+  // a film, a book or a game: over the whole screen, without the tabs
+  if (PLAYING.test(location.pathname))
+    return <FullPlayer watching={location.pathname.startsWith("/app/watch/")} />;
   return (
     <AppContext.Provider value={actions}>
       <div
         ref={root}
         className="mc"
         data-variant="app"
+        data-listening={listening || undefined}
         onScroll={onScroll}
         onTouchStart={pull.start}
         onTouchMove={pull.move}
@@ -216,6 +226,7 @@ export function AppShell() {
           <Route path="me/stats" element={<StatsView {...s} />} />
           <Route path="*" element={<Navigate to="/app" replace />} />
         </Routes>
+        <NowPlaying />
         <Dock />
         {peek ? <Sheet card={peek} variant="app" onClose={() => setPeek(null)} /> : null}
       </div>

@@ -1048,3 +1048,25 @@ button.mc-project:focus-visible {
   ) {
   animation: none;
 }
+
+/* the shop's front: shelves a thumb slides */
+.mc-shop__shelves {
+  display: grid;
+  gap: 1.3rem;
+}
+.mc-shop__rail {
+  display: flex;
+  gap: 0.7rem;
+  padding: 0.1rem var(--mc-pad) 0.4rem;
+  overflow-x: auto;
+  scroll-padding-inline: var(--mc-pad);
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.mc-shop__rail::-webkit-scrollbar {
+  display: none;
+}
+.mc-shop__rail > .mc-shop-card {
+  flex: 0 0 clamp(8.6rem, 40vw, 10.5rem);
+  scroll-snap-align: start;
+}

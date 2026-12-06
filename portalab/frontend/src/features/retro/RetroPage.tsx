@@ -30,9 +30,12 @@ import "./retro.css";
 type Stage = "ready" | "starting" | "playing" | "over";
 const QUIT_WAIT_MS = 8000; // the most the page waits for its saves when the member leaves
 
-/** Leaving the game reloads the title's page: the portal's stricter policy comes back with it. */
+/** Leaving reloads the title's page (the portal's stricter policy comes back with it) — the phone app's own
+ * when the page was opened from the app (issue 548: ``/app/read/<id>``, ``/app/game/<id>``). */
 function leave(objectId: string) {
-  window.location.assign(`/media/${objectId}`);
+  window.location.assign(
+    window.location.pathname?.startsWith("/app/") ? `/app/title/${objectId}` : `/media/${objectId}`,
+  );
 }
 
 type Hooks = {

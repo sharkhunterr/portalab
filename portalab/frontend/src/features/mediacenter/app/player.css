@@ -1,0 +1,357 @@
+/* The phone app's audio (issue 548): the bar of what plays, above the tabs; the whole player when it is opened */
+.mc[data-listening] :is(.mc-screen, .mc-rows, .mc-me, .mc-stats, .mc-library) {
+  padding-block-end: 12rem;
+}
+.mc[data-listening] .mc-fab {
+  bottom: calc(10rem + env(safe-area-inset-bottom));
+}
+.mc-now {
+  position: fixed;
+  inset-inline: 0.9rem;
+  bottom: calc(5.3rem + env(safe-area-inset-bottom));
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  max-inline-size: 30rem;
+  margin-inline: auto;
+  padding: 0.4rem 0.45rem 0.4rem 0.4rem;
+  overflow: hidden;
+  border-radius: calc(var(--mc-radius) * 1.2);
+  background: color-mix(in oklab, var(--mc-stage) 78%, var(--color-accent) 10%);
+  box-shadow:
+    inset 0 0 0 1px var(--mc-line),
+    0 14px 32px color-mix(in oklab, black 50%, transparent);
+  backdrop-filter: blur(24px) saturate(1.5);
+  animation: mc-now-in 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes mc-now-in {
+  from {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+}
+.mc-now__progress {
+  position: absolute;
+  inset: auto 0.8rem 0.15rem;
+  block-size: 2px;
+  border-radius: 999px;
+  background: var(--mc-line);
+}
+.mc-now__progress > span {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--mc-glow);
+}
+.mc-now__open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.65rem;
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mc-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.mc-now__cover {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2.7rem;
+  block-size: 2.7rem;
+  overflow: hidden;
+  border-radius: 0.6rem;
+  background: var(--mc-glass);
+  color: var(--mc-glow);
+}
+.mc-now__cover img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.mc-now__text {
+  display: grid;
+  min-inline-size: 0;
+  line-height: 1.25;
+}
+.mc-now__text strong,
+.mc-now__text small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mc-now__text small {
+  color: var(--mc-muted);
+  font-size: 0.78rem;
+}
+.mc-now__button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2.6rem;
+  block-size: 2.6rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--mc-ink);
+  color: var(--mc-stage);
+  cursor: pointer;
+}
+.mc-now__button--quiet {
+  inline-size: 2.1rem;
+  block-size: 2.1rem;
+  background: none;
+  color: var(--mc-muted);
+}
+.mc-now__button:focus-visible,
+.mc-now__open:focus-visible {
+  outline: 2px solid var(--mc-glow);
+  outline-offset: 2px;
+}
+.mc-now__live {
+  display: inline-block;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: 50%;
+  background: var(--cal-incident);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--cal-incident) 30%, transparent);
+  animation: mc-campaign-pulse 1.6s ease-in-out infinite;
+}
+.mc-now__cover .mc-now__live {
+  position: absolute;
+  inset: 0.25rem 0.25rem auto auto;
+}
+
+/* --- the whole player ----------------------------------------------------------------------------------------- */
+.mc-player {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.7rem;
+  padding: 0.4rem 0.2rem 1.4rem;
+  text-align: center;
+  isolation: isolate;
+}
+.mc-player::before {
+  content: "";
+  position: absolute;
+  inset: -2rem -1.5rem auto;
+  z-index: -1;
+  block-size: 22rem;
+  background: var(--mc-player-art) center / cover no-repeat;
+  filter: blur(48px) saturate(1.4);
+  opacity: 0.45;
+  mask-image: linear-gradient(to bottom, black 30%, transparent);
+}
+.mc-player__art {
+  display: grid;
+  place-items: center;
+  inline-size: min(68vw, 17rem);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: calc(var(--mc-radius) * 1.3);
+  background: var(--mc-glass);
+  box-shadow: 0 24px 50px color-mix(in oklab, black 55%, transparent);
+  color: var(--mc-glow);
+}
+.mc-player__art img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.mc-player__title {
+  margin: 0.4rem 0 0;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  line-height: 1.2;
+}
+.mc-player__sub,
+.mc-player__station {
+  margin: 0;
+  color: var(--mc-muted);
+}
+.mc-player__station {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.82rem;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.mc-player__seek {
+  display: grid;
+  gap: 0.3rem;
+  inline-size: 100%;
+}
+.mc-player__seek input {
+  inline-size: 100%;
+  block-size: 1.6rem;
+  margin: 0;
+  background: none;
+  accent-color: var(--mc-glow);
+  cursor: pointer;
+}
+.mc-player__times {
+  display: flex;
+  justify-content: space-between;
+  color: var(--mc-muted);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+.mc-player__controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  margin-block: 0.3rem;
+}
+.mc-player__small,
+.mc-player__play {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  color: var(--mc-ink);
+  cursor: pointer;
+  transition: transform 150ms ease;
+}
+.mc-player__small {
+  inline-size: 3rem;
+  block-size: 3rem;
+  background: none;
+}
+.mc-player__play {
+  inline-size: 4.4rem;
+  block-size: 4.4rem;
+  background: var(--mc-ink);
+  box-shadow: 0 12px 28px color-mix(in oklab, black 45%, transparent);
+  color: var(--mc-stage);
+}
+.mc-player__small:active,
+.mc-player__play:active {
+  transform: scale(0.9);
+}
+.mc-player__small:focus-visible,
+.mc-player__play:focus-visible {
+  outline: 2px solid var(--mc-glow);
+  outline-offset: 2px;
+}
+.mc-player__skip {
+  position: absolute;
+  font-size: 0.55rem;
+  font-weight: var(--font-weight-bold);
+}
+.mc-player__row {
+  display: grid;
+  gap: 0.4rem;
+  inline-size: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  text-align: start;
+}
+.mc-player__row legend {
+  margin-block-end: 0.35rem;
+  color: var(--mc-muted);
+  font-size: 0.8rem;
+  font-weight: var(--font-weight-semibold);
+}
+.mc-player__row .mc-chips {
+  margin: 0;
+  padding: 0;
+}
+.mc-player__next {
+  inline-size: 100%;
+  text-align: start;
+}
+.mc-player__next .mc-row__title {
+  padding: 0;
+}
+.mc-player__next ol {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mc-player__next li {
+  display: grid;
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--mc-radius);
+  background: var(--mc-glass);
+}
+.mc-player__next small {
+  color: var(--mc-muted);
+}
+
+/* --- the radio on « today » ---------------------------------------------------------------------------------------- */
+.mc-radio {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin-inline: var(--mc-pad);
+  padding: 0.65rem 0.7rem;
+  border: 0;
+  border-radius: calc(var(--mc-radius) * 1.2);
+  background:
+    linear-gradient(100deg, color-mix(in oklab, var(--chart-5) 22%, transparent), transparent 70%),
+    var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+  color: var(--mc-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.mc-radio__cover {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 3.2rem;
+  block-size: 3.2rem;
+  overflow: hidden;
+  border-radius: 0.7rem;
+  background: var(--mc-glass);
+  color: var(--mc-glow);
+}
+.mc-radio__cover img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.mc-radio__live {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--mc-muted);
+  font-size: 0.72rem;
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.mc-radio__play {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2.6rem;
+  block-size: 2.6rem;
+  border-radius: 50%;
+  background: var(--mc-ink);
+  color: var(--mc-stage);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mc-now,
+  .mc-now__live {
+    animation: none;
+  }
+}
+:root[data-motion="none"] :is(.mc-now, .mc-now__live) {
+  animation: none;
+}

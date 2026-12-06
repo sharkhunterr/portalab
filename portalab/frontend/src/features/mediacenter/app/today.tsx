@@ -14,12 +14,12 @@ import type { MediaCard } from "../../media/api";
 import { posterOf, type SoonCard, useSoon } from "../../media/requests/api";
 import { useCategories, useNewsList } from "../../news/api";
 import { channelHues } from "../../news/cover";
-import { useUnreadCount } from "../../notifications/api";
 import { ROWS, RowView } from "../shared";
 import { CampaignHero } from "./campaign";
 import { NewsTile } from "./content";
 import { AppTop } from "./home";
-import { Pill, Section, useAllowed, useGo } from "./kit";
+import { Pill, Section, Tile, Tiles, useAllowed, useGo } from "./kit";
+import { RadioCard } from "./players";
 import { StatusSheet } from "./StatusPulse";
 import { useApp, useProgress } from "./ui";
 
@@ -39,7 +39,6 @@ export function TodayView({ scrolled }: { scrolled: boolean }) {
   const navigate = useNavigate();
   const progress = useProgress().data;
   const signals = usePortalSignals();
-  const unread = useUnreadCount().data ?? 0;
   const [status, setStatus] = useState(false);
   const campaigns = useHasPermission("campaigns.read");
   const top = signals.signals[0];
@@ -81,7 +80,8 @@ export function TodayView({ scrolled }: { scrolled: boolean }) {
         ) : null}
 
         {campaigns ? <LiveCampaign /> : null}
-        <QuickActions unread={unread} />
+        <RadioCard />
+        <QuickActions />
 
         <Section title={t("media:center.row.continue")} className="mc-today__resume">
           <RowView
@@ -119,8 +119,8 @@ export function TodayView({ scrolled }: { scrolled: boolean }) {
   );
 }
 
-/** The few things I do most, as round buttons in one row a thumb slides. */
-function QuickActions({ unread }: { unread: number }) {
+/** The few things I do most: four shortcuts, as on every hub of the app. */
+function QuickActions() {
   const t = useT();
   const navigate = useNavigate();
   const allowed = useAllowed();
@@ -133,16 +133,9 @@ function QuickActions({ unread }: { unread: number }) {
     },
     allowed("media.requests") && {
       icon: "inbox",
-      label: t("media:center.media.requestsTab"),
+      label: t("media:center.media.requests"),
       tone: "media",
       path: "/app/requests",
-    },
-    unread > 0 && {
-      icon: "bell",
-      label: t("notifications:center.title"),
-      tone: "alert",
-      path: "/app/notifications",
-      badge: unread,
     },
     allowed("calendar.page") && {
       icon: "calendar",
@@ -173,23 +166,18 @@ function QuickActions({ unread }: { unread: number }) {
   );
   if (!actions.length) return null;
   return (
-    <nav className="mc-quick" aria-label={t("media:center.today.shortcuts")}>
-      {actions.map((a) => (
-        <button
+    <Tiles label={t("media:center.today.shortcuts")}>
+      {actions.slice(0, 4).map((a) => (
+        <Tile
           key={a.path}
-          type="button"
-          className="mc-quick__action"
-          data-tone={a.tone}
+          icon={a.icon}
+          label={a.label}
+          tone={a.tone}
+          badge={a.badge}
           onClick={() => navigate(a.path, { viewTransition: true })}
-        >
-          <span className="mc-quick__icon" aria-hidden="true">
-            <Icon name={a.icon} size={22} />
-            {a.badge ? <span className="mc-quick__badge">{a.badge > 99 ? "99+" : a.badge}</span> : null}
-          </span>
-          <span className="mc-quick__label">{a.label}</span>
-        </button>
+        />
       ))}
-    </nav>
+    </Tiles>
   );
 }
 

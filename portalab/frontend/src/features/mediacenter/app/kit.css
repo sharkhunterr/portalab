@@ -135,39 +135,47 @@
   color: var(--mc-muted);
 }
 
-/* --- tiles ------------------------------------------------------------------------------------------------ */
+/* --- shortcuts: one look everywhere (today, the hubs, the games, help) — two columns of cards, a tinted icon,
+   the label and a word under it, never cut in the middle ------------------------------------------------------ */
 .mc-tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(7.2rem, 30%), 1fr));
-  gap: 0.6rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
   padding-inline: var(--mc-pad);
 }
+@media (min-width: 40rem) {
+  .mc-tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
 .mc-tile {
+  --tile: var(--color-accent);
   position: relative;
   display: grid;
-  justify-items: start;
-  align-content: start;
-  gap: 0.4rem;
-  min-block-size: 6.2rem;
-  padding: 0.85rem 0.8rem;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 0.7rem;
+  row-gap: 0.1rem;
+  min-block-size: 3.7rem;
+  padding: 0.65rem 0.75rem;
+  overflow: hidden;
   border: 0;
-  border-radius: calc(var(--mc-radius) * 1.15);
+  border-radius: calc(var(--mc-radius) * 1.1);
   background:
-    radial-gradient(
-      120% 100% at 0% 0%,
-      color-mix(in oklab, var(--tile, var(--color-accent)) 28%, transparent),
-      transparent 70%
-    ),
+    linear-gradient(100deg, color-mix(in oklab, var(--tile) 16%, transparent), transparent 70%),
     var(--mc-glass);
   box-shadow: inset 0 0 0 1px var(--mc-line);
   color: var(--mc-ink);
   font: inherit;
   text-align: start;
   cursor: pointer;
-  transition: transform 160ms ease;
+  transition:
+    transform 160ms ease,
+    background 160ms ease;
 }
 .mc-tile:active {
-  transform: scale(0.96);
+  transform: scale(0.97);
 }
 .mc-tile:focus-visible {
   outline: 2px solid var(--mc-glow);
@@ -176,35 +184,57 @@
 .mc-tile__icon {
   position: relative;
   display: grid;
+  grid-row: 1 / span 2;
   place-items: center;
-  inline-size: 2.3rem;
-  block-size: 2.3rem;
+  inline-size: 2.35rem;
+  block-size: 2.35rem;
   border-radius: 0.75rem;
-  background: color-mix(in oklab, var(--tile, var(--color-accent)) 30%, transparent);
-  color: color-mix(in oklab, var(--tile, var(--color-accent)) 55%, white);
+  background: linear-gradient(
+    145deg,
+    color-mix(in oklab, var(--tile) 70%, white 8%),
+    color-mix(in oklab, var(--tile) 45%, var(--mc-stage))
+  );
+  box-shadow: 0 6px 16px color-mix(in oklab, var(--tile) 25%, transparent);
+  color: white;
 }
 .mc-tile__badge {
   position: absolute;
-  inset: -0.4rem -0.55rem auto auto;
+  inset: -0.35rem -0.45rem auto auto;
   min-inline-size: 1.15rem;
-  padding: 0.05rem 0.3rem;
+  padding: 0 0.28rem;
+  border: 2px solid var(--mc-stage);
   border-radius: 999px;
   background: var(--cal-incident);
   color: white;
-  font-size: 0.68rem;
+  font-size: 0.64rem;
   font-weight: var(--font-weight-bold);
-  line-height: 1.1rem;
+  line-height: 1.05rem;
   text-align: center;
 }
 .mc-tile__label {
-  font-size: 0.92rem;
+  display: -webkit-box;
+  align-self: end;
+  overflow: hidden;
+  font-size: 0.88rem;
   font-weight: var(--font-weight-semibold);
   line-height: 1.2;
+  overflow-wrap: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.mc-tile__label:last-child {
+  grid-row: 1 / span 2;
+  align-self: center;
 }
 .mc-tile__hint {
+  display: -webkit-box;
+  align-self: start;
+  overflow: hidden;
   color: var(--mc-muted);
-  font-size: 0.76rem;
+  font-size: 0.72rem;
   line-height: 1.25;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 .mc-tile[data-tone="media"] {
   --tile: var(--chart-1);
@@ -229,6 +259,9 @@
 }
 .mc-tile[data-tone="stats"] {
   --tile: var(--chart-8);
+}
+.mc-tile[data-tone="alert"] {
+  --tile: var(--cal-incident);
 }
 
 /* --- empty, ghosts, pills, fab ----------------------------------------------------------------------------- */
@@ -708,16 +741,6 @@
 .mc-apptop__bar > .mc-top__end {
   flex: none;
 }
-/* tile words break between syllables, never in the middle of a letter run */
-.mc-tile__label,
-.mc-tile__hint {
-  overflow-wrap: normal;
-  word-break: normal;
-  hyphens: auto;
-}
-.mc-tile__label {
-  font-size: 0.88rem;
-}
 /* what a row says on its right never crushes its title */
 .mc-item__meta {
   max-inline-size: 34%;
@@ -732,104 +755,6 @@
 .mc-segment {
   padding-inline: 0.65rem;
   font-size: 0.85rem;
-}
-
-/* --- today: round shortcuts ------------------------------------------------------------------------------------ */
-.mc-quick {
-  display: flex;
-  gap: 0.35rem;
-  margin: 0;
-  padding: 0.2rem var(--mc-pad) 0.1rem;
-  overflow-x: auto;
-  scroll-snap-type: x proximity;
-  scrollbar-width: none;
-}
-.mc-quick::-webkit-scrollbar {
-  display: none;
-}
-.mc-quick__action {
-  --tile: var(--color-accent);
-  display: grid;
-  flex: 0 0 4.6rem;
-  justify-items: center;
-  gap: 0.45rem;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--mc-ink);
-  font: inherit;
-  cursor: pointer;
-  scroll-snap-align: start;
-}
-.mc-quick__icon {
-  position: relative;
-  display: grid;
-  place-items: center;
-  inline-size: 3.6rem;
-  block-size: 3.6rem;
-  border-radius: 50%;
-  background: radial-gradient(
-    80% 80% at 30% 20%,
-    color-mix(in oklab, var(--tile) 55%, white 10%),
-    color-mix(in oklab, var(--tile) 30%, var(--mc-stage))
-  );
-  box-shadow:
-    inset 0 1px 0 color-mix(in oklab, white 22%, transparent),
-    0 8px 22px color-mix(in oklab, var(--tile) 28%, transparent);
-  color: white;
-  transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.mc-quick__action:active .mc-quick__icon {
-  transform: scale(0.9);
-}
-.mc-quick__action:focus-visible {
-  outline: none;
-}
-.mc-quick__action:focus-visible .mc-quick__icon {
-  outline: 2px solid var(--mc-glow);
-  outline-offset: 3px;
-}
-.mc-quick__badge {
-  position: absolute;
-  inset: -0.2rem -0.3rem auto auto;
-  min-inline-size: 1.25rem;
-  padding: 0 0.3rem;
-  border: 2px solid var(--mc-stage);
-  border-radius: 999px;
-  background: var(--cal-incident);
-  color: white;
-  font-size: 0.66rem;
-  font-weight: var(--font-weight-bold);
-  line-height: 1.1rem;
-}
-.mc-quick__label {
-  max-inline-size: 100%;
-  overflow: hidden;
-  color: color-mix(in oklab, var(--mc-ink) 85%, transparent);
-  font-size: 0.74rem;
-  font-weight: var(--font-weight-semibold);
-  line-height: 1.2;
-  text-align: center;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.mc-quick__action[data-tone="media"] {
-  --tile: var(--chart-1);
-}
-.mc-quick__action[data-tone="alert"] {
-  --tile: var(--cal-incident);
-}
-.mc-quick__action[data-tone="calendar"] {
-  --tile: var(--chart-7);
-}
-.mc-quick__action[data-tone="play"] {
-  --tile: var(--chart-3);
-}
-.mc-quick__action[data-tone="shop"] {
-  --tile: var(--chart-4);
-}
-.mc-quick__action[data-tone="help"] {
-  --tile: var(--chart-5);
 }
 
 /* --- today: the season's campaign ------------------------------------------------------------------------------- */
