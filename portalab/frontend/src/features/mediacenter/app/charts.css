@@ -1,0 +1,210 @@
+/* --- discover: the databases' lists (issue 549) ------------------------------------------------------------------ */
+.mc-discover__kinds {
+  margin-block-end: -0.4rem;
+  padding-inline: var(--mc-pad); /* the chips scroll to the screen's edges from there */
+}
+.mc-chart__head {
+  display: grid;
+  gap: 0.1rem;
+  margin-block-end: 0.5rem;
+}
+.mc-chart__head .mc-row__title {
+  margin-block-end: 0;
+}
+.mc-chart__hint {
+  margin: 0;
+  padding-inline: var(--mc-pad);
+  color: var(--mc-muted);
+  font-size: 0.82rem;
+}
+
+/* a ranking: its number big and outlined beside the poster */
+.mc-charted {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+}
+.mc-charted[data-ranked] {
+  padding-inline-start: 1.55rem;
+  scroll-snap-align: start; /* the rail snaps to the number, not to the poster after it */
+}
+.mc-charted[data-ranked] .mc-card {
+  scroll-snap-align: none;
+}
+.mc-charted__rank {
+  position: absolute;
+  inset-block-end: 1.9rem;
+  inset-inline-start: -0.15rem;
+  z-index: 1;
+  color: var(--mc-stage);
+  font-family: var(--font-display);
+  font-size: 4.2rem;
+  font-weight: 800;
+  line-height: 0.8;
+  letter-spacing: -0.06em;
+  -webkit-text-stroke: 2px color-mix(in oklab, var(--mc-ink) 70%, transparent);
+  paint-order: stroke fill;
+  pointer-events: none;
+}
+
+/* a title the library lacks: « to request » on its poster's top (a ranking's number is at its foot) */
+.mc-card--outside .mc-card__art img {
+  filter: saturate(0.85);
+}
+.mc-card__ask {
+  position: absolute;
+  inset-block-start: 0.4rem;
+  inset-inline-start: 0.4rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.18rem 0.45rem 0.18rem 0.32rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--mc-stage) 78%, transparent);
+  backdrop-filter: blur(8px);
+  color: var(--mc-ink);
+  font-size: 0.68rem;
+  font-weight: var(--font-weight-semibold);
+}
+
+/* the sheet of a title to ask for */
+.mc-ask {
+  display: grid;
+  grid-template-columns: 6.5rem 1fr;
+  gap: 1rem;
+  align-items: start;
+}
+.mc-ask__art {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: 0.7rem;
+  background: var(--mc-glass);
+  color: var(--mc-muted);
+  box-shadow: 0 10px 30px color-mix(in oklab, black 40%, transparent);
+}
+.mc-ask__art[data-kind="game"] {
+  aspect-ratio: 3 / 4;
+}
+.mc-ask__art img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.mc-ask__text {
+  display: grid;
+  gap: 0.45rem;
+}
+.mc-ask__text p {
+  margin: 0;
+}
+.mc-ask__by {
+  font-weight: var(--font-weight-semibold);
+}
+.mc-ask__error {
+  color: var(--color-danger, var(--mc-ink));
+}
+.mc-ask__actions {
+  display: grid;
+  gap: 0.55rem;
+}
+.mc-ask__actions .mc-button {
+  justify-content: center;
+  inline-size: 100%;
+}
+
+/* the season's banner: its colour, its first poster blurred behind, its titles under it */
+.mc-season {
+  --mc-season-hue: 260;
+  --season: oklch(from var(--color-accent) l c var(--mc-season-hue));
+  position: relative;
+  display: grid;
+  gap: 0.8rem;
+  margin-inline: var(--mc-pad);
+  padding-block: 1.05rem 0.9rem;
+  overflow: hidden;
+  border-radius: calc(var(--mc-radius) * 1.6);
+  background: linear-gradient(
+    165deg,
+    color-mix(in oklab, var(--season) 38%, var(--mc-stage)),
+    var(--mc-stage) 85%
+  );
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--season) 40%, transparent),
+    0 18px 44px color-mix(in oklab, var(--season) 22%, transparent);
+  isolation: isolate;
+}
+.mc-season[data-season="christmas"] {
+  --mc-season-hue: 150;
+}
+.mc-season[data-season="halloween"] {
+  --mc-season-hue: 55;
+}
+.mc-season[data-season="valentine"] {
+  --mc-season-hue: 5;
+}
+.mc-season[data-season="summer"] {
+  --mc-season-hue: 85;
+}
+.mc-season__backdrop {
+  position: absolute;
+  inset: -20%;
+  z-index: -1;
+  inline-size: 140%;
+  block-size: 140%;
+  object-fit: cover;
+  opacity: 0.32;
+  filter: blur(34px) saturate(1.3);
+}
+.mc-season__head {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  padding-inline: 1.05rem;
+}
+.mc-season__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2.6rem;
+  block-size: 2.6rem;
+  border-radius: 0.9rem;
+  background: linear-gradient(145deg, var(--season), color-mix(in oklab, var(--season) 55%, var(--mc-stage)));
+  color: var(--mc-ink);
+  box-shadow: 0 6px 18px color-mix(in oklab, var(--season) 40%, transparent);
+  animation: mc-season-sway 4.5s ease-in-out infinite alternate;
+}
+@keyframes mc-season-sway {
+  to {
+    transform: rotate(-7deg) translateY(-2px);
+  }
+}
+.mc-season__eyebrow {
+  color: color-mix(in oklab, var(--season) 65%, var(--mc-ink));
+  font-size: 0.7rem;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.mc-season__title {
+  margin: 0.05rem 0 0.15rem;
+  font-family: var(--font-display);
+  font-size: 1.32rem;
+  line-height: 1.15;
+}
+.mc-season__lead {
+  margin: 0;
+  color: var(--mc-muted);
+  font-size: 0.86rem;
+}
+.mc-season .mc-row__track {
+  padding-inline: 1.05rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mc-season__icon {
+    animation: none;
+  }
+}

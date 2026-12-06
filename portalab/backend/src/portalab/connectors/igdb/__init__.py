@@ -6,6 +6,7 @@ games (those the library lacks too) and a game's sheet, with its cover, screensh
   most games —, its games the oldest first (a game's versions, DLC and bundles left out); a game's sheet:
   summary, storyline, release, platforms, genres, themes, modes, studios and publishers, franchises, its
   titles in other languages, rating, trailer, screenshots and artworks.
+* ``media.charts`` (issue 549): its lists of games — playing now, the most rated, the timeless, a season's.
 * ``service.health_probe``: a one-row read of the platforms.
 
 IGDB's API wants a Twitch application (dev.twitch.tv/console): its Client ID (configuration) and Client
@@ -29,6 +30,7 @@ from portalab.capabilities.connector_sdk import CapabilityBinding, ServiceHandle
 from portalab.capabilities.health import HEALTH_PROBE
 from portalab.capabilities.household import RATING_WORDS, age_of
 from portalab.capabilities.media import (
+    CHARTS,
     EXTRAS,
     GAME_DATABASE,
     YOUTUBE_ID,
@@ -42,6 +44,7 @@ from portalab.capabilities.media import (
 )
 from portalab.capabilities.results import InvalidPayload, ProviderAuthError, ProviderNotFound
 from portalab.connectors.http_base import BaseConfig, HttpConnector, _Probe, binding
+from portalab.connectors.igdb.charts import IgdbCharts
 from portalab.core.logging import get_logger
 
 API = "/v4/"
@@ -284,7 +287,12 @@ class IgdbConnector(HttpConnector):
     category = "metadata"
     config_schema: type[BaseModel] = IgdbConfig
     secret_fields: frozenset[str] = frozenset({"client_secret"})
-    provides: Sequence[CapabilityBinding] = (binding(GAME_DATABASE), binding(EXTRAS), binding(HEALTH_PROBE))
+    provides: Sequence[CapabilityBinding] = (
+        binding(GAME_DATABASE),
+        binding(EXTRAS),
+        binding(CHARTS),
+        binding(HEALTH_PROBE),
+    )
     status_path = API + "platforms"
     public_path = None
 
@@ -370,6 +378,8 @@ class IgdbConnector(HttpConnector):
     def provider(self, capability: str, service: ServiceHandle) -> Any:
         if capability in (GAME_DATABASE, EXTRAS):
             return _Games(self, service)
+        if capability == CHARTS:
+            return IgdbCharts(self, service, image_ref)
         if capability == HEALTH_PROBE:
             return _Probe(self, service)
         return None

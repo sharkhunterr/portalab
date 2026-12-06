@@ -70,6 +70,7 @@ PEOPLE = "media.people"  # #92: what a service knows of a person — biography, 
 BOOK_SERIES = "media.book_series"  # issue 362: a book series' volumes, from a book database (Hardcover)
 GAME_DATABASE = "media.game_database"  # #368: a franchise's games and a game's sheet, from a game database
 EXTRAS = "media.extras"  # issue 465: a title's videos (trailers, featurettes…) and extra pictures
+CHARTS = "media.charts"  # issue 549: what is trending, popular, timeless or in season, from a database
 ACTIVITY_KINDS: tuple[str, ...] = (
     "movie",
     "episode",
@@ -1084,6 +1085,41 @@ class GameDatabase(Protocol):
     async def image(self, ref: str, size: str) -> bytes: ...
 
 
+# issue 549: the lists a database ranks works in — this week's talk, the best known of all times, the
+# classics, and a season's theme (``christmas``, ``halloween``, ``valentine``, ``summer``)
+CHART_NAMES = ("trending", "popular", "timeless", "theme")
+SEASONS = ("christmas", "halloween", "valentine", "summer")
+
+
+@dataclass(frozen=True, slots=True)
+class ChartEntry:
+    """Issue 549: a work on a database's list, in its rank — its kind (``movie``, ``series``, ``book``,
+    ``game``), its name (in the member's language when the database has it, ``titles`` its others), the ids
+    it is known by (``tmdb``, ``hardcover``, ``igdb``…), who made it, and its picture as the database refers
+    to it (a TMDB path, a Hardcover image path, an IGDB image id)."""
+
+    kind: str
+    title: str
+    ids: Mapping[str, str]
+    year: int | None = None
+    image: str | None = None
+    creators: tuple[str, ...] = ()
+    titles: tuple[str, ...] = ()
+
+
+@runtime_checkable
+class ChartsProvider(Protocol):
+    """Issue 549 — a database's ranked lists. ``kinds``: the kinds of works it ranks; ``chart``: one list of
+    one kind (``name`` in ``CHART_NAMES``; ``theme`` one of ``SEASONS`` for ``theme``), the first first —
+    empty for a list or a theme it does not tell."""
+
+    def kinds(self) -> Sequence[str]: ...
+
+    async def chart(
+        self, kind: str, name: str, language: str, theme: str | None = None
+    ) -> Sequence[ChartEntry]: ...
+
+
 @runtime_checkable
 class ExtrasProvider(Protocol):
     """Issue 465: what a service knows of a title's videos and extra pictures — found by the title's ids
@@ -1604,6 +1640,7 @@ SPECS: tuple[CapabilitySpec, ...] = (
     _spec(BOOK_SERIES, BookSeriesProvider, "A book series' volumes, from a book database (issue 362)"),
     _spec(GAME_DATABASE, GameDatabase, "A franchise's games and a game's sheet, from a game database (#368)"),
     _spec(EXTRAS, ExtrasProvider, "A title's videos (trailers, featurettes…) and extra pictures (issue 465)"),
+    _spec(CHARTS, ChartsProvider, "What is trending, popular, timeless or in season, from a database (549)"),
     _spec(
         DIGEST, MediaDigest, "The library's releases, additions and upcoming titles, for newsletters (027)"
     ),

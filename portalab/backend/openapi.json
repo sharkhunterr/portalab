@@ -5043,6 +5043,140 @@
         "title": "ChannelStateOut",
         "type": "object"
       },
+      "ChartItemOut": {
+        "properties": {
+          "card": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaCard"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "creators": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Creators",
+            "type": "array"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "poster": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Poster"
+          },
+          "route": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Route"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          }
+        },
+        "required": [
+          "kind",
+          "title"
+        ],
+        "title": "ChartItemOut",
+        "type": "object"
+      },
+      "ChartOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ChartItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "theme": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Theme"
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "items"
+        ],
+        "title": "ChartOut",
+        "type": "object"
+      },
+      "ChartsOut": {
+        "properties": {
+          "kinds": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Kinds",
+            "type": "array"
+          },
+          "season": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Season"
+          }
+        },
+        "required": [
+          "season",
+          "kinds"
+        ],
+        "title": "ChartsOut",
+        "type": "object"
+      },
       "CncDecision": {
         "description": "Issue 478: the CNC's visa for a film \u2014 its decision as it words it, and whether it warns.",
         "properties": {
@@ -58257,6 +58391,100 @@
           }
         },
         "summary": "Book Cover",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/media/charts": {
+      "get": {
+        "description": "Issue 549: the season's theme today and the kinds of works \u00ab Discover \u00bb can rank.",
+        "operationId": "charts_api_v1_media_charts_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChartsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Charts",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/media/charts/{name}": {
+      "get": {
+        "description": "Issue 549: one list \u2014 of one kind, or of every kind in turn (``all``); ``theme`` (``theme`` only): a\nseason's, else today's.",
+        "operationId": "chart_api_v1_media_charts__name__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "pattern": "^(trending|popular|timeless|theme)$",
+              "title": "Name",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "pattern": "^(all|movie|series|book|audiobook|game)$",
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "theme",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^(christmas|halloween|valentine|summer)$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Theme"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChartOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Chart",
         "tags": [
           "media"
         ]

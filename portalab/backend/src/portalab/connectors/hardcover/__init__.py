@@ -11,6 +11,7 @@ most read first) and a book series' volumes in order, with their covers and thei
 Hardcover merges a book's duplicates into one (its ``canonical``): a book is always told by that one's id.
 * #367: a book's sheet — its description, authors, series, the genres and moods its readers tag it with,
   and its editions (language, format, ISBN, publisher), the most held first.
+* ``media.charts`` (issue 549): its lists of books — trending, the most read, the timeless, a season's.
 * ``service.health_probe``: a one-row read of the catalog.
 
 Its GraphQL API wants a personal token (hardcover.app → Settings → Hardcover API) with the ``read:catalog``
@@ -35,6 +36,7 @@ from portalab.capabilities.connector_sdk import CapabilityBinding, ServiceHandle
 from portalab.capabilities.health import HEALTH_PROBE
 from portalab.capabilities.media import (
     BOOK_SERIES,
+    CHARTS,
     PEOPLE,
     BookDetails,
     BookEdition,
@@ -44,6 +46,7 @@ from portalab.capabilities.media import (
     PersonRecord,
 )
 from portalab.capabilities.results import InvalidPayload, ProviderAuthError
+from portalab.connectors.hardcover.charts import HardcoverCharts
 from portalab.connectors.http_base import BaseConfig, HttpConnector, _Probe, binding
 
 GRAPHQL = "/v1/graphql"
@@ -443,7 +446,12 @@ class HardcoverConnector(HttpConnector):
     category = "metadata"
     config_schema: type[BaseModel] = HardcoverConfig
     secret_fields: frozenset[str] = frozenset({"api_key"})
-    provides: Sequence[CapabilityBinding] = (binding(PEOPLE), binding(BOOK_SERIES), binding(HEALTH_PROBE))
+    provides: Sequence[CapabilityBinding] = (
+        binding(PEOPLE),
+        binding(BOOK_SERIES),
+        binding(CHARTS),
+        binding(HEALTH_PROBE),
+    )
     status_path = GRAPHQL
     public_path = None
 
@@ -485,6 +493,8 @@ class HardcoverConnector(HttpConnector):
             return _People(self, service)
         if capability == BOOK_SERIES:
             return _Series(self, service)
+        if capability == CHARTS:
+            return HardcoverCharts(self, service, image_ref)
         if capability == HEALTH_PROBE:
             return _Probe(self, service)
         return None

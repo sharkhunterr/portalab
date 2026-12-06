@@ -10409,6 +10409,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/media/charts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Charts
+         * @description Issue 549: the season's theme today and the kinds of works « Discover » can rank.
+         */
+        get: operations["charts_api_v1_media_charts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/media/charts/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Chart
+         * @description Issue 549: one list — of one kind, or of every kind in turn (``all``); ``theme`` (``theme`` only): a
+         *     season's, else today's.
+         */
+        get: operations["chart_api_v1_media_charts__name__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/media/collection": {
         parameters: {
             query?: never;
@@ -15714,6 +15755,43 @@ export interface components {
             locked: boolean;
             /** Mandatory */
             mandatory: boolean;
+        };
+        /** ChartItemOut */
+        ChartItemOut: {
+            card?: components["schemas"]["MediaCard"] | null;
+            /**
+             * Creators
+             * @default []
+             */
+            creators: string[];
+            /** Kind */
+            kind: string;
+            /** Poster */
+            poster?: string | null;
+            /** Route */
+            route?: string | null;
+            /** Title */
+            title: string;
+            /** Year */
+            year?: number | null;
+        };
+        /** ChartOut */
+        ChartOut: {
+            /** Items */
+            items: components["schemas"]["ChartItemOut"][];
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** Theme */
+            theme?: string | null;
+        };
+        /** ChartsOut */
+        ChartsOut: {
+            /** Kinds */
+            kinds: string[];
+            /** Season */
+            season: string | null;
         };
         /**
          * CncDecision
@@ -43981,6 +44059,60 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    charts_api_v1_media_charts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChartsOut"];
+                };
+            };
+        };
+    };
+    chart_api_v1_media_charts__name__get: {
+        parameters: {
+            query?: {
+                kind?: string;
+                theme?: string | null;
+            };
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChartOut"];
                 };
             };
             /** @description Validation Error */

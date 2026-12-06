@@ -32,7 +32,7 @@ def _creators(row: MediaObject) -> set[str]:
     }
 
 
-def _by(creators: Sequence[str], row: MediaObject) -> bool:
+def made_by(creators: Sequence[str], row: MediaObject) -> bool:
     """One of the creators told among the title's people: the same name, or every word of it in one."""
     wanted = [fold(c) for c in creators if fold(c)]
     if not wanted:
@@ -103,7 +103,7 @@ class MediaLibraryMatch:
                             .limit(20)
                         )
                     ).scalars()
-                    rows = [row for row in candidates if _by(item.creators, row)]
+                    rows = [row for row in candidates if made_by(item.creators, row)]
                 if rows:
                     # the one there to be read, watched or played first
                     best = min(rows, key=lambda row: (not row.available, row.title, str(row.id)))

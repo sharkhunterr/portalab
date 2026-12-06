@@ -6,6 +6,7 @@
   else by IMDb/TVDB id (``/find``), else by title and year. Text comes in the portal's language.
 * Images (posters, backdrops, portraits) are fetched from TMDB's image server by the portal, cached, and
   served from the portal itself: members' browsers never call TMDB.
+* ``media.charts`` (issue 549): its lists of films and series — trending, popular, timeless, a season's.
 * ``service.health_probe``: an authenticated ``/3/configuration`` round trip.
 
 Authentication: the *API Read Access Token* (v4, sent as a bearer) or the v3 *API key* (``api_key``
@@ -22,6 +23,7 @@ from portalab.capabilities.connector_http import ConnectorHttpClient, ConnectorH
 from portalab.capabilities.connector_sdk import CapabilityBinding, ServiceHandle
 from portalab.capabilities.health import HEALTH_PROBE
 from portalab.capabilities.media import (
+    CHARTS,
     EXTRAS,
     METADATA,
     PEOPLE,
@@ -38,6 +40,7 @@ from portalab.capabilities.media import (
 )
 from portalab.capabilities.results import InvalidPayload
 from portalab.connectors.http_base import BaseConfig, HttpConnector, _Probe, binding
+from portalab.connectors.tmdb.charts import TmdbCharts
 from portalab.connectors.tmdb.people import IMAGE_PATH, _year, image_ref, map_person, same_name
 
 IMAGE_HOST = "https://image.tmdb.org"
@@ -309,6 +312,7 @@ class TmdbConnector(HttpConnector):
         binding(METADATA, driven=True),
         binding(PEOPLE),
         binding(EXTRAS),
+        binding(CHARTS),
         binding(HEALTH_PROBE),
     )
     status_path = "/3/configuration"
@@ -337,6 +341,8 @@ class TmdbConnector(HttpConnector):
             return _Metadata(self, service)
         if capability == EXTRAS:
             return _Extras(self, service)
+        if capability == CHARTS:
+            return TmdbCharts(self, service, _Metadata(self, service)._language)
         if capability == HEALTH_PROBE:
             return _Probe(self, service)
         return None

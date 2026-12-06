@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { type PointerEvent as ReactPointerEvent, useRef, useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { api } from "../../../api/client";
 import { Icon } from "../../../design-system/components/Icon";
 import { useFormat } from "../../../i18n/format/useFormat";
@@ -16,22 +16,30 @@ import {
 } from "../../media/taste/api";
 import { reasonOf } from "../../media/taste/reason";
 import { CardView, Track } from "../shared";
+import { CHART_KINDS, type ChartKind, ChartRail, kindLabel, SeasonHero, useCharts } from "./charts";
 import { AppTop } from "./home";
 import { MediaTabs } from "./mediaTabs";
-import { hueOf, useApp } from "./ui";
+import { Chips, hueOf, useApp } from "./ui";
 
 /**
- * « Discover » in the phone app (issue 548): a deck of titles to judge with a thumb (right: I like it, left: not for
- * me, up: later) that teaches the recommendations; then what is for me and why, off my beaten track, what
- * everybody watches, my « later » list, and the genres as tiles.
+ * « Discover » in the phone app (issue 548, issue 549): the kinds as chips; the season's banner (Christmas films at
+ * Christmas…); what is trending this week, popular of all times and timeless — the databases' lists, the library's
+ * titles first —; then what is for me and why, a deck of titles to judge with a thumb (it teaches the
+ * recommendations), off my beaten track, what is watched most here, my « later » list, and the genres as tiles.
  */
 export function DiscoverView({ scrolled }: { scrolled: boolean }) {
   const t = useT();
   const { open, peek } = useApp();
-  const recs = useRecommendations(undefined, 20).data ?? [];
-  const detours = useDiscoveries(14).data ?? [];
-  const later = useTasteList("later").data ?? [];
-  const trending = useShelf("trending");
+  const [params, setParams] = useSearchParams();
+  const charts = useCharts().data;
+  const offered = CHART_KINDS.filter((k) => k === "all" || (charts?.kinds ?? []).includes(k));
+  const asked = params.get("kind") as ChartKind | null;
+  const kind: ChartKind = asked && offered.includes(asked) ? asked : "all";
+  const mine = (cards: MediaCard[]) => (kind === "all" ? cards : cards.filter((c) => c.kind === kind));
+  const recs = mine((useRecommendations(undefined, 20).data ?? []) as unknown as MediaCard[]);
+  const detours = mine((useDiscoveries(14).data ?? []) as unknown as MediaCard[]);
+  const later = mine((useTasteList("later").data ?? []) as unknown as MediaCard[]);
+  const here = mine((useShelf("trending").data?.items ?? []) as MediaCard[]);
   const choose = (card: MediaCard, el: HTMLElement) => open(card, el);
   const row = (title: string, cards: MediaCard[], reasons = false) =>
     cards.length ? (
@@ -50,12 +58,42 @@ export function DiscoverView({ scrolled }: { scrolled: boolean }) {
         <MediaTabs />
       </AppTop>
       <main className="mc-rows mc-discover">
-        <Deck />
-        {row(t("media:center.row.recommended"), recs as unknown as MediaCard[], true)}
-        {row(t("media:center.discover.detours"), detours as unknown as MediaCard[], true)}
-        {row(t("media:center.discover.trending"), (trending.data?.items ?? []) as MediaCard[])}
-        {row(t("media:center.discover.later"), later as unknown as MediaCard[])}
-        <Genres />
+        {offered.length > 2 ? (
+          <div className="mc-discover__kinds">
+            <Chips
+              label={t("media:center.discover.kinds")}
+              options={offered.map((k) => ({ value: k, label: t(kindLabel(k)) }))}
+              value={kind}
+              onChange={(k) => setParams(k === "all" ? {} : { kind: k }, { replace: true })}
+            />
+          </div>
+        ) : null}
+        {charts?.season ? <SeasonHero key={`season-${kind}`} season={charts.season} kind={kind} /> : null}
+        <ChartRail
+          name="trending"
+          kind={kind}
+          ranked
+          title={t("media:center.discover.chart.trending")}
+          hint={t("media:center.discover.chart.trendingHint")}
+        />
+        <ChartRail
+          name="popular"
+          kind={kind}
+          title={t("media:center.discover.chart.popular")}
+          hint={t("media:center.discover.chart.popularHint")}
+        />
+        <ChartRail
+          name="timeless"
+          kind={kind}
+          title={t("media:center.discover.chart.timeless")}
+          hint={t("media:center.discover.chart.timelessHint")}
+        />
+        {row(t("media:center.row.recommended"), recs, true)}
+        {kind === "all" ? <Deck /> : null}
+        {row(t("media:center.discover.detours"), detours, true)}
+        {row(t("media:center.discover.here"), here)}
+        {row(t("media:center.discover.later"), later)}
+        {kind === "all" ? <Genres /> : null}
       </main>
     </>
   );
