@@ -19,6 +19,7 @@ import { CampaignHero } from "./campaign";
 import { NewsTile } from "./content";
 import { AppTop } from "./home";
 import { Pill, Section, Tile, Tiles, useAllowed, useGo } from "./kit";
+import { LiveRow } from "./live";
 import { RadioCard } from "./players";
 import { StatusSheet } from "./StatusPulse";
 import { useApp, useProgress } from "./ui";
@@ -81,6 +82,8 @@ export function TodayView({ scrolled }: { scrolled: boolean }) {
 
         {campaigns ? <LiveCampaign /> : null}
         <RadioCard />
+        {/* issue 553: the live TV channels, as the radio */}
+        <LiveRow variant="app" />
         <QuickActions />
 
         <Section title={t("media:center.row.continue")} className="mc-today__resume">
@@ -119,7 +122,7 @@ export function TodayView({ scrolled }: { scrolled: boolean }) {
   );
 }
 
-/** The few things I do most: four shortcuts, as on every hub of the app. */
+/** The few things I do most: asking for a title, the agenda, the games, the news, help and my figures. */
 function QuickActions() {
   const t = useT();
   const navigate = useNavigate();
@@ -130,12 +133,6 @@ function QuickActions() {
       label: t("media:center.today.ask"),
       tone: "media",
       path: "/app/search",
-    },
-    allowed("media.requests") && {
-      icon: "inbox",
-      label: t("media:center.media.requests"),
-      tone: "media",
-      path: "/app/requests",
     },
     allowed("calendar.page") && {
       icon: "calendar",
@@ -149,17 +146,23 @@ function QuickActions() {
       tone: "play",
       path: "/app/play/games",
     },
-    allowed("marketplace.catalog") && {
-      icon: "shop",
-      label: t("nav:nav.marketplace"),
-      tone: "shop",
-      path: "/app/shop",
+    allowed("news.page") && {
+      icon: "newspaper",
+      label: t("nav:nav.news"),
+      tone: "content",
+      path: "/app/news",
     },
     allowed("support.tickets") && {
       icon: "lifebuoy",
       label: t("media:center.today.helpShort"),
       tone: "help",
-      path: "/app/support/new",
+      path: "/app/support",
+    },
+    allowed("media.insights") && {
+      icon: "chart",
+      label: t("nav:nav.statistics"),
+      tone: "stats",
+      path: "/app/me/stats",
     },
   ].filter((x): x is { icon: string; label: string; tone: string; path: string; badge?: number } =>
     Boolean(x),
@@ -167,7 +170,7 @@ function QuickActions() {
   if (!actions.length) return null;
   return (
     <Tiles label={t("media:center.today.shortcuts")}>
-      {actions.slice(0, 4).map((a) => (
+      {actions.slice(0, 6).map((a) => (
         <Tile
           key={a.path}
           icon={a.icon}

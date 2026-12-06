@@ -212,6 +212,10 @@ describe("today", () => {
     const shortcuts = await screen.findByRole("navigation", { name: "Shortcuts" });
     expect(within(shortcuts).getByRole("button", { name: "Ask for a title" })).toBeTruthy();
     expect(within(shortcuts).queryByRole("button", { name: "Shop" })).toBeNull();
+    // one way to ask (no second « My requests »), then the agenda, the news, help and my figures
+    expect(within(shortcuts).queryByRole("button", { name: "My requests" })).toBeNull();
+    expect(within(shortcuts).getAllByRole("button").length).toBeLessThanOrEqual(6);
+    expect(within(shortcuts).getByRole("button", { name: "News" })).toBeTruthy();
     fireEvent.click(await screen.findByRole("button", { name: /Movie night/ }));
     expect(screen.getByTestId("where").textContent).toBe("/app/community/events");
     fireEvent.click(await screen.findByRole("button", { name: /A big update/ }));

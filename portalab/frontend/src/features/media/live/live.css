@@ -168,6 +168,11 @@
 }
 
 /* the apps' row: cards side by side, as wide as a TV's or a phone's row wants them */
+.mc-live,
+.mc-live .mc-row {
+  min-inline-size: 0; /* in a grid (the app's « today »), its cards scroll: they never widen the column */
+  max-inline-size: 100%;
+}
 .mc-live .mc-row__track > .live-card {
   flex: 0 0 auto;
   inline-size: min(78vw, 18rem);

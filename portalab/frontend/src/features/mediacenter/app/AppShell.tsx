@@ -45,7 +45,7 @@ import { LiveRow } from "./live";
 import { MediaTabs, RequestsView } from "./mediaTabs";
 import { ProfileView } from "./ProfileView";
 import { AchievementsView, CardsView, GamesView, PlayView, ProgressionView, QuestsView } from "./play";
-import { FullPlayer, NowPlaying, PLAYING } from "./players";
+import { FullPlayer, NowPlaying, PLAYING, RadioCard } from "./players";
 import { SearchView } from "./SearchView";
 import { StatsView } from "./StatsView";
 import { SettingsScreen } from "./settings";
@@ -367,7 +367,12 @@ function MediaHome({
       </AppTop>
       <AppHero category={category} onOpen={choose} />
       <main className="mc-rows" key={category}>
-        {category === "home" ? <LiveRow variant="app" /> : null}
+        {category === "home" ? (
+          <>
+            <RadioCard />
+            <LiveRow variant="app" />
+          </>
+        ) : null}
         {ROWS[category].map((row) => (
           <RowView
             key={`${row.key}-${row.kind ?? ""}`}
