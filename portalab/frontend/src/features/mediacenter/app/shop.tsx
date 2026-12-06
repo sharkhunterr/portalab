@@ -1,0 +1,710 @@
+import { type CSSProperties, useId, useRef, useState } from "react";
+import { useNavigate, useParams } from "react-router";
+import { Icon } from "../../../design-system/components/Icon";
+import { useFormat } from "../../../i18n/format/useFormat";
+import { useT } from "../../../i18n/hooks/useT";
+import { useLocaleContext } from "../../../i18n/provider/I18nProvider";
+import { useMe } from "../../auth/useAuth";
+import { useHasPermission } from "../../authz/useMyPermissions";
+import { useProgression } from "../../gamification/api";
+import {
+  type Product,
+  type Project,
+  useAcquire,
+  useCategories,
+  useDescribe,
+  useFund,
+  useProduct,
+  useProducts,
+  useProject,
+  useProjectFunders,
+  useProjects,
+  usePurchases,
+} from "../../marketplace/api";
+import { TYPE_ICONS } from "../../marketplace/catalog/ProductPoster";
+import { productTypeLabel } from "../../marketplace/typeLabel";
+import { Empty, Ghosts, Group, Item, Pill, Screen, Section, useAgo, useGo } from "./kit";
+import { BottomSheet, Chips, Progress } from "./ui";
+import "./play.css";
+
+/**
+ * The shop and the community's projects in the phone app (issue 548): my coins at the top, the departments as
+ * chips, a search, the products as cards (their price — the campaign's struck beside the usual one — owned or
+ * locked); a product's screen tells what it is and what it asks, then buys it after a confirmation (once only,
+ * whatever the network does: an idempotency key per purchase) with a little celebration. What needs settings
+ * after purchase is set on the portal's page. My purchases; the projects with how far their funding got, each
+ * one funded right there.
+ */
+
+/** A new key for one purchase or one contribution (the server counts it once, however many times it is sent). */
+function newRequestKey(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  return `req-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+}
+
+function useProductName() {
+  const { language } = useLocaleContext();
+  return (product: Pick<Product, "name" | "names">) =>
+    product.names?.[language] ?? product.names?.[language.split("-")[0] ?? ""] ?? product.name;
+}
+
+function priceOf(product: Product): number {
+  return product.price_now ?? product.price_coins ?? 0;
+}
+
+function Coins({ amount, was }: { amount: number; was?: number | null | undefined }) {
+  const t = useT();
+  const format = useFormat();
+  return (
+    <span className="mc-coins">
+      {was && was !== amount ? (
+        <s className="mc-coins__was">
+          <span className="mc-sr">{t("marketplace:deal.was", { price: was })}</span>
+          <span aria-hidden="true">{format.number(was)}</span>
+        </s>
+      ) : null}
+      <Icon name="coins" size={14} />
+      <span>{format.number(amount)}</span>
+      <span className="mc-sr"> {t("gamification:value.coins")}</span>
+    </span>
+  );
+}
+
+/** A product as a card (the shop's grid, the « play » hub's row). */
+export function ShopCard({ product }: { product: Product }) {
+  const t = useT();
+  const navigate = useNavigate();
+  const name = useProductName()(product);
+  const icon = product.icon ?? TYPE_ICONS[product.type] ?? "shop";
+  return (
+    <button
+      type="button"
+      className="mc-shop-card"
+      data-rarity={product.rarity}
+      data-owned={product.owned || undefined}
+      data-locked={product.locked || undefined}
+      onClick={() =>
+        navigate(`/app/shop/product/${encodeURIComponent(product.key)}`, { viewTransition: true })
+      }
+    >
+      <span className="mc-shop-card__art" aria-hidden="true">
+        <Icon name={icon} size={30} />
+        {product.discount ? (
+          <span className="mc-shop-card__deal">
+            {t("marketplace:deal.percent", { percent: product.discount.percent })}
+          </span>
+        ) : null}
+      </span>
+      <span className="mc-shop-card__name">{name}</span>
+      <span className="mc-shop-card__type">{productTypeLabel(t, product.type)}</span>
+      <span className="mc-shop-card__price">
+        {product.owned && !product.repeatable ? (
+          <Pill tone="success">
+            <Icon name="check" size={12} />
+            {t("marketplace:product.owned")}
+          </Pill>
+        ) : product.locked ? (
+          <Pill>
+            <Icon name="lock" size={12} />
+            {t("marketplace:product.locked")}
+          </Pill>
+        ) : product.price_coins ? (
+          <Coins amount={priceOf(product)} was={product.discount ? product.price_coins : null} />
+        ) : (
+          <Pill tone="success">{t("marketplace:buy.free")}</Pill>
+        )}
+      </span>
+    </button>
+  );
+}
+
+function Balance() {
+  const t = useT();
+  const format = useFormat();
+  const coins = useProgression().data?.coins;
+  if (typeof coins !== "number") return null;
+  return (
+    <span className="mc-play__chip" data-kind="coins">
+      <Icon name="coins" size={15} />
+      {t("media:center.play.coins", { amount: format.number(coins) })}
+    </span>
+  );
+}
+
+export function ShopView({ scrolled }: { scrolled: boolean }) {
+  const t = useT();
+  const navigate = useNavigate();
+  const id = useId();
+  const categories = useCategories();
+  const [category, setCategory] = useState("");
+  const [q, setQ] = useState("");
+  const products = useProducts({ category, q: q.trim() });
+  const list = products.data ?? [];
+  return (
+    <Screen
+      title={t("nav:nav.marketplace")}
+      scrolled={scrolled}
+      back="/app/play"
+      className="mc-shop"
+      top={
+        <>
+          <div className="mc-shop__bar">
+            <Balance />
+            <button
+              type="button"
+              className="mc-link mc-section__more"
+              onClick={() => navigate("/app/shop/owned")}
+            >
+              <Icon name="package" size={16} />
+              {t("marketplace:owned.title")}
+            </button>
+          </div>
+          {categories.data?.length ? (
+            <Chips
+              label={t("marketplace:vitrine.departments")}
+              value={category}
+              onChange={setCategory}
+              options={[
+                { value: "", label: t("marketplace:vitrine.everything") },
+                ...categories.data.map((c) => ({
+                  value: c.key,
+                  label: t(c.label_key),
+                  icon: c.icon ?? undefined,
+                })),
+              ]}
+            />
+          ) : null}
+        </>
+      }
+    >
+      <label className="mc-shop__search mc-field" htmlFor={`${id}-q`}>
+        <span className="mc-sr">{t("media:center.shop.search")}</span>
+        <Icon name="search" size={18} />
+        <input
+          id={`${id}-q`}
+          type="search"
+          value={q}
+          placeholder={t("media:center.shop.search")}
+          onChange={(event) => setQ(event.target.value)}
+        />
+      </label>
+      {products.isPending ? (
+        <Ghosts count={4} />
+      ) : !list.length ? (
+        <Empty icon="shop" title={t("media:center.shop.nothing")} />
+      ) : (
+        <div className="mc-shop__grid">
+          {list.map((product, i) => (
+            <span
+              key={product.key}
+              className="mc-shop__cell"
+              style={{ "--i": Math.min(i, 16) } as CSSProperties}
+            >
+              <ShopCard product={product} />
+            </span>
+          ))}
+        </div>
+      )}
+    </Screen>
+  );
+}
+
+export function ProductView({ scrolled }: { scrolled: boolean }) {
+  const t = useT();
+  const format = useFormat();
+  const navigate = useNavigate();
+  const { key = "" } = useParams();
+  const query = useProduct(key);
+  const describe = useDescribe();
+  const nameOf = useProductName();
+  const acquire = useAcquire(key);
+  const coins = useProgression().data?.coins;
+  const [confirming, setConfirming] = useState(false);
+  const [bought, setBought] = useState(false);
+  const requestKey = useRef<string>("");
+  const product = query.data;
+
+  if (query.isPending)
+    return (
+      <Screen title={t("nav:nav.marketplace")} scrolled={scrolled} back="/app/shop">
+        <Ghosts count={3} />
+      </Screen>
+    );
+  if (!product)
+    return (
+      <Screen title={t("nav:nav.marketplace")} scrolled={scrolled} back="/app/shop">
+        <Empty page icon="shop" title={t("marketplace:product.notFound")} />
+      </Screen>
+    );
+
+  const name = nameOf(product);
+  const price = priceOf(product);
+  const checks = (product.eligibility ?? []).filter((c) => c.name !== "stock");
+  const unmet = checks.some((c) => !c.met);
+  const soldOut = product.remaining === 0;
+  const ownedOnce = product.owned && !product.repeatable;
+  const short = typeof coins === "number" && price > coins;
+  const description = describe(product);
+  const icon = product.icon ?? TYPE_ICONS[product.type] ?? "shop";
+  const startBuying = () => {
+    requestKey.current = newRequestKey();
+    acquire.reset();
+    setConfirming(true);
+  };
+  const buy = () =>
+    acquire.mutate(requestKey.current, {
+      onSuccess: () => {
+        setConfirming(false);
+        setBought(true);
+      },
+    });
+
+  return (
+    <Screen title={name} scrolled={scrolled} back="/app/shop" className="mc-shop">
+      <section className="mc-product" data-rarity={product.rarity}>
+        <span className="mc-product__art" aria-hidden="true">
+          <Icon name={icon} size={54} />
+        </span>
+        <span className="mc-play__chips">
+          <Pill tone="info">{productTypeLabel(t, product.type)}</Pill>
+          {product.discount ? (
+            <Pill tone="warning">
+              <Icon name="flame" size={12} />
+              {t("marketplace:deal.campaign", {
+                percent: product.discount.percent,
+                name: product.discount.name,
+              })}
+            </Pill>
+          ) : null}
+          {typeof product.remaining === "number" ? (
+            <Pill>{t("marketplace:conditions.stock", { value: product.remaining })}</Pill>
+          ) : null}
+        </span>
+        {product.price_coins ? (
+          <span className="mc-product__price">
+            <Coins amount={price} was={product.discount ? product.price_coins : null} />
+          </span>
+        ) : null}
+        {description ? <p className="mc-product__desc">{description}</p> : null}
+      </section>
+
+      {checks.length ? (
+        <Group title={t("marketplace:conditions.title")}>
+          {checks.map((check) => (
+            <Item
+              key={`${check.name}-${String(check.value)}`}
+              icon={check.met ? "check" : check.reason === "unavailable" ? "info" : "close"}
+              tone={check.met ? "success" : "critical"}
+              title={t(`marketplace:conditions.${check.name}`, { value: String(check.value) })}
+              meta={
+                check.met
+                  ? t("marketplace:conditions.met")
+                  : check.reason === "unavailable"
+                    ? t("marketplace:conditions.unavailable")
+                    : t("marketplace:conditions.unmet")
+              }
+            />
+          ))}
+        </Group>
+      ) : null}
+
+      <div className="mc-product__actions mc-pad">
+        {bought ? (
+          <div className="mc-bought" role="status">
+            <span className="mc-bought__burst" aria-hidden="true">
+              <Icon name="check" size={34} />
+            </span>
+            <strong>{t("media:center.shop.bought", { name })}</strong>
+            {product.config_required ? (
+              <button
+                type="button"
+                className="mc-button mc-button--primary"
+                onClick={() => navigate(`/marketplace/products/${encodeURIComponent(product.key)}`)}
+              >
+                <Icon name="settings" size={18} />
+                {t("media:center.shop.configure")}
+              </button>
+            ) : (
+              <button type="button" className="mc-button" onClick={() => navigate("/app/shop/owned")}>
+                <Icon name="package" size={18} />
+                {t("marketplace:owned.title")}
+              </button>
+            )}
+          </div>
+        ) : ownedOnce ? (
+          <p className="mc-product__state">
+            <Icon name="check" size={18} />
+            {t("marketplace:buy.owned")}
+          </p>
+        ) : soldOut ? (
+          <p className="mc-product__state">{t("marketplace:buy.soldOut")}</p>
+        ) : product.locked || unmet ? (
+          <button type="button" className="mc-button mc-button--block" disabled>
+            <Icon name="lock" size={18} />
+            {t("marketplace:buy.locked")}
+          </button>
+        ) : (
+          <>
+            <button
+              type="button"
+              className="mc-button mc-button--primary mc-button--block mc-button--big"
+              disabled={short}
+              onClick={startBuying}
+            >
+              <Icon name="shop" size={18} />
+              {price ? t("marketplace:buy.cta", { price: format.number(price) }) : t("marketplace:buy.free")}
+            </button>
+            {short ? (
+              <p className="mc-muted mc-center">
+                {t("media:center.shop.short", { amount: format.number(price - (coins ?? 0)) })}
+              </p>
+            ) : null}
+          </>
+        )}
+      </div>
+
+      {confirming ? (
+        <BottomSheet
+          label={t("marketplace:buy.confirm")}
+          title={t("marketplace:buy.confirm")}
+          onClose={() => setConfirming(false)}
+          footer={
+            <div className="mc-bsheet__buttons" data-even>
+              <button type="button" className="mc-button" onClick={() => setConfirming(false)}>
+                {t("marketplace:buy.cancel")}
+              </button>
+              <button
+                type="button"
+                className="mc-button mc-button--primary"
+                disabled={acquire.isPending}
+                onClick={buy}
+              >
+                <Icon name={acquire.isPending ? "spinner" : "check"} size={18} />
+                {t("marketplace:buy.confirm")}
+              </button>
+            </div>
+          }
+        >
+          <div className="mc-confirm">
+            <span className="mc-product__art mc-product__art--small" aria-hidden="true">
+              <Icon name={icon} size={30} />
+            </span>
+            <strong>{name}</strong>
+            <p>
+              {price
+                ? t("marketplace:buy.confirmText", { price: format.number(price) })
+                : t("marketplace:buy.free")}
+            </p>
+            {price && typeof coins === "number" ? (
+              <p className="mc-muted">
+                {t("media:center.shop.after", { amount: format.number(coins - price) })}
+              </p>
+            ) : null}
+            {acquire.isError ? (
+              <p className="mc-error" role="alert">
+                {t("media:center.shop.failed")}
+              </p>
+            ) : null}
+          </div>
+        </BottomSheet>
+      ) : null}
+    </Screen>
+  );
+}
+
+export function OwnedView({ scrolled }: { scrolled: boolean }) {
+  const t = useT();
+  const format = useFormat();
+  const go = useGo();
+  const purchases = usePurchases();
+  const list = purchases.data ?? [];
+  return (
+    <Screen title={t("marketplace:owned.title")} scrolled={scrolled} back="/app/shop">
+      {purchases.isPending ? (
+        <Ghosts count={4} />
+      ) : !list.length ? (
+        <Empty page icon="package" title={t("marketplace:owned.empty")} />
+      ) : (
+        <Group>
+          {list.map((row) => (
+            <Item
+              key={row.id}
+              icon={TYPE_ICONS[row.product_type] ?? "shop"}
+              title={row.product_name}
+              subtitle={`${productTypeLabel(t, row.product_type)} · ${t("marketplace:owned.boughtOn", {
+                date: format.date(row.acquired_at),
+              })}`}
+              meta={row.price_paid ? <Coins amount={row.price_paid} /> : undefined}
+              onClick={() => go(`/marketplace/products/${encodeURIComponent(row.product_key)}`)}
+              external
+            />
+          ))}
+        </Group>
+      )}
+    </Screen>
+  );
+}
+
+// --- projects ------------------------------------------------------------------------------------------------
+function Funding({ project }: { project: Project }) {
+  const t = useT();
+  const format = useFormat();
+  const { goal_amount: goal, reserved, consumed } = project.totals;
+  const gathered = reserved + consumed;
+  return (
+    <span className="mc-funding">
+      {goal ? (
+        <Progress percent={(gathered / goal) * 100} label={t("marketplace:projects.gathered")} />
+      ) : null}
+      <small>
+        {goal
+          ? t("marketplace:projects.goal", { gathered: format.number(gathered), goal: format.number(goal) })
+          : `${format.number(gathered)} · ${t("marketplace:projects.gathered")}`}
+      </small>
+    </span>
+  );
+}
+
+export function ProjectsView({ scrolled }: { scrolled: boolean }) {
+  const t = useT();
+  const navigate = useNavigate();
+  const projects = useProjects();
+  const list = projects.data ?? [];
+  return (
+    <Screen title={t("marketplace:projects.title")} scrolled={scrolled} back="/app/play">
+      {projects.isPending ? (
+        <Ghosts count={4} />
+      ) : !list.length ? (
+        <Empty
+          page
+          icon="rocket"
+          title={t("marketplace:projects.empty")}
+          hint={t("marketplace:projects.intro")}
+        />
+      ) : (
+        <ul className="mc-projects">
+          {list.map((project) => (
+            <li key={project.id}>
+              <button
+                type="button"
+                className="mc-project"
+                onClick={() => navigate(`/app/projects/${project.id}`, { viewTransition: true })}
+              >
+                <span className="mc-project__head">
+                  <strong>{project.title}</strong>
+                  <Pill tone={project.accepts_funding ? "info" : undefined}>
+                    {t(`marketplace:state.${project.state}`)}
+                  </Pill>
+                </span>
+                <Funding project={project} />
+                <small className="mc-muted">
+                  {t("marketplace:projects.funders", { count: project.totals.funders })}
+                </small>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Screen>
+  );
+}
+
+interface Rules {
+  min_funding?: number;
+  max_funding_per_user?: number;
+}
+
+export function ProjectView({ scrolled }: { scrolled: boolean }) {
+  const t = useT();
+  const format = useFormat();
+  const ago = useAgo();
+  const go = useGo();
+  const id = useId();
+  const { id: projectId = "" } = useParams();
+  const query = useProject(projectId);
+  const funders = useProjectFunders(projectId);
+  const fund = useFund(projectId);
+  const profile = Boolean(useMe().data?.profile_of);
+  const canFund = useHasPermission("marketplace.purchase") && !profile;
+  const [amount, setAmount] = useState("");
+  const [acknowledged, setAcknowledged] = useState(false);
+  const [done, setDone] = useState(false);
+  const requestKey = useRef(newRequestKey());
+  const project = query.data;
+
+  if (query.isPending)
+    return (
+      <Screen title={t("marketplace:projects.title")} scrolled={scrolled} back="/app/projects">
+        <Ghosts count={3} />
+      </Screen>
+    );
+  if (!project)
+    return (
+      <Screen title={t("marketplace:projects.title")} scrolled={scrolled} back="/app/projects">
+        <Empty page icon="rocket" title={t("media:center.shop.noProject")} />
+      </Screen>
+    );
+
+  const list = funders.data ?? [];
+  const mine = list.filter((f) => f.me).reduce((sum, f) => sum + f.amount, 0);
+  const rules = (project.funding_rules ?? {}) as Rules;
+  const min = rules.min_funding ?? 1;
+  const cap = rules.max_funding_per_user ?? 0;
+  const room = cap ? Math.max(cap - mine, 0) : 0;
+  const quick = [...new Set([50, 100, 250, room].filter((n) => n >= min && n <= room))].sort((a, b) => a - b);
+  const value = Number(amount);
+  const valid = Number.isInteger(value) && value >= min && value <= room && acknowledged;
+  const send = () =>
+    fund.mutate(
+      { amount: value, requestKey: requestKey.current },
+      {
+        onSuccess: () => {
+          setDone(true);
+          setAmount("");
+          setAcknowledged(false);
+          requestKey.current = newRequestKey();
+        },
+      },
+    );
+
+  return (
+    <Screen title={project.title} scrolled={scrolled} back="/app/projects" className="mc-shop">
+      <section className="mc-project mc-project--hero">
+        <span className="mc-project__head">
+          <Pill tone={project.accepts_funding ? "info" : undefined}>
+            {t(`marketplace:state.${project.state}`)}
+          </Pill>
+          <small className="mc-muted">{ago(project.updated_at)}</small>
+        </span>
+        <Funding project={project} />
+        <span className="mc-play__figures">
+          <span>
+            <strong>{format.number(project.totals.reserved + project.totals.consumed)}</strong>
+            <small>{t("marketplace:projects.gathered")}</small>
+          </span>
+          <span>
+            <strong>{format.number(project.totals.funders)}</strong>
+            <small>{t("marketplace:funding.backers")}</small>
+          </span>
+          <span>
+            <strong>{format.number(mine)}</strong>
+            <small>{t("marketplace:funding.mine")}</small>
+          </span>
+        </span>
+        {project.proposal_ref && !project.proposal_ref.startsWith("purchase:") ? (
+          <button
+            type="button"
+            className="mc-link"
+            onClick={() => go(`/community/proposals/${project.proposal_ref}`)}
+          >
+            {t("marketplace:project.proposal")}
+            <Icon name="chevron-right" size={16} />
+          </button>
+        ) : null}
+      </section>
+
+      <Section title={t("marketplace:funding.contribute")}>
+        <div className="mc-play__card mc-pad-card mc-fund">
+          {done ? (
+            <div className="mc-bought" role="status">
+              <span className="mc-bought__burst" aria-hidden="true">
+                <Icon name="heart" size={30} />
+              </span>
+              <strong>{t("marketplace:funding.done")}</strong>
+            </div>
+          ) : null}
+          {!project.accepts_funding ? (
+            <p className="mc-muted">{t("marketplace:funding.closed")}</p>
+          ) : !canFund ? (
+            <p className="mc-muted">{t("media:center.shop.cannotFund")}</p>
+          ) : room <= 0 ? (
+            <p className="mc-muted">
+              {cap ? t("marketplace:funding.capped") : t("marketplace:funding.closed")}
+            </p>
+          ) : (
+            <>
+              {quick.length ? (
+                <fieldset className="mc-chips" data-wrap>
+                  <legend className="mc-sr">{t("marketplace:funding.quick")}</legend>
+                  {quick.map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      className="mc-chip"
+                      aria-pressed={value === n}
+                      onClick={() => setAmount(String(n))}
+                    >
+                      {n === room
+                        ? t("marketplace:funding.max", { amount: format.number(n) })
+                        : format.number(n)}
+                    </button>
+                  ))}
+                </fieldset>
+              ) : null}
+              <label className="mc-field" htmlFor={`${id}-amount`}>
+                <span>{t("marketplace:funding.amount")}</span>
+                <input
+                  id={`${id}-amount`}
+                  type="number"
+                  inputMode="numeric"
+                  min={min}
+                  max={room}
+                  value={amount}
+                  onChange={(event) => setAmount(event.target.value)}
+                />
+                <small className="mc-muted">
+                  {t("marketplace:funding.room", { min: format.number(min), max: format.number(room) })}
+                </small>
+              </label>
+              <label className="mc-check" htmlFor={`${id}-ack`}>
+                <input
+                  id={`${id}-ack`}
+                  type="checkbox"
+                  checked={acknowledged}
+                  onChange={(event) => setAcknowledged(event.target.checked)}
+                />
+                <span>{t("marketplace:funding.acknowledge")}</span>
+              </label>
+              <button
+                type="button"
+                className="mc-button mc-button--primary mc-button--block"
+                disabled={!valid || fund.isPending}
+                onClick={send}
+              >
+                <Icon name={fund.isPending ? "spinner" : "heart"} size={18} />
+                {t("marketplace:funding.submit")}
+              </button>
+              {fund.isError ? (
+                <p className="mc-error" role="alert">
+                  {t("marketplace:funding.error")}
+                </p>
+              ) : null}
+            </>
+          )}
+        </div>
+      </Section>
+
+      <Section title={t("marketplace:funders.title", { count: list.length })}>
+        {!list.length ? (
+          <Empty icon="users" title={t("marketplace:funders.empty")} />
+        ) : (
+          <Group>
+            {list.map((funder, i) => (
+              <Item
+                key={funder.user_id ?? `anonymous-${i}`}
+                icon={funder.me ? "user" : "users"}
+                title={
+                  funder.me
+                    ? `${funder.name ?? t("marketplace:funders.anonymous")} (${t("marketplace:funders.you")})`
+                    : (funder.name ?? t("marketplace:funders.anonymous"))
+                }
+                subtitle={t("marketplace:funders.since", { date: format.date(funder.since) })}
+                meta={<Coins amount={funder.amount} />}
+              />
+            ))}
+          </Group>
+        )}
+      </Section>
+    </Screen>
+  );
+}

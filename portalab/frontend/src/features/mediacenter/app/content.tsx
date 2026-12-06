@@ -1,0 +1,682 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate, useParams } from "react-router";
+import { Icon } from "../../../design-system/components/Icon";
+import { useFormat } from "../../../i18n/format/useFormat";
+import { useT } from "../../../i18n/hooks/useT";
+import { type CalendarItem, useCalendar, useReminderActions, useReminders } from "../../calendar/api";
+import { CATEGORY_ICONS, categoryOf } from "../../calendar/MonthGrid";
+import { type CampaignListItem, useCampaign, useCampaigns } from "../../campaigns/api";
+import { type NewsCard, useArticle, useCategories, useMarkRead, useNewsList } from "../../news/api";
+import { Cover, channelHues, readingMinutes } from "../../news/cover";
+import { EditionFrame } from "../../news/editions/EditionsPage";
+import { type TreeNode, usePage, useTree } from "../../wiki/api";
+import { Empty, Ghosts, Group, Item, Pill, Prose, Screen, useAgo, useGo } from "./kit";
+import { Chips } from "./ui";
+import "../../news/news.css";
+import "./content.css";
+
+/**
+ * The portal's contents in the phone app (issue 548): the news (large covers, the unread dot, an article read in
+ * place — its links stay in the app), the agenda (what comes, day after day, a bell to be reminded), the
+ * campaigns (what earns more right now) and the wiki (its pages as a tree one can filter, a page read in place).
+ */
+
+// --- news ------------------------------------------------------------------------------------------------
+export function NewsView({ scrolled }: { scrolled: boolean }) {
+  const t = useT();
+  const navigate = useNavigate();
+  const [category, setCategory] = useState("");
+  const categories = (useCategories().data ?? []).filter((c) => c.enabled);
+  const list = useNewsList(category || undefined);
+  const hues = useMemo(() => channelHues(categories), [categories]);
+  const names = new Map(categories.map((c) => [c.id, c.name]));
+  const items = list.data?.items ?? [];
+  const [first, ...rest] = items;
+  const open = (item: NewsCard) => navigate(`/app/news/${item.slug}`, { viewTransition: true });
+  return (
+    <Screen
+      title={t("nav:nav.news")}
+      scrolled={scrolled}
+      back="/app/community"
+      top={
+        categories.length > 1 ? (
+          <Chips
+            label={t("news:category")}
+            value={category}
+            onChange={setCategory}
+            options={[
+              { value: "", label: t("news:allCategories") },
+              ...categories.map((c) => ({ value: c.id, label: c.name })),
+            ]}
+          />
+        ) : null
+      }
+    >
+      {list.isPending ? (
+        <div className="mc-news__ghost mc-pad" aria-busy="true" />
+      ) : !first ? (
+        <Empty page icon="newspaper" title={t("news:empty")} />
+      ) : (
+        <>
+          <NewsTile
+            item={first}
+            hero
+            label={names.get(first.category_id ?? "")}
+            hue={hues.get(first.category_id ?? "")}
+            onOpen={open}
+          />
+          <ul className="mc-news__list">
+            {rest.map((item) => (
+              <li key={item.id}>
+                <NewsTile
+                  item={item}
+                  label={names.get(item.category_id ?? "")}
+                  hue={hues.get(item.category_id ?? "")}
+                  onOpen={open}
+                />
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </Screen>
+  );
+}
+
+/** One news: its cover, its title (the unread dot before it), its summary, how long ago. */
+export function NewsTile({
+  item,
+  hero = false,
+  label,
+  hue,
+  onOpen,
+}: {
+  item: NewsCard;
+  hero?: boolean;
+  label?: string | undefined;
+  hue?: number | undefined;
+  onOpen: (item: NewsCard) => void;
+}) {
+  const t = useT();
+  const ago = useAgo();
+  return (
+    <button
+      type="button"
+      className="mc-news"
+      data-hero={hero || undefined}
+      data-unread={item.unread || undefined}
+      onClick={() => onOpen(item)}
+    >
+      <span className="mc-news__cover">
+        <Cover
+          seed={item.category_id ?? item.slug}
+          {...(label ? { label } : {})}
+          hue={hue}
+          size={hero ? "lg" : "md"}
+          art={item.cover}
+        />
+      </span>
+      <span className="mc-news__body">
+        <span className="mc-news__title">
+          {item.unread ? (
+            <span className="mc-item__dot" role="img" aria-label={t("media:center.content.unread")} />
+          ) : null}
+          {item.title}
+        </span>
+        {item.summary ? <span className="mc-news__summary">{item.summary}</span> : null}
+        {item.published_at ? <span className="mc-news__when">{ago(item.published_at)}</span> : null}
+      </span>
+    </button>
+  );
+}
+
+export function ArticleView({ scrolled }: { scrolled: boolean }) {
+  const t = useT();
+  const format = useFormat();
+  const { slug = "" } = useParams();
+  const article = useArticle(slug);
+  const categories = useCategories().data ?? [];
+  const markRead = useMarkRead();
+  const marked = useRef<string | null>(null);
+  const data = article.data;
+  const published = data?.status === "published";
+  useEffect(() => {
+    if (!published || marked.current === slug) return;
+    marked.current = slug;
+    markRead.mutate(slug);
+  }, [published, slug, markRead]);
+  const category = categories.find((c) => c.id === data?.category_id)?.name ?? t("news:uncategorized");
+  const hue = data?.category_id ? channelHues(categories).get(data.category_id) : undefined;
+  return (
+    <Screen title={t("nav:nav.news")} scrolled={scrolled} back="/app/news" className="mc-article">
+      {article.isPending ? (
+        <Ghosts count={5} />
+      ) : !data ? (
+        <Empty page icon="newspaper" title={t("news:notFound")} />
+      ) : (
+        <article aria-label={data.title}>
+          <div className="mc-article__hero">
+            <Cover seed={data.category_id ?? data.slug} hue={hue} size="lg" art={data.cover} />
+          </div>
+          <header className="mc-article__head mc-pad">
+            <Pill tone="info">{category}</Pill>
+            <h2>{data.title}</h2>
+            <p className="mc-muted">
+              {[
+                data.published_at ? format.dateTime(data.published_at) : null,
+                t("news:readingTime", { minutes: readingMinutes(data.html.replace(/<[^>]+>/g, " ")) }),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+          </header>
+          {data.archived ? <p className="mc-muted mc-pad">{t("news:archived")}</p> : null}
+          {data.translation_missing ? <p className="mc-muted mc-pad">{t("news:notTranslated")}</p> : null}
+          {data.edition_id ? (
+            <div className="mc-article__edition mc-pad">
+              <EditionFrame src={`/api/v1/news/editions/${data.edition_id}/page`} title={data.title} fit />
+            </div>
+          ) : (
+            <>
+              {data.summary ? <p className="mc-article__lead mc-pad">{data.summary}</p> : null}
+              <Prose html={data.html} />
+            </>
+          )}
+        </article>
+      )}
+    </Screen>
+  );
+}
+
+// --- agenda ----------------------------------------------------------------------------------------------
+const AGENDA_DAYS = 45;
+const KINDS = ["all", "media", "event", "watchparty", "campaign", "maintenance", "news"] as const;
+type Kind = (typeof KINDS)[number];
+const MEDIA_CATEGORIES = new Set(["movie", "series", "book"]);
+
+function kindOf(item: CalendarItem): string {
+  return categoryOf({ kind: item.source_kind, category: item.category ?? null });
+}
+
+/** The local day an item falls on (``YYYY-MM-DD``), from its start or its all-day date. */
+function dayKey(item: CalendarItem): string | null {
+  if (item.date) return item.date.slice(0, 10);
+  if (!item.starts_at) return null;
+  const at = new Date(item.starts_at);
+  return `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, "0")}-${String(at.getDate()).padStart(2, "0")}`;
+}
+
+/** The items of a period, day after day (the earliest first; within a day, the all-day ones first). */
+export function groupByDay(items: CalendarItem[]): Array<[string, CalendarItem[]]> {
+  const days = new Map<string, CalendarItem[]>();
+  for (const item of items) {
+    const key = dayKey(item);
+    if (!key) continue;
+    const list = days.get(key) ?? [];
+    list.push(item);
+    days.set(key, list);
+  }
+  return [...days.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([day, list]) => [
+      day,
+      list.sort(
+        (a, b) =>
+          Number(b.all_day) - Number(a.all_day) || (a.starts_at ?? "").localeCompare(b.starts_at ?? ""),
+      ),
+    ]);
+}
+
+export function AgendaView({ scrolled }: { scrolled: boolean }) {
+  const t = useT();
+  const format = useFormat();
+  const go = useGo();
+  const [kind, setKind] = useState<Kind>("all");
+  // the period is fixed once (today → 45 days): the query stays the same while the screen is open
+  const [range] = useState(() => {
+    const from = new Date();
+    from.setHours(0, 0, 0, 0);
+    const to = new Date(from);
+    to.setDate(to.getDate() + AGENDA_DAYS);
+    return { from, to };
+  });
+  const calendar = useCalendar(range.from, range.to);
+  const reminders = useReminders();
+  const { add, remove } = useReminderActions();
+  const lead = calendar.data?.lead_options?.[0] ?? 60;
+  const reminded = new Map(
+    ((reminders.data ?? []) as Array<{ id: string; source_kind: string; source_id: string; status?: string }>)
+      .filter((r) => r.status !== "cancelled")
+      .map((r) => [`${r.source_kind}:${r.source_id}`, r.id]),
+  );
+  const all = calendar.data?.items ?? [];
+  const shown = all.filter((item) => {
+    if (kind === "all") return true;
+    const category = kindOf(item);
+    return kind === "media" ? MEDIA_CATEGORIES.has(category) : category === kind;
+  });
+  const present = new Set(all.map((item) => (MEDIA_CATEGORIES.has(kindOf(item)) ? "media" : kindOf(item))));
+  const days = groupByDay(shown);
+  const today = dayKey({ starts_at: new Date().toISOString() } as CalendarItem);
+
+  return (
+    <Screen
+      title={t("calendar:title")}
+      scrolled={scrolled}
+      back="/app/community"
+      top={
+        <Chips
+          label={t("calendar:filters")}
+          value={kind}
+          onChange={setKind}
+          options={KINDS.filter((k) => k === "all" || present.has(k)).map((k) => ({
+            value: k,
+            label:
+              k === "all"
+                ? t("calendar:showAll")
+                : k === "media"
+                  ? t("nav:nav.media")
+                  : t(`calendar:category.${k}`),
+            icon: k === "all" ? undefined : k === "media" ? "film" : CATEGORY_ICONS[k],
+          }))}
+        />
+      }
+    >
+      {calendar.isPending ? (
+        <Ghosts count={6} />
+      ) : !days.length ? (
+        <Empty page icon="calendar" title={t("calendar:empty")} />
+      ) : (
+        days.map(([day, list]) => {
+          const date = new Date(`${day}T12:00:00`);
+          const parts = format.dayMonth(date);
+          return (
+            <section key={day} className="mc-agenda__day" aria-label={format.date(date, "long")}>
+              <div className="mc-agenda__date" data-today={day === today || undefined} aria-hidden="true">
+                <small>{format.weekday(date, "short")}</small>
+                <strong>{parts.day}</strong>
+                <small>{parts.month}</small>
+              </div>
+              <ul className="mc-agenda__items">
+                {list.map((item) => {
+                  const category = kindOf(item);
+                  const id = `${item.source_kind}:${item.source_id}`;
+                  const reminder = reminded.get(id);
+                  const future = item.starts_at ? Date.parse(item.starts_at) > Date.now() : false;
+                  return (
+                    <li key={id} className="mc-agenda__item" data-category={category}>
+                      <button
+                        type="button"
+                        className="mc-agenda__main"
+                        disabled={!item.url_ref}
+                        onClick={() => go(item.url_ref)}
+                      >
+                        <span className="mc-agenda__icon" aria-hidden="true">
+                          <Icon name={CATEGORY_ICONS[category] ?? "calendar"} size={16} />
+                        </span>
+                        <span className="mc-item__text">
+                          <span className="mc-item__title">{item.title}</span>
+                          <span className="mc-item__sub">
+                            {t(`calendar:category.${category}`)}
+                            {item.starts_at && !item.all_day ? ` · ${format.time(item.starts_at)}` : ""}
+                          </span>
+                        </span>
+                      </button>
+                      {future ? (
+                        <button
+                          type="button"
+                          className="mc-icon-button mc-icon-button--small mc-agenda__bell"
+                          aria-pressed={Boolean(reminder)}
+                          aria-label={`${t(reminder ? "media:center.content.unremind" : "calendar:remind")} — ${item.title}`}
+                          disabled={add.isPending || remove.isPending}
+                          onClick={() =>
+                            reminder
+                              ? remove.mutate(reminder)
+                              : add.mutate({
+                                  source_kind: item.source_kind,
+                                  source_id: item.source_id,
+                                  lead_minutes: lead,
+                                })
+                          }
+                        >
+                          <Icon name={reminder ? "bell-ring" : "bell"} size={17} />
+                        </button>
+                      ) : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          );
+        })
+      )}
+    </Screen>
+  );
+}
+
+// --- campaigns -------------------------------------------------------------------------------------------
+const CAMPAIGN_STATES: Array<CampaignListItem["status"]> = ["live", "upcoming", "ended"];
+
+export function CampaignsView({ scrolled }: { scrolled: boolean }) {
+  const t = useT();
+  const navigate = useNavigate();
+  const ago = useAgo();
+  const campaigns = useCampaigns();
+  const items = campaigns.data ?? [];
+  const boosts = (item: CampaignListItem) =>
+    item.boosts
+      .map((b) => t("campaigns:boost", { value: t(`gamification:value.${b.value}`), factor: b.factor }))
+      .join(" · ");
+  return (
+    <Screen title={t("campaigns:page.title")} scrolled={scrolled} back="/app/community">
+      {campaigns.isPending ? (
+        <Ghosts />
+      ) : !items.length ? (
+        <Empty page icon="star" title={t("campaigns:page.empty")} hint={t("campaigns:page.intro")} />
+      ) : (
+        CAMPAIGN_STATES.map((state) => {
+          const list = items.filter((item) => item.status === state);
+          if (!list.length) return null;
+          return (
+            <Group key={state} title={t(`campaigns:page.section.${state}`)}>
+              {list.map((item) => (
+                <Item
+                  key={item.key}
+                  icon="star"
+                  tone={state === "live" ? "success" : state === "ended" ? "muted" : undefined}
+                  title={item.name}
+                  subtitle={boosts(item) || item.description}
+                  meta={
+                    state === "live" && item.ends_at
+                      ? t("campaigns:page.endsIn", { when: ago(item.ends_at) })
+                      : state === "upcoming" && item.starts_at
+                        ? t("campaigns:page.startsIn", { when: ago(item.starts_at) })
+                        : null
+                  }
+                  onClick={() => navigate(`/app/campaigns/${item.key}`, { viewTransition: true })}
+                />
+              ))}
+            </Group>
+          );
+        })
+      )}
+    </Screen>
+  );
+}
+
+export function CampaignView({ scrolled }: { scrolled: boolean }) {
+  const t = useT();
+  const format = useFormat();
+  const go = useGo();
+  const { key = "" } = useParams();
+  const campaign = useCampaign(key);
+  const data = campaign.data;
+  const now = Date.now();
+  const windows = (data?.windows ?? []).filter((w) => Date.parse(w.end_at) > now).slice(0, 5);
+  return (
+    <Screen title={data?.name ?? t("campaigns:page.title")} scrolled={scrolled} back="/app/campaigns">
+      {campaign.isPending ? (
+        <Ghosts />
+      ) : !data ? (
+        <Empty page icon="star" title={t("campaigns:page.empty")} />
+      ) : (
+        <>
+          <section className="mc-campaign__hero mc-pad">
+            {data.state === "live" ? <Pill tone="success">{t("campaigns:page.live")}</Pill> : null}
+            {data.description ? <p>{data.description}</p> : null}
+          </section>
+          {data.modifiers.length ? (
+            <Group title={t("campaigns:page.boosts")}>
+              {data.modifiers.map((m) => (
+                <Item
+                  key={`${m.value}-${m.factor}-${(m.kinds ?? []).join()}-${(m.genres ?? []).join()}`}
+                  icon={m.value === "coins" ? "coins" : "sparkles"}
+                  title={t("campaigns:boost", {
+                    value: t(`gamification:value.${m.value}`),
+                    factor: m.factor,
+                  })}
+                  subtitle={
+                    m.kinds?.length
+                      ? t("campaigns:page.on.kinds", { kinds: m.kinds.join(", ") })
+                      : m.genres?.length
+                        ? t("campaigns:page.on.genres", { genres: m.genres.join(", ") })
+                        : m.titles?.length
+                          ? t("campaigns:page.on.titles", { titles: m.titles.join(", ") })
+                          : t("campaigns:page.on.everything")
+                  }
+                />
+              ))}
+            </Group>
+          ) : null}
+          {data.quests?.length ? (
+            <Group title={t("campaigns:page.quests", { count: data.quests.length })}>
+              {data.quests.map((quest) => (
+                <Item
+                  key={quest.key}
+                  icon={quest.icon ?? "target"}
+                  title={quest.label}
+                  subtitle={quest.description}
+                  meta={(quest.rewards ?? [])
+                    .map((r) => `+${format.number(r.amount)} ${t(`gamification:value.${r.value}`)}`)
+                    .join(" · ")}
+                  onClick={() => go("/games/quests")}
+                />
+              ))}
+            </Group>
+          ) : null}
+          {data.discounts?.length ? (
+            <Group title={t("campaigns:page.brings")}>
+              {data.discounts.map((d) => (
+                <Item
+                  key={`${d.percent}-${d.products}-${d.categories.join()}`}
+                  icon="shop"
+                  title={`−${d.percent} %`}
+                  subtitle={t("campaigns:page.discountOn", {
+                    what: d.everything
+                      ? t("campaigns:discount.everything")
+                      : t("campaigns:discount.products", { count: d.products }),
+                  })}
+                  onClick={() => go("/marketplace")}
+                />
+              ))}
+            </Group>
+          ) : null}
+          {windows.length ? (
+            <Group title={t("campaigns:page.windows")}>
+              {windows.map((w) => (
+                <Item
+                  key={w.start_at}
+                  icon="calendar"
+                  title={`${format.date(w.start_at, "medium")} → ${format.date(w.end_at, "medium")}`}
+                />
+              ))}
+            </Group>
+          ) : null}
+        </>
+      )}
+    </Screen>
+  );
+}
+
+// --- wiki ------------------------------------------------------------------------------------------------
+function flatten(
+  nodes: TreeNode[],
+  depth = 0,
+  parent = "",
+): Array<TreeNode & { depth: number; parent: string }> {
+  return nodes.flatMap((node) => [
+    { ...node, depth, parent },
+    ...flatten(node.children ?? [], depth + 1, node.title),
+  ]);
+}
+
+function findNode(nodes: TreeNode[], slug: string): TreeNode | null {
+  for (const node of nodes) {
+    if (node.slug === slug || node.id === slug) return node;
+    const inside = findNode(node.children ?? [], slug);
+    if (inside) return inside;
+  }
+  return null;
+}
+
+export function WikiView({ scrolled }: { scrolled: boolean }) {
+  const t = useT();
+  const navigate = useNavigate();
+  const tree = useTree();
+  const [query, setQuery] = useState("");
+  const nodes = (tree.data ?? []).filter((node) => node.status !== "deleted");
+  const needle = query.trim().toLowerCase();
+  const found = needle
+    ? flatten(nodes).filter(
+        (node) =>
+          node.title.toLowerCase().includes(needle) || (node.summary ?? "").toLowerCase().includes(needle),
+      )
+    : [];
+  const open = (node: TreeNode) => navigate(`/app/wiki/${node.slug}`, { viewTransition: true });
+  return (
+    <Screen
+      title={t("wiki:title")}
+      scrolled={scrolled}
+      back="/app/me"
+      top={
+        <label className="mc-searchbox">
+          <Icon name="search" size={18} />
+          <span className="mc-sr">{t("wiki:search")}</span>
+          <input
+            type="search"
+            value={query}
+            placeholder={t("wiki:search")}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </label>
+      }
+    >
+      {tree.isPending ? (
+        <Ghosts count={6} />
+      ) : !nodes.length ? (
+        <Empty page icon="book-open" title={t("wiki:empty")} />
+      ) : needle ? (
+        found.length ? (
+          <Group>
+            {found.map((node) => (
+              <Item
+                key={node.id}
+                icon="book-open"
+                title={node.title}
+                subtitle={node.parent || node.summary}
+                onClick={() => open(node)}
+              />
+            ))}
+          </Group>
+        ) : (
+          <Empty icon="search" title={t("wiki:noMatch", { query })} />
+        )
+      ) : (
+        <>
+          <p className="mc-muted mc-pad">{t("wiki:subtitle")}</p>
+          {nodes.map((node) =>
+            node.children?.length ? (
+              <Group key={node.id} title={node.title}>
+                <Item
+                  icon="book-open"
+                  title={node.title}
+                  subtitle={node.summary}
+                  onClick={() => open(node)}
+                />
+                {node.children.map((child) => (
+                  <Item
+                    key={child.id}
+                    icon="scroll"
+                    title={child.title}
+                    subtitle={child.summary}
+                    meta={
+                      child.children?.length ? t("wiki:subpages", { count: child.children.length }) : null
+                    }
+                    onClick={() => open(child)}
+                  />
+                ))}
+              </Group>
+            ) : null,
+          )}
+          {nodes.some((node) => !node.children?.length) ? (
+            <Group title={t("wiki:loose")}>
+              {nodes
+                .filter((node) => !node.children?.length)
+                .map((node) => (
+                  <Item
+                    key={node.id}
+                    icon="scroll"
+                    title={node.title}
+                    subtitle={node.summary}
+                    onClick={() => open(node)}
+                  />
+                ))}
+            </Group>
+          ) : null}
+        </>
+      )}
+    </Screen>
+  );
+}
+
+export function WikiPageView({ scrolled }: { scrolled: boolean }) {
+  const t = useT();
+  const format = useFormat();
+  const navigate = useNavigate();
+  const { slug = "" } = useParams();
+  const page = usePage(slug);
+  const tree = useTree();
+  const data = page.data;
+  const node = findNode(tree.data ?? [], data?.slug ?? slug);
+  const children = node?.children ?? [];
+  const crumbs = (data?.breadcrumbs ?? []) as Array<{ id?: string; title?: string; slug?: string }>;
+  return (
+    <Screen title={t("wiki:title")} scrolled={scrolled} back="/app/wiki" className="mc-article">
+      {page.isPending ? (
+        <Ghosts count={5} />
+      ) : !data ? (
+        <Empty page icon="book-open" title={t("wiki:notFound")} />
+      ) : (
+        <article aria-label={data.title}>
+          <header className="mc-article__head mc-pad">
+            {crumbs.length ? (
+              <nav className="mc-wiki__crumbs" aria-label={t("wiki:breadcrumbs")}>
+                {crumbs.map((crumb) => (
+                  <button
+                    key={crumb.id ?? crumb.slug ?? crumb.title}
+                    type="button"
+                    className="mc-link"
+                    onClick={() =>
+                      crumb.slug && navigate(`/app/wiki/${crumb.slug}`, { viewTransition: true })
+                    }
+                  >
+                    {crumb.title}
+                  </button>
+                ))}
+              </nav>
+            ) : null}
+            <h2>{data.title}</h2>
+            <p className="mc-muted">
+              {t("media:center.content.updated", { when: format.date(data.updated_at, "long") })}
+            </p>
+          </header>
+          {data.translation_missing ? <p className="mc-muted mc-pad">{t("wiki:notTranslated")}</p> : null}
+          <Prose html={data.html} />
+          {children.length ? (
+            <Group title={t("wiki:subpages", { count: children.length })}>
+              {children.map((child) => (
+                <Item
+                  key={child.id}
+                  icon="scroll"
+                  title={child.title}
+                  subtitle={child.summary}
+                  onClick={() => navigate(`/app/wiki/${child.slug}`, { viewTransition: true })}
+                />
+              ))}
+            </Group>
+          ) : null}
+        </article>
+      )}
+    </Screen>
+  );
+}

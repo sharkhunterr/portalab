@@ -17,6 +17,7 @@ import {
 import { reasonOf } from "../../media/taste/reason";
 import { CardView, Track } from "../shared";
 import { AppTop } from "./home";
+import { MediaTabs } from "./mediaTabs";
 import { hueOf, useApp } from "./ui";
 
 /**
@@ -45,7 +46,9 @@ export function DiscoverView({ scrolled }: { scrolled: boolean }) {
     ) : null;
   return (
     <>
-      <AppTop scrolled={scrolled} title={t("media:center.dock.discover")} />
+      <AppTop scrolled={scrolled} title={t("media:center.dock.media")}>
+        <MediaTabs />
+      </AppTop>
       <main className="mc-rows mc-discover">
         <Deck />
         {row(t("media:center.row.recommended"), recs as unknown as MediaCard[], true)}

@@ -1,0 +1,258 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+// Issue 548: the phone app's community — the hub (what the menu holds), the leaderboards, the proposals — and
+// the household (its access requests answered right there).
+
+const fake = vi.hoisted(() => ({
+  handler: (_: Request): Response | Promise<Response> => new Response(null),
+  menu: [] as string[],
+}));
+vi.mock("../../../src/api/client", async (importOriginal) => {
+  const { installFakeApi } = await import("../../support/fake-api");
+  const installed = installFakeApi();
+  Object.defineProperty(installed, "handler", { get: () => fake.handler });
+  return importOriginal();
+});
+vi.mock("../../../src/shell/nav/NavigationProvider", async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+  return {
+    ...actual,
+    useNavigationView: () => ({
+      view: {
+        groups: [{ key: "main", label_key: "x", entries: fake.menu.map((key) => ({ key, label_key: key })) }],
+        sections: [],
+        personal: [],
+      },
+    }),
+  };
+});
+
+import {
+  CommunityView,
+  LeaderboardsView,
+  ProposalsView,
+} from "../../../src/features/mediacenter/app/community";
+import { HouseholdView } from "../../../src/features/mediacenter/app/household";
+import { json } from "../../support/fake-api";
+
+type Answers = Record<string, unknown | ((request: Request) => unknown)>;
+
+function serve(routes: Answers) {
+  const asked: URL[] = [];
+  const bodies: Array<{ method: string; path: string; body: unknown }> = [];
+  fake.handler = async (request) => {
+    const url = new URL(request.url);
+    asked.push(url);
+    if (request.method !== "GET") {
+      const text = await request.text();
+      bodies.push({ method: request.method, path: url.pathname, body: text ? JSON.parse(text) : null });
+      const answer = routes[`${request.method} ${url.pathname}`];
+      return json(200, answer ?? {});
+    }
+    const answer = routes[url.pathname];
+    if (answer === undefined) return json(200, url.pathname.endsWith("/list") ? { items: [] } : []);
+    return json(200, typeof answer === "function" ? (answer as (r: Request) => unknown)(request) : answer);
+  };
+  return { asked, bodies };
+}
+
+function Where() {
+  const location = useLocation();
+  return <output data-testid="where">{location.pathname}</output>;
+}
+
+function mount(children: ReactNode, at = "/app/community") {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[at]}>
+        <Routes>
+          <Route path="*" element={children} />
+        </Routes>
+        <Where />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+afterEach(() => {
+  fake.menu = [];
+});
+
+const rank = (n: number, extra: Record<string, unknown> = {}) => ({
+  rank: n,
+  user_id: `u-${n}`,
+  display_name: `Member ${n}`,
+  score: 1000 - n * 100,
+  me: false,
+  new: false,
+  anonymous: false,
+  ...extra,
+});
+
+describe("the community hub", () => {
+  it("shows only the parts the member's menu holds, each opening its screen", async () => {
+    fake.menu = ["news.page", "community.leaderboards"];
+    serve({ "/api/v1/news": { items: [], next_cursor: null } });
+    mount(<CommunityView scrolled={false} />);
+    const tiles = await screen.findByRole("navigation", { name: "Community" });
+    expect(within(tiles).getByRole("button", { name: "News" })).toBeTruthy();
+    expect(within(tiles).getByRole("button", { name: "Leaderboards" })).toBeTruthy();
+    expect(within(tiles).queryByRole("button", { name: "Members" })).toBeNull();
+    expect(within(tiles).queryByRole("button", { name: "Proposals" })).toBeNull();
+    fireEvent.click(within(tiles).getByRole("button", { name: "Leaderboards" }));
+    expect(screen.getByTestId("where").textContent).toBe("/app/community/leaderboards");
+  });
+});
+
+describe("the leaderboards", () => {
+  it("raises the first three on the podium, ranks the others and pins my own place", async () => {
+    serve({
+      "/api/v1/community/leaderboards": ["xp", "level"],
+      "/api/v1/community/leaderboards/xp": {
+        metric: "xp",
+        period: "week",
+        state: "ok",
+        computed_at: null,
+        entries: [rank(1), rank(2), rank(3), rank(4)],
+        me: rank(9, { user_id: "u-me", display_name: "Noémie", me: true }),
+      },
+    });
+    mount(<LeaderboardsView scrolled={false} />, "/app/community/leaderboards");
+    const podium = await screen.findByRole("list", { name: "Podium" });
+    const places = within(podium).getAllByRole("listitem");
+    expect(places).toHaveLength(3);
+    // the winner stands in the middle
+    expect(places[1]?.textContent).toContain("Member 1");
+    expect(screen.getByText("Member 4")).toBeTruthy();
+    expect(screen.getByText("Noémie (you)")).toBeTruthy();
+  });
+});
+
+const PROPOSAL = {
+  id: "p-1",
+  title: "A film club",
+  kind: "project",
+  status: "open",
+  body_md: "",
+  rendered_html: "<p>Let us watch together</p>",
+  tags: [],
+  votes: 3,
+  my_vote: false,
+  mine: false,
+  proposer: { id: "u-2", display_name: "Léo" },
+  help_wanted: false,
+  help_note: null,
+  created_at: new Date().toISOString(),
+  lifecycle: {},
+};
+
+describe("the proposals", () => {
+  it("supports a proposal at once, and sends the vote", async () => {
+    const { bodies } = serve({ "/api/v1/community/proposals": [PROPOSAL] });
+    mount(<ProposalsView scrolled={false} />, "/app/community/proposals");
+    const vote = await screen.findByRole("button", { name: "Support — A film club" });
+    fireEvent.click(vote);
+    expect(vote.getAttribute("aria-pressed")).toBe("true");
+    expect(vote.textContent).toContain("4 supporters");
+    await vi.waitFor(() =>
+      expect(
+        bodies.some((b) => b.method === "POST" && b.path === "/api/v1/community/proposals/p-1/vote"),
+      ).toBe(true),
+    );
+  });
+
+  it("writes a new proposal from the floating button", async () => {
+    const { bodies } = serve({
+      "/api/v1/community/proposals": [],
+      "POST /api/v1/community/proposals": { ...PROPOSAL, id: "p-2", status: "open" },
+    });
+    mount(<ProposalsView scrolled={false} />, "/app/community/proposals");
+    fireEvent.click(await screen.findByRole("button", { name: "Propose" }));
+    const sheet = await screen.findByRole("dialog", { name: "Propose a project or feature" });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Project" }));
+    fireEvent.change(within(sheet).getByLabelText("Title"), { target: { value: "Game nights" } });
+    fireEvent.change(within(sheet).getByLabelText("Description (Markdown)"), {
+      target: { value: "Every Friday" },
+    });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Submit the proposal" }));
+    await vi.waitFor(() =>
+      expect(bodies).toContainEqual({
+        method: "POST",
+        path: "/api/v1/community/proposals",
+        body: { title: "Game nights", body_md: "Every Friday", kind: "project" },
+      }),
+    );
+    expect(await screen.findByText("Your proposal is published.")).toBeTruthy();
+  });
+});
+
+describe("the household", () => {
+  it("answers an access request right there", async () => {
+    const { bodies } = serve({
+      "/api/v1/me": { id: "u-1", login: "owner", display_name: "Owner", has_avatar: false },
+      "/api/v1/household": {
+        can_manage: true,
+        economy: "pot",
+        enabled: true,
+        max_profiles: 6,
+        me: "u-1",
+        owner_id: "u-1",
+        palette: [],
+        rating_countries: [],
+        totals: null,
+        members: [
+          {
+            id: "u-1",
+            display_name: "Owner",
+            color: "#3355ff",
+            kind: "owner",
+            has_avatar: false,
+            has_pin: false,
+          },
+          {
+            id: "u-2",
+            display_name: "Lou",
+            color: "#ff5533",
+            kind: "child",
+            has_avatar: false,
+            has_pin: true,
+          },
+        ],
+      },
+      "/api/v1/household/requests": [
+        {
+          id: "r-1",
+          kind: "media",
+          status: "pending",
+          profile_id: "u-2",
+          profile_name: "Lou",
+          subject_ref: "m-1",
+          title: "Alien",
+          rating: "16",
+          note: null,
+          created_at: new Date().toISOString(),
+          decided_at: null,
+          expires_at: null,
+        },
+      ],
+      "/api/v1/me/media/screen-time": null,
+      "/api/v1/me/media/household": { days: 7, members: [] },
+    });
+    mount(<HouseholdView scrolled={false} />, "/app/household");
+    expect(await screen.findByText("Lou asks for “Alien”")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Lou$/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Allow — Alien" }));
+    await vi.waitFor(() =>
+      expect(bodies).toContainEqual({
+        method: "POST",
+        path: "/api/v1/household/requests/r-1/decision",
+        body: { approve: true },
+      }),
+    );
+  });
+});

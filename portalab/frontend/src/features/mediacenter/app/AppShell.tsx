@@ -1,33 +1,122 @@
-import { type UIEvent, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import {
+  type CSSProperties,
+  type TouchEvent,
+  type UIEvent,
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Navigate, Route, Routes, useLocation, useNavigate, useNavigationType } from "react-router";
 import { Icon } from "../../../design-system/components/Icon";
 import { useT } from "../../../i18n/hooks/useT";
 import { useMe } from "../../auth/useAuth";
 import type { MediaCard } from "../../media/api";
 import { CATEGORIES, type Category, ROWS, RowView, Sheet } from "../shared";
+import {
+  CommunityView,
+  EventsView,
+  LeaderboardsView,
+  MembersView,
+  MemberView,
+  ProposalsView,
+  ProposalView,
+} from "./community";
+import {
+  AgendaView,
+  ArticleView,
+  CampaignsView,
+  CampaignView,
+  NewsView,
+  WikiPageView,
+  WikiView,
+} from "./content";
 import { DiscoverView } from "./DiscoverView";
 import { AppHero, AppTop } from "./home";
+import { HouseholdView } from "./household";
+import { NotificationsView } from "./inbox";
+import { useAllowed } from "./kit";
 import { LibraryView } from "./LibraryView";
+import { MediaTabs, RequestsView } from "./mediaTabs";
 import { ProfileView } from "./ProfileView";
+import { AchievementsView, CardsView, GamesView, PlayView, ProgressionView, QuestsView } from "./play";
 import { SearchView } from "./SearchView";
 import { StatsView } from "./StatsView";
+import { OwnedView, ProductView, ProjectsView, ProjectView, ShopView } from "./shop";
+import { FeedbackView, IncidentsView, IncidentView, NewTicketView, SupportView, TicketView } from "./support";
 import { TitlePage } from "./TitlePage";
+import { TodayView } from "./today";
 import { type AppActions, AppContext, Chips, useApp, useOpenTitle, useProgress } from "./ui";
 import "./app.css";
 import "./me.css";
+import "./kit.css";
 
 /**
- * The phone app (issue 548): five tabs — home, discover, the library with its filters, search, me (my profile,
- * my settings, my statistics) — and a title's full page, each its own address under ``/app`` (the phone's back button goes back, a link opens the same
- * page). Each page finds its scroll again when one comes back to it.
+ * The phone app (issue 548) — the portal for its members, as an app: five tabs — today (what is new for me), the
+ * media (the shelves, discover, the library, my requests), the community (news, agenda, events, proposals,
+ * leaderboards, members, projects), play (quests, achievements, progression, cards, games, the shop) and me (my
+ * profile, settings, statistics, household, help) — the bell, the search and the portal's heart in every top
+ * bar. Each screen is its own address under ``/app`` (the phone's back button goes back, a link opens the same
+ * screen) and finds its scroll again when one comes back to it; a pull from the top refreshes what it shows.
+ * A tab or a part of one shows only when the member's menu (made by the server) holds it.
  */
-const TABS = [
-  { key: "home", path: "/app", icon: "home" },
-  { key: "discover", path: "/app/discover", icon: "compass" },
-  { key: "library", path: "/app/library", icon: "library" },
-  { key: "search", path: "/app/search", icon: "search" },
-  { key: "me", path: "/app/me", icon: "user" },
-] as const;
+interface Tab {
+  key: string;
+  path: string;
+  icon: string;
+  /** the screens under this tab (its own included) */
+  owns: string[];
+  /** the menu entries that make it worth showing (any one) */
+  needs?: string[];
+}
+const TABS: Tab[] = [
+  { key: "home", path: "/app", icon: "home", owns: ["/app/notifications"] },
+  {
+    key: "media",
+    path: "/app/media",
+    icon: "film",
+    owns: ["/app/media", "/app/discover", "/app/library", "/app/requests", "/app/title", "/app/search"],
+  },
+  {
+    key: "community",
+    path: "/app/community",
+    icon: "users",
+    owns: ["/app/community", "/app/news", "/app/agenda", "/app/campaigns"],
+    needs: [
+      "community.page",
+      "community.members",
+      "community.events",
+      "community.proposals",
+      "community.leaderboards",
+      "news.page",
+      "calendar.page",
+      "campaigns.list",
+    ],
+  },
+  {
+    key: "play",
+    path: "/app/play",
+    icon: "gamepad",
+    owns: ["/app/play", "/app/shop", "/app/projects"],
+    needs: [
+      "games.page",
+      "community.quests",
+      "community.achievements",
+      "gamification.progression",
+      "cards.collection",
+      "marketplace.catalog",
+      "marketplace.projects",
+    ],
+  },
+  {
+    key: "me",
+    path: "/app/me",
+    icon: "user",
+    owns: ["/app/me", "/app/support", "/app/feedback", "/app/incidents", "/app/wiki", "/app/household"],
+  },
+];
 
 export function AppShell() {
   const root = useRef<HTMLDivElement>(null);
@@ -42,6 +131,7 @@ export function AppShell() {
     () => ({ open: (card, from) => openTitle(card, from), peek: (card) => setPeek(card) }),
     [openTitle],
   );
+  const pull = usePullToRefresh(root);
 
   // a page found again (back) where it was left; a new one from its top
   useLayoutEffect(() => {
@@ -49,9 +139,9 @@ export function AppShell() {
     if (!el) return;
     const key = location.pathname + location.search;
     const saved = navigation === "POP" ? (scrolls.current.get(key) ?? 0) : 0;
-    el.scrollTo({ top: saved });
+    el.scrollTo?.({ top: saved });
     // its rows come from the cache a frame later: once more when they are there
-    const frame = requestAnimationFrame(() => el.scrollTo({ top: saved }));
+    const frame = requestAnimationFrame(() => el.scrollTo?.({ top: saved }));
     setPeek(null);
     return () => cancelAnimationFrame(frame);
   }, [location.pathname, location.search, navigation]);
@@ -65,20 +155,65 @@ export function AppShell() {
     [location.pathname, location.search],
   );
 
+  const s = { scrolled };
   return (
     <AppContext.Provider value={actions}>
-      <div ref={root} className="mc" data-variant="app" onScroll={onScroll}>
+      <div
+        ref={root}
+        className="mc"
+        data-variant="app"
+        onScroll={onScroll}
+        onTouchStart={pull.start}
+        onTouchMove={pull.move}
+        onTouchEnd={pull.end}
+      >
+        {pull.indicator}
         <Routes>
+          <Route index element={<TodayView {...s} />} />
           <Route
-            index
-            element={<HomeView scrolled={scrolled} category={category} onCategory={setCategory} />}
+            path="media"
+            element={<MediaHome scrolled={scrolled} category={category} onCategory={setCategory} />}
           />
-          <Route path="discover" element={<DiscoverView scrolled={scrolled} />} />
-          <Route path="library" element={<LibraryView scrolled={scrolled} />} />
-          <Route path="search" element={<SearchView scrolled={scrolled} />} />
-          <Route path="title/:id" element={<TitlePage scrolled={scrolled} />} />
-          <Route path="me" element={<ProfileView scrolled={scrolled} />} />
-          <Route path="me/stats" element={<StatsView scrolled={scrolled} />} />
+          <Route path="discover" element={<DiscoverView {...s} />} />
+          <Route path="library" element={<LibraryView {...s} />} />
+          <Route path="requests" element={<RequestsView {...s} />} />
+          <Route path="search" element={<SearchView {...s} />} />
+          <Route path="title/:id" element={<TitlePage {...s} />} />
+          <Route path="notifications" element={<NotificationsView {...s} />} />
+          <Route path="news" element={<NewsView {...s} />} />
+          <Route path="news/:slug" element={<ArticleView {...s} />} />
+          <Route path="agenda" element={<AgendaView {...s} />} />
+          <Route path="campaigns" element={<CampaignsView {...s} />} />
+          <Route path="campaigns/:key" element={<CampaignView {...s} />} />
+          <Route path="wiki" element={<WikiView {...s} />} />
+          <Route path="wiki/:slug" element={<WikiPageView {...s} />} />
+          <Route path="support" element={<SupportView {...s} />} />
+          <Route path="support/new" element={<NewTicketView {...s} />} />
+          <Route path="support/:id" element={<TicketView {...s} />} />
+          <Route path="feedback" element={<FeedbackView {...s} />} />
+          <Route path="incidents" element={<IncidentsView {...s} />} />
+          <Route path="incidents/:id" element={<IncidentView {...s} />} />
+          <Route path="household" element={<HouseholdView {...s} />} />
+          <Route path="community" element={<CommunityView {...s} />} />
+          <Route path="community/members" element={<MembersView {...s} />} />
+          <Route path="community/members/:id" element={<MemberView {...s} />} />
+          <Route path="community/leaderboards" element={<LeaderboardsView {...s} />} />
+          <Route path="community/events" element={<EventsView {...s} />} />
+          <Route path="community/proposals" element={<ProposalsView {...s} />} />
+          <Route path="community/proposals/:id" element={<ProposalView {...s} />} />
+          <Route path="play" element={<PlayView {...s} />} />
+          <Route path="play/quests" element={<QuestsView {...s} />} />
+          <Route path="play/achievements" element={<AchievementsView {...s} />} />
+          <Route path="play/progression" element={<ProgressionView {...s} />} />
+          <Route path="play/cards" element={<CardsView {...s} />} />
+          <Route path="play/games" element={<GamesView {...s} />} />
+          <Route path="shop" element={<ShopView {...s} />} />
+          <Route path="shop/owned" element={<OwnedView {...s} />} />
+          <Route path="shop/product/:key" element={<ProductView {...s} />} />
+          <Route path="projects" element={<ProjectsView {...s} />} />
+          <Route path="projects/:id" element={<ProjectView {...s} />} />
+          <Route path="me" element={<ProfileView {...s} />} />
+          <Route path="me/stats" element={<StatsView {...s} />} />
           <Route path="*" element={<Navigate to="/app" replace />} />
         </Routes>
         <Dock />
@@ -88,35 +223,108 @@ export function AppShell() {
   );
 }
 
+/** Which tab a screen belongs to: the one owning the longest prefix of its address. */
+export function tabOf(pathname: string): string {
+  let best = "home";
+  let length = 0;
+  for (const tab of TABS)
+    for (const prefix of tab.owns)
+      if ((pathname === prefix || pathname.startsWith(`${prefix}/`)) && prefix.length > length) {
+        best = tab.key;
+        length = prefix.length;
+      }
+  return best;
+}
+
 function Dock() {
   const t = useT();
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const allowed = useAllowed();
   const me = useMe().data;
-  const current = TABS.find((tab) => tab.path !== "/app" && pathname.startsWith(tab.path))?.key ?? "home";
+  const current = tabOf(pathname);
+  const playing = allowed("games.page") || allowed("community.quests");
+  const tabs = TABS.filter((tab) => !tab.needs || tab.needs.some(allowed));
   return (
     <nav className="mc-dock" aria-label={t("media:center.sections")}>
-      {TABS.map((tab) => (
-        <button
-          key={tab.key}
-          type="button"
-          className="mc-dock__tab"
-          aria-current={tab.key === current && !pathname.startsWith("/app/title") ? "page" : undefined}
-          onClick={() => navigate(tab.path, { viewTransition: true })}
-        >
-          {tab.key === "me" && me?.has_avatar ? (
-            <img className="mc-dock__face" src={`/api/v1/users/${me.id}/avatar`} alt="" />
-          ) : (
-            <Icon name={tab.icon} size={21} />
-          )}
-          <span>{t(`media:center.dock.${tab.key}`)}</span>
-        </button>
-      ))}
+      {tabs.map((tab) => {
+        const shop = tab.key === "play" && !playing;
+        return (
+          <button
+            key={tab.key}
+            type="button"
+            className="mc-dock__tab"
+            aria-current={tab.key === current ? "page" : undefined}
+            onClick={() => {
+              // the tab one is on: back to its top screen
+              navigate(tab.path, { viewTransition: true });
+            }}
+          >
+            {tab.key === "me" && me?.has_avatar ? (
+              <img className="mc-dock__face" src={`/api/v1/users/${me.id}/avatar`} alt="" />
+            ) : (
+              <Icon name={shop ? "shop" : tab.icon} size={21} />
+            )}
+            <span>{t(`media:center.dock.${shop ? "shop" : tab.key}`)}</span>
+          </button>
+        );
+      })}
     </nav>
   );
 }
 
-function HomeView({
+/** A finger pulling the screen down from its very top refreshes what it shows. */
+function usePullToRefresh(root: React.RefObject<HTMLDivElement | null>) {
+  const client = useQueryClient();
+  const from = useRef<number | null>(null);
+  const [distance, setDistance] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const THRESHOLD = 72;
+  const start = (event: TouchEvent) => {
+    const el = root.current;
+    const target = event.target as HTMLElement;
+    if (!el || el.scrollTop > 0 || busy || target.closest(".mc-sheet, .mc-row__track, .mc-carousel")) return;
+    from.current = event.touches[0]?.clientY ?? null;
+  };
+  const move = (event: TouchEvent) => {
+    if (from.current === null) return;
+    const y = (event.touches[0]?.clientY ?? 0) - from.current;
+    if (y <= 0 || (root.current?.scrollTop ?? 0) > 0) {
+      setDistance(0);
+      return;
+    }
+    setDistance(Math.min(110, y * 0.5));
+  };
+  const end = () => {
+    if (from.current === null) return;
+    from.current = null;
+    if (distance >= THRESHOLD * 0.75) {
+      setBusy(true);
+      setDistance(56);
+      void client.invalidateQueries({ type: "active" }).finally(() => {
+        setBusy(false);
+        setDistance(0);
+      });
+    } else setDistance(0);
+  };
+  const indicator =
+    distance > 0 || busy ? (
+      <div
+        className="mc-pull"
+        data-busy={busy || undefined}
+        aria-hidden="true"
+        style={{ "--pull": `${distance}px`, "--pull-o": Math.min(1, distance / 56) } as CSSProperties}
+      >
+        <span>
+          <Icon name="sync" size={20} />
+        </span>
+      </div>
+    ) : null;
+  return { start, move, end, indicator };
+}
+
+/** The media tab's own screen: the newest titles as a banner, the shelves, the kinds as chips. */
+function MediaHome({
   scrolled,
   category,
   onCategory,
@@ -131,7 +339,8 @@ function HomeView({
   const choose = (card: MediaCard, from: HTMLElement) => open(card, from);
   return (
     <>
-      <AppTop scrolled={scrolled}>
+      <AppTop scrolled={scrolled} title={t("media:center.dock.media")}>
+        <MediaTabs />
         <Chips
           label={t("media:center.sections")}
           value={category}

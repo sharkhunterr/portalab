@@ -1,0 +1,1050 @@
+/* « Play » and the shop in the phone app (issue 548): the level round, quests, achievements, cards and their
+   packs, games, the shop's cards, a product, the projects — on the app's dark stage */
+.mc-pad-card {
+  margin-inline: var(--mc-pad);
+}
+
+/* --- the hero: my level round, my coins and my streak ---------------------------------------------------- */
+.mc-play__hero {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-inline: var(--mc-pad);
+  padding: 1rem 1.1rem;
+  border-radius: calc(var(--mc-radius) * 1.4);
+  background:
+    radial-gradient(
+      120% 100% at 0% 0%,
+      color-mix(in oklab, var(--color-accent) 30%, transparent),
+      transparent 70%
+    ),
+    var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+  animation: mc-screen-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.mc-play__hero-text {
+  display: grid;
+  gap: 0.55rem;
+  min-inline-size: 0;
+}
+.mc-play__hero-text > strong {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  line-height: 1.3;
+}
+.mc-play__ring {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 5.4rem;
+  block-size: 5.4rem;
+}
+.mc-play__ring svg {
+  position: absolute;
+  inset: 0;
+  rotate: -90deg;
+}
+.mc-play__ring circle {
+  fill: none;
+  stroke: var(--mc-line);
+  stroke-width: 6;
+}
+.mc-play__ring .mc-play__ring-fill {
+  stroke: var(--color-accent);
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 6px color-mix(in oklab, var(--color-accent) 60%, transparent));
+  animation: mc-play-ring 1100ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes mc-play-ring {
+  from {
+    stroke-dashoffset: 295.3;
+  }
+}
+.mc-play__ring-level {
+  display: grid;
+  justify-items: center;
+  line-height: 1;
+}
+.mc-play__ring-level small {
+  color: var(--mc-muted);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.mc-play__ring-level strong {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+}
+.mc-play__chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+.mc-play__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.28rem 0.65rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, white 10%, transparent);
+  font-size: 0.82rem;
+  font-weight: var(--font-weight-semibold);
+}
+.mc-play__chip[data-kind="coins"] svg {
+  color: var(--rarity-legendary);
+}
+.mc-play__chip[data-kind="streak"] svg {
+  color: var(--cal-incident);
+}
+
+/* --- quests ----------------------------------------------------------------------------------------------- */
+.mc-quests {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0 var(--mc-pad);
+  list-style: none;
+}
+.mc-quest {
+  display: flex;
+  gap: 0.8rem;
+  padding: 0.85rem 0.9rem;
+  border-radius: calc(var(--mc-radius) * 1.15);
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+  animation: mc-screen-in 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.mc-quest[data-done] {
+  opacity: 0.72;
+}
+.mc-quest__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border-radius: 0.8rem;
+  background: color-mix(in oklab, var(--chart-3) 30%, transparent);
+  color: color-mix(in oklab, var(--chart-3) 55%, white);
+}
+.mc-quest[data-done] .mc-quest__icon {
+  background: color-mix(in oklab, var(--state-available-fg) 26%, transparent);
+  color: var(--state-available-fg);
+}
+.mc-quest[data-kind="challenge"] .mc-quest__icon {
+  background: color-mix(in oklab, var(--rarity-legendary) 26%, transparent);
+  color: var(--rarity-legendary);
+}
+.mc-quest__body {
+  display: grid;
+  flex: 1;
+  gap: 0.3rem;
+  min-inline-size: 0;
+}
+.mc-quest__kind {
+  color: var(--mc-muted);
+  font-size: 0.72rem;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.mc-quest__label {
+  line-height: 1.3;
+}
+.mc-quest__desc {
+  color: var(--mc-muted);
+  font-size: 0.86rem;
+  line-height: 1.4;
+}
+.mc-quest__progress {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+}
+.mc-quest__progress small {
+  color: var(--mc-muted);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+.mc-quest__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+.mc-quest__when {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-inline-start: auto;
+  color: var(--mc-muted);
+  font-size: 0.76rem;
+}
+
+/* --- packs teaser, packs, drawn cards ------------------------------------------------------------------------ */
+.mc-play__packs {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  margin-inline: var(--mc-pad);
+  padding: 0.9rem 1rem;
+  border: 0;
+  border-radius: calc(var(--mc-radius) * 1.3);
+  background:
+    radial-gradient(
+      120% 120% at 100% 0%,
+      color-mix(in oklab, var(--chart-1) 32%, transparent),
+      transparent 70%
+    ),
+    var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+  color: var(--mc-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.mc-play__packs:focus-visible {
+  outline: 2px solid var(--mc-glow);
+  outline-offset: 2px;
+}
+.mc-play__packs-stack {
+  position: relative;
+  flex: none;
+  inline-size: 4.6rem;
+  block-size: 5.2rem;
+}
+.mc-play__packs-stack .mc-pack {
+  position: absolute;
+  inset: 0 auto auto 0;
+  rotate: calc((var(--i) - 1) * 8deg);
+  translate: calc(var(--i) * 0.5rem) 0;
+  animation: mc-play-wobble 3.2s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 200ms);
+}
+@keyframes mc-play-wobble {
+  50% {
+    transform: translateY(-0.2rem);
+  }
+}
+.mc-play__packs-text {
+  display: grid;
+  gap: 0.3rem;
+}
+.mc-pack {
+  display: grid;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  inline-size: 3.4rem;
+  block-size: 4.8rem;
+  border-radius: 0.5rem;
+  background: linear-gradient(
+    160deg,
+    var(--color-accent),
+    color-mix(in oklab, var(--color-accent) 40%, black)
+  );
+  box-shadow:
+    0 6px 16px color-mix(in oklab, black 50%, transparent),
+    inset 0 0 0 1px color-mix(in oklab, white 20%, transparent);
+  color: white;
+}
+.mc-pack img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.mc-packs {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0 var(--mc-pad);
+  list-style: none;
+}
+.mc-packs > li {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: calc(var(--mc-radius) * 1.15);
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+}
+.mc-packs__text {
+  display: grid;
+  flex: 1;
+  gap: 0.2rem;
+  min-inline-size: 0;
+}
+.mc-packs__text strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mc-packs__text small {
+  color: var(--mc-muted);
+}
+.mc-drawns {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.4rem, 1fr));
+  gap: 0.7rem;
+  margin: 0;
+  padding: 0.2rem 0 0.6rem;
+  list-style: none;
+  perspective: 900px;
+}
+.mc-drawn {
+  aspect-ratio: 2 / 3;
+}
+.mc-drawn__inner {
+  position: relative;
+  display: block;
+  block-size: 100%;
+  transform-style: preserve-3d;
+  animation: mc-play-flip 700ms cubic-bezier(0.3, 1.3, 0.4, 1) both;
+  animation-delay: calc(250ms + var(--i) * 260ms);
+}
+@keyframes mc-play-flip {
+  from {
+    transform: rotateY(180deg) scale(0.85);
+  }
+}
+.mc-drawn__back,
+.mc-drawn__front {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 0.7rem;
+  backface-visibility: hidden;
+}
+.mc-drawn__back {
+  background: linear-gradient(
+    160deg,
+    var(--color-accent),
+    color-mix(in oklab, var(--color-accent) 35%, black)
+  );
+  color: white;
+  transform: rotateY(180deg);
+}
+.mc-drawn__front {
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 2px var(--mc-line);
+}
+.mc-drawn[data-rarity="rare"] .mc-drawn__front {
+  box-shadow:
+    inset 0 0 0 2px var(--rarity-rare, var(--chart-1)),
+    0 0 14px color-mix(in oklab, var(--rarity-rare, var(--chart-1)) 45%, transparent);
+}
+.mc-drawn[data-rarity="epic"] .mc-drawn__front {
+  box-shadow:
+    inset 0 0 0 2px var(--rarity-epic, var(--chart-5)),
+    0 0 18px color-mix(in oklab, var(--rarity-epic, var(--chart-5)) 55%, transparent);
+}
+.mc-drawn[data-rarity="legendary"] .mc-drawn__front {
+  box-shadow:
+    inset 0 0 0 2px var(--rarity-legendary),
+    0 0 24px color-mix(in oklab, var(--rarity-legendary) 65%, transparent);
+}
+.mc-drawn__front img {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.mc-drawn__new {
+  position: absolute;
+  inset: 0.35rem 0.35rem auto auto;
+  padding: 0.1rem 0.4rem;
+  border-radius: 999px;
+  background: var(--cal-incident);
+  color: white;
+  font-size: 0.64rem;
+  font-weight: var(--font-weight-bold);
+  text-transform: uppercase;
+}
+.mc-drawn__name {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  padding: 1.4rem 0.45rem 0.4rem;
+  background: linear-gradient(transparent, color-mix(in oklab, black 80%, transparent));
+  line-height: 1.15;
+}
+.mc-drawn__name strong {
+  overflow: hidden;
+  font-size: 0.78rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mc-drawn__name small {
+  color: var(--mc-muted);
+  font-size: 0.66rem;
+}
+
+/* --- sets ------------------------------------------------------------------------------------------------- */
+.mc-sets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+  gap: 0.7rem;
+  margin: 0;
+  padding: 0 var(--mc-pad);
+  list-style: none;
+}
+.mc-set {
+  display: grid;
+  gap: 0.35rem;
+  inline-size: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mc-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.mc-set__art {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  aspect-ratio: 2 / 3;
+  border-radius: var(--mc-radius);
+  background: var(--mc-glass);
+}
+.mc-set__art img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.mc-set strong {
+  overflow: hidden;
+  font-size: 0.85rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mc-set small {
+  color: var(--mc-muted);
+  font-size: 0.75rem;
+}
+.mc-set:focus-visible {
+  outline: 2px solid var(--mc-glow);
+  outline-offset: 3px;
+  border-radius: var(--mc-radius);
+}
+
+/* --- achievements ----------------------------------------------------------------------------------------- */
+.mc-play__summary {
+  display: grid;
+  gap: 0.5rem;
+}
+.mc-badges {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.4rem, 1fr));
+  gap: 0.7rem;
+  margin: 0;
+  padding: 0 var(--mc-pad);
+  list-style: none;
+}
+.mc-badges > li {
+  animation: mc-play-pop 360ms cubic-bezier(0.3, 1.4, 0.4, 1) both;
+  animation-delay: calc(var(--i) * 30ms);
+}
+@keyframes mc-play-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+.mc-badge {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.45rem;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 0.85rem 0.5rem 0.75rem;
+  border: 0;
+  border-radius: calc(var(--mc-radius) * 1.15);
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+  color: var(--mc-ink);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+.mc-badge:focus-visible {
+  outline: 2px solid var(--mc-glow);
+  outline-offset: 2px;
+}
+.mc-badge .mc-progress {
+  inline-size: 80%;
+}
+.mc-badge__medal {
+  --medal: var(--color-accent);
+  display: grid;
+  place-items: center;
+  inline-size: 3.2rem;
+  block-size: 3.2rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, color-mix(in oklab, var(--medal) 70%, white), var(--medal));
+  box-shadow: 0 0 16px color-mix(in oklab, var(--medal) 45%, transparent);
+  color: white;
+}
+.mc-badge__medal--big {
+  inline-size: 5.2rem;
+  block-size: 5.2rem;
+  animation: mc-play-pop 480ms cubic-bezier(0.3, 1.4, 0.4, 1) both;
+}
+[data-rarity="rare"] .mc-badge__medal {
+  --medal: var(--rarity-rare, var(--chart-1));
+}
+[data-rarity="epic"] .mc-badge__medal {
+  --medal: var(--rarity-epic, var(--chart-5));
+}
+[data-rarity="legendary"] .mc-badge__medal {
+  --medal: var(--rarity-legendary);
+}
+[data-state="locked"] .mc-badge__medal,
+[data-state="hidden"] .mc-badge__medal {
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+  color: var(--mc-muted);
+}
+.mc-badge[data-state="locked"],
+.mc-badge[data-state="hidden"] {
+  color: var(--mc-muted);
+}
+.mc-badge__label {
+  font-size: 0.8rem;
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.25;
+}
+.mc-badge-sheet {
+  display: grid;
+  justify-items: center;
+  gap: 0.7rem;
+  padding-block: 0.4rem 1rem;
+  text-align: center;
+}
+.mc-badge-sheet h2 {
+  margin: 0;
+  font-family: var(--font-display);
+}
+.mc-badge-sheet p {
+  margin: 0;
+}
+.mc-badge-sheet .mc-quest__progress {
+  inline-size: 100%;
+}
+.mc-badge-sheet__gives {
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+}
+
+/* --- progression ------------------------------------------------------------------------------------------ */
+.mc-play__level {
+  display: grid;
+  justify-items: center;
+  gap: 0.8rem;
+  padding-inline: var(--mc-pad);
+  text-align: center;
+}
+.mc-play__level .mc-play__ring {
+  inline-size: 8rem;
+  block-size: 8rem;
+}
+.mc-play__level .mc-play__ring-level strong {
+  font-size: 2.4rem;
+}
+.mc-play__figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  inline-size: 100%;
+}
+.mc-play__figures--cards {
+  inline-size: auto;
+  margin-inline: var(--mc-pad);
+}
+.mc-play__figures > span {
+  display: grid;
+  justify-items: center;
+  gap: 0.15rem;
+  padding: 0.7rem 0.4rem;
+  border-radius: var(--mc-radius);
+  background: var(--mc-glass);
+}
+.mc-play__figures strong {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-variant-numeric: tabular-nums;
+}
+.mc-play__figures strong small {
+  color: var(--mc-muted);
+  font-size: 0.8rem;
+}
+.mc-play__figures > span > small {
+  color: var(--mc-muted);
+  font-size: 0.74rem;
+}
+.mc-play__card {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.9rem 1rem;
+  border-radius: calc(var(--mc-radius) * 1.2);
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+}
+.mc-play__bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  block-size: 5.5rem;
+}
+.mc-play__bars > span {
+  flex: 1;
+  min-block-size: 3px;
+  block-size: calc(var(--h) * 100%);
+  border-radius: 4px 4px 1px 1px;
+  background: linear-gradient(to top, var(--color-accent), var(--mc-glow));
+  transform-origin: bottom;
+  animation: mc-play-grow 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.mc-play__bars > span[data-empty] {
+  background: var(--mc-line);
+}
+@keyframes mc-play-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+.mc-streak {
+  display: grid;
+  grid-template-columns: repeat(14, minmax(0, 1fr));
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mc-streak > li {
+  aspect-ratio: 1;
+  border-radius: 0.35rem;
+  background: var(--mc-line);
+}
+.mc-streak > li[data-state="done"] {
+  background: var(--cal-incident);
+  box-shadow: 0 0 8px color-mix(in oklab, var(--cal-incident) 45%, transparent);
+}
+.mc-streak > li[data-state="frozen"] {
+  background: var(--chart-1);
+}
+.mc-streak > li[data-state="pending"] {
+  box-shadow: inset 0 0 0 2px var(--cal-incident);
+  background: none;
+}
+.mc-play__delta {
+  color: var(--state-available-fg);
+  font-weight: var(--font-weight-semibold);
+}
+.mc-play__delta[data-negative] {
+  color: var(--mc-muted);
+}
+
+/* --- games ------------------------------------------------------------------------------------------------ */
+.mc-play__cinemot {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin-inline: var(--mc-pad);
+  padding: 1rem;
+  border: 0;
+  border-radius: calc(var(--mc-radius) * 1.3);
+  background:
+    radial-gradient(120% 120% at 0% 0%, color-mix(in oklab, var(--chart-6) 35%, transparent), transparent 70%),
+    var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+  color: var(--mc-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.mc-play__cinemot > span:nth-child(2) {
+  display: grid;
+  flex: 1;
+  gap: 0.2rem;
+}
+.mc-play__cinemot small {
+  color: var(--mc-muted);
+}
+.mc-play__cinemot-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 3rem;
+  block-size: 3rem;
+  border-radius: 0.9rem;
+  background: color-mix(in oklab, var(--chart-6) 35%, transparent);
+}
+.mc-play__cinemot:focus-visible {
+  outline: 2px solid var(--mc-glow);
+  outline-offset: 2px;
+}
+
+/* --- the shop ----------------------------------------------------------------------------------------------- */
+.mc-shop__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+.mc-shop__search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-inline: var(--mc-pad);
+  padding: 0 0.9rem;
+  border-radius: 999px;
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+  color: var(--mc-muted);
+}
+.mc-shop__search:focus-within {
+  box-shadow: inset 0 0 0 2px var(--mc-glow);
+}
+.mc-shop__search input {
+  flex: 1;
+  min-inline-size: 0;
+  padding: 0.75rem 0;
+  border: 0;
+  background: none;
+  color: var(--mc-ink);
+  font: inherit;
+}
+.mc-shop__search input:focus {
+  outline: none;
+}
+.mc-shop__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(9.5rem, 46%), 1fr));
+  gap: 0.7rem;
+  padding-inline: var(--mc-pad);
+}
+.mc-shop__cell {
+  display: grid;
+  animation: mc-play-pop 340ms cubic-bezier(0.3, 1.3, 0.4, 1) both;
+  animation-delay: calc(var(--i) * 28ms);
+}
+.mc-shop__row {
+  display: flex;
+  gap: 0.7rem;
+  padding: 0.2rem var(--mc-pad) 0.4rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.mc-shop__row::-webkit-scrollbar {
+  display: none;
+}
+.mc-shop__row > .mc-shop-card {
+  flex: 0 0 9.5rem;
+  scroll-snap-align: start;
+}
+.mc-shop-card {
+  --glow: var(--color-accent);
+  display: grid;
+  align-content: start;
+  gap: 0.3rem;
+  padding: 0.6rem 0.6rem 0.75rem;
+  border: 0;
+  border-radius: calc(var(--mc-radius) * 1.15);
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+  color: var(--mc-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: transform 160ms ease;
+}
+.mc-shop-card:active {
+  transform: scale(0.96);
+}
+.mc-shop-card:focus-visible {
+  outline: 2px solid var(--mc-glow);
+  outline-offset: 2px;
+}
+:is(.mc-shop-card, .mc-product)[data-rarity="rare"] {
+  --glow: var(--rarity-rare, var(--chart-1));
+}
+:is(.mc-shop-card, .mc-product)[data-rarity="epic"] {
+  --glow: var(--rarity-epic, var(--chart-5));
+}
+:is(.mc-shop-card, .mc-product)[data-rarity="legendary"] {
+  --glow: var(--rarity-legendary);
+}
+.mc-shop-card__art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--mc-radius);
+  background:
+    radial-gradient(circle at 50% 35%, color-mix(in oklab, var(--glow) 45%, transparent), transparent 70%),
+    color-mix(in oklab, var(--glow) 12%, var(--mc-stage));
+  color: color-mix(in oklab, var(--glow) 40%, white);
+}
+.mc-shop-card[data-owned] .mc-shop-card__art,
+.mc-shop-card[data-locked] .mc-shop-card__art {
+  filter: saturate(0.4);
+}
+.mc-shop-card__deal {
+  position: absolute;
+  inset: 0.4rem auto auto 0.4rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: var(--cal-incident);
+  color: white;
+  font-size: 0.7rem;
+  font-weight: var(--font-weight-bold);
+}
+.mc-shop-card__name {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 0.9rem;
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.25;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.mc-shop-card__type {
+  color: var(--mc-muted);
+  font-size: 0.74rem;
+}
+.mc-shop-card__price {
+  margin-block-start: 0.15rem;
+}
+.mc-coins {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+.mc-coins svg {
+  color: var(--rarity-legendary);
+}
+.mc-coins__was {
+  color: var(--mc-muted);
+  font-size: 0.82em;
+  font-weight: normal;
+}
+.mc-product {
+  --glow: var(--color-accent);
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  padding-inline: var(--mc-pad);
+  text-align: center;
+}
+.mc-product__art {
+  --glow: var(--color-accent);
+  display: grid;
+  place-items: center;
+  inline-size: 8rem;
+  block-size: 8rem;
+  border-radius: 2rem;
+  background:
+    radial-gradient(circle at 50% 35%, color-mix(in oklab, var(--glow) 55%, transparent), transparent 70%),
+    color-mix(in oklab, var(--glow) 15%, var(--mc-stage));
+  box-shadow: 0 0 40px color-mix(in oklab, var(--glow) 35%, transparent);
+  color: color-mix(in oklab, var(--glow) 35%, white);
+  animation: mc-play-pop 480ms cubic-bezier(0.3, 1.4, 0.4, 1) both;
+}
+.mc-product[data-rarity] .mc-product__art {
+  --glow: inherit;
+}
+.mc-product__art--small {
+  inline-size: 4.4rem;
+  block-size: 4.4rem;
+  border-radius: 1.2rem;
+}
+.mc-product__price {
+  font-size: 1.35rem;
+}
+.mc-product__desc {
+  margin: 0;
+  color: color-mix(in oklab, var(--mc-ink) 85%, transparent);
+  line-height: 1.55;
+}
+.mc-product__actions {
+  display: grid;
+  gap: 0.6rem;
+}
+.mc-product__state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  margin: 0;
+  color: var(--state-available-fg);
+  font-weight: var(--font-weight-semibold);
+}
+.mc-confirm {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  padding-block: 0.4rem;
+  text-align: center;
+}
+.mc-confirm p {
+  margin: 0;
+}
+.mc-bought {
+  display: grid;
+  justify-items: center;
+  gap: 0.7rem;
+  padding-block: 0.6rem;
+  text-align: center;
+}
+.mc-bought__burst {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 4.6rem;
+  block-size: 4.6rem;
+  border-radius: 50%;
+  background: var(--state-available-fg);
+  color: white;
+  animation: mc-play-pop 520ms cubic-bezier(0.3, 1.6, 0.4, 1) both;
+}
+.mc-bought__burst::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 0 0 color-mix(in oklab, var(--state-available-fg) 60%, transparent);
+  animation: mc-play-burst 900ms 200ms ease-out both;
+}
+@keyframes mc-play-burst {
+  to {
+    box-shadow: 0 0 0 1.6rem transparent;
+  }
+}
+
+/* --- projects --------------------------------------------------------------------------------------------- */
+.mc-projects {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0 var(--mc-pad);
+  list-style: none;
+}
+.mc-project {
+  display: grid;
+  gap: 0.55rem;
+  inline-size: 100%;
+  padding: 0.9rem 1rem;
+  border: 0;
+  border-radius: calc(var(--mc-radius) * 1.2);
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+  color: var(--mc-ink);
+  font: inherit;
+  text-align: start;
+}
+button.mc-project {
+  cursor: pointer;
+}
+button.mc-project:focus-visible {
+  outline: 2px solid var(--mc-glow);
+  outline-offset: 2px;
+}
+.mc-project--hero {
+  inline-size: auto;
+  margin-inline: var(--mc-pad);
+}
+.mc-project__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+.mc-funding {
+  display: grid;
+  gap: 0.3rem;
+}
+.mc-funding small {
+  color: var(--mc-muted);
+  font-size: 0.8rem;
+}
+.mc-fund .mc-field input {
+  inline-size: 100%;
+  padding: 0.8rem 0.9rem;
+  border: 0;
+  border-radius: var(--mc-radius);
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+  color: var(--mc-ink);
+  font: inherit;
+}
+.mc-fund .mc-field input:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--mc-glow);
+}
+.mc-fund .mc-chips {
+  margin: 0;
+  padding: 0;
+}
+.mc-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+.mc-check input {
+  flex: none;
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+  margin-block-start: 0.1rem;
+  accent-color: var(--color-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mc-play__hero,
+  .mc-play__ring .mc-play__ring-fill,
+  .mc-play__packs-stack .mc-pack,
+  .mc-quest,
+  .mc-drawn__inner,
+  .mc-badges > li,
+  .mc-badge__medal--big,
+  .mc-play__bars > span,
+  .mc-shop__cell,
+  .mc-product__art,
+  .mc-bought__burst,
+  .mc-bought__burst::after {
+    animation: none;
+  }
+}
+:root[data-motion="none"]
+  :is(
+    .mc-play__hero,
+    .mc-play__ring .mc-play__ring-fill,
+    .mc-play__packs-stack .mc-pack,
+    .mc-quest,
+    .mc-drawn__inner,
+    .mc-badges > li,
+    .mc-badge__medal--big,
+    .mc-play__bars > span,
+    .mc-shop__cell,
+    .mc-product__art,
+    .mc-bought__burst,
+    .mc-bought__burst::after
+  ) {
+  animation: none;
+}

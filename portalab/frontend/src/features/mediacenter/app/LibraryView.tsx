@@ -6,6 +6,7 @@ import { useT } from "../../../i18n/hooks/useT";
 import { type CatalogFilters, type MediaCard, useCatalogFacets, useCatalogPage } from "../../media/api";
 import { CATEGORIES, CardView } from "../shared";
 import { AppTop } from "./home";
+import { MediaTabs } from "./mediaTabs";
 import { BottomSheet, Chips, Sentinel, useApp } from "./ui";
 
 /**
@@ -78,7 +79,8 @@ export function LibraryView({ scrolled }: { scrolled: boolean }) {
 
   return (
     <>
-      <AppTop scrolled={scrolled} title={t("media:center.dock.library")}>
+      <AppTop scrolled={scrolled} title={t("media:center.dock.media")}>
+        <MediaTabs />
         <div className="mc-library__bar">
           <Chips
             label={t("media:center.sections")}

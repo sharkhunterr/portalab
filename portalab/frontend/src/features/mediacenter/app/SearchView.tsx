@@ -4,8 +4,10 @@ import { Icon } from "../../../design-system/components/Icon";
 import { useT } from "../../../i18n/hooks/useT";
 import { type MediaCard, useCatalogFacets, useCatalogPage, useShelf } from "../../media/api";
 import { useDiscoverSearch } from "../../media/discover/api";
+import { kindKey, useSearch } from "../../search/api";
 import { CATEGORIES, CardView } from "../shared";
 import { AppTop } from "./home";
+import { Empty, Ghosts, Item, useAllowed, useBack, useGo } from "./kit";
 import { Chips, hueOf, Sentinel, useApp } from "./ui";
 
 /**
@@ -42,6 +44,9 @@ export function SearchView({ scrolled }: { scrolled: boolean }) {
   const [typed, setTyped] = useState(words);
   const field = useRef<HTMLInputElement>(null);
   const [history, setHistory] = useState(recent);
+  const allowed = useAllowed();
+  const back = useBack("/app");
+  const everywhere = allowed("search.page");
 
   useEffect(() => {
     if (!words) field.current?.focus({ preventScroll: true });
@@ -67,7 +72,7 @@ export function SearchView({ scrolled }: { scrolled: boolean }) {
 
   return (
     <>
-      <AppTop scrolled={scrolled} title={t("media:center.dock.search")}>
+      <AppTop scrolled={scrolled} title={t("media:center.dock.search")} onBack={back}>
         <form
           className="mc-search"
           onSubmit={(event) => {
@@ -110,10 +115,15 @@ export function SearchView({ scrolled }: { scrolled: boolean }) {
                 { replace: true },
               )
             }
-            options={CATEGORIES.map((c) => ({
-              value: c.key,
-              label: c.key === "home" ? t("media:center.chip.all") : t(`media:center.tab.${c.key}`),
-            }))}
+            options={[
+              ...CATEGORIES.map((c) => ({
+                value: c.key as string,
+                label: c.key === "home" ? t("media:center.chip.all") : t(`media:center.tab.${c.key}`),
+              })),
+              ...(everywhere
+                ? [{ value: "everywhere", label: t("media:center.search.everywhere"), icon: "globe" }]
+                : []),
+            ]}
           />
         ) : null}
       </AppTop>
@@ -131,6 +141,8 @@ export function SearchView({ scrolled }: { scrolled: boolean }) {
               setHistory([]);
             }}
           />
+        ) : kind === "everywhere" && everywhere ? (
+          <Everywhere q={q} />
         ) : (
           <Results
             q={q}
@@ -293,3 +305,59 @@ function Results({ q, kind, onChosen }: { q: string; kind: string; onChosen: () 
     </>
   );
 }
+
+/** Everything the portal holds for the words (news, wiki, members, tickets…), by source; a result opens in the app
+ * when it has the screen. */
+function Everywhere({ q }: { q: string }) {
+  const t = useT();
+  const go = useGo();
+  const search = useSearch({ q, mode: "mixed", kinds: [], filters: {} });
+  const groups = (search.data?.groups ?? []).filter((group) => group.items.length);
+  if (search.isPending) return <Ghosts count={5} />;
+  if (!groups.length)
+    return (
+      <Empty
+        icon="search"
+        title={t("media:center.search.nothing")}
+        hint={t("media:center.search.nothingHint")}
+      />
+    );
+  return (
+    <div className="mc-everywhere">
+      {groups.map((group) => (
+        <section key={group.kind} className="mc-settings" aria-label={t(kindKey(group.label_key))}>
+          <h2 className="mc-row__title">
+            {t(kindKey(group.label_key))} <span className="mc-muted">{group.items.length}</span>
+          </h2>
+          <ul>
+            {group.items.slice(0, 8).map((item) => (
+              <Item
+                key={`${item.kind}-${item.id}`}
+                icon={ICON_OF[item.kind] ?? "search"}
+                title={item.title}
+                subtitle={item.snippet.length ? item.snippet.map((s) => s.text).join("") : undefined}
+                onClick={() => go(item.url_ref)}
+              />
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+const ICON_OF: Record<string, string> = {
+  media: "film",
+  news: "newspaper",
+  wiki: "book-open",
+  users: "user",
+  user: "user",
+  tickets: "ticket",
+  ticket: "ticket",
+  incidents: "alert",
+  services: "server",
+  products: "shop",
+  marketplace: "shop",
+  proposals: "lightbulb",
+  events: "calendar",
+};

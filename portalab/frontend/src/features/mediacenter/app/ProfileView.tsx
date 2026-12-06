@@ -8,8 +8,10 @@ import { Icon } from "../../../design-system/components/Icon";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
 import { useLocaleContext } from "../../../i18n/provider/I18nProvider";
+import { useNavigationView } from "../../../shell/nav/NavigationProvider";
 import { useShellPreference } from "../../../shell/preferences";
 import { usePortalSignals } from "../../../shell/status/signals";
+import { useShellStrings } from "../../../shell/strings";
 import { useLogout, useMe } from "../../auth/useAuth";
 import { useProgression } from "../../gamification/api";
 import { useMyStreak } from "../../gamification/boost";
@@ -20,6 +22,7 @@ import { posterOf, type RequestCard, useRequestList } from "../../media/requests
 import { useTasteList } from "../../media/taste/api";
 import { CardView, Track } from "../shared";
 import { AppTop } from "./home";
+import { useAllowed } from "./kit";
 import { StatusSheet } from "./StatusPulse";
 import { BottomSheet, Chips, useApp } from "./ui";
 
@@ -51,7 +54,9 @@ export function ProfileView({ scrolled }: { scrolled: boolean }) {
   const ratio = level && span > 0 ? Math.min(1, Math.max(0, (level.xp - level.level_floor) / span)) : 0;
   const days = gaming && streak.data?.enabled ? (streak.data.days ?? 0) : 0;
   const others = (household.data?.members ?? []).length > 1;
-  const portal = (to: string) => navigate(to);
+  const portal = (path: string) => navigate(path);
+  const to = (path: string) => navigate(path, { viewTransition: true });
+  const allowed = useAllowed();
 
   return (
     <>
@@ -189,13 +194,45 @@ export function ProfileView({ scrolled }: { scrolled: boolean }) {
           />
         </SettingsGroup>
 
+        {allowed("shell.household") ? (
+          <SettingsGroup title={t("nav:nav.section.household")}>
+            <SettingRow
+              icon="users"
+              label={t("media:center.me.household")}
+              onClick={() => to("/app/household")}
+            />
+          </SettingsGroup>
+        ) : null}
+
         <SettingsGroup title={t("media:center.me.help")}>
-          <SettingRow
-            icon="ticket"
-            label={t("media:center.me.tickets")}
-            external
-            onClick={() => portal("/support")}
-          />
+          {allowed("support.tickets") ? (
+            <SettingRow
+              icon="ticket"
+              label={t("media:center.me.tickets")}
+              onClick={() => to("/app/support")}
+            />
+          ) : null}
+          {allowed("support.feedback") ? (
+            <SettingRow
+              icon="message-square"
+              label={t("nav:nav.feedback")}
+              onClick={() => to("/app/feedback")}
+            />
+          ) : null}
+          {allowed("wiki.page") ? (
+            <SettingRow icon="book-open" label={t("media:center.me.wiki")} onClick={() => to("/app/wiki")} />
+          ) : null}
+          {allowed("support.incidents") ? (
+            <SettingRow icon="alert" label={t("nav:nav.incidents")} onClick={() => to("/app/incidents")} />
+          ) : null}
+          {allowed("shell.guide") ? (
+            <SettingRow icon="compass" label={t("nav:nav.guide")} external onClick={() => portal("/guide")} />
+          ) : null}
+        </SettingsGroup>
+
+        <MorePortal />
+
+        <SettingsGroup title={t("media:center.me.portalTitle")}>
           <SettingRow icon="home" label={t("media:center.me.portal")} external onClick={() => portal("/")} />
         </SettingsGroup>
 
@@ -323,6 +360,80 @@ function MyList({ verdict, title }: { verdict: "later" | "like"; title: string }
         />
       ))}
     </Track>
+  );
+}
+
+/** Every page of the member's menu the app has no screen of its own for: one tap away, in the portal. */
+const NATIVE = new Set([
+  "shell.home",
+  "shell.settings",
+  "identity.account",
+  "ui.appearance",
+  "i18n.language",
+  "notifications.preferences",
+  "privacy.center",
+  "search.page",
+  "statistics.page",
+  "media.home",
+  "media.requests",
+  "media.insights",
+  "media.accounts",
+  "news.page",
+  "wiki.page",
+  "calendar.page",
+  "shell.guide",
+  "support.tickets",
+  "support.feedback",
+  "support.incidents",
+  "health.services",
+  "campaigns.list",
+  "community.page",
+  "community.members",
+  "community.leaderboards",
+  "community.events",
+  "community.proposals",
+  "community.quests",
+  "community.achievements",
+  "marketplace.catalog",
+  "marketplace.projects",
+  "gamification.progression",
+  "cards.collection",
+  "games.page",
+  "shell.household",
+  "shell.household.profiles",
+  "shell.household.schedule",
+  "shell.household.requests",
+  "shell.shortcuts_help",
+]);
+
+function MorePortal() {
+  const t = useT();
+  const strings = useShellStrings();
+  const navigate = useNavigate();
+  const { view } = useNavigationView();
+  const seen = new Set<string>();
+  const entries = [];
+  for (const section of view.sections ?? []) {
+    if (section.audience === "administration") continue;
+    for (const entry of [...section.entries, ...section.topics.flatMap((topic) => topic.entries)]) {
+      if (!entry.route || NATIVE.has(entry.key) || seen.has(entry.key)) continue;
+      seen.add(entry.key);
+      entries.push(entry);
+    }
+  }
+  if (!entries.length) return null;
+  return (
+    <SettingsGroup title={t("media:center.me.more")}>
+      {entries.map((entry) => (
+        <SettingRow
+          key={entry.key}
+          icon={entry.icon ?? "apps"}
+          label={strings.label(entry.label_key)}
+          external
+          onClick={() => navigate(entry.route ?? "/")}
+        />
+      ))}
+    </SettingsGroup>
   );
 }
 

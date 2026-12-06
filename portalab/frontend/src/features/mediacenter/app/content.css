@@ -1,0 +1,503 @@
+/* The phone app's contents and help (issue 548): news covers, an article, the agenda, the wiki, a ticket's
+   conversation, the incidents' timeline — on the dark stage */
+
+/* --- news ------------------------------------------------------------------------------------------------- */
+.mc-news__ghost {
+  block-size: 16rem;
+  margin-inline: var(--mc-pad);
+  border-radius: calc(var(--mc-radius) * 1.3);
+  background: var(--mc-glass);
+  animation: mc-ghost 1.4s ease-in-out infinite alternate;
+}
+.mc-news__list {
+  display: grid;
+  gap: 0.9rem;
+  margin: 0;
+  padding: 0 var(--mc-pad);
+  list-style: none;
+}
+.mc-news {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.9rem;
+  inline-size: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mc-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: transform 160ms ease;
+}
+.mc-news:active {
+  transform: scale(0.98);
+}
+.mc-news:focus-visible {
+  outline: 2px solid var(--mc-glow);
+  outline-offset: 4px;
+  border-radius: var(--mc-radius);
+}
+.mc-news[data-hero] {
+  grid-template-columns: minmax(0, 1fr);
+  margin-inline: var(--mc-pad);
+  inline-size: auto;
+  overflow: hidden;
+  border-radius: calc(var(--mc-radius) * 1.3);
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+}
+.mc-news__cover .news-cover {
+  border-radius: var(--mc-radius);
+}
+.mc-news[data-hero] .news-cover {
+  border-radius: 0;
+}
+.mc-news__body {
+  display: grid;
+  gap: 0.3rem;
+  min-inline-size: 0;
+}
+.mc-news[data-hero] .mc-news__body {
+  padding: 0.2rem 1rem 1rem;
+}
+.mc-news__title {
+  display: -webkit-box;
+  overflow: hidden;
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.mc-news__title .mc-item__dot {
+  display: inline-block;
+  margin-inline-end: 0.45rem;
+  vertical-align: 0.1em;
+}
+.mc-news[data-hero] .mc-news__title {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+}
+.mc-news__summary {
+  display: none;
+  overflow: hidden;
+  color: var(--mc-muted);
+  font-size: 0.88rem;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.mc-news[data-hero] .mc-news__summary {
+  display: -webkit-box;
+}
+.mc-news__when {
+  color: var(--mc-muted);
+  font-size: 0.78rem;
+}
+
+/* --- an article / a wiki page ------------------------------------------------------------------------------ */
+.mc-article article {
+  display: grid;
+  gap: 1rem;
+}
+.mc-article .mc-article__hero .news-cover {
+  border-radius: 0;
+}
+.mc-article__head {
+  display: grid;
+  justify-items: start;
+  gap: 0.4rem;
+}
+.mc-article__head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  line-height: 1.2;
+}
+.mc-article__lead {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.5;
+}
+.mc-article__edition iframe {
+  inline-size: 100%;
+  border: 0;
+  border-radius: var(--mc-radius);
+  background: white;
+}
+.mc-wiki__crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.8rem;
+  font-size: 0.82rem;
+}
+.mc-searchbox {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.9rem;
+  border-radius: 999px;
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+  color: var(--mc-muted);
+}
+.mc-searchbox:focus-within {
+  box-shadow: inset 0 0 0 2px var(--mc-glow);
+}
+.mc-searchbox input {
+  flex: 1;
+  min-inline-size: 0;
+  border: 0;
+  background: none;
+  color: var(--mc-ink);
+  font: inherit;
+}
+.mc-searchbox input:focus {
+  outline: none;
+}
+
+/* --- agenda ----------------------------------------------------------------------------------------------- */
+.mc-agenda__day {
+  display: grid;
+  grid-template-columns: 3.2rem minmax(0, 1fr);
+  gap: 0.8rem;
+  padding-inline: var(--mc-pad);
+}
+.mc-agenda__date {
+  position: sticky;
+  top: 9rem;
+  display: grid;
+  justify-items: center;
+  align-self: start;
+  padding: 0.45rem 0.2rem;
+  border-radius: var(--mc-radius);
+  background: var(--mc-glass);
+  line-height: 1.1;
+}
+.mc-agenda__date strong {
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+}
+.mc-agenda__date small {
+  color: var(--mc-muted);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+}
+.mc-agenda__date[data-today] {
+  background: color-mix(in oklab, var(--color-accent) 40%, transparent);
+  box-shadow: inset 0 0 0 1px var(--mc-glow);
+}
+.mc-agenda__items {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mc-agenda__item {
+  --cat: var(--chart-1);
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  border-radius: var(--mc-radius);
+  background:
+    linear-gradient(to right, color-mix(in oklab, var(--cat) 22%, transparent), transparent 60%),
+    var(--mc-glass);
+  box-shadow: inset 3px 0 0 var(--cat);
+}
+.mc-agenda__item[data-category="series"] {
+  --cat: var(--chart-2);
+}
+.mc-agenda__item[data-category="book"] {
+  --cat: var(--chart-3);
+}
+.mc-agenda__item[data-category="event"] {
+  --cat: var(--cal-event);
+}
+.mc-agenda__item[data-category="watchparty"] {
+  --cat: var(--chart-5);
+}
+.mc-agenda__item[data-category="campaign"] {
+  --cat: var(--cal-campaign);
+}
+.mc-agenda__item[data-category="maintenance"] {
+  --cat: var(--cal-series);
+}
+.mc-agenda__item[data-category="incident"] {
+  --cat: var(--cal-incident);
+}
+.mc-agenda__item[data-category="news"] {
+  --cat: var(--chart-6);
+}
+.mc-agenda__main {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.7rem;
+  min-inline-size: 0;
+  padding: 0.65rem 0.8rem;
+  border: 0;
+  background: none;
+  color: var(--mc-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.mc-agenda__main:disabled {
+  cursor: default;
+}
+.mc-agenda__main:focus-visible {
+  outline: 2px solid var(--mc-glow);
+  outline-offset: -2px;
+  border-radius: var(--mc-radius);
+}
+.mc-agenda__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--cat) 30%, transparent);
+  color: color-mix(in oklab, var(--cat) 55%, white);
+}
+.mc-agenda__bell {
+  flex: none;
+  inline-size: 2.2rem;
+  block-size: 2.2rem;
+  margin-inline-end: 0.4rem;
+}
+.mc-agenda__bell[aria-pressed="true"] {
+  background: color-mix(in oklab, var(--color-accent) 40%, transparent);
+  color: var(--mc-ink);
+}
+
+/* --- campaigns -------------------------------------------------------------------------------------------- */
+.mc-campaign__hero {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+}
+.mc-campaign__hero p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* --- a ticket: its head, the conversation, the composer ---------------------------------------------------- */
+.mc-ticket {
+  padding-block-end: 11rem;
+}
+.mc-ticket__head {
+  display: grid;
+  justify-items: start;
+  gap: 0.4rem;
+}
+.mc-ticket__head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  line-height: 1.25;
+}
+.mc-ticket__head p {
+  margin: 0;
+}
+.mc-ticket__pills,
+.mc-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.mc-thread {
+  display: grid;
+  gap: 0.7rem;
+  margin: 0;
+  list-style: none;
+}
+.mc-bubble {
+  justify-self: start;
+  max-inline-size: 85%;
+  padding: 0.65rem 0.9rem;
+  border-radius: 1.1rem 1.1rem 1.1rem 0.3rem;
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+  animation: mc-screen-in 240ms ease both;
+}
+.mc-bubble[data-mine] {
+  justify-self: end;
+  border-radius: 1.1rem 1.1rem 0.3rem;
+  background: color-mix(in oklab, var(--color-accent) 42%, transparent);
+  box-shadow: none;
+}
+.mc-bubble__who {
+  display: block;
+  margin-block-end: 0.2rem;
+  color: var(--mc-muted);
+  font-size: 0.72rem;
+}
+.mc-bubble[data-mine] .mc-bubble__who {
+  color: color-mix(in oklab, white 72%, transparent);
+}
+.mc-bubble p {
+  margin: 0;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.mc-thread__none {
+  text-align: center;
+}
+.mc-composer {
+  position: fixed;
+  inset-inline: 0.9rem;
+  bottom: calc(5.4rem + env(safe-area-inset-bottom));
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem;
+  max-inline-size: 40rem;
+  margin-inline: auto;
+  padding: 0.45rem;
+  border-radius: 1.5rem;
+  background: color-mix(in oklab, var(--mc-stage) 82%, transparent);
+  box-shadow:
+    inset 0 0 0 1px var(--mc-line),
+    0 12px 28px color-mix(in oklab, black 45%, transparent);
+  backdrop-filter: blur(20px) saturate(1.5);
+}
+.mc-composer textarea {
+  flex: 1;
+  min-inline-size: 0;
+  max-block-size: 8rem;
+  padding: 0.6rem 0.8rem;
+  border: 0;
+  border-radius: 1.1rem;
+  background: var(--mc-glass);
+  color: var(--mc-ink);
+  font: inherit;
+  field-sizing: content;
+  resize: none;
+}
+.mc-composer textarea:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--mc-glow);
+}
+.mc-composer__send {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2.6rem;
+  block-size: 2.6rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: white;
+  cursor: pointer;
+}
+.mc-composer__send:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.mc-composer__send:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+.mc-composer .mc-error {
+  flex-basis: 100%;
+  padding-inline: 0.6rem;
+  font-size: 0.82rem;
+}
+
+/* --- a new ticket ----------------------------------------------------------------------------------------- */
+.mc-kinds {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(8rem, 45%), 1fr));
+  gap: 0.55rem;
+}
+.mc-form {
+  display: grid;
+  gap: 1rem;
+}
+.mc-form .mc-field input {
+  inline-size: 100%;
+  padding: 0.8rem 0.9rem;
+  border: 0;
+  border-radius: var(--mc-radius);
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+  color: var(--mc-ink);
+  font: inherit;
+}
+.mc-form .mc-field input:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--mc-glow);
+}
+.mc-form .mc-chips {
+  margin: 0;
+  padding: 0;
+}
+
+/* --- incidents -------------------------------------------------------------------------------------------- */
+.mc-incident__steps {
+  --accent: var(--color-accent);
+}
+.mc-row__title--flush {
+  padding-inline: 0;
+}
+.mc-timeline {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  list-style: none;
+}
+.mc-timeline li {
+  position: relative;
+  display: grid;
+  gap: 0.25rem;
+  padding: 0 0 1.1rem 1.4rem;
+  border-inline-start: 2px solid var(--mc-line);
+}
+.mc-timeline li:last-child {
+  border-color: transparent;
+}
+.mc-timeline li::before {
+  position: absolute;
+  inset: 0.2rem auto auto -0.45rem;
+  inline-size: 0.8rem;
+  block-size: 0.8rem;
+  border-radius: 50%;
+  background: var(--mc-glow);
+  box-shadow: 0 0 0 3px var(--mc-stage);
+  content: "";
+}
+.mc-timeline li[data-state="resolved"]::before {
+  background: var(--state-available-fg);
+}
+.mc-timeline__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+.mc-timeline time {
+  color: var(--mc-muted);
+  font-size: 0.78rem;
+}
+.mc-timeline p {
+  margin: 0;
+  line-height: 1.45;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mc-bubble {
+    animation: none;
+  }
+  .mc-news:active {
+    transform: none;
+  }
+}
+:root[data-motion="none"] .mc-bubble {
+  animation: none;
+}

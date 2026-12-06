@@ -7,6 +7,7 @@ import { useSite } from "../../../shell/site/site";
 import { useMe } from "../../auth/useAuth";
 import { imageUrl, type MediaCard, useShelf } from "../../media/api";
 import { type Category, Facts, Listening, usePrimary } from "../shared";
+import { Bell } from "./inbox";
 import { StatusPulse } from "./StatusPulse";
 
 // --- the phone's top: who is here, the way out -----------------------------------------------------------
@@ -86,16 +87,17 @@ export function AppTop({
           </button>
         )}
         <span className="mc-top__end">
-          <StatusPulse />
           <Listening />
           <button
             type="button"
             className="mc-icon-button"
-            aria-label={t("media:center.exit")}
-            onClick={() => navigate("/")}
+            aria-label={t("media:center.search.open")}
+            onClick={() => navigate("/app/search", { viewTransition: true })}
           >
-            <Icon name="close" size={20} />
+            <Icon name="search" size={20} />
           </button>
+          <Bell />
+          <StatusPulse />
         </span>
       </div>
       {children}
