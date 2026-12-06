@@ -1,5 +1,7 @@
 import { type MouseEvent, useEffect, useMemo, useRef } from "react";
+import { createRoot, type Root } from "react-dom/client";
 import { useNavigate } from "react-router";
+import { Icon } from "../../design-system/components/Icon";
 import { useT } from "../../i18n/hooks/useT";
 import { type ResolvedLink, useResolvedLinks } from "./api";
 import "./content.css";
@@ -92,14 +94,35 @@ export function SafeHtml({ html, diagrams = true }: { html: string; diagrams?: b
     if (ref.current && diagrams && ref.current.querySelector("pre[data-mermaid]"))
       void renderDiagrams(ref.current, t("content:diagram"));
   }, [html, diagrams, t]);
-  // callout titles come in English from the renderer: shown in the reader's language
+  // callout titles come in English from the renderer: shown in the reader's language — an author's own title
+  // (« > [!TIP] Free for you », issue 548) is left as written
   // biome-ignore lint/correctness/useExhaustiveDependencies: the DOM to scan changes with ``html``
   useEffect(() => {
-    for (const title of ref.current?.querySelectorAll<HTMLElement>("[data-callout] > .callout-title") ?? []) {
+    const titles = ref.current?.querySelectorAll<HTMLElement>(
+      "[data-callout] > .callout-title:not(.callout-title-own)",
+    );
+    for (const title of titles ?? []) {
       const kind = title.parentElement?.dataset.callout;
       if (kind) title.textContent = t(`content:callout.${kind}`);
     }
   }, [html, t]);
+  // issue 548: the portal's icons a text names (« :icon-film: »), drawn in their placeholders
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the DOM to scan changes with ``html``
+  useEffect(() => {
+    const roots: Root[] = [];
+    for (const slot of ref.current?.querySelectorAll<HTMLElement>("span.md-icon[data-icon]") ?? []) {
+      if (slot.childElementCount) continue;
+      const root = createRoot(slot);
+      root.render(<Icon name={slot.dataset.icon ?? ""} size={18} />);
+      roots.push(root);
+    }
+    // unmounted after this render (React warns of a root unmounted while it renders)
+    return () => {
+      window.setTimeout(() => {
+        for (const root of roots) root.unmount();
+      }, 0);
+    };
+  }, [html]);
   // issue 239: a page's image (a guide's annotated screenshot) opens full size — on a phone it is shown small
   // biome-ignore lint/correctness/useExhaustiveDependencies: the DOM to scan changes with ``html``
   useEffect(() => {

@@ -385,6 +385,72 @@
   color: var(--mc-muted);
 }
 
+/* issue 548: a portal text's callouts (« > [!TIP] Free for you ») and pictures, on the dark stage */
+.mc-prose .callout {
+  --callout: var(--color-accent);
+  margin-block: 1.1em;
+  padding: 0.85rem 1rem;
+  border-inline-start: 4px solid var(--callout);
+  border-radius: var(--mc-radius);
+  background: color-mix(in oklab, var(--callout) 14%, var(--mc-glass));
+  color: var(--mc-ink);
+}
+.mc-prose .callout > * {
+  margin-block: 0;
+}
+.mc-prose .callout > * + * {
+  margin-block-start: 0.45rem;
+}
+.mc-prose .callout-tip {
+  --callout: var(--state-available-fg, var(--color-accent));
+}
+.mc-prose .callout-important {
+  --callout: var(--color-accent-alt, var(--color-accent));
+}
+.mc-prose .callout-warning,
+.mc-prose .callout-caution {
+  --callout: var(--state-partial-fg, var(--color-accent-alt, var(--color-accent)));
+}
+.mc-prose .callout-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: color-mix(in oklab, var(--callout) 70%, var(--mc-ink));
+  font-size: 0.82rem;
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.mc-prose .callout-title::before {
+  content: "i";
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 1.3rem;
+  block-size: 1.3rem;
+  border-radius: 50%;
+  background: var(--callout);
+  color: var(--mc-stage);
+  font-size: 0.75rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.mc-prose .callout-tip .callout-title::before {
+  content: "✓";
+}
+.mc-prose :is(.callout-important, .callout-warning, .callout-caution) .callout-title::before {
+  content: "!";
+}
+.mc-prose img {
+  display: block;
+  margin-block: 1rem;
+}
+.mc-prose hr {
+  margin-block: 1.6rem;
+  border: 0;
+  border-block-start: 1px solid var(--mc-line);
+}
+
 /* --- a segmented choice under a tab's title (the media's own pages) ------------------------------------------ */
 .mc-segments {
   display: flex;

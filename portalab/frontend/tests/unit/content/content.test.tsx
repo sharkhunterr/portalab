@@ -57,6 +57,21 @@ describe("SafeHtml", () => {
   });
 });
 
+describe("SafeHtml's icons and callouts", () => {
+  it("draws the portal's icons a text names, and keeps an author's own callout title", async () => {
+    fake.handler = () => json(200, []);
+    const html =
+      '<h2><span class="md-icon" data-icon="film" aria-hidden="true"></span> Films</h2>' +
+      '<div class="callout callout-tip" role="note" data-callout="tip">' +
+      '<p class="callout-title callout-title-own">Gratuit pour toi</p><p>Rien.</p></div>' +
+      '<div class="callout callout-note" role="note" data-callout="note"><p class="callout-title">Note</p></div>';
+    const { container } = renderAt("/", [{ path: "/", element: <SafeHtml html={html} diagrams={false} /> }]);
+    await waitFor(() => expect(container.querySelector('span.md-icon[data-icon="film"] svg')).not.toBeNull());
+    expect(screen.getByText("Gratuit pour toi")).toBeTruthy(); // the author's title, as written
+    expect(container.querySelectorAll(".callout-title")[1]?.textContent).not.toBe(""); // the kind's, translated
+  });
+});
+
 describe("wiki editor", () => {
   it("shows a concurrent change and saves on the new version", async () => {
     const puts: Array<Record<string, unknown>> = [];

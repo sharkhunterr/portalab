@@ -130,3 +130,43 @@ def test_upload_helper() -> None:
     with pytest.raises(UnsafeUpload):
         clean_upload(jpeg, "x.jpg", max_bytes=10)
     assert sanitize_filename('a<b>:c"|?*.txt') == "abc.txt"
+
+
+def test_a_callout_titled_on_its_marker_line() -> None:
+    """Issue 548: a callout's own title (``> [!TIP] Free for you``) instead of its kind's name; plain text
+    only — a title with markup stays in the body, under the kind's name."""
+    html = render_markdown("> [!TIP] Gratuit pour toi\n> Rien ne t'est demandé.\n").html
+    assert '<p class="callout-title callout-title-own">Gratuit pour toi</p>' in html
+    assert "Rien ne t&#x27;est demandé." in html or "Rien ne t'est demandé." in html
+    assert "[!TIP]" not in html and html.count("Gratuit pour toi") == 1
+    alone = render_markdown("> [!NOTE] Juste un titre\n").html
+    assert '<p class="callout-title callout-title-own">Juste un titre</p>' in alone
+    marked = render_markdown("> [!NOTE] **Gras**\n> Le texte.\n").html
+    assert '<p class="callout-title">Note</p>' in marked and "<strong>Gras</strong>" in marked
+    plain = render_markdown("> [!WARNING]\n> Attention.\n").html
+    assert '<p class="callout-title">Warning</p>' in plain and "Attention." in plain
+
+
+def test_the_portal_s_icons() -> None:
+    """Issue 548: « :icon-film: » is a decorative placeholder the portal draws with its own icon — never in
+    code, never a time, never markup of the author's, never in the plain text or a heading's anchor."""
+    rendered = render_markdown(
+        "## :icon-film: Films\n\n- :icon-book-open: **Livres** `:icon-x:`\n- 10:30: rien\n"
+    )
+    html = rendered.html
+    icon = '<span class="md-icon" data-icon="film" aria-hidden="true"></span>'
+    assert f'<h2 id="h-films">{icon} Films</h2>' in html
+    assert 'data-icon="book-open"' in html and "<code>:icon-x:</code>" in html
+    assert "10:30: rien" in html and "icon" not in rendered.text.replace(":icon-x:", "")
+    evil = render_markdown(':icon-x" onclick="alert(1):  :icon-<b>:').html
+    assert "<span" not in evil and "md-icon" not in evil and "&lt;b&gt;" in evil  # text, never markup
+
+
+def test_cards() -> None:
+    """Issue 548: « ::: cards » wraps a list to show as cards (its picture or icon, a badge, a title, a text);
+    anything else in a « ::: » block stays plain text."""
+    source = "::: cards\n- :icon-film:\n\n  `Nouveau` **Bibliothèque**\n\n  Livres.\n:::\n"
+    html = render_markdown(source).html
+    assert html.startswith('<div class="md-cards">') and "<ul>" in html and "<code>Nouveau</code>" in html
+    other = render_markdown("::: evil\ntext\n:::\n").html
+    assert "md-cards" not in other and "evil" in other

@@ -12,6 +12,23 @@
 }
 
 /* generated cover: category hue mixed with the theme accent */
+/* issue 548: an article's own first image as its cover — not shown twice at the head of its text */
+.news-article__body[data-pictured]
+  .content-body
+  > p:first-child:has(> img:only-child, > a.content-image:only-child) {
+  display: none;
+}
+.news-cover__picture {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.news-cover[data-art="picture"] {
+  background: var(--color-surface-sunken, transparent);
+}
 .news-cover {
   --cover-hue: 0;
   --cover-mix: 50;
@@ -189,6 +206,11 @@
   position: absolute;
   inset-block-start: var(--space-2);
   inset-inline-start: var(--space-2);
+  z-index: 1; /* over an article's own picture */
+  max-inline-size: calc(100% - 2 * var(--space-2));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap; /* a long channel name on one line, never over the whole cover */
   padding: 0.125rem var(--space-2);
   border-radius: var(--radius-pill);
   background: var(--scrim);

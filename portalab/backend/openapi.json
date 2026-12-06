@@ -15709,6 +15709,17 @@
             "title": "Language",
             "type": "string"
           },
+          "picture": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Picture"
+          },
           "published_at": {
             "anyOf": [
               {
@@ -15797,6 +15808,17 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "picture": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Picture"
           },
           "published_at": {
             "anyOf": [
@@ -16103,6 +16125,17 @@
           "notify_on_publish": {
             "title": "Notify On Publish",
             "type": "boolean"
+          },
+          "picture": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Picture"
           },
           "publish_at": {
             "anyOf": [

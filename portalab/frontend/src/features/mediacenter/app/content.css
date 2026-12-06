@@ -611,3 +611,23 @@
   flex-wrap: wrap;
   gap: 0.45rem;
 }
+
+/* issue 548: an article's first image is its cover — not shown twice at the head of its text */
+.mc-article
+  article[data-pictured]
+  .content-body
+  > p:first-child:has(> img:only-child, > a.content-image:only-child) {
+  display: none;
+}
+
+/* a news' channel, above its title in the list (its small cover kept clear) */
+.mc-news__kicker {
+  overflow: hidden;
+  color: oklch(from var(--color-accent) l c calc(h + var(--channel-hue, 0)));
+  font-size: 0.7rem;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.06em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}

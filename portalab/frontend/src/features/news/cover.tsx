@@ -90,23 +90,28 @@ export function Cover({
   hue,
   size = "md",
   art,
+  picture,
 }: {
   seed: string;
   label?: string;
   hue?: number | undefined;
   size?: "md" | "lg";
   art?: CoverArt | null | undefined;
+  /** issue 548: the article's own first image — its cover, when it is not a newsletter's */
+  picture?: string | null | undefined;
 }) {
   const pictures = art?.pictures ?? [];
   return (
     <span
       className="news-cover"
       data-size={size}
-      data-art={art ? (pictures.length ? "posters" : "abstract") : undefined}
+      data-art={art ? (pictures.length ? "posters" : "abstract") : picture ? "picture" : undefined}
       style={coverStyle(seed, hue)}
       aria-hidden="true"
     >
-      {art ? (
+      {!art && picture ? (
+        <img className="news-cover__picture" src={picture} alt="" loading="lazy" decoding="async" />
+      ) : art ? (
         <>
           {pictures.length ? <PosterWall pictures={pictures} /> : <Abstract seed={seed} />}
           <span className="news-cover__art">

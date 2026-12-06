@@ -2,6 +2,7 @@
 editorial back office (drafts, publish/schedule, feature, archive/restore, delete, translations,
 categories). Sensitive actions are audited; deleting an archived article needs a confirmation."""
 
+import re
 from datetime import datetime
 from typing import Annotated, Any, Literal
 from uuid import UUID
@@ -83,6 +84,7 @@ class NewsCard(BaseModel):
     status: str
     unread: bool = False  # #48: published and not opened yet by this member
     cover: NewsCoverOut | None = None  # #528: a newsletter's article, drawn from its letter
+    picture: str | None = None  # issue 548: the article's first image (its cover on the lists and its page)
 
 
 class NewsArticleOut(NewsCard):
@@ -260,7 +262,11 @@ def _schedule_out(row: Any) -> NewsletterScheduleOut:
     )
 
 
+FIRST_IMAGE = re.compile(r'<img src="(/api/v1/content/assets/[0-9a-fA-F-]{36})"')
+
+
 def _card(row: Article) -> NewsCard:
+    picture = FIRST_IMAGE.search(row.rendered_html or "")
     return NewsCard(
         id=row.id,
         slug=row.slug,
@@ -269,6 +275,7 @@ def _card(row: Article) -> NewsCard:
         category_id=row.category_id,
         published_at=row.published_at,
         status=row.status,
+        picture=picture.group(1) if picture else None,
     )
 
 

@@ -19654,6 +19654,8 @@ export interface components {
             is_translation: boolean;
             /** Language */
             language: string;
+            /** Picture */
+            picture?: string | null;
             /** Published At */
             published_at: string | null;
             /** Slug */
@@ -19684,6 +19686,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Picture */
+            picture?: string | null;
             /** Published At */
             published_at: string | null;
             /** Slug */
@@ -19807,6 +19811,8 @@ export interface components {
             id: string;
             /** Notify On Publish */
             notify_on_publish: boolean;
+            /** Picture */
+            picture?: string | null;
             /** Publish At */
             publish_at: string | null;
             /** Publish Seq */

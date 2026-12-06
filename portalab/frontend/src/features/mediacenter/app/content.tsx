@@ -7,7 +7,7 @@ import { type CalendarItem, useCalendar, useReminderActions, useReminders } from
 import { CATEGORY_ICONS, categoryOf } from "../../calendar/MonthGrid";
 import { type CampaignListItem, useCampaign, useCampaigns } from "../../campaigns/api";
 import { type NewsCard, useArticle, useCategories, useMarkRead, useNewsList } from "../../news/api";
-import { Cover, channelHues, readingMinutes } from "../../news/cover";
+import { Cover, channelHues, channelStyle, readingMinutes } from "../../news/cover";
 import { EditionFrame } from "../../news/editions/EditionsPage";
 import { type TreeNode, usePage, useTree } from "../../wiki/api";
 import { CampaignHero } from "./campaign";
@@ -111,13 +111,20 @@ export function NewsTile({
       <span className="mc-news__cover">
         <Cover
           seed={item.category_id ?? item.slug}
-          {...(label ? { label } : {})}
+          {...(label && hero ? { label } : {})}
           hue={hue}
           size={hero ? "lg" : "md"}
           art={item.cover}
+          picture={item.picture}
         />
       </span>
       <span className="mc-news__body">
+        {/* a small cover keeps its picture clear: its channel above the title, on one line */}
+        {label && !hero ? (
+          <span className="mc-news__kicker" style={channelStyle(hue)}>
+            {label}
+          </span>
+        ) : null}
         <span className="mc-news__title">
           {item.unread ? (
             <span className="mc-item__dot" role="img" aria-label={t("media:center.content.unread")} />
@@ -155,9 +162,15 @@ export function ArticleView({ scrolled }: { scrolled: boolean }) {
       ) : !data ? (
         <Empty page icon="newspaper" title={t("news:notFound")} />
       ) : (
-        <article aria-label={data.title}>
+        <article aria-label={data.title} data-pictured={data.picture ? true : undefined}>
           <div className="mc-article__hero">
-            <Cover seed={data.category_id ?? data.slug} hue={hue} size="lg" art={data.cover} />
+            <Cover
+              seed={data.category_id ?? data.slug}
+              hue={hue}
+              size="lg"
+              art={data.cover}
+              picture={data.picture}
+            />
           </div>
           <header className="mc-article__head mc-pad">
             <Pill tone="info">{category}</Pill>

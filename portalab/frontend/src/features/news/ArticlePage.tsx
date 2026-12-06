@@ -52,7 +52,13 @@ export function ArticlePage() {
           {t("news:back")}
         </Link>
         <div className="news-article__hero">
-          <Cover seed={data.category_id ?? data.slug} hue={hue} size="lg" art={data.cover} />
+          <Cover
+            seed={data.category_id ?? data.slug}
+            hue={hue}
+            size="lg"
+            art={data.cover}
+            picture={data.picture}
+          />
           <div className="news-article__heading">
             <span
               className="news-card__kicker"
@@ -84,7 +90,8 @@ export function ArticlePage() {
         ) : (
           <>
             {data.summary ? <p className="news-article__lead">{data.summary}</p> : null}
-            <div className="news-article__body">
+            {/* issue 548: its first image is its cover already — not shown twice */}
+            <div className="news-article__body" data-pictured={data.picture ? true : undefined}>
               <SafeHtml html={data.html} />
             </div>
           </>

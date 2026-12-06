@@ -398,3 +398,95 @@
   fill: none;
   stroke: var(--color-text);
 }
+
+/* issue 548: the portal's icons a text names (« :icon-film: ») */
+.md-icon {
+  display: inline-flex;
+  inline-size: 1.1em;
+  block-size: 1.1em;
+  margin-inline-end: 0.35em;
+  color: var(--color-accent);
+  vertical-align: -0.16em;
+}
+.md-icon svg {
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+/* issue 548: « ::: cards » — a list shown as cards side by side: a picture (or a large icon), a badge (inline
+   code), a title (bold), a few words */
+.content-body .md-cards > ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+  margin: 1.1rem 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 64rem) {
+  .content-body .md-cards > ul {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.content-body .md-cards li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0 0 0.95rem;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--color-accent) 18%, transparent);
+  border-radius: var(--radius-md, 0.8rem);
+  background: color-mix(in srgb, var(--color-accent) 7%, var(--color-surface-raised, transparent));
+}
+.content-body .md-cards li > p {
+  margin: 0;
+  padding-inline: 0.9rem;
+  line-height: 1.45;
+}
+.content-body .md-cards li > p:first-child:has(img) {
+  padding: 0;
+}
+.content-body .md-cards li img {
+  display: block;
+  inline-size: 100%;
+  margin: 0;
+  aspect-ratio: 16 / 10;
+  border-radius: 0;
+  object-fit: cover;
+}
+.content-body .md-cards li > p:first-child:has(> .md-icon:only-child) {
+  padding: 0.95rem 0.9rem 0;
+}
+.content-body .md-cards li > p:first-child > .md-icon:only-child {
+  inline-size: 2.6rem;
+  block-size: 2.6rem;
+  margin: 0;
+  padding: 0.55rem;
+  border-radius: 0.8rem;
+  background: color-mix(in srgb, var(--color-accent) 18%, transparent);
+}
+.content-body .md-cards code {
+  display: inline-block;
+  margin-inline-end: 0.35rem;
+  padding: 0.12rem 0.55rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-accent) 20%, transparent);
+  color: var(--color-accent);
+  font-family: inherit;
+  font-size: 0.66rem;
+  font-weight: var(--font-weight-bold, 700);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.content-body .md-cards li strong {
+  display: block;
+  margin-block-start: 0.25rem;
+  font-size: 1.02rem;
+  line-height: 1.25;
+}
+.content-body .md-cards li > p:last-child:not(:first-child) {
+  color: var(--color-text-muted, inherit);
+  font-size: 0.9rem;
+}

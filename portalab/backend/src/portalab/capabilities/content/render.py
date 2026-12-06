@@ -1,6 +1,8 @@
 """``MarkdownRenderer`` (spec 011 T007; R2-R5): the single trust boundary for user-authored content.
 
-Markdown (CommonMark + GFM tables, strikethrough, task lists, GitHub-style callouts ``> [!NOTE]``, fenced
+Markdown (CommonMark + GFM tables, strikethrough, task lists, GitHub-style callouts ``> [!NOTE]`` — their own
+title on the marker's line, ``> [!TIP] Free for you`` —, the portal's icons ``:icon-film:``, ``::: cards``
+lists shown as cards, fenced
 code and ``mermaid`` fences) is rendered **server-side** with raw HTML disabled, then sanitized by ``nh3``
 with a strict allowlist. Rules:
 
@@ -29,9 +31,10 @@ from markdown_it import MarkdownIt
 from markdown_it.renderer import RendererHTML
 from markdown_it.token import Token
 from markdown_it.utils import EnvType, OptionsDict
+from mdit_py_plugins.container import container_plugin
 from mdit_py_plugins.tasklists import tasklists_plugin
 
-RENDERER_VERSION = "1"
+RENDERER_VERSION = "4"  # issue 548: a callout's own title, the portal's icons, cards
 ASSET_SCHEME = "portalab-asset:"
 # issue 457: a screenshot of Portalab's member guide, shipped with the release (« portalab-guide:fr/name »)
 GUIDE_SCHEME = "portalab-guide:"
@@ -67,7 +70,7 @@ ATTRIBUTES: dict[str, set[str]] = {
     "ul": {"class"},
     "div": {"class", "role", "data-callout"},
     "p": {"class"},
-    "span": {"class", "data-blocked-image"},
+    "span": {"class", "data-blocked-image", "data-icon", "aria-hidden"},
     **{f"h{n}": {"id"} for n in range(1, 7)},
 }
 URL_SCHEMES = {"http", "https", "mailto", "portalab"}
@@ -129,11 +132,41 @@ def _safe_href(href: str) -> str | None:
     return None
 
 
+# issue 548: the portal's icons in a text — « :icon-film: » becomes an empty, decorative placeholder that the
+# portal draws with its own icon (no emoji, no markup from the author: the name is a plain word)
+_ICON = re.compile(r":icon-([a-z][a-z0-9-]{0,39}):")
+
+
+def _icon_rule(state: Any, silent: bool) -> bool:
+    if state.src[state.pos] != ":":
+        return False
+    match = _ICON.match(state.src, state.pos)
+    if match is None:
+        return False
+    if not silent:
+        token = state.push("icon", "span", 0)
+        token.meta = {"name": match.group(1)}
+    state.pos = match.end()
+    return True
+
+
+def _render_cards(renderer: Any, tokens: Sequence[Token], idx: int, options: Any, env: Any) -> str:
+    return '<div class="md-cards">\n' if tokens[idx].nesting == 1 else "</div>\n"
+
+
+def _render_icon(tokens: Sequence[Token], idx: int, options: Any, env: Any) -> str:
+    name = html.escape(str(tokens[idx].meta.get("name", "")), quote=True)
+    return f'<span class="md-icon" data-icon="{name}" aria-hidden="true"></span>'
+
+
 class MarkdownRenderer:
     def __init__(self) -> None:
         md = MarkdownIt("commonmark", {"html": False, "linkify": False, "typographer": False})
         md.enable(["table", "strikethrough"])
         md.use(tasklists_plugin)
+        md.inline.ruler.before("emphasis", "icon", _icon_rule)
+        # issue 548: « ::: cards » — a list shown as cards side by side (picture or icon, badge, title)
+        md.use(container_plugin, "cards", render=_render_cards)
         md.validateLink = lambda url: True  # type: ignore[method-assign]  # our own allowlist applies below
         self.renderer: RendererHTML = md.renderer  # type: ignore[assignment]
         rules: Any = self.renderer.rules
@@ -141,6 +174,7 @@ class MarkdownRenderer:
         rules["image"] = self._image
         rules["fence"] = self._fence
         rules["heading_open"] = self._heading_open
+        rules["icon"] = _render_icon
         self.md = md
 
     # --- render rules --------------------------------------------------------------------------------
@@ -248,10 +282,27 @@ class MarkdownRenderer:
                                 tokens[j].tag = "div"
                                 break
                         j += 1
-                    inline.content = inline.content[match.end() :]
+                    # a title of its own on the marker's line (« > [!TIP] Free for you »), plain text only —
+                    # else the kind's name
+                    rest = inline.content[match.end() :]
+                    custom = None
+                    if not match.group(0).endswith("\n") and inline.children:
+                        line = rest.split("\n", 1)[0].strip()
+                        head = inline.children[0]
+                        if (
+                            line
+                            and head.type == "text"
+                            and _CALLOUT.sub("", head.content, count=1).strip() == line
+                        ):
+                            custom = line[:120]
+                    inline.content = (
+                        rest.split("\n", 1)[1] if custom and "\n" in rest else ("" if custom else rest)
+                    )
                     if inline.children:
                         first = inline.children[0]
-                        if first.type == "text":
+                        if custom:
+                            inline.children.pop(0)
+                        elif first.type == "text":
                             first.content = _CALLOUT.sub("", first.content, count=1)
                         while (inline.children and inline.children[0].type in ("softbreak", "hardbreak")) or (
                             inline.children
@@ -259,13 +310,15 @@ class MarkdownRenderer:
                             and not inline.children[0].content
                         ):
                             inline.children.pop(0)
-                    title_open = Token("paragraph_open", "p", 1, attrs={"class": "callout-title"}, block=True)
+                    # an own title is the author's (« callout-title-own »): the reader's language leaves it be
+                    title_class = "callout-title callout-title-own" if custom else "callout-title"
+                    title_open = Token("paragraph_open", "p", 1, attrs={"class": title_class}, block=True)
                     title = Token(
                         "inline",
                         "",
                         0,
-                        content=CALLOUTS[kind],
-                        children=[Token("text", "", 0, content=CALLOUTS[kind])],
+                        content=custom or CALLOUTS[kind],
+                        children=[Token("text", "", 0, content=custom or CALLOUTS[kind])],
                     )
                     title_close = Token("paragraph_close", "p", -1, block=True)
                     out.extend([token, title_open, title, title_close])
