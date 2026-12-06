@@ -3,6 +3,42 @@
 All notable changes to Portalab. The release pages (GitLab, GitHub) show the curated notes of
 [GITHUB_RELEASES.md](GITHUB_RELEASES.md); this file is generated from the commits by `npm run release`.
 
+## [1.12.0](https://github.com/sharkhunterr/portalab/compare/v1.11.1...v1.12.0) (2026-12-06)
+
+
+### Features
+
+* **content:** richer news — callouts titled by their author, the portal's icons (:icon-name:), cards (::: cards), an article's first image as its cover; the phone app's news list keeps its covers clear ([177a0ac](https://github.com/sharkhunterr/portalab/commit/177a0ac6dd0e6a82f03505dbe0813055df06b9c3))
+* **media:** Media Center phone app — tabs, full title page, filters, discover, search, in-page reports ([aeba173](https://github.com/sharkhunterr/portalab/commit/aeba173aa6164fa152874f88b77f8d3cafcdc072))
+* **media:** phone app — portal heart, « me » tab with settings, statistics ([2e4675f](https://github.com/sharkhunterr/portalab/commit/2e4675f2cd940c43a120b1b0bd5c02e153c6d1f2))
+* **media:** phone app « Discover » — trending, popular, timeless and the season's titles of every kind ([507c6ad](https://github.com/sharkhunterr/portalab/commit/507c6ad271efb0cf3719689705ebd768092dfd07))
+* **media:** phone app « today » refresh — season's campaign card, round shortcuts, one poster rail for what is coming, news covers ([e8c8e3c](https://github.com/sharkhunterr/portalab/commit/e8c8e3c3f31ffe320c39d9318a17b75cf49fd26b))
+* **media:** phone app becomes the members' portal — today, notifications, community, play & shop, help, household ([8db9b9b](https://github.com/sharkhunterr/portalab/commit/8db9b9ba3e9fd7756264b6da2a4085412b34b1ac))
+* **media:** phone app community hub — new faces, the podium by period, recent achievements, the activity told once per member and day with quests by name; the news and agenda left to « today » ([7d99561](https://github.com/sharkhunterr/portalab/commit/7d99561551a48fa6875fec7654400c38fc7a2921))
+* **media:** phone app plays the library's real streams in its own players; one shortcut look; faster shop ([0dcf17e](https://github.com/sharkhunterr/portalab/commit/0dcf17e1d78dcd09585f58a984c9163ea6e89fc1))
+* **media:** phone app settings open inside the app — the portal's pages (profile, appearance, language, notifications, linked accounts, play, privacy, all settings) in an app screen, their links kept in the app ([f5dc97f](https://github.com/sharkhunterr/portalab/commit/f5dc97f914d8b1ad7cec007bfac25a9feaa379b9))
+* **media:** phone app shop as the portal's showcase — each product's own preview, the spotlight swiped, the picks (within reach, on sale, last copies, boosters, Mediacards, free), the portal's product sheet with its try-on; every product kind says what one gets ([7acc2e3](https://github.com/sharkhunterr/portalab/commit/7acc2e39e9914fa02d98cebc1a0f890bba9b81ab))
+* **media:** phone app statistics as the portal's — whose figures (me, my household, everybody), each day cut by kind, decades, devices, box office, requests, members, recent plays, and the portal's deeper tabs (casting, production, playback, profile, requests) ([f52a402](https://github.com/sharkhunterr/portalab/commit/f52a40297b41e8ba47d32be8149994923c5473fb))
+* **media:** phone app ticket as the portal's — its kind, who handles it, the linked incident and title, its form's answers and tags; what happened between the messages; the member's own actions and attachments; the opening date told right ([21464b6](https://github.com/sharkhunterr/portalab/commit/21464b6c6c7613a547e027150e6dcc791254ae45))
+* **media:** POC Media Center — the library as a TV screen (/tv) and a phone app (/app) ([751f947](https://github.com/sharkhunterr/portalab/commit/751f9472b95bb4024fb1f9c6a6ca35004cf9ae65))
+* **media:** the Media Center's apps are a beta the administrator opens — Settings → Media, off by default; closed, the avatar menu's and the profile card's links are gone and /app and /tv are not opened ([1cf820f](https://github.com/sharkhunterr/portalab/commit/1cf820ff4b72054224d751ff154408e54705915f))
+* **media:** TV app — the library's streams in its own players (/tv/watch|read|game), a series' episodes in its sheet, the season's, trending and timeless titles of the library, « Continue » with its progress, the radio, who is watching, searching from the sofa ([52e14ab](https://github.com/sharkhunterr/portalab/commit/52e14ab53744399dd898275501cc439c6315958f))
+* **shell:** the avatar menu opens the media center's phone and TV apps, in beta, for members who may watch ([feec443](https://github.com/sharkhunterr/portalab/commit/feec4439e3e62355f5e5b636eb139536b93ccc2c))
+* **shell:** the phone menu's profile card opens the media center's apps in beta too ([2536242](https://github.com/sharkhunterr/portalab/commit/25362425e5cb6bc5df4befaf4f381019eae11669))
+
+
+### Bug Fixes
+
+* **connectors:** a capability an upgrade brings no longer leaves a process with no service — serve and worker add its row without colliding, and a failure to provide the services is logged ([63f6eb6](https://github.com/sharkhunterr/portalab/commit/63f6eb63a9bd785cdf5bf5b9b044c824a48fc4de))
+* **media:** phone app — audiobook covers, « Continue »'s real progress and what is left; the calendar's ongoing campaigns, posters, episodes and genres ([a53ca81](https://github.com/sharkhunterr/portalab/commit/a53ca81700194f3c15225f9ef44e741e9907b327))
+* **media:** phone app article keeps the screen's width — a wide table scrolls in its own box ([6e9e35a](https://github.com/sharkhunterr/portalab/commit/6e9e35a712960674e4a714c2db902803b052db37))
+* **ui:** on a tablet held upright the planisphere's panel no longer covers a section — it goes under the chart below 56rem ([a148cb4](https://github.com/sharkhunterr/portalab/commit/a148cb4fdfd8c4ec3c282d04c725a374cfc46559))
+
+
+### Performance Improvements
+
+* **marketplace:** the phone app's shop a page at a time — the showcase's departments, shelves and filters on the server; pack previews and sheets ask their products only ([f34b4d1](https://github.com/sharkhunterr/portalab/commit/f34b4d1427bd9888610d5780932df03d8279d266))
+
 ### [1.11.1](https://github.com/sharkhunterr/portalab/compare/v1.11.0...v1.11.1) (2026-12-05)
 
 ## [1.11.0](https://github.com/sharkhunterr/portalab/compare/v1.10.2...v1.11.0) (2026-12-05)
