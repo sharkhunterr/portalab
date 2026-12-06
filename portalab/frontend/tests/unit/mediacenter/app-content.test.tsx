@@ -393,6 +393,44 @@ describe("my tickets", () => {
     );
   });
 
+  it("tells who has it, what it is about and what happened, and offers the member's own actions", async () => {
+    const { bodies } = serve({
+      "/api/v1/me": ME,
+      "/api/v1/tickets/types": [{ key: "help", label: "Help", media: false }],
+      "/api/v1/tickets/t-1": {
+        ...TICKET,
+        assignee_id: "s-1",
+        assignee_name: "Sam",
+        tags: ["subtitles"],
+        field_defs: [{ key: "episode", label: "Episode" }],
+        fields: { episode: "S01E02" },
+        history: [
+          {
+            seq: 2,
+            kind: "assignment",
+            data: { to: "s-1" },
+            actor_id: null,
+            created_at: new Date(NOW - 5000_000).toISOString(),
+          },
+        ],
+        people: { "s-1": "Sam" },
+        transitions: [{ key: "close", label: "Close my ticket", comment_required: false }],
+      },
+    });
+    mount([["/app/support/:id", <TicketView key="t" scrolled={false} />]], "/app/support/t-1");
+    const details = await screen.findByRole("region", { name: "Details" });
+    expect(within(details).getByText("Sam")).toBeTruthy();
+    expect(within(details).getByText("S01E02")).toBeTruthy();
+    expect(within(details).getByText("subtitles")).toBeTruthy();
+    expect(await screen.findByText("Help")).toBeTruthy(); // its kind
+    expect(screen.getByText("Assigned to Sam")).toBeTruthy(); // what happened, in the conversation
+    expect(screen.queryByText(/No message yet/i)).toBeNull(); // its first words are there
+    fireEvent.click(screen.getByRole("button", { name: /Close my ticket/ }));
+    await vi.waitFor(() =>
+      expect(bodies.some((b) => b.path === "/api/v1/tickets/t-1/transition")).toBe(true),
+    );
+  });
+
   it("opens a ticket: its kind, a few words, then its page", async () => {
     const { bodies } = serve({
       "/api/v1/tickets/types": [

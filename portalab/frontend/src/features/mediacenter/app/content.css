@@ -584,3 +584,23 @@
 :root[data-motion="none"] .mc-bubble {
   animation: none;
 }
+
+/* --- a ticket as the portal tells it: what happened between the messages, the member's actions (issue 548) --- */
+.mc-thread__event {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  color: var(--mc-muted);
+  font-size: 0.78rem;
+  list-style: none;
+  text-align: center;
+}
+.mc-thread__event small {
+  opacity: 0.75;
+}
+.mc-ticket__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}

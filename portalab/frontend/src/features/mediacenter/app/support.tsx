@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { api } from "../../../api/client";
 import type { components } from "../../../api/generated/schema";
@@ -121,6 +121,7 @@ export function TicketView({ scrolled }: { scrolled: boolean }) {
   const format = useFormat();
   const id = useId();
   const { id: ticketId = "" } = useParams();
+  const navigate = useNavigate();
   const me = useMe().data;
   const ticket = useTicket(ticketId);
   const actions = useTicketActions(ticketId);
@@ -138,6 +139,39 @@ export function TicketView({ scrolled }: { scrolled: boolean }) {
   };
   const closed = data ? ["closed", "cancelled"].includes(data.state) : true;
   const comments = (data?.comments ?? []).filter((c) => !c.internal);
+  const file = useRef<HTMLInputElement>(null);
+  const types = useTicketTypes();
+  const typeLabel = (Array.isArray(types.data) ? types.data : []).find(
+    (x) => x.key === data?.type_key,
+  )?.label;
+  // the member's own ticket: the changes it allows them (close it, reopen it…), as on the portal's page
+  const transitions = data && !data.staff ? data.transitions : [];
+  // one conversation: the messages and what happened in between (a state, an assignment, a file)
+  const lines = [
+    ...comments.map((c) => ({
+      kind: "comment" as const,
+      id: c.id,
+      at: c.created_at,
+      body: c.body,
+      author: c.author_id ?? null,
+    })),
+    ...(data?.history ?? [])
+      .filter((h) => h.kind !== "comment_added" && h.kind !== "created")
+      .map((h) => ({
+        kind: "event" as const,
+        id: `h${h.seq}`,
+        at: h.created_at,
+        what: h.kind,
+        data: (h.data ?? {}) as Record<string, unknown>,
+        actor: h.actor_id ?? null,
+      })),
+  ].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  const assignment = (line: { data: Record<string, unknown>; actor: string | null }) => {
+    const to = line.data.to ? String(line.data.to) : null;
+    if (!to) return t("support:history.unassigned");
+    const name = to === me?.id ? t("support:history.you") : (people[to] ?? null);
+    return name ? t("support:history.assignedTo", { name }) : t("support:history.assignedTeam");
+  };
   return (
     <Screen
       title={data?.reference ?? t("support:mine.title")}
@@ -155,12 +189,57 @@ export function TicketView({ scrolled }: { scrolled: boolean }) {
             <div className="mc-ticket__pills">
               <Pill tone={STATE_TONE[data.state]}>{stateLabel(t, data.state, data.state_label)}</Pill>
               <Pill>{t(`support:priority.${data.priority}`)}</Pill>
+              {typeLabel ? <Pill tone="info">{typeLabel}</Pill> : null}
             </div>
             <h2>{data.title}</h2>
             <p className="mc-muted">
-              {data.created_at ? t("support:ticket.opened", { when: ago(data.created_at) }) : null}
+              {data.created_at
+                ? t("support:ticket.opened", { when: format.date(data.created_at, "long") })
+                : null}
+              {data.updated_at && data.updated_at !== data.created_at
+                ? ` · ${t("media:center.support.updated", { when: ago(data.updated_at) })}`
+                : null}
             </p>
           </header>
+          {/* what the portal's page tells too: who has it, what it is about, its form's answers */}
+          <Group title={t("media:center.support.details")}>
+            <Item
+              icon="user"
+              title={t("media:center.support.assignee")}
+              meta={
+                data.assignee_name ??
+                (data.assignee_id ? t("support:history.assignedTeam") : t("media:center.support.unassigned"))
+              }
+            />
+            {data.incident_reference && data.incident_id ? (
+              <Item
+                icon="alert"
+                title={t("support:history.incident_linked")}
+                meta={data.incident_reference}
+                onClick={() => navigate(`/app/incidents/${data.incident_id}`)}
+              />
+            ) : null}
+            {data.media_id ? (
+              <Item
+                icon="film"
+                title={t("media:center.support.media")}
+                onClick={() => navigate(`/app/title/${data.media_id}`)}
+              />
+            ) : null}
+            {data.field_defs
+              .filter((d) => String(d.key) in data.fields)
+              .map((d) => (
+                <Item
+                  key={String(d.key)}
+                  icon="list"
+                  title={String(d.label)}
+                  meta={String(data.fields[String(d.key)])}
+                />
+              ))}
+            {data.tags?.length ? (
+              <Item icon="tag" title={t("support:history.tag")} meta={data.tags.join(", ")} />
+            ) : null}
+          </Group>
           <ol className="mc-thread mc-pad" aria-label={t("support:ticket.conversation")}>
             {data.description ? (
               <li className="mc-bubble" data-mine={data.requester_id === me?.id || undefined}>
@@ -171,22 +250,76 @@ export function TicketView({ scrolled }: { scrolled: boolean }) {
                 <p>{data.description}</p>
               </li>
             ) : null}
-            {comments.map((comment) => (
-              <li
-                key={comment.id}
-                className="mc-bubble"
-                data-mine={comment.author_id === me?.id || undefined}
-              >
-                <span className="mc-bubble__who">
-                  {who(comment.author_id)} · {ago(comment.created_at)}
-                </span>
-                <p>{comment.body}</p>
-              </li>
-            ))}
-            {!comments.length ? (
+            {lines.map((line) =>
+              line.kind === "comment" ? (
+                <li key={line.id} className="mc-bubble" data-mine={line.author === me?.id || undefined}>
+                  <span className="mc-bubble__who">
+                    {who(line.author)} · {ago(line.at)}
+                  </span>
+                  <p>{line.body}</p>
+                </li>
+              ) : (
+                <li key={line.id} className="mc-thread__event">
+                  <Icon name={EVENT_ICON[line.what] ?? "check"} size={13} />
+                  <span>
+                    {line.what === "assignment" ? assignment(line) : t(`support:history.${line.what}`)}
+                    {line.what === "transition" ? ` → ${stateLabel(t, String(line.data.to))}` : ""}
+                  </span>
+                  <small>{ago(line.at)}</small>
+                </li>
+              ),
+            )}
+            {!comments.length && !data.description ? (
               <li className="mc-muted mc-thread__none">{t("support:ticket.noComment")}</li>
             ) : null}
           </ol>
+          {transitions.length || !closed ? (
+            <div
+              className="mc-ticket__actions mc-pad"
+              role="toolbar"
+              aria-label={t("support:ticket.actions")}
+            >
+              {transitions.map((tr) => (
+                <button
+                  key={String(tr.key)}
+                  type="button"
+                  className="mc-chip"
+                  disabled={actions.transition.isPending}
+                  onClick={() =>
+                    actions.transition.mutate({ transition: String(tr.key), version: data.version })
+                  }
+                >
+                  <Icon name="chevron-right" size={14} />
+                  {String(tr.label)}
+                </button>
+              ))}
+              {closed ? null : (
+                <button type="button" className="mc-chip" onClick={() => file.current?.click()}>
+                  <Icon name={actions.upload.isPending ? "spinner" : "plus"} size={14} />
+                  {t("support:ticket.attach")}
+                </button>
+              )}
+              <input
+                ref={file}
+                type="file"
+                hidden
+                onChange={(event) => {
+                  const picked = event.currentTarget.files?.[0];
+                  if (picked) actions.upload.mutate(picked);
+                }}
+              />
+            </div>
+          ) : null}
+          {actions.transition.isError ? (
+            <p className="mc-error mc-pad" role="alert">
+              {t("support:ticket.transitionFailed")}
+            </p>
+          ) : null}
+          {actions.upload.isError ? (
+            <p className="mc-error mc-pad" role="alert">
+              {t("support:ticket.attachRejected")}
+            </p>
+          ) : null}
           {data.attachments.length ? (
             <Group title={t("support:ticket.attachments")}>
               {data.attachments.map((file) => (
@@ -244,6 +377,15 @@ export function TicketView({ scrolled }: { scrolled: boolean }) {
     </Screen>
   );
 }
+
+const EVENT_ICON: Record<string, string> = {
+  transition: "chevron-right",
+  assignment: "user",
+  attachment_added: "link",
+  incident_linked: "alert",
+  reopened: "retry",
+  closed: "check",
+};
 
 const PRIORITIES = ["low", "normal", "high", "urgent"] as const;
 type Priority = (typeof PRIORITIES)[number];
