@@ -186,7 +186,7 @@ export function ProductSheet({ product }: { product: Product }) {
           {description ? <p className="product-sheet__description">{description}</p> : null}
           <section className="product-sheet__section" aria-labelledby="product-what">
             <h3 id="product-what">{t("marketplace:sheet.what")}</h3>
-            <p>{t(`marketplace:what.${product.type}`)}</p>
+            <p>{t(`marketplace:what.${product.type.startsWith("plugin:") ? "plugin" : product.type}`)}</p>
           </section>
           {product.type === "booster" ? <BoosterDetails product={product} /> : null}
           {product.type === "bundle" ? (

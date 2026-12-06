@@ -702,7 +702,8 @@
   justify-content: space-between;
   gap: 0.6rem;
 }
-.mc-shop__search {
+.mc-shop__search,
+.mc-shop__search.mc-field {
   position: relative;
   display: flex;
   align-items: center;
@@ -1069,4 +1070,108 @@ button.mc-project:focus-visible {
 .mc-shop__rail > .mc-shop-card {
   flex: 0 0 clamp(8.6rem, 40vw, 10.5rem);
   scroll-snap-align: start;
+}
+
+/* --- the shop's previews: the portal's own art of each product (issue 548) ---------------------------------- */
+.mc-shop-card__art {
+  overflow: hidden;
+}
+.mc-shop-card__art > .lazy-art {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.mc-shop-card__art > .lazy-art > *,
+.mc-shop-card__art .product-art,
+.mc-shop-card__art .product-poster {
+  inline-size: 100%;
+  block-size: 100%;
+}
+.mc-shop-card__deal {
+  z-index: 1;
+}
+.mc-product__sheet {
+  display: grid;
+  gap: 1rem;
+  padding-inline: var(--mc-pad);
+  color: var(--mc-ink);
+}
+.mc-product__sheet .product-sheet__grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+/* the showcase's spotlight: the featured products in large, swiped */
+.mc-spotlight {
+  display: grid;
+  gap: 0.55rem;
+  margin-inline: var(--mc-pad);
+}
+.mc-spotlight__slide {
+  position: relative;
+  display: grid;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--mc-radius) * 1.4);
+  background: var(--mc-glass);
+  color: var(--mc-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  touch-action: pan-y;
+  animation: mc-pop 320ms ease both;
+}
+.mc-spotlight__art {
+  display: block;
+  block-size: 12rem;
+  overflow: hidden;
+}
+.mc-spotlight__art .lazy-art,
+.mc-spotlight__art .product-art,
+.mc-spotlight__art .product-poster {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.mc-spotlight__text {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.8rem 1rem 1rem;
+}
+.mc-spotlight__text small {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--mc-muted);
+  font-size: 0.72rem;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.mc-spotlight__text strong {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+}
+.mc-spotlight__dots {
+  display: flex;
+  justify-content: center;
+  gap: 0.35rem;
+}
+.mc-spotlight__dots button {
+  inline-size: 0.45rem;
+  block-size: 0.45rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--mc-ink) 25%, transparent);
+  cursor: pointer;
+  transition: inline-size 200ms ease;
+}
+.mc-spotlight__dots button[aria-pressed="true"] {
+  inline-size: 1.3rem;
+  background: var(--mc-ink);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mc-spotlight__slide {
+    animation: none;
+  }
 }

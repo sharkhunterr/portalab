@@ -1,6 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { type CSSProperties, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
+import { LazyArt } from "../../marketplace/catalog/LazyArt";
+import { ProductSheet, TryOn } from "../../marketplace/product/ProductSheet";
+import "../../marketplace/marketplace.css";
 import { api } from "../../../api/client";
 import { Icon } from "../../../design-system/components/Icon";
 import { useFormat } from "../../../i18n/format/useFormat";
@@ -14,7 +17,6 @@ import {
   type Project,
   useAcquire,
   useCategories,
-  useDescribe,
   useFund,
   useProduct,
   useProject,
@@ -76,7 +78,6 @@ export function ShopCard({ product }: { product: Product }) {
   const t = useT();
   const navigate = useNavigate();
   const name = useProductName()(product);
-  const icon = product.icon ?? TYPE_ICONS[product.type] ?? "shop";
   return (
     <button
       type="button"
@@ -89,12 +90,7 @@ export function ShopCard({ product }: { product: Product }) {
       }
     >
       <span className="mc-shop-card__art" aria-hidden="true">
-        <Icon name={icon} size={30} />
-        {product.discount ? (
-          <span className="mc-shop-card__deal">
-            {t("marketplace:deal.percent", { percent: product.discount.percent })}
-          </span>
-        ) : null}
+        <LazyArt product={product} size="card" />
       </span>
       <span className="mc-shop-card__name">{name}</span>
       <span className="mc-shop-card__type">{productTypeLabel(t, product.type)}</span>
@@ -281,13 +277,34 @@ function ShopShelves({
   onCategory: (key: string) => void;
 }) {
   const t = useT();
-  const forSale = products.filter((p) => !(p.owned && !p.repeatable));
-  const deals = forSale.filter((p) => p.discount).slice(0, 12);
-  const featured = forSale.filter((p) => p.featured && !p.discount).slice(0, 12);
+  const coins = useProgression().data?.coins ?? 0;
+  // the portal's showcase picks (vitrine): what is for sale, then what I can afford, the deals, the last copies…
+  const forSale = products.filter((p) => !(p.owned && !p.repeatable) && p.remaining !== 0);
+  const featured = forSale.filter((p) => p.featured).slice(0, 8);
+  const picks: Array<[string, Product[]]> = [
+    ["afford", forSale.filter((p) => !p.locked && priceOf(p) > 0 && priceOf(p) <= coins)],
+    ["deal", forSale.filter((p) => p.discount)],
+    ["soon", forSale.filter((p) => p.remaining != null && p.remaining > 0 && p.remaining <= 5)],
+    ["boosters", forSale.filter((p) => p.type === "booster")],
+    ["mediacards", forSale.filter((p) => p.type === "card_booster")],
+    ["free", forSale.filter((p) => !p.price_coins)],
+  ];
   return (
     <div className="mc-shop__shelves">
-      {deals.length ? <Shelf title={t("media:center.shop.deals")} items={deals} /> : null}
-      {featured.length ? <Shelf title={t("media:center.shop.featured")} items={featured} /> : null}
+      {featured.length ? <Spotlight items={featured} /> : null}
+      {picks.map(([pick, items]) =>
+        items.length ? (
+          <Shelf
+            key={pick}
+            title={
+              pick === "afford"
+                ? t("marketplace:vitrine.affordCount", { count: items.length })
+                : t(`marketplace:vitrine.pick.${pick}`)
+            }
+            items={items.slice(0, 12)}
+          />
+        ) : null,
+      )}
       {categories.map((c) => {
         const items = forSale.filter((p) => p.category === c.key);
         if (!items.length) return null;
@@ -302,6 +319,75 @@ function ShopShelves({
         );
       })}
     </div>
+  );
+}
+
+/** The showcase's spotlight: the featured products, one at a time in large, swiped or by their dots. */
+function Spotlight({ items }: { items: Product[] }) {
+  const t = useT();
+  const navigate = useNavigate();
+  const nameOf = useProductName();
+  const [index, setIndex] = useState(0);
+  const start = useRef<number | null>(null);
+  const swiped = useRef(false);
+  const current = items[index % items.length];
+  if (!current) return null;
+  // a swipe shows the next (or the one before); a tap opens it
+  const onDown = (event: React.PointerEvent) => {
+    start.current = event.clientX;
+    swiped.current = false;
+  };
+  const onUp = (event: React.PointerEvent) => {
+    const from = start.current;
+    start.current = null;
+    if (from === null || Math.abs(event.clientX - from) < 40) return;
+    swiped.current = true;
+    setIndex((i) => (i + (event.clientX < from ? 1 : items.length - 1)) % items.length);
+  };
+  return (
+    <section
+      className="mc-spotlight"
+      data-rarity={current.rarity}
+      aria-label={t("marketplace:vitrine.spotlight")}
+    >
+      <button
+        type="button"
+        className="mc-spotlight__slide"
+        onPointerDown={onDown}
+        onPointerUp={onUp}
+        onClick={() => {
+          if (swiped.current) return;
+          navigate(`/app/shop/product/${encodeURIComponent(current.key)}`, { viewTransition: true });
+        }}
+      >
+        <span className="mc-spotlight__art" aria-hidden="true">
+          <LazyArt key={current.key} product={current} size="sheet" />
+        </span>
+        <span className="mc-spotlight__text">
+          <small>
+            <Icon name="star" size={13} />
+            {t("marketplace:vitrine.spotlight")} · {t(`marketplace:rarity.${current.rarity ?? "common"}`)}
+          </small>
+          <strong>{nameOf(current)}</strong>
+          {current.price_coins ? (
+            <Coins amount={priceOf(current)} was={current.discount ? current.price_coins : null} />
+          ) : null}
+        </span>
+      </button>
+      {items.length > 1 ? (
+        <div className="mc-spotlight__dots">
+          {items.map((p, i) => (
+            <button
+              key={p.key}
+              type="button"
+              aria-label={t("marketplace:vitrine.slide", { index: i + 1, total: items.length })}
+              aria-pressed={i === index % items.length}
+              onClick={() => setIndex(i)}
+            />
+          ))}
+        </div>
+      ) : null}
+    </section>
   );
 }
 
@@ -333,7 +419,6 @@ export function ProductView({ scrolled }: { scrolled: boolean }) {
   const navigate = useNavigate();
   const { key = "" } = useParams();
   const query = useProduct(key);
-  const describe = useDescribe();
   const nameOf = useProductName();
   const acquire = useAcquire(key);
   const coins = useProgression().data?.coins;
@@ -362,7 +447,6 @@ export function ProductView({ scrolled }: { scrolled: boolean }) {
   const soldOut = product.remaining === 0;
   const ownedOnce = product.owned && !product.repeatable;
   const short = typeof coins === "number" && price > coins;
-  const description = describe(product);
   const icon = product.icon ?? TYPE_ICONS[product.type] ?? "shop";
   const startBuying = () => {
     requestKey.current = newRequestKey();
@@ -379,52 +463,11 @@ export function ProductView({ scrolled }: { scrolled: boolean }) {
 
   return (
     <Screen title={name} scrolled={scrolled} back="/app/shop" className="mc-shop">
-      <section className="mc-product" data-rarity={product.rarity}>
-        <span className="mc-product__art" aria-hidden="true">
-          <Icon name={icon} size={54} />
-        </span>
-        <span className="mc-play__chips">
-          <Pill tone="info">{productTypeLabel(t, product.type)}</Pill>
-          {product.discount ? (
-            <Pill tone="warning">
-              <Icon name="flame" size={12} />
-              {t("marketplace:deal.campaign", {
-                percent: product.discount.percent,
-                name: product.discount.name,
-              })}
-            </Pill>
-          ) : null}
-          {typeof product.remaining === "number" ? (
-            <Pill>{t("marketplace:conditions.stock", { value: product.remaining })}</Pill>
-          ) : null}
-        </span>
-        {product.price_coins ? (
-          <span className="mc-product__price">
-            <Coins amount={price} was={product.discount ? product.price_coins : null} />
-          </span>
-        ) : null}
-        {description ? <p className="mc-product__desc">{description}</p> : null}
-      </section>
-
-      {checks.length ? (
-        <Group title={t("marketplace:conditions.title")}>
-          {checks.map((check) => (
-            <Item
-              key={`${check.name}-${String(check.value)}`}
-              icon={check.met ? "check" : check.reason === "unavailable" ? "info" : "close"}
-              tone={check.met ? "success" : "critical"}
-              title={t(`marketplace:conditions.${check.name}`, { value: String(check.value) })}
-              meta={
-                check.met
-                  ? t("marketplace:conditions.met")
-                  : check.reason === "unavailable"
-                    ? t("marketplace:conditions.unavailable")
-                    : t("marketplace:conditions.unmet")
-              }
-            />
-          ))}
-        </Group>
-      ) : null}
+      {/* the portal's own sheet: its art at full size, what it is, holds and costs, its conditions, a try-on */}
+      <div className="mc-product__sheet">
+        <ProductSheet product={product} />
+        <TryOn product={product} />
+      </div>
 
       <div className="mc-product__actions mc-pad">
         {bought ? (

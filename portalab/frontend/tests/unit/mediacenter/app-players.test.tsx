@@ -147,11 +147,12 @@ describe("the shop", () => {
       "/api/v1/marketplace/categories": [{ key: "looks", label_key: "marketplace:category.looks" }],
     });
     mount(<ShopView scrolled={false} />, "/app/shop");
-    expect(await screen.findByRole("region", { name: "Deals" })).toBeTruthy();
-    expect(screen.getByRole("region", { name: "Featured in the shop" })).toBeTruthy();
+    // the portal's showcase: the spotlight, then its picks
+    expect(await screen.findByRole("region", { name: "Spotlight" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "On sale" })).toBeTruthy();
     fireEvent.change(screen.getByPlaceholderText(/search/i), { target: { value: "neon" } });
     expect(await screen.findByText("1 product")).toBeTruthy();
-    expect(screen.getByText("Neon frame")).toBeTruthy();
+    expect(screen.getAllByText("Neon frame").length).toBeGreaterThan(0); // its card (and its poster's art)
     expect(asked.filter((u) => u.pathname === "/api/v1/marketplace/products")).toHaveLength(1);
   });
 });

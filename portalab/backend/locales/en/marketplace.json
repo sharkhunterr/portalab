@@ -954,5 +954,19 @@
   "notify.purchase.hero.discount": "−{discount} %{campaign, select, none {} other { · {campaign}}}",
   "notify.purchase.hero.saved": "{saved} Coins saved",
   "type.login_backdrop": "Your own sign-in background",
-  "what.login_backdrop": "Choose the sign-in page's background yourself, among the animated backgrounds you own: the devices you sign in on show it."
+  "what.login_backdrop": "Choose the sign-in page's background yourself, among the animated backgrounds you own: the devices you sign in on show it.",
+  "what.ai_capacity": "Tokens in reserve for the assistant: they are used once your daily allowance runs out, and stay until you use them.",
+  "what.card_booster": "A sealed pack of random Mediacards, to open in Play › Cards to complete your collection.",
+  "what.early_unlock": "Unlocks early something kept for a higher level.",
+  "what.radio_requests": "Extra song requests for the radio, beyond the day's free ones.",
+  "what.booster_backdrop": "A backdrop behind your boosters as you open them, to pick in Appearance.",
+  "what.booster_look": "A new look for your sealed boosters, to pick in Appearance.",
+  "what.booster_opening": "A new opening animation for your boosters, to pick in Appearance.",
+  "what.booster_scene": "A whole scene to open your boosters in, to pick in Appearance.",
+  "what.card_back": "A new back for your Mediacards, to pick in Appearance.",
+  "what.card_face": "A new face for your Mediacards, to pick in Appearance.",
+  "what.card_reveal": "A new way to reveal your cards as you open them, to pick in Appearance.",
+  "what.navigation": "A new shape for the portal's navigation, to pick in Appearance.",
+  "what.theme_pack": "A theme and its matching looks at once, cheaper than one by one.",
+  "what.widget_style": "A new style for your dashboard's widgets, to pick in Appearance."
 }

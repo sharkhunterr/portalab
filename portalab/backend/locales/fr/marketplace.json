@@ -954,5 +954,19 @@
   "notify.purchase.hero.discount": "−{discount} %{campaign, select, none {} other { · {campaign}}}",
   "notify.purchase.hero.saved": "{saved} Coins économisés",
   "type.login_backdrop": "Fond de connexion personnel",
-  "what.login_backdrop": "Choisissez vous-même le fond de la page de connexion, parmi les fonds animés que vous possédez : les appareils où vous vous connectez l'affichent."
+  "what.login_backdrop": "Choisissez vous-même le fond de la page de connexion, parmi les fonds animés que vous possédez : les appareils où vous vous connectez l'affichent.",
+  "what.ai_capacity": "Des jetons en réserve pour l'assistant : ils servent quand votre allocation du jour est épuisée, et restent jusqu'à ce que vous les utilisiez.",
+  "what.card_booster": "Un paquet scellé de Mediacards tirées au hasard, à ouvrir dans Jouer › Cartes pour compléter votre collection.",
+  "what.early_unlock": "Débloque en avance un contenu ou une fonction réservée à un niveau plus élevé.",
+  "what.radio_requests": "Des demandes de morceaux en plus pour la radio, au-delà des demandes gratuites du jour.",
+  "what.booster_backdrop": "Un arrière-plan derrière vos boosters quand vous les ouvrez, à choisir dans Apparence.",
+  "what.booster_look": "Une nouvelle apparence pour vos boosters scellés, à choisir dans Apparence.",
+  "what.booster_opening": "Une nouvelle animation d'ouverture de vos boosters, à choisir dans Apparence.",
+  "what.booster_scene": "Une scène complète pour ouvrir vos boosters, à choisir dans Apparence.",
+  "what.card_back": "Un nouveau dos pour vos Mediacards, à choisir dans Apparence.",
+  "what.card_face": "Une nouvelle face pour vos Mediacards, à choisir dans Apparence.",
+  "what.card_reveal": "Une nouvelle façon de révéler vos cartes à l'ouverture, à choisir dans Apparence.",
+  "what.navigation": "Une nouvelle forme pour la navigation du portail, à choisir dans Apparence.",
+  "what.theme_pack": "Un thème et ses looks assortis en une fois, moins cher qu'à l'unité.",
+  "what.widget_style": "Un nouveau style pour les widgets de votre tableau de bord, à choisir dans Apparence."
 }
