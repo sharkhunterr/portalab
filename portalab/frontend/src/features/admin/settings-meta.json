@@ -851,6 +851,14 @@
     "advanced": false,
     "group": "media"
   },
+  "media.livetv.hiddenChannels": {
+    "advanced": true,
+    "group": "media"
+  },
+  "media.livetv.enabled": {
+    "advanced": false,
+    "group": "media"
+  },
   "media.match.autoThreshold": {
     "advanced": true,
     "group": "media"

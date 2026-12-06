@@ -49,6 +49,7 @@ PLEX_TV = "https://plex.tv"
 TOKEN_TTL = 1800.0
 OWNER = "1"  # the server owner's account id on the server (``/accounts``)
 TRANSCODER = "/video/:/transcode/universal"
+LIVE = "live:"  # issue 553: a live channel's stream (``live:<channel>``), started by ``media.livetv``
 SEGMENT = re.compile(r"^session/([A-Za-z0-9_-]{1,80})/base/(index\.m3u8|\d{1,6}\.ts)$")
 CHAPTER_IMAGE = re.compile(r"^/library/media/(\d{1,12})/chapterImages/(\d{1,4})$")
 IMAGE_REF = re.compile(r"^(chapter|preview):(\d{1,12})(?::(\d{1,4}))?$")
@@ -561,6 +562,10 @@ class PlexChannel:
     async def report(
         self, external_id: str, session: str, state: str, position_s: float, duration_s: float | None
     ) -> None:
+        if external_id.startswith(LIVE):
+            # issue 553: a live channel has no resume point — the transcoder is only told it is still watched
+            await self._call("GET", f"{TRANSCODER}/ping", {"session": session}, session=session)
+            return
         key = safe_id(external_id)
         params: dict[str, Any] = {
             "ratingKey": key,

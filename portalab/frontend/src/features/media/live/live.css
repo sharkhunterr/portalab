@@ -1,0 +1,522 @@
+/* Issue 553 — live TV: the guide's channels, and a channel over the whole screen (the player's stage). */
+
+.live-player__logo {
+  inline-size: 2.6rem;
+  block-size: 2.6rem;
+  object-fit: contain;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--player-ink) 8%, transparent);
+}
+.live-player__badge {
+  display: inline-block;
+  margin-inline-end: 0.25rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: var(--state-error-fg);
+  color: var(--state-error-bg);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  vertical-align: 0.1em;
+}
+/* the programme on air: where it stands, not a place to go (the live is the live) */
+.live-player__bar input[type="range"] {
+  cursor: default;
+  pointer-events: none;
+}
+.live-player__bar input[type="range"]::-webkit-slider-thumb {
+  opacity: 0;
+}
+.live-player__bar input[type="range"]::-moz-range-thumb {
+  opacity: 0;
+}
+@media (max-width: 40rem) {
+  .live-player__next {
+    display: none;
+  }
+}
+.live-player__progress,
+.live-card__progress {
+  position: relative;
+  display: block;
+  flex: 1;
+  min-inline-size: 4rem;
+  block-size: 0.25rem;
+  border-radius: 999px;
+  background: var(--player-track);
+  overflow: hidden;
+}
+.live-player__progress > span,
+.live-card__progress > span {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  background: var(--player-accent, var(--color-accent));
+}
+
+/* the guide: one card per channel — its logo, what is on and how far, what comes next */
+.live-guide {
+  display: grid;
+  gap: 1rem;
+}
+.live-guide__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  gap: 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.live-card {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  inline-size: 100%;
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg, 1rem);
+  background: var(--color-surface);
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+  font: inherit;
+}
+.live-card:hover,
+.live-card:focus-visible {
+  border-color: var(--color-accent);
+  outline: none;
+}
+.live-card__picture {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface));
+  display: grid;
+  place-items: center;
+}
+.live-card__picture > img {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.live-card__logo {
+  position: absolute;
+  inset-block-start: 0.5rem;
+  inset-inline-start: 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.55rem 0.25rem 0.25rem;
+  border-radius: 999px;
+  background: var(--player-scrim);
+  color: var(--player-ink);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.live-card__logo img {
+  inline-size: 1.6rem;
+  block-size: 1.6rem;
+  object-fit: contain;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--player-ink) 12%, transparent);
+}
+.live-card__on {
+  position: absolute;
+  inset-block-start: 0.5rem;
+  inset-inline-end: 0.5rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: var(--state-error-fg);
+  color: var(--state-error-bg);
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+.live-card__body {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.75rem 0.9rem 0.9rem;
+}
+.live-card__title {
+  margin: 0;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.live-card__sub,
+.live-card__next {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.live-card__times {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+.live-card__times .live-card__progress {
+  background: color-mix(in srgb, var(--color-text-muted) 30%, transparent);
+}
+
+/* the apps' row: cards side by side, as wide as a TV's or a phone's row wants them */
+.mc-live .mc-row__track > .live-card {
+  flex: 0 0 auto;
+  inline-size: min(78vw, 18rem);
+  scroll-snap-align: start;
+}
+.mc-live[data-variant="tv"] .mc-row__track > .live-card {
+  inline-size: 22rem;
+}
+.mc-live .live-card:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+/* the Media page's row of channels */
+.live-rail {
+  display: flex;
+  gap: 0.9rem;
+  margin: 0;
+  padding: 0 0 0.4rem;
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+}
+.live-rail > li {
+  flex: 0 0 auto;
+  inline-size: min(80vw, 19rem);
+  scroll-snap-align: start;
+}
+
+/* the TV guide of every channel: a grid of hours, channels down its side */
+.epg {
+  --epg-channel: 11rem;
+  --epg-row: 4.25rem;
+  position: relative;
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+.epg__row {
+  display: grid;
+  grid-template-columns: var(--epg-channel) var(--epg-width);
+  min-block-size: var(--epg-row);
+  border-block-end: 1px solid var(--color-border);
+}
+.epg__row:last-of-type {
+  border-block-end: 0;
+}
+.epg__row--ruler {
+  min-block-size: 2rem;
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 3;
+  background: var(--color-surface-raised);
+}
+.epg__channel {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.6rem;
+  border: 0;
+  border-inline-end: 1px solid var(--color-border);
+  background: var(--color-surface-raised);
+  color: inherit;
+  font: inherit;
+  font-size: 0.85rem;
+  text-align: start;
+  cursor: pointer;
+}
+button.epg__channel:hover,
+button.epg__channel:focus-visible {
+  color: var(--color-accent);
+  outline: none;
+}
+.epg__channel img {
+  inline-size: 2rem;
+  block-size: 2rem;
+  object-fit: contain;
+  border-radius: var(--radius-sm);
+}
+.epg__channel > span {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.epg__line {
+  position: relative;
+  inline-size: var(--epg-width);
+}
+.epg__mark {
+  position: absolute;
+  inset-block: 0;
+  padding: 0.4rem 0.4rem 0;
+  border-inline-start: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.epg__airing {
+  position: absolute;
+  inset-block: 0.3rem;
+  display: grid;
+  align-content: center;
+  gap: 0.1rem;
+  min-inline-size: 0;
+  padding: 0 0.5rem;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.epg__airing[data-on] {
+  border-color: color-mix(in srgb, var(--color-accent) 60%, transparent);
+  background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface-raised));
+}
+.epg__airing[aria-pressed="true"],
+.epg__airing:hover,
+.epg__airing:focus-visible {
+  border-color: var(--color-accent);
+  outline: none;
+}
+.epg__title,
+.epg__time {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.epg__title {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.epg__time {
+  color: var(--color-text-muted);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+}
+.epg__now {
+  position: absolute;
+  inset-block: 0;
+  z-index: 1;
+  inline-size: 2px;
+  background: var(--state-error-fg);
+  pointer-events: none;
+}
+.epg-details {
+  display: grid;
+  grid-template-columns: minmax(0, 16rem) minmax(0, 1fr);
+  gap: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+@media (max-width: 40rem) {
+  .epg {
+    --epg-channel: 7.5rem;
+  }
+  .epg-details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.epg-details__picture {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface));
+}
+.epg-details__picture > img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.epg-details__body {
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+}
+.epg-details__body h3 {
+  margin: 0;
+}
+.epg-details__channel,
+.epg-details__sub,
+.epg-details__when {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  color: var(--color-text-muted);
+}
+.epg-details__channel .live-card__on {
+  position: static;
+}
+.epg-details__summary {
+  margin: 0.3rem 0 0;
+  line-height: 1.5;
+}
+.epg-details__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block-start: 0.5rem;
+}
+
+/* the player's guide: this channel's airings, and every channel to move to */
+.live-panel {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  z-index: 4;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  inline-size: min(26rem, 100%);
+  background: var(--color-surface);
+  color: var(--player-panel-ink);
+  box-shadow: 0 0 2rem var(--player-scrim);
+}
+.live-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.9rem 1rem;
+}
+.live-panel__head h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+.live-panel__scroll {
+  overflow-y: auto;
+  padding: 0 1rem 1rem;
+}
+.live-panel h3 {
+  margin: 0.8rem 0 0.4rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--player-ink-muted);
+}
+.live-panel__airings,
+.live-panel__channels {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.live-panel__airing {
+  display: grid;
+  grid-template-columns: 5.5rem minmax(0, 1fr);
+  gap: 0.65rem;
+  padding: 0.45rem;
+  border-radius: var(--player-radius);
+}
+.live-panel__airing[data-on] {
+  background: color-mix(in srgb, var(--player-accent) 18%, transparent);
+}
+.live-panel__thumb {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--player-ink) 10%, transparent);
+  color: var(--player-ink-muted);
+}
+.live-panel__thumb img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.live-panel__text {
+  display: grid;
+  gap: 0.15rem;
+  min-inline-size: 0;
+}
+.live-panel__when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--player-ink-muted);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+.live-panel__text strong,
+.live-panel__text small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.live-panel__text small {
+  color: var(--player-ink-muted);
+}
+.live-panel__summary {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  color: var(--player-ink-muted);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+.live-panel__channel {
+  display: grid;
+  grid-template-columns: 2.2rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.6rem;
+  inline-size: 100%;
+  padding: 0.45rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: var(--player-radius);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.live-panel__channel img {
+  inline-size: 2.2rem;
+  block-size: 2.2rem;
+  object-fit: contain;
+}
+.live-panel__channel[aria-current="true"] {
+  background: color-mix(in srgb, var(--player-accent) 20%, transparent);
+}
+.live-panel__channel[data-focus],
+.live-panel__channel:hover,
+.live-panel__channel:focus-visible {
+  border-color: var(--player-accent);
+  outline: none;
+}
+.live-panel__channel strong,
+.live-panel__channel small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.live-panel__channel small {
+  color: var(--player-ink-muted);
+}

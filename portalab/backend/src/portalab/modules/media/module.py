@@ -113,6 +113,7 @@ from portalab.modules.media.insights.upcoming import Upcoming
 from portalab.modules.media.library_match import MediaLibraryMatch
 from portalab.modules.media.links.accounts import AccountMatching
 from portalab.modules.media.links.service import UserLinkService
+from portalab.modules.media.livetv import LiveTv
 from portalab.modules.media.mentions import LibraryMentions
 from portalab.modules.media.models import MatchCandidate, PlaybackSession, SourceItem
 from portalab.modules.media.observability import log, metrics
@@ -358,6 +359,16 @@ class MediaModule:
             clock=clock,
             extras=self.extras,  # issue 465: a title's extras played through it
         )
+        # issue 553: the media server's live TV, its streams under the player's tickets
+        self.livetv = LiveTv(
+            capabilities,
+            self.player.key,
+            self.livetv_enabled,
+            lambda: self.config.player_enabled,
+            self.livetv_hidden,
+            self.player.qualities,
+            clock=clock,
+        )
         # #20, #21: listening and reading in the portal (their tickets: another key of the same secret)
         self.books = BookService(
             database,
@@ -376,6 +387,30 @@ class MediaModule:
         except Exception:
             return None
         return providers[0].provider if providers else None
+
+    async def _live_setting(self, name: str) -> bool:
+        reader = self._config_reader()
+        if reader is None:
+            return bool(getattr(self.config, name))
+        try:
+            return bool((await reader.get(SETTINGS[name])).value)
+        except Exception:
+            return bool(getattr(self.config, name))
+
+    async def livetv_hidden(self) -> set[str]:
+        """Issue 553: the channels the administrator does not offer members — read when asked."""
+        reader = self._config_reader()
+        try:
+            value = (
+                (await reader.get(SETTINGS["livetv_hidden"])).value if reader else self.config.livetv_hidden
+            )
+        except Exception:
+            value = self.config.livetv_hidden
+        return {str(v) for v in value or []}
+
+    async def livetv_enabled(self) -> bool:
+        """Issue 553: whether live TV is open — read when asked, as the apps' switch."""
+        return await self._live_setting("livetv_enabled")
 
     async def apps_enabled(self) -> bool:
         """Issue 548: whether the Media Center's apps are open — read when asked, so the administrator's

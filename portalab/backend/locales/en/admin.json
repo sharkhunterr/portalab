@@ -2313,5 +2313,12 @@
   "setting.visuals.signInBackground.label": "Sign-in page background",
   "setting.visuals.signInBackground.hint": "« posters », « neutral » or an animated background of the visual packs.",
   "setting.media.apps.enabled.hint": "Members who may watch can open the phone app (/app) and the TV app (/tv) from their avatar menu. Off: the links are gone and the apps are not opened.",
-  "setting.media.apps.enabled.label": "Media Center apps (beta)"
+  "setting.media.apps.enabled.label": "Media Center apps (beta)",
+  "setting.media.livetv.enabled.hint": "Members who may play watch the media server's live TV channels (Plex Live TV and its tuner, such as Tunarr) in the portal, the phone app and the TV app, as the server's own account. Restricted household profiles are not offered it.",
+  "setting.media.livetv.enabled.label": "Live TV",
+  "setting.media.livetv.hiddenChannels.label": "Hidden live TV channels",
+  "setting.media.livetv.hiddenChannels.hint": "The live TV channels members are not offered (their ids in the media server's guide). Easier from the list of channels above.",
+  "liveChannels.title": "Live TV channels",
+  "liveChannels.hint": "Ticked channels are offered to members: in the Media page, the TV guide and the apps. An unticked channel is hidden and cannot be watched in the portal.",
+  "liveChannels.none": "The media server offers no live TV channel (Plex Live TV and its tuner)."
 }

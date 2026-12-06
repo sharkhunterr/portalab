@@ -41,6 +41,7 @@ import { HouseholdView } from "./household";
 import { NotificationsView } from "./inbox";
 import { useAllowed } from "./kit";
 import { LibraryView } from "./LibraryView";
+import { LiveRow } from "./live";
 import { MediaTabs, RequestsView } from "./mediaTabs";
 import { ProfileView } from "./ProfileView";
 import { AchievementsView, CardsView, GamesView, PlayView, ProgressionView, QuestsView } from "./play";
@@ -165,7 +166,7 @@ export function AppShell() {
   const listening = Boolean(book) || radio;
   // a film, a book or a game: over the whole screen, without the tabs
   if (PLAYING.test(location.pathname))
-    return <FullPlayer watching={location.pathname.startsWith("/app/watch/")} />;
+    return <FullPlayer watching={/^\/app\/(watch|live)\//.test(location.pathname)} />;
   return (
     <AppContext.Provider value={actions}>
       <div
@@ -366,6 +367,7 @@ function MediaHome({
       </AppTop>
       <AppHero category={category} onOpen={choose} />
       <main className="mc-rows" key={category}>
+        {category === "home" ? <LiveRow variant="app" /> : null}
         {ROWS[category].map((row) => (
           <RowView
             key={`${row.key}-${row.kind ?? ""}`}

@@ -13,6 +13,7 @@ import { useRadio } from "../media/radio/api";
 import { playRadio, stopRadio, useRadioPlayback } from "../media/radio/store";
 import { AppShell } from "./app/AppShell";
 import { type ChartKind, type ChartName, useChart, useCharts } from "./app/charts";
+import { LiveRow } from "./app/live";
 import { FullPlayer, PLAYING } from "./app/players";
 import { useProgress } from "./app/ui";
 import { useMediaAppsOpen } from "./apps";
@@ -58,7 +59,7 @@ export default function MediaCenter({ variant }: { variant: Variant }) {
 function TvCenter() {
   const location = useLocation();
   if (PLAYING.test(location.pathname))
-    return <FullPlayer watching={location.pathname.startsWith("/tv/watch/")} />;
+    return <FullPlayer watching={/^\/tv\/(watch|live)\//.test(location.pathname)} />;
   return <TvHome />;
 }
 
@@ -209,6 +210,8 @@ function TvHome() {
           <TvSearch onFocus={setFocused} onOpen={choose} />
         ) : (
           <>
+            {/* issue 553: the media server's live TV channels, first on the TV's home */}
+            {category === "home" ? <LiveRow variant="tv" /> : null}
             {ROWS[category].slice(0, category === "home" ? 1 : 0).map((row) => (
               <RowView
                 key={`${row.key}-${row.kind ?? ""}`}

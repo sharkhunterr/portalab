@@ -58,6 +58,10 @@ const MediaCollection = lazy(() => import("../../features/media/collections/Coll
 const MediaInsights = lazy(() => import("../../features/media/insights/InsightsPage"));
 const MediaFeed = lazy(() => import("../../features/media/feed/FeedPage")); // issue 299
 const MediaTaste = lazy(() => import("../../features/media/taste/TastePage")); // issue 190
+const MediaLive = lazy(() => import("../../features/media/live/LivePage")); // issue 553
+const MediaLiveWatch = lazy(() =>
+  import("../../features/media/live/LivePage").then((m) => ({ default: m.LiveWatchPage })),
+);
 // spec 033: « What are we watching? » — choosing together, by swiping
 const WatchParties = lazy(() => import("../../features/media/watchparty/WatchPartiesPage"));
 const WatchPartyNew = lazy(() => import("../../features/media/watchparty/CreateParty"));
@@ -330,6 +334,17 @@ export function routes(shell: RouteObject["element"]): RouteObject[] {
             },
             { path: "insights", element: <MediaInsights />, handle: h({ crumb: "Statistics" }) },
             { path: "taste", element: <MediaTaste />, handle: h({ crumb: "My taste" }) },
+            // issue 553: the media server's live TV channels, and one over the whole screen
+            {
+              path: "live",
+              element: <MediaLive />,
+              handle: h({ crumb: "TV guide", requiredPermission: "media.play" }),
+            },
+            {
+              path: "live/:channel",
+              element: <MediaLiveWatch />,
+              handle: h({ crumb: "TV guide", requiredPermission: "media.play" }),
+            },
             {
               path: "watch-parties",
               element: <WatchParties />,

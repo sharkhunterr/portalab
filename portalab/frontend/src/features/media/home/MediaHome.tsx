@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useId } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { api } from "../../../api/client";
 import { Icon } from "../../../design-system/components/Icon";
 import { PageHeader } from "../../../design-system/components/PageHeader";
@@ -12,6 +12,8 @@ import { imageUrl, type MediaCard, type ShelfName, useNowPlaying, useShelf } fro
 import { metadataImage } from "../detail/Enrichment";
 import { DiscoverShelves } from "../discover/DiscoverShelves";
 import { LeavingBadge } from "../discover/StatusBadge";
+import { useLiveGuide, useNow } from "../live/api";
+import { LiveCard } from "../live/LivePage";
 import { KIND_ICONS, MediaGrid, Poster } from "../MediaGrid";
 import { useRadio } from "../radio/api";
 import { RadioCard } from "../radio/RadioCard";
@@ -342,6 +344,30 @@ function RadioRow() {
   );
 }
 
+/** Issue 553: the media server's live TV channels, with the others media — what each shows now, the guide. */
+function LiveRow() {
+  const t = useT();
+  const navigate = useNavigate();
+  const guide = useLiveGuide().data;
+  const now = useNow();
+  if (!guide?.enabled || guide.channels.length === 0) return null;
+  return (
+    <Row icon="tv" title={t("media:live.title")} more={{ to: "/media/live", label: t("media:live.guide") }}>
+      <ul className="live-rail">
+        {guide.channels.map((channel) => (
+          <li key={channel.key}>
+            <LiveCard
+              channel={channel}
+              now={now}
+              onOpen={() => navigate(`/media/live/${encodeURIComponent(channel.key)}`)}
+            />
+          </li>
+        ))}
+      </ul>
+    </Row>
+  );
+}
+
 export function MediaHome() {
   const t = useT();
   const journal = useJournal();
@@ -359,6 +385,7 @@ export function MediaHome() {
         </Row>
       ) : null}
       <RadioRow />
+      <LiveRow />
       <Shelf name="new" icon="sparkles" />
       <Shelf name="released" icon="clapperboard" />
       {/* issue 110: what the library's cleanup will delete — save one from its page */}

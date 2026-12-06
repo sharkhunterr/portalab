@@ -261,5 +261,6 @@
   "beta.app": "Bêta · Appli mobile",
   "beta.tv": "Bêta · Appli TV",
   "beta.closed": "L'appli téléphone et l'appli TV ne sont pas ouvertes sur ce portail.",
-  "beta.backToPortal": "Revenir au portail"
+  "beta.backToPortal": "Revenir au portail",
+  "crumb.tvGuide": "Guide TV"
 }

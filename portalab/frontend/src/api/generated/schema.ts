@@ -2435,6 +2435,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/media/live/channels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Live Channels Admin
+         * @description Every channel of the media server, and whether members are offered it (``media.livetv.hiddenChannels``
+         *     — set through the configuration).
+         */
+        get: operations["live_channels_admin_api_v1_admin_media_live_channels_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/media/match-candidates": {
         parameters: {
             query?: never;
@@ -10931,6 +10952,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/media/live": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Live Guide */
+        get: operations["live_guide_api_v1_media_live_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/media/live/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Live Image
+         * @description A channel's logo or an airing's picture, as the tuner serves it (images only).
+         */
+        get: operations["live_image_api_v1_media_live_image_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/media/live/{channel}/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Live Start */
+        post: operations["live_start_api_v1_media_live__channel__start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/media/metadata-images": {
         parameters: {
             query?: never;
@@ -18258,6 +18333,80 @@ export interface components {
             state: string;
             /** Track */
             track?: number | null;
+        };
+        /** LiveAiringOut */
+        LiveAiringOut: {
+            /**
+             * Begins At
+             * Format: date-time
+             */
+            begins_at: string;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /** Image */
+            image: string | null;
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string | null;
+            /** Rating */
+            rating: string | null;
+            /** Series */
+            series: string | null;
+            /** Summary */
+            summary: string | null;
+            /** Title */
+            title: string;
+            /** Year */
+            year: number | null;
+        };
+        /** LiveChannelAdminOut */
+        LiveChannelAdminOut: {
+            /** Key */
+            key: string;
+            /** Logo */
+            logo: string | null;
+            /** Name */
+            name: string;
+            /** Number */
+            number: string;
+            /** Shown */
+            shown: boolean;
+        };
+        /** LiveChannelOut */
+        LiveChannelOut: {
+            /** Airings */
+            airings: components["schemas"]["LiveAiringOut"][];
+            /** Key */
+            key: string;
+            /** Logo */
+            logo: string | null;
+            /** Name */
+            name: string;
+            /** Number */
+            number: string;
+        };
+        /** LiveGuideOut */
+        LiveGuideOut: {
+            /** Channels */
+            channels: components["schemas"]["LiveChannelOut"][];
+            /** Enabled */
+            enabled: boolean;
+            /** Qualities */
+            qualities: string[];
+            /** Reason */
+            reason?: string | null;
+        };
+        /** LiveStartIn */
+        LiveStartIn: {
+            /**
+             * Quality
+             * @default original
+             */
+            quality: string;
         };
         /** LogLineOut */
         LogLineOut: {
@@ -29460,6 +29609,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    live_channels_admin_api_v1_admin_media_live_channels_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveChannelAdminOut"][];
                 };
             };
         };
@@ -44975,6 +45144,90 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    live_guide_api_v1_media_live_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveGuideOut"];
+                };
+            };
+        };
+    };
+    live_image_api_v1_media_live_image_get: {
+        parameters: {
+            query: {
+                ref: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    live_start_api_v1_media_live__channel__start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                channel: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LiveStartIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StreamStartOut"];
+                };
             };
             /** @description Validation Error */
             422: {

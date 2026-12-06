@@ -9,6 +9,7 @@
   Tautulli watches the same server its richer rows win (same ``plex`` family, higher priority).
 * ``service.health_probe``: an authenticated ``/`` round trip.
 * ``media.streaming`` (027, #2): the portal's own player, fed by the universal transcoder (``streaming``).
+* ``media.livetv`` (issue 553): the DVR's live TV channels, their guide and streams (``livetv``).
 * ``media.video_frames`` (issue 230): still images of a film's own file, for the cards (``frames``).
 
 Authentication uses the server's ``X-Plex-Token`` (Plex Web → any item → *Get Info* → *View XML*: the
@@ -33,6 +34,7 @@ from portalab.capabilities.media import (
     EXTRAS,
     ITEM_LINKS,
     LIBRARY,
+    LIVE_TV,
     PLAYBACK,
     STREAMING,
     TECHNICAL,
@@ -122,6 +124,7 @@ class PlexConnector(HttpConnector):
         binding(VIDEO_FRAMES),
         binding(THEMES),
         binding(EXTRAS),  # issue 465: its extras (trailers, featurettes…)
+        binding(LIVE_TV),  # issue 553: its DVR's live TV channels
     )
     status_path = "/"
     public_path = "/identity"
@@ -235,6 +238,10 @@ class PlexConnector(HttpConnector):
             from portalab.connectors.plex.streaming import PlexStreaming
 
             return PlexStreaming(self, service)
+        if capability == LIVE_TV:
+            from portalab.connectors.plex.livetv import PlexLiveTv
+
+            return PlexLiveTv(self, service)
         if capability == VIDEO_FRAMES:
             from portalab.connectors.plex.frames import PlexFrames
 

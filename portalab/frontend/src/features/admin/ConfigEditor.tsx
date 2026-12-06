@@ -9,6 +9,7 @@ import { useT } from "../../i18n/hooks/useT";
 import { ApiError, DataRegion } from "../../state/regions";
 import { SignInBackgroundPicker, UNSHOWN } from "../appearance/SignInBackgroundPicker";
 import { EMAIL_KEYS, EmailSettings, SMTP_PASSWORD } from "./communication/EmailSettings";
+import { LiveChannelsSettings } from "./media/LiveChannelsSettings";
 import { ProviderSetup } from "./ProviderSetup";
 import META from "./settings-meta.json";
 import { Toggles } from "./Toggles";
@@ -465,6 +466,7 @@ function SettingsExplorer({
       (advanced || (!isAdvanced(item.key) && !item.user_overridable && !TRANSPORT.has(item.key))),
   );
   const signIn = portal.find((item) => item.key === SIGN_IN_BACKGROUND);
+  const liveOn = portal.some((item) => item.key === "media.livetv.enabled" && item.value === true);
   const counts = useMemo(() => {
     const out = new Map<string, number>();
     for (const item of visible) out.set(groupOf(item.key), (out.get(groupOf(item.key)) ?? 0) + 1);
@@ -520,6 +522,8 @@ function SettingsExplorer({
           <p className="admin-muted settings-explorer__lead">{t(`admin:config.groupHint.${tab}`)}</p>
         ) : null}
         {!needle && tab === "communication" && !advanced ? <EmailSettings /> : null}
+        {/* issue 553: the live TV channels members are offered */}
+        {!needle && tab === "media" && !advanced && liveOn ? <LiveChannelsSettings /> : null}
         {!needle && tab === "general" && signIn ? <SignInBackgroundSetting item={signIn} /> : null}
         {!needle && tab === "authentication" && shown.length ? (
           AUTHENTICATION.map(([section, keys]) => {

@@ -71,6 +71,7 @@ BOOK_SERIES = "media.book_series"  # issue 362: a book series' volumes, from a b
 GAME_DATABASE = "media.game_database"  # #368: a franchise's games and a game's sheet, from a game database
 EXTRAS = "media.extras"  # issue 465: a title's videos (trailers, featurettes…) and extra pictures
 CHARTS = "media.charts"  # issue 549: what is trending, popular, timeless or in season, from a database
+LIVE_TV = "media.livetv"  # issue 553: the media server's live TV channels, their guide and their streams
 ACTIVITY_KINDS: tuple[str, ...] = (
     "movie",
     "episode",
@@ -1303,6 +1304,63 @@ class SubtitleCue:
     text: str
 
 
+@dataclass(frozen=True, slots=True)
+class LiveChannel:
+    """Issue 553: a live TV channel of the media server — its id there (Plex: the guide's id of the channel,
+    ``C6.54.tunarr.com``), its number and name, and its logo as an opaque ref (``image``)."""
+
+    key: str
+    number: str
+    name: str
+    logo: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class LiveAiring:
+    """Issue 553: what a channel shows from ``begins_at`` to ``ends_at``: a film, an episode (``series``,
+    ``label`` « S01E04 ») or anything else, with its picture as an opaque ref (``image``)."""
+
+    channel: str
+    title: str
+    begins_at: datetime
+    ends_at: datetime
+    kind: str = "other"  # movie | episode | other
+    series: str | None = None
+    label: str | None = None
+    summary: str | None = None
+    year: int | None = None
+    rating: str | None = None
+    image: str | None = None
+
+
+class LiveTunerBusy(Exception):
+    """Issue 553: the server could not tune the channel — every tuner is in use (or the tuner is away)."""
+
+
+@runtime_checkable
+class LiveTuner(Protocol):
+    """Issue 553 — a media server's tuner, called directly (never retried nor answered from a cache): a
+    channel's stream started (transcoded as the server decides, ``StreamStart`` as a title's: its playlists,
+    segments, keep-alive and end then go through the same service's ``media.streaming`` channel, as its own
+    account), and the pictures its guide refers to."""
+
+    async def start(self, channel: str, options: StreamOptions, session: str) -> StreamStart: ...
+
+    async def image(self, ref: str) -> bytes: ...
+
+
+@runtime_checkable
+class LiveTvProvider(Protocol):
+    """Issue 553 — a media server's live TV: its channels and what they show between two times (guarded,
+    as any provider call), and its ``tuner`` for the streams."""
+
+    async def channels(self) -> Sequence[LiveChannel]: ...
+
+    async def airings(self, start: datetime, end: datetime) -> Sequence[LiveAiring]: ...
+
+    def tuner(self) -> LiveTuner: ...
+
+
 @runtime_checkable
 class StreamChannel(Protocol):
     """One member's line to the service: every call is made as their account on it."""
@@ -1641,6 +1699,7 @@ SPECS: tuple[CapabilitySpec, ...] = (
     _spec(GAME_DATABASE, GameDatabase, "A franchise's games and a game's sheet, from a game database (#368)"),
     _spec(EXTRAS, ExtrasProvider, "A title's videos (trailers, featurettes…) and extra pictures (issue 465)"),
     _spec(CHARTS, ChartsProvider, "What is trending, popular, timeless or in season, from a database (549)"),
+    _spec(LIVE_TV, LiveTvProvider, "The media server's live TV channels, their guide and streams (553)"),
     _spec(
         DIGEST, MediaDigest, "The library's releases, additions and upcoming titles, for newsletters (027)"
     ),

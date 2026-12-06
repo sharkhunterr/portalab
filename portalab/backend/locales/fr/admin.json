@@ -2313,5 +2313,12 @@
   "setting.visuals.signInBackground.label": "Fond de la page de connexion",
   "setting.visuals.signInBackground.hint": "« posters », « neutral » ou un fond animé des packs visuels.",
   "setting.media.apps.enabled.hint": "Les membres qui peuvent regarder ouvrent l'appli téléphone (/app) et l'appli TV (/tv) depuis le menu de leur avatar. Désactivé : les liens disparaissent et les applis ne s'ouvrent plus.",
-  "setting.media.apps.enabled.label": "Applis du Media Center (bêta)"
+  "setting.media.apps.enabled.label": "Applis du Media Center (bêta)",
+  "setting.media.livetv.enabled.hint": "Les membres qui peuvent lire regardent les chaînes TV en direct du serveur multimédia (Live TV de Plex et son tuner, comme Tunarr) dans le portail, l'appli téléphone et l'appli TV, avec le compte du serveur. Les profils du foyer avec restrictions n'y ont pas accès.",
+  "setting.media.livetv.enabled.label": "TV en direct",
+  "setting.media.livetv.hiddenChannels.label": "Chaînes TV masquées",
+  "setting.media.livetv.hiddenChannels.hint": "Les chaînes en direct qui ne sont pas proposées aux membres (leurs identifiants dans le guide du serveur). Plus simple depuis la liste des chaînes.",
+  "liveChannels.title": "Chaînes TV en direct",
+  "liveChannels.hint": "Les chaînes cochées sont proposées aux membres : page Média, guide TV et applis. Une chaîne décochée est masquée et ne peut pas être regardée dans le portail.",
+  "liveChannels.none": "Le serveur multimédia ne propose aucune chaîne en direct (Live TV de Plex et son tuner)."
 }

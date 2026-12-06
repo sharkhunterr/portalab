@@ -45,6 +45,10 @@ class MediaConfig:
     # issue 548: the Media Center's apps (the phone app /app, the TV app /tv), in beta — off until the
     # administrator opens them
     apps_enabled: bool = False
+    # issue 553: the media server's live TV channels, watched in the portal — off until the administrator
+    # opens them
+    livetv_enabled: bool = False
+    livetv_hidden: list[str] = field(default_factory=list)  # issue 553: channels members are not offered
 
 
 SETTINGS: dict[str, str] = {
@@ -65,6 +69,8 @@ SETTINGS: dict[str, str] = {
     "reading_enabled": "media.reading.enabled",
     "radio_free_requests_per_day": "media.radio.freeRequestsPerDay",
     "apps_enabled": "media.apps.enabled",
+    "livetv_enabled": "media.livetv.enabled",
+    "livetv_hidden": "media.livetv.hiddenChannels",
 }
 
 _DESCRIPTIONS = {
@@ -95,6 +101,9 @@ _DESCRIPTIONS = {
     "apps_enabled": "Members who may watch can open the Media Center's apps, in beta: the phone app (/app) "
     "and the TV app (/tv), linked from their avatar menu. Off: the links are gone and the apps are not "
     "opened.",
+    "livetv_enabled": "Members who may play can watch the media server's live TV channels in the portal, the "
+    "phone app and the TV app (Plex Live TV, its tuner such as Tunarr), as the server's own account.",
+    "livetv_hidden": "The live TV channels members are not offered (their ids in the media server's guide).",
 }
 
 

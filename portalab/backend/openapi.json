@@ -11951,6 +11951,243 @@
         "title": "ListenPositionIn",
         "type": "object"
       },
+      "LiveAiringOut": {
+        "properties": {
+          "begins_at": {
+            "format": "date-time",
+            "title": "Begins At",
+            "type": "string"
+          },
+          "ends_at": {
+            "format": "date-time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "image": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
+          },
+          "series": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Series"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          }
+        },
+        "required": [
+          "title",
+          "begins_at",
+          "ends_at",
+          "kind",
+          "series",
+          "label",
+          "summary",
+          "year",
+          "rating",
+          "image"
+        ],
+        "title": "LiveAiringOut",
+        "type": "object"
+      },
+      "LiveChannelAdminOut": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "logo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          },
+          "shown": {
+            "title": "Shown",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "number",
+          "name",
+          "logo",
+          "shown"
+        ],
+        "title": "LiveChannelAdminOut",
+        "type": "object"
+      },
+      "LiveChannelOut": {
+        "properties": {
+          "airings": {
+            "items": {
+              "$ref": "#/components/schemas/LiveAiringOut"
+            },
+            "title": "Airings",
+            "type": "array"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "logo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "number",
+          "name",
+          "logo",
+          "airings"
+        ],
+        "title": "LiveChannelOut",
+        "type": "object"
+      },
+      "LiveGuideOut": {
+        "properties": {
+          "channels": {
+            "items": {
+              "$ref": "#/components/schemas/LiveChannelOut"
+            },
+            "title": "Channels",
+            "type": "array"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "qualities": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Qualities",
+            "type": "array"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "enabled",
+          "channels",
+          "qualities"
+        ],
+        "title": "LiveGuideOut",
+        "type": "object"
+      },
+      "LiveStartIn": {
+        "properties": {
+          "quality": {
+            "default": "original",
+            "maxLength": 20,
+            "title": "Quality",
+            "type": "string"
+          }
+        },
+        "title": "LiveStartIn",
+        "type": "object"
+      },
       "LogLineOut": {
         "properties": {
           "at": {
@@ -37167,6 +37404,32 @@
         ]
       }
     },
+    "/api/v1/admin/media/live/channels": {
+      "get": {
+        "description": "Every channel of the media server, and whether members are offered it (``media.livetv.hiddenChannels``\n\u2014 set through the configuration).",
+        "operationId": "live_channels_admin_api_v1_admin_media_live_channels_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LiveChannelAdminOut"
+                  },
+                  "title": "Response Live Channels Admin Api V1 Admin Media Live Channels Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Live Channels Admin",
+        "tags": [
+          "media"
+        ]
+      }
+    },
     "/api/v1/admin/media/match-candidates": {
       "get": {
         "operationId": "match_candidates_api_v1_admin_media_match_candidates_get",
@@ -60082,6 +60345,117 @@
           }
         },
         "summary": "Listen Position",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/media/live": {
+      "get": {
+        "operationId": "live_guide_api_v1_media_live_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveGuideOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Live Guide",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/media/live/image": {
+      "get": {
+        "description": "A channel's logo or an airing's picture, as the tuner serves it (images only).",
+        "operationId": "live_image_api_v1_media_live_image_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "ref",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{24}$",
+              "title": "Ref",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Live Image",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/media/live/{channel}/start": {
+      "post": {
+        "operationId": "live_start_api_v1_media_live__channel__start_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "channel",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9._-]{1,120}$",
+              "title": "Channel",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LiveStartIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StreamStartOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Live Start",
         "tags": [
           "media"
         ]

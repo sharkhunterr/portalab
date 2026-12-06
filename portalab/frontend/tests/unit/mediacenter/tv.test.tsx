@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -77,6 +77,44 @@ beforeAll(() => {
 });
 
 describe("the TV", () => {
+  it("puts the live TV channels first on its home, one opening over the whole screen", async () => {
+    const now = Date.now();
+    serve({
+      "/api/v1/me/permissions": { permissions: ["media.read", "media.play"], roles: [] },
+      "/api/v1/media/live": {
+        enabled: true,
+        reason: null,
+        qualities: ["original"],
+        channels: [
+          {
+            key: "C6",
+            number: "6",
+            name: "RetroToon",
+            logo: null,
+            airings: [
+              {
+                title: "Spirit",
+                begins_at: new Date(now - 600_000).toISOString(),
+                ends_at: new Date(now + 600_000).toISOString(),
+                kind: "movie",
+                series: null,
+                label: null,
+                summary: null,
+                year: 2002,
+                rating: null,
+                image: null,
+              },
+            ],
+          },
+        ],
+      },
+    });
+    mount("/tv");
+    const row = await screen.findByRole("region", { name: "Live TV" });
+    fireEvent.click(within(row).getByText("Spirit"));
+    await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/tv/live/C6"));
+  });
+
   it("is not opened while the administrator has not opened the apps", async () => {
     serve({ "/api/v1/media/apps": { enabled: false } });
     mount("/tv");
