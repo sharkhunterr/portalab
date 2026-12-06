@@ -55,6 +55,61 @@
 
 ---
 
+# v1.12.0
+
+## Portalab v1.12.0 — the Media Center apps, in beta
+
+The library gets two apps of its own, in beta: a phone app (`/app`) and a TV app (`/tv`), with the same
+account, the same library and the same « Continue » as the portal. « Discover » ranks what is trending,
+popular, timeless and in season, and news and wiki pages can be laid out as cards.
+
+### Highlights
+
+- **The phone app, in beta** (`/app`) — five tabs (today, media, community, play, me) held in one hand: the
+  library's films, series, books, audiobooks and games played in its own players, « Continue » with its real
+  progress, the calendar with posters, episodes and genres, requests, the server's state, the community, the
+  statistics as the portal's, the shop as the portal's showcase with each product's preview, support tickets
+  with everything the portal shows, and every personal setting.
+- **The TV app, in beta** (`/tv`) — driven with the arrows and OK: large posters, « Continue » first, the
+  library's trending and timeless titles, a series' episodes, the radio, searching from the sofa, and who is
+  watching.
+- **Opening the apps** — a beta the administrator opens (*Settings → Media → Media Center apps (beta)*, off by
+  default): members who may watch then find « Beta · Phone app » and « Beta · TV app » in the avatar menu and
+  on the phone menu's profile card; switched off, the links are gone and `/app` and `/tv` are not opened.
+- **« Discover »** — trending, popular, timeless and seasonal titles of every kind (films and series from
+  TMDB, books and audiobooks from Hardcover, games from IGDB), with what the library already holds.
+- **Richer news and wiki pages** — a callout's own title (`> [!TIP] Free for you`), the portal's icons in a
+  text (`:icon-film:`), lists shown as cards side by side (`::: cards`), and an article's first image as its
+  cover on the lists.
+
+### Closed issues
+
+#### Fixed
+- `bug` After an upgrade that brings a connector a new capability, the portal could start with no connected
+  service at all until it was restarted again: the services are now provided at the first start, and a
+  failure to provide them is logged.
+- `bug` On a tablet held upright, the Observatory's planisphere covered one of its sections with its panel:
+  the panel now goes under the chart until the screen is wide enough for both.
+
+#### New
+- `feat` A Media Center, in beta: the library as a phone app and as a TV app, opened from the avatar menu
+  once the administrator switches them on.
+- `feat` « Discover » in the phone app: trending, popular, timeless and seasonal titles of every kind.
+
+#### Documentation and tooling
+- `doc` The nightly regression matrix keeps its report (screenshots, each error's context, the summary)
+  within the size the CI accepts — it was refused whole when a test failed.
+
+### Upgrading
+- `docker compose pull && docker compose up -d` (the migrations run before Portalab restarts).
+- « Discover » ranks the kinds whose database is connected: TMDB (films, series), Hardcover (books,
+  audiobooks), IGDB (games). The new ranking capability is enabled on those services by itself.
+- The phone and TV apps are a beta, closed after the upgrade: switch on *Settings → Media → Media Center apps
+  (beta)* to open them. The portal stays the place for settings, the dashboard, the wiki and the
+  administration.
+
+---
+
 # v1.11.1
 
 ## Portalab v1.11.1 — v1.11.0, published
