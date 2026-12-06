@@ -449,6 +449,11 @@ test:nightly-regression:
     when: always
     paths:
       - portalab/backend/nightly-report/
+    # the traces of a failed test (several minutes of a cosmos navigation, kept twice: its results and the HTML
+    # report) went over the instance's 100 MB and nothing was kept at all: the screenshots, each error's context,
+    # the summary and the JUnit report say what failed; a trace is for a run by hand (tests/nightly/nightly.sh)
+    exclude:
+      - portalab/backend/nightly-report/**/*.zip
     reports:
       junit: portalab/backend/nightly-report/junit.xml
     expire_in: 2 weeks
