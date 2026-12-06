@@ -13,10 +13,10 @@ import { Icon } from "../../design-system/components/Icon";
 import { FRAME_CLIPS, fxFrameOf } from "../../design-system/themes/premium/fxLooks";
 import { useExternalRevision } from "../../design-system/visuals/registry";
 import { useMe } from "../../features/auth/useAuth";
-import { useHasPermission } from "../../features/authz/useMyPermissions";
 import { useProfileLooks } from "../../features/community/profile/looks";
 import { BannerArt } from "../../features/community/profile/ProfileHero";
 import { chooseProfile } from "../../features/household/api";
+import { useMediaAppsOpen } from "../../features/mediacenter/apps";
 import { useT } from "../../i18n/hooks/useT";
 import { useLocaleContext } from "../../i18n/provider/I18nProvider";
 import { useShellStrings } from "../strings";
@@ -42,7 +42,8 @@ export function ProfileCard({
   onSignOut?: () => void;
 }) {
   const t = useT();
-  const media = useHasPermission("media.read"); // issue 548: the media center's apps, in beta
+  // issue 548: the media center's apps, in beta — once the administrator opened them
+  const media = useMediaAppsOpen() === true;
   const strings = useShellStrings();
   const household = (useMe().data?.household_profiles ?? 0) > 0; // 032: « Who's there? » one tap away
   const { locale } = useLocaleContext();

@@ -635,6 +635,10 @@
     "advanced": false,
     "group": "engagement"
   },
+  "media.apps.enabled": {
+    "advanced": false,
+    "group": "media"
+  },
   "media.discovery.newDays": {
     "advanced": false,
     "group": "media"

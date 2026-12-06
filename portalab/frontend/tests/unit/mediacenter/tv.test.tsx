@@ -33,7 +33,14 @@ function serve(routes: Record<string, unknown>) {
   fake.handler = (request) => {
     const url = new URL(request.url);
     asked.push(url);
-    const answer = routes[url.pathname];
+    // issue 548: the apps opened by the administrator, unless a test says otherwise
+    const answer =
+      routes[url.pathname] ??
+      (url.pathname === "/api/v1/media/apps"
+        ? { enabled: true }
+        : url.pathname === "/api/v1/me/permissions"
+          ? { permissions: ["media.read"], roles: [] }
+          : undefined);
     if (typeof answer === "function") return json(200, (answer as (u: URL) => unknown)(url));
     if (answer !== undefined) return json(200, answer);
     return json(200, url.pathname.endsWith("/list") ? { items: [] } : []);
@@ -70,6 +77,13 @@ beforeAll(() => {
 });
 
 describe("the TV", () => {
+  it("is not opened while the administrator has not opened the apps", async () => {
+    serve({ "/api/v1/media/apps": { enabled: false } });
+    mount("/tv");
+    expect(await screen.findByText("The phone and TV apps are not open on this portal.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Back to the portal" }).getAttribute("href")).toBe("/");
+  });
+
   it("plays a film over the whole screen, at its own address", async () => {
     serve({ "/api/v1/media/m-1/player": { item: null } });
     mount("/tv/watch/m-1");

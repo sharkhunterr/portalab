@@ -10391,6 +10391,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/media/apps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Media Apps */
+        get: operations["media_apps_api_v1_media_apps_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/media/artwork-images": {
         parameters: {
             query?: never;
@@ -18835,6 +18852,11 @@ export interface components {
             ages: {
                 [key: string]: number;
             };
+        };
+        /** MediaAppsOut */
+        MediaAppsOut: {
+            /** Enabled */
+            enabled: boolean;
         };
         /** MediaCard */
         MediaCard: {
@@ -44109,6 +44131,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    media_apps_api_v1_media_apps_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaAppsOut"];
                 };
             };
         };

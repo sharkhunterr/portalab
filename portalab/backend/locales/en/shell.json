@@ -259,5 +259,7 @@
   "crumb.tv": "TV",
   "crumb.app": "App",
   "beta.app": "Beta · Phone app",
-  "beta.tv": "Beta · TV app"
+  "beta.tv": "Beta · TV app",
+  "beta.closed": "The phone and TV apps are not open on this portal.",
+  "beta.backToPortal": "Back to the portal"
 }

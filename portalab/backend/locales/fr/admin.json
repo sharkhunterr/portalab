@@ -2311,5 +2311,7 @@
   "signIn.hint": "Ce que les visiteurs voient derrière la carte de connexion : le mur d'affiches (des titres de tous types de la bibliothèque, montrés à tout le monde, visiteurs anonymes compris — aucun classé 16 ans ou plus ; sans serveur multimédia, le fond neutre), le fond neutre, ou l'un des fonds animés des packs visuels. Les membres qui possèdent « Fond de connexion personnel » peuvent choisir l'un des fonds animés qu'ils possèdent.",
   "signIn.legend": "Fond",
   "setting.visuals.signInBackground.label": "Fond de la page de connexion",
-  "setting.visuals.signInBackground.hint": "« posters », « neutral » ou un fond animé des packs visuels."
+  "setting.visuals.signInBackground.hint": "« posters », « neutral » ou un fond animé des packs visuels.",
+  "setting.media.apps.enabled.hint": "Les membres qui peuvent regarder ouvrent l'appli téléphone (/app) et l'appli TV (/tv) depuis le menu de leur avatar. Désactivé : les liens disparaissent et les applis ne s'ouvrent plus.",
+  "setting.media.apps.enabled.label": "Applis du Media Center (bêta)"
 }

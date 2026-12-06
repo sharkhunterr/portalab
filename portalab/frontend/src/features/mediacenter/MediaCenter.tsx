@@ -1,7 +1,8 @@
 import "./mediacenter.css";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useLocation, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { Icon } from "../../design-system/components/Icon";
+import { FunctionalState } from "../../design-system/state/FunctionalState";
 import { useFormat } from "../../i18n/format/useFormat";
 import { useT } from "../../i18n/hooks/useT";
 import { useSite } from "../../shell/site/site";
@@ -14,6 +15,7 @@ import { AppShell } from "./app/AppShell";
 import { type ChartKind, type ChartName, useChart, useCharts } from "./app/charts";
 import { FullPlayer, PLAYING } from "./app/players";
 import { useProgress } from "./app/ui";
+import { useMediaAppsOpen } from "./apps";
 import {
   CATEGORIES,
   CardView,
@@ -36,6 +38,19 @@ import { useSpatialNav } from "./spatial";
  * shelves; a title opens a sheet whose first button plays it the way its kind calls for.
  */
 export default function MediaCenter({ variant }: { variant: Variant }) {
+  const t = useT();
+  // issue 548: the apps are a beta the administrator opens (Settings → Media) — closed, they are not opened
+  const open = useMediaAppsOpen();
+  if (open === undefined) return <FunctionalState state="loading" />;
+  if (!open)
+    return (
+      <div className="mc-closed">
+        <FunctionalState state="unavailable" label={t("shell:beta.closed")} />
+        <Link to="/" className="ds-button ds-button--secondary">
+          {t("shell:beta.backToPortal")}
+        </Link>
+      </div>
+    );
   return variant === "app" ? <AppShell /> : <TvCenter />;
 }
 

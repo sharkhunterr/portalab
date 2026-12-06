@@ -2,8 +2,8 @@ import { Avatar } from "../../design-system/components/Avatar";
 import type { MenuItem } from "../../design-system/components/Overlays";
 import { Menu } from "../../design-system/components/Overlays";
 import { useMe } from "../../features/auth/useAuth";
-import { useHasPermission } from "../../features/authz/useMyPermissions";
 import { chooseProfile } from "../../features/household/api";
+import { useMediaAppsOpen } from "../../features/mediacenter/apps";
 import { useT } from "../../i18n/hooks/useT";
 import { useShellStrings } from "../strings";
 
@@ -43,8 +43,9 @@ export function PersonalMenu({
   const t = useT();
   const household = (useMe().data?.household_profiles ?? 0) > 0; // 032: « Who's there? » one tap away
   const profile = userId ? `/community/members/${userId}` : "/account"; // 027: the profile with its banner
-  const media = useHasPermission("media.read"); // issue 548: the media center's apps, in beta
-  const beta: MenuItem[] = media
+  // issue 548: the media center's apps, in beta — for members who may watch, once the administrator opened them
+  const apps = useMediaAppsOpen() === true;
+  const beta: MenuItem[] = apps
     ? [
         {
           key: "beta.app",

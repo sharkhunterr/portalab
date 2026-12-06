@@ -13611,6 +13611,19 @@
         "title": "MediaAgesOut",
         "type": "object"
       },
+      "MediaAppsOut": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "title": "MediaAppsOut",
+        "type": "object"
+      },
       "MediaCard": {
         "properties": {
           "age": {
@@ -58605,6 +58618,27 @@
           }
         },
         "summary": "Media Ages",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/media/apps": {
+      "get": {
+        "operationId": "media_apps_api_v1_media_apps_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaAppsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Media Apps",
         "tags": [
           "media"
         ]

@@ -2311,5 +2311,7 @@
   "signIn.hint": "What visitors see behind the sign-in card: the posters' wall (titles of every kind from the library, shown to everyone, anonymous visitors included — none rated 16 or more; without a media server, the neutral background), the neutral background, or one of the animated backgrounds of the visual packs. Members owning « Your own sign-in background » may choose one of the animated backgrounds they own.",
   "signIn.legend": "Background",
   "setting.visuals.signInBackground.label": "Sign-in page background",
-  "setting.visuals.signInBackground.hint": "« posters », « neutral » or an animated background of the visual packs."
+  "setting.visuals.signInBackground.hint": "« posters », « neutral » or an animated background of the visual packs.",
+  "setting.media.apps.enabled.hint": "Members who may watch can open the phone app (/app) and the TV app (/tv) from their avatar menu. Off: the links are gone and the apps are not opened.",
+  "setting.media.apps.enabled.label": "Media Center apps (beta)"
 }

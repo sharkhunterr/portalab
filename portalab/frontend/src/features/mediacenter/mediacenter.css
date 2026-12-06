@@ -1260,3 +1260,11 @@
 .mc-sheet[data-variant="tv"] .mc-tv-episodes {
   inline-size: min(calc(100vw - 30rem), 110rem);
 }
+
+/* issue 548: the apps closed by the administrator — said, and the way back to the portal */
+.mc-closed {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  padding: 3rem 1rem;
+}

@@ -377,6 +377,17 @@ class MediaModule:
             return None
         return providers[0].provider if providers else None
 
+    async def apps_enabled(self) -> bool:
+        """Issue 548: whether the Media Center's apps are open — read when asked, so the administrator's
+        switch counts at once (the cached configuration is refreshed at start-up)."""
+        reader = self._config_reader()
+        if reader is None:
+            return self.config.apps_enabled
+        try:
+            return bool((await reader.get(SETTINGS["apps_enabled"])).value)
+        except Exception:
+            return self.config.apps_enabled
+
     async def priorities(self, kind: str) -> dict[str, list[str]]:
         reader = self._config_reader()
         if reader is None:
