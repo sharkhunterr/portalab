@@ -21,3 +21,6 @@ b809a2fdf05a22564f8ff56e063bb4eb78f1fce6:portalab/backend/src/portalab/app/game_
 c18e8521df2bc20dc7bd996ce8f74b9a5edd88ca:portalab/backend/src/portalab/app/demo_catalog.json:generic-api-key:2362
 70ce799b0f2fc53cf19f03c796fad419cac6822d:portalab/backend/tests/integration/identity/test_mfa.py:generic-api-key:53
 70ce799b0f2fc53cf19f03c796fad419cac6822d:portalab/backend/tests/integration/identity/test_mfa.py:generic-api-key:62
+# issue 553: a live TV channel's id in Plex's guide (« C6.54.tunarr.com ») in a test fixture — not a secret
+071b630527718e4d4a69796669c92243e2429b4b:portalab/backend/tests/unit/connectors/test_plex_livetv.py:generic-api-key:31
+071b630527718e4d4a69796669c92243e2429b4b:portalab/backend/tests/unit/connectors/test_plex_livetv.py:generic-api-key:32
