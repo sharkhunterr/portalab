@@ -3,6 +3,14 @@
 All notable changes to Portalab. The release pages (GitLab, GitHub) show the curated notes of
 [GITHUB_RELEASES.md](GITHUB_RELEASES.md); this file is generated from the commits by `npm run release`.
 
+## [1.13.0](https://github.com/sharkhunterr/portalab/compare/v1.12.0...v1.13.0) (2026-12-06)
+
+
+### Features
+
+* **media:** live TV in the portal — the media server's channels (Plex Live TV and its tuner, Tunarr) with the other media, a TV guide of every channel, a channel in the portal's player with its own guide, in the phone and TV apps too; opened and channels chosen by the administrator ([071b630](https://github.com/sharkhunterr/portalab/commit/071b630527718e4d4a69796669c92243e2429b4b))
+* **media:** phone app « today » shows the live TV channels beside the radio, one way to ask for a title among six shortcuts (agenda, games, news, help, statistics); the media tab gets the radio too; a row of channels never widens the page ([3e60195](https://github.com/sharkhunterr/portalab/commit/3e6019553846d090efc200d84c733f67796309e6))
+
 ## [1.12.0](https://github.com/sharkhunterr/portalab/compare/v1.11.1...v1.12.0) (2026-12-06)
 
 
