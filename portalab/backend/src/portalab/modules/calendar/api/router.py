@@ -43,6 +43,7 @@ class CalendarItemOut(BaseModel):
     status: str
     url_ref: str | None
     category: str | None = None  # 027: movie | series | book for media releases
+    image: str | None = None  # issue 502: a portal image route (a media release: its title's poster)
 
 
 class CalendarOut(BaseModel):

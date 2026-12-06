@@ -644,76 +644,6 @@
   font-size: 0.68rem;
   text-transform: uppercase;
 }
-.mc-today__news {
-  display: flex;
-  gap: var(--mc-gap);
-  margin: 0;
-  padding: 0 var(--mc-pad) 0.3rem;
-  overflow-x: auto;
-  list-style: none;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
-}
-.mc-today__news::-webkit-scrollbar {
-  display: none;
-}
-.mc-today__news > li {
-  flex: 0 0 min(78vw, 19rem);
-  scroll-snap-align: start;
-}
-.mc-today__story {
-  display: grid;
-  inline-size: 100%;
-  padding: 0;
-  overflow: hidden;
-  border: 0;
-  border-radius: calc(var(--mc-radius) * 1.15);
-  background: var(--mc-glass);
-  box-shadow: inset 0 0 0 1px var(--mc-line);
-  color: var(--mc-ink);
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-}
-.mc-today__story-art {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 16 / 9;
-  background: linear-gradient(135deg, color-mix(in oklab, var(--chart-6) 40%, transparent), var(--mc-glass));
-  color: var(--mc-muted);
-}
-.mc-today__story-art img {
-  inline-size: 100%;
-  block-size: 100%;
-  object-fit: cover;
-}
-.mc-today__story-text {
-  display: grid;
-  gap: 0.25rem;
-  padding: 0.75rem 0.85rem 0.85rem;
-}
-.mc-today__story-text strong {
-  display: -webkit-box;
-  overflow: hidden;
-  line-height: 1.3;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-.mc-today__story-text small {
-  color: var(--mc-muted);
-  font-size: 0.78rem;
-}
-.mc-today__story[data-unread] .mc-today__story-text strong::before {
-  content: "";
-  display: inline-block;
-  inline-size: 0.5rem;
-  block-size: 0.5rem;
-  margin-inline-end: 0.4rem;
-  border-radius: 50%;
-  background: var(--mc-glow);
-  vertical-align: middle;
-}
-
 /* --- my requests ---------------------------------------------------------------------------------------------- */
 .mc-request-line {
   display: flex;
@@ -802,4 +732,401 @@
 .mc-segment {
   padding-inline: 0.65rem;
   font-size: 0.85rem;
+}
+
+/* --- today: round shortcuts ------------------------------------------------------------------------------------ */
+.mc-quick {
+  display: flex;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0.2rem var(--mc-pad) 0.1rem;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.mc-quick::-webkit-scrollbar {
+  display: none;
+}
+.mc-quick__action {
+  --tile: var(--color-accent);
+  display: grid;
+  flex: 0 0 4.6rem;
+  justify-items: center;
+  gap: 0.45rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mc-ink);
+  font: inherit;
+  cursor: pointer;
+  scroll-snap-align: start;
+}
+.mc-quick__icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 3.6rem;
+  block-size: 3.6rem;
+  border-radius: 50%;
+  background: radial-gradient(
+    80% 80% at 30% 20%,
+    color-mix(in oklab, var(--tile) 55%, white 10%),
+    color-mix(in oklab, var(--tile) 30%, var(--mc-stage))
+  );
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, white 22%, transparent),
+    0 8px 22px color-mix(in oklab, var(--tile) 28%, transparent);
+  color: white;
+  transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.mc-quick__action:active .mc-quick__icon {
+  transform: scale(0.9);
+}
+.mc-quick__action:focus-visible {
+  outline: none;
+}
+.mc-quick__action:focus-visible .mc-quick__icon {
+  outline: 2px solid var(--mc-glow);
+  outline-offset: 3px;
+}
+.mc-quick__badge {
+  position: absolute;
+  inset: -0.2rem -0.3rem auto auto;
+  min-inline-size: 1.25rem;
+  padding: 0 0.3rem;
+  border: 2px solid var(--mc-stage);
+  border-radius: 999px;
+  background: var(--cal-incident);
+  color: white;
+  font-size: 0.66rem;
+  font-weight: var(--font-weight-bold);
+  line-height: 1.1rem;
+}
+.mc-quick__label {
+  max-inline-size: 100%;
+  overflow: hidden;
+  color: color-mix(in oklab, var(--mc-ink) 85%, transparent);
+  font-size: 0.74rem;
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.2;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mc-quick__action[data-tone="media"] {
+  --tile: var(--chart-1);
+}
+.mc-quick__action[data-tone="alert"] {
+  --tile: var(--cal-incident);
+}
+.mc-quick__action[data-tone="calendar"] {
+  --tile: var(--chart-7);
+}
+.mc-quick__action[data-tone="play"] {
+  --tile: var(--chart-3);
+}
+.mc-quick__action[data-tone="shop"] {
+  --tile: var(--chart-4);
+}
+.mc-quick__action[data-tone="help"] {
+  --tile: var(--chart-5);
+}
+
+/* --- today: the season's campaign ------------------------------------------------------------------------------- */
+.mc-campaign {
+  --campaign: oklch(from var(--color-accent) l c calc(h + var(--campaign-hue, 0)));
+  position: relative;
+  display: grid;
+  gap: 0.55rem;
+  margin-inline: var(--mc-pad);
+  padding: 1rem 1.1rem 0.95rem;
+  overflow: hidden;
+  border: 0;
+  border-radius: calc(var(--mc-radius) * 1.5);
+  background:
+    radial-gradient(
+      130% 120% at 100% 0%,
+      color-mix(in oklab, var(--campaign) 60%, transparent),
+      transparent 62%
+    ),
+    linear-gradient(160deg, color-mix(in oklab, var(--campaign) 32%, var(--mc-stage)), var(--mc-stage));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--campaign) 45%, transparent),
+    0 18px 40px color-mix(in oklab, var(--campaign) 22%, transparent);
+  color: var(--mc-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  isolation: isolate;
+}
+.mc-campaign:active {
+  transform: scale(0.985);
+}
+.mc-campaign:focus-visible {
+  outline: 2px solid var(--mc-glow);
+  outline-offset: 3px;
+}
+.mc-campaign__glow {
+  position: absolute;
+  inset: -40% -20% auto auto;
+  z-index: -1;
+  inline-size: 14rem;
+  block-size: 14rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in oklab, var(--campaign) 50%, white 10%), transparent 65%);
+  opacity: 0.55;
+  animation: mc-campaign-drift 9s ease-in-out infinite alternate;
+}
+@keyframes mc-campaign-drift {
+  to {
+    transform: translate(-3rem, 2.5rem) scale(1.15);
+  }
+}
+.mc-campaign__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+.mc-campaign__live {
+  inline-size: 0.45rem;
+  block-size: 0.45rem;
+  border-radius: 50%;
+  background: currentColor;
+  animation: mc-campaign-pulse 1.6s ease-in-out infinite;
+}
+@keyframes mc-campaign-pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+.mc-campaign__ends {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--mc-muted);
+  font-size: 0.8rem;
+}
+.mc-campaign__name {
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+}
+.mc-campaign__text {
+  display: -webkit-box;
+  overflow: hidden;
+  color: color-mix(in oklab, var(--mc-ink) 80%, transparent);
+  font-size: 0.88rem;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.mc-campaign__boosts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.mc-campaign__boost {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, white 14%, transparent);
+  backdrop-filter: blur(6px);
+  font-size: 0.8rem;
+  font-weight: var(--font-weight-bold);
+}
+.mc-campaign .mc-progress {
+  margin-block-start: 0.2rem;
+}
+.mc-campaign .mc-progress > span {
+  background: linear-gradient(to right, color-mix(in oklab, var(--campaign) 70%, white), white);
+}
+.mc-campaign__more {
+  display: inline-flex;
+  align-items: center;
+  justify-self: end;
+  gap: 0.15rem;
+  color: var(--mc-glow);
+  font-size: 0.86rem;
+  font-weight: var(--font-weight-semibold);
+}
+
+/* --- today: a quest's ring ---------------------------------------------------------------------------------------- */
+.mc-quest-ring {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2.6rem;
+  block-size: 2.6rem;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, var(--mc-stage) 78%, transparent 80%),
+    conic-gradient(var(--mc-glow) calc(var(--ring, 0) * 1%), var(--mc-line) 0);
+  color: var(--mc-glow);
+}
+
+/* --- today: what is coming, as posters ----------------------------------------------------------------------------- */
+.mc-upnext {
+  display: flex;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.1rem var(--mc-pad) 0.3rem;
+  overflow-x: auto;
+  list-style: none;
+  scroll-padding-inline: var(--mc-pad);
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.mc-upnext::-webkit-scrollbar {
+  display: none;
+}
+.mc-upnext > li {
+  flex: 0 0 clamp(7.4rem, 32vw, 9.5rem);
+  scroll-snap-align: start;
+}
+.mc-upnext__card {
+  display: grid;
+  gap: 0.3rem;
+  inline-size: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mc-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.mc-upnext__card:active .mc-upnext__poster {
+  transform: scale(0.96);
+}
+.mc-upnext__card:focus-visible {
+  outline: none;
+}
+.mc-upnext__card:focus-visible .mc-upnext__poster {
+  outline: 2px solid var(--mc-glow);
+  outline-offset: 2px;
+}
+.mc-upnext__poster {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: var(--mc-radius);
+  background: linear-gradient(160deg, color-mix(in oklab, var(--chart-1) 35%, transparent), var(--mc-glass));
+  box-shadow: 0 10px 24px color-mix(in oklab, black 45%, transparent);
+  color: var(--mc-muted);
+  transition: transform 180ms ease;
+}
+.mc-upnext__poster img {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.mc-upnext__date {
+  position: absolute;
+  inset: 0.45rem auto auto 0.45rem;
+  display: grid;
+  justify-items: center;
+  min-inline-size: 2.3rem;
+  padding: 0.2rem 0.35rem;
+  border-radius: 0.6rem;
+  background: color-mix(in oklab, var(--mc-stage) 72%, transparent);
+  backdrop-filter: blur(10px);
+  color: white;
+  line-height: 1.05;
+}
+.mc-upnext__date strong {
+  font-size: 1.05rem;
+}
+.mc-upnext__date small {
+  font-size: 0.6rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.mc-upnext__date[data-today] {
+  background: var(--color-accent);
+}
+.mc-upnext__date[data-today] strong {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+}
+.mc-upnext__mine {
+  position: absolute;
+  inset: auto 0.45rem 0.85rem;
+  padding: 0.15rem 0.4rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--color-accent) 80%, black);
+  color: white;
+  font-size: 0.66rem;
+  font-weight: var(--font-weight-bold);
+  text-align: center;
+}
+.mc-upnext__mine[data-phase="warning"],
+.mc-upnext__mine[data-phase="failed"] {
+  background: color-mix(in oklab, var(--cal-incident) 85%, black);
+}
+.mc-upnext__poster .mc-card__progress {
+  inset: auto 0.45rem 0.4rem;
+}
+.mc-upnext__title {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 0.86rem;
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.25;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.mc-upnext__when {
+  color: var(--mc-muted);
+  font-size: 0.74rem;
+  text-transform: capitalize;
+}
+
+/* --- today: the news, a rail of covers ------------------------------------------------------------------------------ */
+.mc-today__news {
+  display: flex;
+  gap: var(--mc-gap);
+  margin: 0;
+  padding: 0 var(--mc-pad) 0.3rem;
+  overflow-x: auto;
+  list-style: none;
+  scroll-padding-inline: var(--mc-pad);
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.mc-today__news::-webkit-scrollbar {
+  display: none;
+}
+.mc-today__news > li {
+  display: flex;
+  flex: 0 0 min(80vw, 20rem);
+  scroll-snap-align: start;
+}
+.mc-today__news .mc-news[data-hero] {
+  margin: 0;
+  inline-size: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mc-campaign__glow,
+  .mc-campaign__live {
+    animation: none;
+  }
+}
+:root[data-motion="none"] :is(.mc-campaign__glow, .mc-campaign__live) {
+  animation: none;
+}
+.mc-campaigns__live {
+  display: grid;
+  gap: 0.8rem;
+}
+.mc-campaigns__live > .mc-row__title {
+  margin-block-end: 0;
 }

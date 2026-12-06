@@ -63,7 +63,12 @@ async def test_aggregation(
 ) -> None:
     now = clock.now()
     events = FakeSource(
-        "community", items_={"e1": event("community", "e1", "Movie night", now + timedelta(days=1))}
+        "community",
+        items_={
+            "e1": event(
+                "community", "e1", "Movie night", now + timedelta(days=1), image="/api/v1/media/images/poster"
+            )
+        },
     )
     slow = FakeSource("campaigns", delay=5)
     broken = FakeSource("deadlines", fail=True)
@@ -98,6 +103,8 @@ async def test_aggregation(
         "Movie night",
         "DB upgrade",
     ]  # no hidden, no scheduled news
+    # issue 548: an item's picture (a release's poster) reaches the member's calendar
+    assert view["items"][0]["image"] == "/api/v1/media/images/poster" and view["items"][1]["image"] is None
     await login(client, "eddie")
     titles = [i["title"] for i in (await client.get("/api/v1/calendar", params=params)).json()["items"]]
     assert "Launch" in titles and "Hidden" in titles

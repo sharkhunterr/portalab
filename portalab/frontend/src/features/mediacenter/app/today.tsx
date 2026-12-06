@@ -1,82 +1,56 @@
-import { useMemo, useState } from "react";
+import { type CSSProperties, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { Icon } from "../../../design-system/components/Icon";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
 import { useShellPreference } from "../../../shell/preferences";
 import { usePortalSignals } from "../../../shell/status/signals";
+import { useHasPermission } from "../../authz/useMyPermissions";
 import { type CalendarItem, useCalendar } from "../../calendar/api";
+import { useCampaigns } from "../../campaigns/api";
 import { useQuests } from "../../gamification/api";
 import { ordered, useQuestText } from "../../gamification/quests/QuestList";
 import type { MediaCard } from "../../media/api";
-import { posterOf, useSoon } from "../../media/requests/api";
-import { useNewsList } from "../../news/api";
+import { posterOf, type SoonCard, useSoon } from "../../media/requests/api";
+import { useCategories, useNewsList } from "../../news/api";
+import { channelHues } from "../../news/cover";
 import { useUnreadCount } from "../../notifications/api";
 import { ROWS, RowView } from "../shared";
+import { CampaignHero } from "./campaign";
+import { NewsTile } from "./content";
 import { AppTop } from "./home";
-import { Group, Item, Pill, Section, Tile, Tiles, useAgo, useAllowed, useGo } from "./kit";
+import { Pill, Section, useAllowed, useGo } from "./kit";
 import { StatusSheet } from "./StatusPulse";
-import { Progress, useApp, useProgress } from "./ui";
+import { useApp, useProgress } from "./ui";
 
 /**
  * « Today », the phone app's first screen (issue 548): what the portal has for me now, in the order I would look
- * — something wrong with the portal (first, when there is), what I have not read, the few things I do most (one
- * tap each), where I stopped, my quests of the day, what is coming in the agenda, the news, my requests arriving,
- * the newest titles. Each part shows only when the member may see it and it has something to say.
+ * — something wrong with the portal (first, when there is), the season's campaign, a row of round shortcuts,
+ * where I stopped, my quests of the day, what is coming (the titles awaited — the library's releases and my
+ * requests on their way — as posters, one rail, no title twice), the agenda's other dates, the news with their
+ * covers, the newest titles. Each part shows only when the member may see it and it has something to say.
  */
 const DAY = 86_400_000;
 
 export function TodayView({ scrolled }: { scrolled: boolean }) {
   const t = useT();
-  const navigate = useNavigate();
   const allowed = useAllowed();
   const { open, peek } = useApp();
+  const navigate = useNavigate();
   const progress = useProgress().data;
   const signals = usePortalSignals();
   const unread = useUnreadCount().data ?? 0;
   const [status, setStatus] = useState(false);
-  const to = (path: string) => navigate(path, { viewTransition: true });
+  const campaigns = useHasPermission("campaigns.read");
   const top = signals.signals[0];
   const choose = (card: MediaCard, from: HTMLElement) => open(card, from);
-
-  const shortcuts = [
-    allowed("media.requests") && {
-      icon: "plus",
-      label: t("media:center.today.ask"),
-      tone: "media",
-      path: "/app/search",
-    },
-    allowed("media.requests") && {
-      icon: "inbox",
-      label: t("media:center.media.requests"),
-      tone: "media",
-      path: "/app/requests",
-    },
-    allowed("calendar.page") && {
-      icon: "calendar",
-      label: t("nav:nav.calendar"),
-      tone: "calendar",
-      path: "/app/agenda",
-    },
-    allowed("games.page") && {
-      icon: "gamepad",
-      label: t("nav:nav.games"),
-      tone: "play",
-      path: "/app/play/games",
-    },
-    allowed("marketplace.catalog") && {
-      icon: "shop",
-      label: t("nav:nav.marketplace"),
-      tone: "shop",
-      path: "/app/shop",
-    },
-    allowed("support.tickets") && {
-      icon: "lifebuoy",
-      label: t("media:center.today.help"),
-      tone: "help",
-      path: "/app/support/new",
-    },
-  ].filter((x): x is { icon: string; label: string; tone: string; path: string } => Boolean(x));
+  const range = useMemo(() => {
+    const from = new Date();
+    from.setHours(0, 0, 0, 0);
+    return { from, to: new Date(from.getTime() + 30 * DAY) };
+  }, []);
+  const calendar = useCalendar(range.from, range.to);
+  const calendarItems = allowed("calendar.page") ? (calendar.data?.items ?? []) : [];
 
   return (
     <>
@@ -106,27 +80,8 @@ export function TodayView({ scrolled }: { scrolled: boolean }) {
           </button>
         ) : null}
 
-        {unread ? (
-          <button type="button" className="mc-today__unread" onClick={() => to("/app/notifications")}>
-            <Icon name="bell-ring" size={18} />
-            {t("notifications:center.unread", { count: unread })}
-            <Icon name="chevron-right" size={16} />
-          </button>
-        ) : null}
-
-        {shortcuts.length ? (
-          <Tiles label={t("media:center.today.shortcuts")}>
-            {shortcuts.slice(0, 6).map((s) => (
-              <Tile
-                key={s.path + s.icon}
-                icon={s.icon}
-                label={s.label}
-                tone={s.tone}
-                onClick={() => to(s.path)}
-              />
-            ))}
-          </Tiles>
-        ) : null}
+        {campaigns ? <LiveCampaign /> : null}
+        <QuickActions unread={unread} />
 
         <Section title={t("media:center.row.continue")} className="mc-today__resume">
           <RowView
@@ -140,14 +95,14 @@ export function TodayView({ scrolled }: { scrolled: boolean }) {
         </Section>
 
         <TodayQuests />
-        {allowed("calendar.page") ? <ComingUp /> : null}
+        <UpNext items={calendarItems} />
+        <Agenda items={calendarItems} />
         {allowed("news.page") ? <LatestNews /> : null}
-        <Arriving />
 
         <Section
           title={t("media:center.row.new")}
           more={t("media:center.today.allMedia")}
-          onMore={() => to("/app/media")}
+          onMore={() => navigate("/app/media", { viewTransition: true })}
         >
           <RowView
             row={{ key: "new-today", shelf: "new" }}
@@ -162,6 +117,89 @@ export function TodayView({ scrolled }: { scrolled: boolean }) {
       {status ? <StatusSheet signals={signals} onClose={() => setStatus(false)} /> : null}
     </>
   );
+}
+
+/** The few things I do most, as round buttons in one row a thumb slides. */
+function QuickActions({ unread }: { unread: number }) {
+  const t = useT();
+  const navigate = useNavigate();
+  const allowed = useAllowed();
+  const actions = [
+    allowed("media.requests") && {
+      icon: "plus",
+      label: t("media:center.today.ask"),
+      tone: "media",
+      path: "/app/search",
+    },
+    allowed("media.requests") && {
+      icon: "inbox",
+      label: t("media:center.media.requestsTab"),
+      tone: "media",
+      path: "/app/requests",
+    },
+    unread > 0 && {
+      icon: "bell",
+      label: t("notifications:center.title"),
+      tone: "alert",
+      path: "/app/notifications",
+      badge: unread,
+    },
+    allowed("calendar.page") && {
+      icon: "calendar",
+      label: t("media:center.today.agenda"),
+      tone: "calendar",
+      path: "/app/agenda",
+    },
+    allowed("games.page") && {
+      icon: "gamepad",
+      label: t("nav:nav.games"),
+      tone: "play",
+      path: "/app/play/games",
+    },
+    allowed("marketplace.catalog") && {
+      icon: "shop",
+      label: t("nav:nav.marketplace"),
+      tone: "shop",
+      path: "/app/shop",
+    },
+    allowed("support.tickets") && {
+      icon: "lifebuoy",
+      label: t("media:center.today.helpShort"),
+      tone: "help",
+      path: "/app/support/new",
+    },
+  ].filter((x): x is { icon: string; label: string; tone: string; path: string; badge?: number } =>
+    Boolean(x),
+  );
+  if (!actions.length) return null;
+  return (
+    <nav className="mc-quick" aria-label={t("media:center.today.shortcuts")}>
+      {actions.map((a) => (
+        <button
+          key={a.path}
+          type="button"
+          className="mc-quick__action"
+          data-tone={a.tone}
+          onClick={() => navigate(a.path, { viewTransition: true })}
+        >
+          <span className="mc-quick__icon" aria-hidden="true">
+            <Icon name={a.icon} size={22} />
+            {a.badge ? <span className="mc-quick__badge">{a.badge > 99 ? "99+" : a.badge}</span> : null}
+          </span>
+          <span className="mc-quick__label">{a.label}</span>
+        </button>
+      ))}
+    </nav>
+  );
+}
+
+/** The campaign running now (the first), as a card of its own: its boosts, the time left, how far it went. */
+function LiveCampaign() {
+  const campaigns = useCampaigns();
+  const live = (campaigns.data ?? []).filter((c) => c.status === "live");
+  const first = live[0];
+  if (!first) return null;
+  return <CampaignHero campaign={first} others={live.length - 1} />;
 }
 
 /** My quests of the day: the three closest to their end, how far I got. */
@@ -193,12 +231,20 @@ function TodayQuests() {
                 className="mc-today__quest"
                 onClick={() => navigate("/app/play/quests", { viewTransition: true })}
               >
-                <span className="mc-tile__icon" aria-hidden="true">
-                  <Icon name={quest.icon ?? "target"} size={20} />
+                <span
+                  className="mc-quest-ring"
+                  style={{ "--ring": percent } as CSSProperties}
+                  aria-hidden="true"
+                >
+                  <Icon name={quest.icon ?? "target"} size={18} />
                 </span>
                 <span className="mc-item__text">
                   <span className="mc-item__title">{text(quest).label}</span>
-                  {step ? <Progress percent={percent} label={`${step.current} / ${step.target}`} /> : null}
+                  {step ? (
+                    <span className="mc-item__sub">
+                      {step.current} / {step.target}
+                    </span>
+                  ) : null}
                 </span>
                 {reward ? (
                   <Pill tone="info">
@@ -215,26 +261,133 @@ function TodayQuests() {
   );
 }
 
-/** What the agenda holds for the coming week: the four first. */
-function ComingUp() {
+interface Awaited {
+  key: string;
+  title: string;
+  poster: string | null;
+  at: string | null;
+  /** from my requests: where it stands */
+  phase?: SoonCard["phase"] | undefined;
+  percent?: number | undefined;
+  open: () => void;
+}
+
+const OBJECT = /^\/media\/([0-9a-f-]{8,})$/i;
+
+/** The titles awaited — the library's releases of the month and my requests on their way — as one poster rail. */
+function UpNext({ items }: { items: CalendarItem[] }) {
+  const t = useT();
+  const format = useFormat();
+  const navigate = useNavigate();
+  const allowed = useAllowed();
+  const { open } = useApp();
+  const go = useGo();
+  const soon = useSoon();
+  const mine = allowed("media.requests") ? (soon.data ?? []) : [];
+  const awaited: Awaited[] = [];
+  const seen = new Set<string>();
+  for (const item of mine) {
+    const percent =
+      typeof item.progress === "number" ? (item.progress > 1 ? item.progress : item.progress * 100) : 0;
+    if (item.id) seen.add(item.id);
+    awaited.push({
+      key: `r-${item.request_id}`,
+      title: item.title,
+      poster: posterOf(item),
+      at: item.release_at ?? item.eta ?? null,
+      phase: item.phase,
+      percent,
+      open: () => (item.id ? open({ id: item.id }) : item.route ? navigate(item.route) : undefined),
+    });
+  }
+  for (const item of items) {
+    if (item.source_kind !== "media_release") continue;
+    const id = item.url_ref?.match(OBJECT)?.[1];
+    if (id && seen.has(id)) continue;
+    if (id) seen.add(id);
+    const image = (item as CalendarItem & { image?: string | null }).image;
+    awaited.push({
+      key: `c-${item.source_id}`,
+      title: item.title,
+      poster: image?.startsWith("/api/") ? image : null,
+      at: item.starts_at ?? item.date ?? null,
+      open: () => go(item.url_ref),
+    });
+  }
+  awaited.sort(
+    (a, b) =>
+      (a.at ? Date.parse(a.at) : Number.POSITIVE_INFINITY) -
+      (b.at ? Date.parse(b.at) : Number.POSITIVE_INFINITY),
+  );
+  if (!awaited.length) return null;
+  return (
+    <Section
+      title={t("media:center.today.upNext")}
+      more={t("media:center.today.all")}
+      onMore={() =>
+        navigate(allowed("calendar.page") ? "/app/agenda" : "/app/requests", { viewTransition: true })
+      }
+    >
+      <ul className="mc-upnext">
+        {awaited.slice(0, 16).map((item) => {
+          const when = item.at ? new Date(item.at) : null;
+          const today = when ? new Date().toDateString() === when.toDateString() : false;
+          return (
+            <li key={item.key}>
+              <button type="button" className="mc-upnext__card" onClick={item.open}>
+                <span className="mc-upnext__poster">
+                  {item.poster ? (
+                    <img src={item.poster} alt="" loading="lazy" />
+                  ) : (
+                    <Icon name="film" size={28} />
+                  )}
+                  {when && !Number.isNaN(when.getTime()) ? (
+                    <span className="mc-upnext__date" data-today={today || undefined}>
+                      <strong>{today ? t("media:center.today.today") : format.dayMonth(when).day}</strong>
+                      {today ? null : <small>{format.dayMonth(when).month}</small>}
+                    </span>
+                  ) : null}
+                  {item.phase ? (
+                    <span className="mc-upnext__mine" data-phase={item.phase}>
+                      {t(`media:center.requests.phase.${item.phase}`)}
+                    </span>
+                  ) : null}
+                  {item.percent ? (
+                    <span className="mc-card__progress">
+                      <span style={{ inlineSize: `${Math.round(item.percent)}%` }} />
+                    </span>
+                  ) : null}
+                </span>
+                <span className="mc-upnext__title">{item.title}</span>
+                {when && !Number.isNaN(when.getTime()) ? (
+                  <span className="mc-upnext__when">{format.weekday(when, "short")}</span>
+                ) : null}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </Section>
+  );
+}
+
+/** The agenda's other dates of the coming week (events, campaigns, maintenances): the four first. */
+function Agenda({ items }: { items: CalendarItem[] }) {
   const t = useT();
   const format = useFormat();
   const go = useGo();
   const navigate = useNavigate();
-  const range = useMemo(() => {
-    const from = new Date();
-    from.setHours(0, 0, 0, 0);
-    return { from, to: new Date(from.getTime() + 7 * DAY) };
-  }, []);
-  const calendar = useCalendar(range.from, range.to);
   const now = Date.now();
-  const items = (calendar.data?.items ?? [])
-    .filter((item: CalendarItem) => {
+  const week = now + 7 * DAY;
+  const list = items
+    .filter((item) => item.source_kind !== "media_release")
+    .filter((item) => {
+      const at = Date.parse(item.starts_at ?? item.date ?? "");
       const end = Date.parse(item.ends_at ?? item.starts_at ?? item.date ?? "");
-      return Number.isNaN(end) || end >= now;
+      return (Number.isNaN(end) || end >= now) && (Number.isNaN(at) || at <= week);
     })
     .slice(0, 4);
-  if (!items.length) return null;
+  if (!list.length) return null;
   return (
     <Section
       title={t("media:center.today.coming")}
@@ -242,7 +395,7 @@ function ComingUp() {
       onMore={() => navigate("/app/agenda", { viewTransition: true })}
     >
       <ul className="mc-today__agenda">
-        {items.map((item) => {
+        {list.map((item) => {
           const at = item.starts_at ?? item.date;
           const parts = at ? format.dayMonth(at) : null;
           return (
@@ -275,13 +428,15 @@ function ComingUp() {
   );
 }
 
-/** The latest news: three, the unread marked. */
+/** The latest news, their covers as the portal draws them (a newsletter's poster wall too), in a rail. */
 function LatestNews() {
   const t = useT();
   const navigate = useNavigate();
-  const ago = useAgo();
   const news = useNewsList();
-  const items = (news.data?.items ?? []).slice(0, 3);
+  const categories = useCategories().data ?? [];
+  const hues = useMemo(() => channelHues(categories), [categories]);
+  const names = useMemo(() => new Map(categories.map((c) => [c.id, c.name])), [categories]);
+  const items = (news.data?.items ?? []).slice(0, 6);
   if (!items.length) return null;
   return (
     <Section
@@ -290,73 +445,18 @@ function LatestNews() {
       onMore={() => navigate("/app/news", { viewTransition: true })}
     >
       <ul className="mc-today__news">
-        {items.map((item) => {
-          const picture = item.cover?.pictures?.[0];
-          return (
-            <li key={item.id}>
-              <button
-                type="button"
-                className="mc-today__story"
-                data-unread={item.unread || undefined}
-                onClick={() => navigate(`/app/news/${item.slug}`, { viewTransition: true })}
-              >
-                <span className="mc-today__story-art" aria-hidden="true">
-                  {picture ? (
-                    <img src={picture} alt="" loading="lazy" />
-                  ) : (
-                    <Icon name="newspaper" size={26} />
-                  )}
-                </span>
-                <span className="mc-today__story-text">
-                  <strong>{item.title}</strong>
-                  <small>{ago(item.published_at)}</small>
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </Section>
-  );
-}
-
-/** My requests on their way: how far each got. */
-function Arriving() {
-  const t = useT();
-  const navigate = useNavigate();
-  const allowed = useAllowed();
-  const soon = useSoon();
-  const items = allowed("media.requests") ? (soon.data ?? []).slice(0, 4) : [];
-  if (!items.length) return null;
-  return (
-    <Section
-      title={t("media:center.requests.soon")}
-      more={t("media:center.today.all")}
-      onMore={() => navigate("/app/requests", { viewTransition: true })}
-    >
-      <Group>
-        {items.map((item) => {
-          const percent =
-            typeof item.progress === "number" ? (item.progress > 1 ? item.progress : item.progress * 100) : 0;
-          return (
-            <Item
-              key={item.request_id}
-              art={posterOf(item)}
-              icon="film"
-              title={item.title}
-              subtitle={
-                <span className="mc-request-line">
-                  <Pill tone={item.phase === "failed" || item.phase === "warning" ? "critical" : "info"}>
-                    {t(`media:center.requests.phase.${item.phase}`)}
-                  </Pill>
-                  {percent ? <Progress percent={percent} /> : null}
-                </span>
-              }
-              onClick={() => navigate("/app/requests", { viewTransition: true })}
+        {items.map((item) => (
+          <li key={item.id}>
+            <NewsTile
+              item={item}
+              hero
+              label={names.get(item.category_id ?? "")}
+              hue={hues.get(item.category_id ?? "")}
+              onOpen={(card) => navigate(`/app/news/${card.slug}`, { viewTransition: true })}
             />
-          );
-        })}
-      </Group>
+          </li>
+        ))}
+      </ul>
     </Section>
   );
 }

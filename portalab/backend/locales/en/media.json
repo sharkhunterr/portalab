@@ -1936,9 +1936,8 @@
   "center.requests.phase.release": "Release",
   "center.today.shortcuts": "Shortcuts",
   "center.today.ask": "Ask for a title",
-  "center.today.help": "Get help",
   "center.today.quests": "My quests today",
-  "center.today.coming": "Coming up",
+  "center.today.coming": "On the agenda",
   "center.today.all": "See all",
   "center.today.allMedia": "All media",
   "center.today.statusMore": "Tap for the details",
@@ -1977,5 +1976,13 @@
   "center.shop.nothing": "Nothing matches in the shop.",
   "center.shop.search": "Search the shop",
   "center.shop.short": "{amount} Coins short",
-  "center.media.requestsTab": "Requests"
+  "center.media.requestsTab": "Requests",
+  "center.today.agenda": "Agenda",
+  "center.today.campaignLive": "Running now",
+  "center.today.campaignTime": "Time gone by",
+  "center.today.campaignOthers": "{count, plural, one {and # other campaign} other {and # other campaigns}}",
+  "center.today.campaignSee": "See the campaign",
+  "center.today.upNext": "Coming up",
+  "center.today.today": "Today",
+  "center.today.helpShort": "Help"
 }

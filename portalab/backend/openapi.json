@@ -4156,6 +4156,17 @@
             ],
             "title": "Ends At"
           },
+          "image": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image"
+          },
           "reference_tz": {
             "anyOf": [
               {

@@ -15371,6 +15371,8 @@ export interface components {
             date: string | null;
             /** Ends At */
             ends_at: string | null;
+            /** Image */
+            image?: string | null;
             /** Reference Tz */
             reference_tz: string | null;
             /** Source Id */

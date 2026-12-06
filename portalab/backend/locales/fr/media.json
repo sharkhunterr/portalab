@@ -1936,9 +1936,8 @@
   "center.requests.phase.release": "Sortie",
   "center.today.shortcuts": "Raccourcis",
   "center.today.ask": "Demander un titre",
-  "center.today.help": "Obtenir de l'aide",
   "center.today.quests": "Mes quêtes du jour",
-  "center.today.coming": "À venir",
+  "center.today.coming": "Au programme",
   "center.today.all": "Tout voir",
   "center.today.allMedia": "Tous les médias",
   "center.today.statusMore": "Touche pour le détail",
@@ -1977,5 +1976,13 @@
   "center.shop.nothing": "Rien ne correspond dans la boutique.",
   "center.shop.search": "Chercher dans la boutique",
   "center.shop.short": "Il te manque {amount} Coins",
-  "center.media.requestsTab": "Demandes"
+  "center.media.requestsTab": "Demandes",
+  "center.today.agenda": "Agenda",
+  "center.today.campaignLive": "En ce moment",
+  "center.today.campaignTime": "Temps écoulé",
+  "center.today.campaignOthers": "{count, plural, one {et # autre campagne} other {et # autres campagnes}}",
+  "center.today.campaignSee": "Voir la campagne",
+  "center.today.upNext": "À venir",
+  "center.today.today": "Auj.",
+  "center.today.helpShort": "Aide"
 }

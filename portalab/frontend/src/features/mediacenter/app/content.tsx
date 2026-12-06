@@ -10,6 +10,7 @@ import { type NewsCard, useArticle, useCategories, useMarkRead, useNewsList } fr
 import { Cover, channelHues, readingMinutes } from "../../news/cover";
 import { EditionFrame } from "../../news/editions/EditionsPage";
 import { type TreeNode, usePage, useTree } from "../../wiki/api";
+import { CampaignHero } from "./campaign";
 import { Empty, Ghosts, Group, Item, Pill, Prose, Screen, useAgo, useGo } from "./kit";
 import { Chips } from "./ui";
 import "../../news/news.css";
@@ -377,21 +378,32 @@ export function CampaignsView({ scrolled }: { scrolled: boolean }) {
         CAMPAIGN_STATES.map((state) => {
           const list = items.filter((item) => item.status === state);
           if (!list.length) return null;
+          if (state === "live")
+            return (
+              <section
+                key={state}
+                className="mc-campaigns__live"
+                aria-label={t(`campaigns:page.section.${state}`)}
+              >
+                <h2 className="mc-row__title">{t(`campaigns:page.section.${state}`)}</h2>
+                {list.map((item) => (
+                  <CampaignHero key={item.key} campaign={item} />
+                ))}
+              </section>
+            );
           return (
             <Group key={state} title={t(`campaigns:page.section.${state}`)}>
               {list.map((item) => (
                 <Item
                   key={item.key}
                   icon="star"
-                  tone={state === "live" ? "success" : state === "ended" ? "muted" : undefined}
+                  tone={state === "ended" ? "muted" : undefined}
                   title={item.name}
                   subtitle={boosts(item) || item.description}
                   meta={
-                    state === "live" && item.ends_at
-                      ? t("campaigns:page.endsIn", { when: ago(item.ends_at) })
-                      : state === "upcoming" && item.starts_at
-                        ? t("campaigns:page.startsIn", { when: ago(item.starts_at) })
-                        : null
+                    state === "upcoming" && item.starts_at
+                      ? t("campaigns:page.startsIn", { when: ago(item.starts_at) })
+                      : null
                   }
                   onClick={() => navigate(`/app/campaigns/${item.key}`, { viewTransition: true })}
                 />
