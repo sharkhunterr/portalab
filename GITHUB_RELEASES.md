@@ -55,6 +55,57 @@
 
 ---
 
+# v1.13.0
+
+## Portalab v1.13.0 — live TV, with the other media
+
+The media server's live TV channels come into the portal: Plex Live TV and its tuner (Tunarr, or any device
+Plex's DVR knows) — watched in the portal's own player, with a TV guide of every channel, in the phone and TV
+apps too. The administrator opens it and chooses the channels members are offered.
+
+![The Media page: the radio, then the live TV channels — what each shows now, how far it is, what comes next](https://raw.githubusercontent.com/sharkhunterr/portalab/v1.13.0/assets/screenshots/live-media.jpg)
+
+### Highlights
+
+- **Live TV with the other media** — a row of the Media page (and of the apps' home and media screens): each
+  channel's logo, the programme on air with its picture, how far it is, what comes next.
+- **The TV guide** — every channel, hour by hour, a line where it is now; a programme chosen tells what it is
+  (its picture, times, length, rating, summary), its channel one click away.
+- **A channel in the portal's player** — the same stage and controls as a film's (its volume remembered), the
+  programme on air in its bar, the previous and next channels (a remote's channel keys), and the player's own
+  guide: this channel's programmes with their times, length and picture, and every channel to move to.
+- **On the phone and the TV** — the channels on the phone app's home, beside the radio, and first on the TV's
+  home; the TV's remote zaps with up and down and opens the guide with right.
+- **The phone app's home** — six shortcuts: ask for a title, the agenda, the games, the news, help and my
+  statistics; the radio in the media tab too.
+
+![The TV guide of every channel, a programme chosen](https://raw.githubusercontent.com/sharkhunterr/portalab/v1.13.0/assets/screenshots/live-guide.jpg)
+
+![A channel in the portal's player, its guide open](https://raw.githubusercontent.com/sharkhunterr/portalab/v1.13.0/assets/screenshots/live-player.jpg)
+
+<img src="https://raw.githubusercontent.com/sharkhunterr/portalab/v1.13.0/assets/screenshots/phone-live.jpg" alt="The phone app's home: the radio, the live TV channels, the shortcuts" width="320">
+
+### Closed issues
+
+#### New
+- `feat` Live TV in the portal: the media server's channels (Plex Live TV and its tuner) with the other
+  media, a TV guide of every channel, a channel in the portal's player with its own guide, in the phone and TV
+  apps; opened and channels chosen by the administrator.
+
+#### Improved
+- `improvement` The phone app's home: the live TV channels beside the radio, six shortcuts (one way to ask for
+  a title, the agenda, the games, the news, help, statistics); the radio in the media tab.
+
+### Upgrading
+- `docker compose pull && docker compose up -d` (the migrations run before Portalab restarts).
+- Live TV is off after the upgrade: it needs Plex's Live TV & DVR set up with a tuner (an HDHomeRun, or
+  Tunarr seen as one). Switch on *Settings → Media → Live TV*, then choose the channels members are offered in
+  the same tab. Members watch as the Plex server's own account; household profiles held to restrictions are
+  not offered it.
+- The tuner announces how many channels can be watched at once (Tunarr: *Settings → HDHR → Tuner count*).
+
+---
+
 # v1.12.0
 
 ## Portalab v1.12.0 — the Media Center apps, in beta
