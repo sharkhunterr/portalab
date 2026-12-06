@@ -6,14 +6,13 @@ import type { components } from "../../../api/generated/schema";
 import { Icon } from "../../../design-system/components/Icon";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
-import { useCalendar } from "../../calendar/api";
-import { CATEGORY_ICONS, categoryOf } from "../../calendar/MonthGrid";
 import {
   type CommunityEvent,
   useCommunityEvents,
   useFeed,
   useMembers,
   useProfile,
+  useShelf,
 } from "../../community/api";
 import { MemberAvatar, type MemberLook } from "../../community/MemberFace";
 import {
@@ -24,8 +23,7 @@ import {
   useProposalActions,
   useProposals,
 } from "../../community/projects/api";
-import { useAchievements } from "../../gamification/api";
-import { type NewsCard, useNewsList } from "../../news/api";
+import { useAchievements, useQuests } from "../../gamification/api";
 import {
   Empty,
   Fab,
@@ -40,7 +38,6 @@ import {
   Tiles,
   useAgo,
   useAllowed,
-  useGo,
 } from "./kit";
 import { BottomSheet, Chips, Sentinel } from "./ui";
 import "./community.css";
@@ -148,6 +145,7 @@ export function CommunityView({ scrolled }: { scrolled: boolean }) {
 
   return (
     <Screen title={t("nav:nav.community")} scrolled={scrolled} className="mc-comm">
+      {allowed("community.page") ? <NewFaces /> : null}
       {tiles.length ? (
         <Tiles label={t("nav:nav.community")}>
           {tiles.map((tile) => (
@@ -163,109 +161,55 @@ export function CommunityView({ scrolled }: { scrolled: boolean }) {
       ) : (
         <Empty page icon="users" title={t("community:discovery.empty")} />
       )}
-      {allowed("news.page") ? <LatestNews /> : null}
-      {allowed("calendar.page") ? <ComingUp /> : null}
-      {allowed("community.leaderboards") || allowed("community.page") ? <WeekPodium /> : null}
+      {allowed("community.leaderboards") || allowed("community.page") ? <PodiumCard /> : null}
+      {allowed("community.page") ? <RecentUnlocks /> : null}
       {allowed("community.proposals") ? <ToSupport /> : null}
       {allowed("community.page") ? <Activity /> : null}
     </Screen>
   );
 }
 
-function LatestNews() {
+/** The members who joined last, as faces to tap (« stories » on top of the hub). */
+function NewFaces() {
   const t = useT();
   const navigate = useNavigate();
-  const ago = useAgo();
-  const news = useNewsList();
-  const items = ((news.data?.items ?? []) as NewsCard[]).slice(0, 3);
+  const shelf = useShelf("new_members");
+  const items = (
+    (shelf.data?.items ?? []) as unknown as Array<{
+      id: string;
+      display_name?: string | null;
+      look?: MemberLook | null;
+    }>
+  ).slice(0, 12);
   if (!items.length) return null;
   return (
-    <Section
-      title={t("media:center.community.news")}
-      more={t("community:discovery.more")}
-      onMore={() => navigate("/app/news", { viewTransition: true })}
-    >
-      <div className="mc-comm__news">
-        {items.map((item) => {
-          const picture = item.cover?.pictures?.[0];
-          return (
+    <section className="mc-comm__faces" aria-label={t("media:center.community.newFaces")}>
+      <h2 className="mc-row__title">{t("media:center.community.newFaces")}</h2>
+      <ul>
+        {items.map((member) => (
+          <li key={member.id}>
             <button
-              key={item.id}
               type="button"
-              className="mc-comm__story"
-              data-unread={item.unread || undefined}
-              onClick={() => navigate(`/app/news/${item.slug}`, { viewTransition: true })}
+              onClick={() => navigate(`/app/community/members/${member.id}`, { viewTransition: true })}
             >
-              <span className="mc-comm__story-art" aria-hidden="true">
-                {picture ? <img src={picture} alt="" loading="lazy" /> : <Icon name="newspaper" size={28} />}
-              </span>
-              <span className="mc-comm__story-text">
-                <strong>{item.title}</strong>
-                <small>{ago(item.published_at)}</small>
-              </span>
+              <MemberAvatar id={member.id} name={member.display_name ?? ""} look={member.look} size="lg" />
+              <span>{member.display_name}</span>
             </button>
-          );
-        })}
-      </div>
-    </Section>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
-function ComingUp() {
-  const t = useT();
-  const navigate = useNavigate();
-  const go = useGo();
-  const format = useFormat();
-  const [range] = useState(() => {
-    const from = new Date();
-    from.setHours(0, 0, 0, 0);
-    return { from, to: new Date(from.getTime() + 8 * DAY) };
-  });
-  const calendar = useCalendar(range.from, range.to);
-  const items = (calendar.data?.items ?? [])
-    .filter((item) => item.status !== "cancelled")
-    .sort((a, b) => (a.starts_at ?? a.date ?? "").localeCompare(b.starts_at ?? b.date ?? ""))
-    .slice(0, 4);
-  if (!items.length) return null;
-  return (
-    <Section
-      title={t("media:center.community.soon")}
-      more={t("community:discovery.more")}
-      onMore={() => navigate("/app/agenda", { viewTransition: true })}
-    >
-      <Group>
-        {items.map((item) => {
-          const when = item.starts_at ?? item.date;
-          const category = categoryOf({ kind: item.source_kind, category: item.category });
-          return (
-            <Item
-              key={`${item.source_kind}-${item.source_id}`}
-              lead={when ? <DateBadge iso={when} /> : undefined}
-              icon={CATEGORY_ICONS[category] ?? "calendar"}
-              title={item.title}
-              subtitle={
-                when
-                  ? item.all_day || !item.starts_at
-                    ? format.date(when, "long")
-                    : `${format.weekday(when, "short")} ${format.time(when)}`
-                  : undefined
-              }
-              onClick={item.url_ref ? () => go(item.url_ref) : undefined}
-            />
-          );
-        })}
-      </Group>
-    </Section>
-  );
-}
-
-function WeekPodium() {
+/** The podium of a period (this week by default), my place under it. */
+function PodiumCard() {
   const t = useT();
   const navigate = useNavigate();
   const format = useFormat();
-  const board = useBoard("xp", "week");
+  const [period, setPeriod] = useState<(typeof PERIODS)[number]>("week");
+  const board = useBoard("xp", period);
   const entries = board.data?.entries ?? [];
-  if (!entries.length) return null;
   const me = board.data?.me;
   return (
     <Section
@@ -273,12 +217,85 @@ function WeekPodium() {
       more={t("community:discovery.more")}
       onMore={() => navigate("/app/community/leaderboards", { viewTransition: true })}
     >
-      <Podium rows={entries.slice(0, 3)} metric="xp" />
+      <div className="mc-pad">
+        <fieldset className="mc-segments">
+          <legend className="mc-sr">{t("community:leaderboards.period")}</legend>
+          {(["week", "month", "all"] as const).map((value) => (
+            <button
+              key={value}
+              type="button"
+              className="mc-segment"
+              aria-pressed={value === period}
+              onClick={() => setPeriod(value)}
+            >
+              {t(`community:leaderboards.period.${value}`)}
+            </button>
+          ))}
+        </fieldset>
+      </div>
+      {board.isPending ? (
+        <Ghosts count={1} />
+      ) : entries.length ? (
+        <Podium rows={entries.slice(0, 3)} metric="xp" />
+      ) : (
+        <p className="mc-muted mc-pad mc-center">{t("community:discovery.empty")}</p>
+      )}
       {me ? (
         <p className="mc-muted mc-pad mc-center">
           {t("gamification:leaderboard.myPosition", { rank: me.rank, score: format.number(me.score) })}
         </p>
       ) : null}
+    </Section>
+  );
+}
+
+/** The achievements the members unlocked last, as cards (who, which, when). */
+function RecentUnlocks() {
+  const t = useT();
+  const navigate = useNavigate();
+  const ago = useAgo();
+  const achievements = useAchievements();
+  const shelf = useShelf("recent_unlocks");
+  const items = (shelf.data?.items ?? []) as unknown as FeedItem[];
+  if (!items.length) return null;
+  const known = Array.isArray(achievements.data) ? achievements.data : [];
+  return (
+    <Section title={t("media:center.community.unlocks")}>
+      <ul className="mc-comm__unlocks">
+        {items.slice(0, 10).map((item) => {
+          const key = String(item.params?.achievement ?? "");
+          const found = known.find((a) => a.key === key);
+          const actor = item.anonymous
+            ? t("community:feed.anonymous")
+            : (item.actor_name ?? t("community:feed.someone"));
+          return (
+            <li key={item.id}>
+              <button
+                type="button"
+                disabled={item.anonymous}
+                onClick={() => navigate(`/app/community/members/${item.actor_id}`, { viewTransition: true })}
+              >
+                <span className="mc-comm__unlock-icon" aria-hidden="true">
+                  <Icon name={found?.icon ?? "trophy"} size={20} />
+                </span>
+                <strong>{found ? (found.label ?? t("community:feed.hiddenAchievement")) : key}</strong>
+                <span className="mc-comm__unlock-who">
+                  <MemberAvatar
+                    id={item.actor_id}
+                    name={actor}
+                    look={item.look as MemberLook | null | undefined}
+                    anonymous={item.anonymous}
+                    size="sm"
+                  />
+                  <small>
+                    {actor} · {ago(item.occurred_at)}
+                  </small>
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
     </Section>
   );
 }
@@ -307,16 +324,32 @@ function ToSupport() {
   );
 }
 
+/** What the members just did — the same member doing the same thing the same day told once (« Thibaut
+ * completed 3 quests »), a quest by its name when I know it. */
 function Activity() {
   const t = useT();
   const feed = useFeed();
-  const items = (feed.data?.pages ?? []).flatMap((page) => page?.items ?? []).slice(0, 6);
-  if (!items.length) return null;
+  const items = (feed.data?.pages ?? []).flatMap((page) => page?.items ?? []);
+  const grouped: Array<{ item: FeedItem; count: number }> = [];
+  for (const item of items) {
+    const last = grouped[grouped.length - 1];
+    const sameDay = last && last.item.occurred_at.slice(0, 10) === item.occurred_at.slice(0, 10);
+    if (
+      last &&
+      sameDay &&
+      last.item.actor_id === item.actor_id &&
+      last.item.kind === item.kind &&
+      !item.anonymous
+    )
+      last.count += 1;
+    else grouped.push({ item, count: 1 });
+  }
+  if (!grouped.length) return null;
   return (
-    <Section title={t("community:overview.activity")}>
+    <Section title={t("community:overview.activity")} className="mc-comm__activity">
       <Group>
-        {items.map((item) => (
-          <FeedRow key={item.id} item={item} />
+        {grouped.slice(0, 8).map(({ item, count }) => (
+          <FeedRow key={item.id} item={item} count={count} />
         ))}
       </Group>
     </Section>
@@ -332,11 +365,12 @@ const FEED_ICONS: Record<string, string> = {
 };
 
 /** One thing a member just did, in words (an achievement named by its label, never its key). */
-function FeedRow({ item }: { item: FeedItem }) {
+function FeedRow({ item, count = 1 }: { item: FeedItem; count?: number }) {
   const t = useT();
   const ago = useAgo();
   const navigate = useNavigate();
   const achievements = useAchievements();
+  const quests = useQuests();
   const actor = item.anonymous
     ? t("community:feed.anonymous")
     : (item.actor_name ?? t("community:feed.someone"));
@@ -349,6 +383,15 @@ function FeedRow({ item }: { item: FeedItem }) {
     if (found) values.achievement = found.label ?? t("community:feed.hiddenAchievement");
   }
   const key = FEED_KINDS.has(item.kind) ? `community:feed.${item.kind}` : "community:feed.generic";
+  const quest = (quests.data ?? []).find((q) => q.key === values.quest)?.label;
+  const text =
+    item.kind === "quest.completed" && count > 1
+      ? t("media:center.community.quests", { count, actor })
+      : item.kind === "achievement.unlocked" && count > 1
+        ? t("media:center.community.unlocked", { count, actor })
+        : item.kind === "quest.completed" && quest
+          ? t("media:center.community.questNamed", { actor, quest })
+          : t(key, { ...values, actor });
   return (
     <Item
       lead={
@@ -360,7 +403,7 @@ function FeedRow({ item }: { item: FeedItem }) {
           size="sm"
         />
       }
-      title={t(key, { ...values, actor })}
+      title={text}
       subtitle={
         <span className="mc-comm__feed-when">
           <Icon name={FEED_ICONS[item.kind] ?? "sparkles"} size={13} />

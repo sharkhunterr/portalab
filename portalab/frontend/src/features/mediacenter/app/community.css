@@ -1,83 +1,125 @@
 /* The community and the household in the phone app (issue 548): the hub's stories and proposals, the podium,
    the ranked rows, a member's profile, the events, the household's faces, rings and bars */
 
-/* --- the hub: news as stories, the agenda's dates, the activity -------------------------------------------- */
-.mc-comm__news {
+/* --- the hub: the new faces, the recent achievements, the agenda's dates, the activity ----------------------- */
+.mc-comm__faces {
   display: grid;
-  grid-auto-columns: min(78%, 18rem);
-  grid-auto-flow: column;
-  gap: var(--mc-gap);
+  gap: 0.35rem;
+}
+.mc-comm__faces ul {
+  display: flex;
+  gap: 0.9rem;
+  margin: 0;
   padding: 0.2rem var(--mc-pad) 0.4rem;
   overflow-x: auto;
-  scroll-snap-type: x mandatory;
+  list-style: none;
   scrollbar-width: none;
 }
-.mc-comm__news::-webkit-scrollbar {
+.mc-comm__faces ul::-webkit-scrollbar {
   display: none;
 }
-.mc-comm__story {
-  position: relative;
+.mc-comm__faces button {
   display: grid;
-  align-content: end;
-  min-block-size: 9.5rem;
+  justify-items: center;
+  gap: 0.35rem;
+  inline-size: 4.4rem;
   padding: 0;
-  overflow: hidden;
   border: 0;
-  border-radius: calc(var(--mc-radius) * 1.2);
-  background: var(--mc-glass);
-  box-shadow: inset 0 0 0 1px var(--mc-line);
+  background: none;
+  color: var(--mc-ink);
+  font: inherit;
+  cursor: pointer;
+}
+.mc-comm__faces button > span:last-child {
+  overflow: hidden;
+  inline-size: 100%;
+  font-size: 0.75rem;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mc-comm__faces button:focus-visible,
+.mc-comm__unlocks button:focus-visible {
+  outline: 2px solid var(--mc-glow);
+  outline-offset: 3px;
+  border-radius: var(--mc-radius);
+}
+/* a doing told in full, on two lines at most */
+.mc-comm__activity .mc-item__title {
+  display: -webkit-box;
+  overflow: hidden;
+  white-space: normal;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.mc-comm__unlocks {
+  display: flex;
+  gap: 0.7rem;
+  margin: 0;
+  padding: 0.2rem var(--mc-pad) 0.5rem;
+  overflow-x: auto;
+  list-style: none;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.mc-comm__unlocks::-webkit-scrollbar {
+  display: none;
+}
+.mc-comm__unlocks li {
+  flex: 0 0 clamp(10rem, 46vw, 12rem);
+  scroll-snap-align: start;
+}
+.mc-comm__unlocks button {
+  display: grid;
+  gap: 0.5rem;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 0.85rem;
+  border: 0;
+  border-radius: var(--mc-radius);
+  background:
+    radial-gradient(120% 90% at 0% 0%, color-mix(in oklab, var(--chart-4) 28%, transparent), transparent 60%),
+    var(--mc-glass);
   color: var(--mc-ink);
   font: inherit;
   text-align: start;
-  scroll-snap-align: start;
   cursor: pointer;
-  transition: transform 160ms ease;
 }
-.mc-comm__story:active {
-  transform: scale(0.98);
+.mc-comm__unlocks button:disabled {
+  cursor: default;
 }
-.mc-comm__story:focus-visible {
-  outline: 2px solid var(--mc-glow);
-  outline-offset: 2px;
-}
-.mc-comm__story-art {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  color: var(--mc-muted);
-}
-.mc-comm__story-art img {
-  inline-size: 100%;
-  block-size: 100%;
-  object-fit: cover;
-}
-.mc-comm__story-text {
-  position: relative;
-  display: grid;
-  gap: 0.2rem;
-  padding: 2.4rem 0.9rem 0.8rem;
-  background: linear-gradient(to top, color-mix(in oklab, black 82%, transparent), transparent);
-}
-.mc-comm__story-text strong {
+.mc-comm__unlocks strong {
   display: -webkit-box;
   overflow: hidden;
-  line-height: 1.25;
-  -webkit-box-orient: vertical;
+  font-size: 0.92rem;
   -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
-.mc-comm__story-text small {
+.mc-comm__unlock-icon {
+  display: grid;
+  place-items: center;
+  inline-size: 2.4rem;
+  block-size: 2.4rem;
+  border-radius: 0.8rem;
+  background: linear-gradient(
+    145deg,
+    var(--chart-4),
+    color-mix(in oklab, var(--chart-4) 55%, var(--mc-stage))
+  );
+  color: var(--mc-stage);
+}
+.mc-comm__unlock-who {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-inline-size: 0;
+}
+.mc-comm__unlock-who small {
+  overflow: hidden;
   color: var(--mc-muted);
-}
-.mc-comm__story[data-unread] .mc-comm__story-text strong::before {
-  display: inline-block;
-  inline-size: 0.5rem;
-  block-size: 0.5rem;
-  margin-inline-end: 0.4rem;
-  border-radius: 50%;
-  background: var(--mc-glow);
-  content: "";
-  vertical-align: middle;
+  font-size: 0.72rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .mc-comm__date {
   display: grid;

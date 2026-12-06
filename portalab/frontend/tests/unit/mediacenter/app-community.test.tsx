@@ -109,6 +109,45 @@ describe("the community hub", () => {
   });
 });
 
+describe("the community hub's life", () => {
+  it("shows the new faces and tells a member's repeated doings once", async () => {
+    fake.menu = ["community.page"];
+    const day = new Date().toISOString().slice(0, 10);
+    const quest = (id: string) => ({
+      id,
+      actor_id: "u-t",
+      actor_name: "Thibaut",
+      anonymous: false,
+      kind: "quest.completed",
+      params: { quest: "daily_double_feature" },
+      occurred_at: `${day}T08:00:00Z`,
+    });
+    serve({
+      "/api/v1/community/discovery/new_members": {
+        key: "new_members",
+        state: "available",
+        items: [{ id: "u-m", display_name: "Manon", look: null }],
+      },
+      "/api/v1/community/feed": {
+        items: [
+          quest("f-1"),
+          quest("f-2"),
+          quest("f-3"),
+          { ...quest("f-4"), actor_id: "u-l", actor_name: "Léa" },
+        ],
+        next_cursor: null,
+      },
+      "/api/v1/me/quests": [{ key: "daily_double_feature", kind: "daily", label: "Double feature" }],
+    });
+    mount(<CommunityView scrolled={false} />);
+    const faces = await screen.findByRole("region", { name: "New faces" });
+    fireEvent.click(within(faces).getByRole("button", { name: /Manon/ }));
+    expect(screen.getByTestId("where").textContent).toBe("/app/community/members/u-m");
+    expect(await screen.findByText("Thibaut completed 3 quests")).toBeTruthy();
+    expect(await screen.findByText("Léa completed the quest “Double feature”")).toBeTruthy();
+  });
+});
+
 describe("the leaderboards", () => {
   it("raises the first three on the podium, ranks the others and pins my own place", async () => {
     serve({
