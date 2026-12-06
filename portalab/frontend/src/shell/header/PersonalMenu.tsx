@@ -2,6 +2,7 @@ import { Avatar } from "../../design-system/components/Avatar";
 import type { MenuItem } from "../../design-system/components/Overlays";
 import { Menu } from "../../design-system/components/Overlays";
 import { useMe } from "../../features/auth/useAuth";
+import { useHasPermission } from "../../features/authz/useMyPermissions";
 import { chooseProfile } from "../../features/household/api";
 import { useT } from "../../i18n/hooks/useT";
 import { useShellStrings } from "../strings";
@@ -9,7 +10,8 @@ import { useShellStrings } from "../strings";
 /**
  * Personal menu behind the avatar (spec 027 FR-003/FR-012): profile and progression, then the user's
  * personal destinations (account, appearance, language, notification preferences, privacy, linked
- * accounts — the server-filtered ``personal`` navigation), then sign out. Radix menu: keyboard and touch.
+ * accounts — the server-filtered ``personal`` navigation), the media center's apps in beta (issue 548: the phone
+ * app, the TV app), then sign out. Radix menu: keyboard and touch.
  */
 export interface PersonalEntry {
   key: string;
@@ -41,6 +43,19 @@ export function PersonalMenu({
   const t = useT();
   const household = (useMe().data?.household_profiles ?? 0) > 0; // 032: « Who's there? » one tap away
   const profile = userId ? `/community/members/${userId}` : "/account"; // 027: the profile with its banner
+  const media = useHasPermission("media.read"); // issue 548: the media center's apps, in beta
+  const beta: MenuItem[] = media
+    ? [
+        {
+          key: "beta.app",
+          label: t("shell:beta.app"),
+          icon: "smartphone",
+          separated: true,
+          onSelect: () => onNavigate("/app"),
+        },
+        { key: "beta.tv", label: t("shell:beta.tv"), icon: "tv", onSelect: () => onNavigate("/tv") },
+      ]
+    : [];
   const items: MenuItem[] = [
     ...(household
       ? [
@@ -69,6 +84,7 @@ export function PersonalMenu({
         separated: index === 0,
         onSelect: () => onNavigate(entry.route as string),
       })),
+    ...beta,
     { key: "signout", label: strings.signOut, icon: "logout", separated: true, onSelect: onSignOut },
   ];
   return (

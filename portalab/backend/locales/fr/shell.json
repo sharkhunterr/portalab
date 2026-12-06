@@ -257,5 +257,7 @@
   "crumb.new": "Nouvelle",
   "crumb.aWatchParty": "Une soirée",
   "crumb.tv": "TV",
-  "crumb.app": "Appli"
+  "crumb.app": "Appli",
+  "beta.app": "Bêta · Appli mobile",
+  "beta.tv": "Bêta · Appli TV"
 }
