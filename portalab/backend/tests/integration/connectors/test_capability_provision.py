@@ -1,6 +1,10 @@
 """005 T009 — enabling a service provides its capabilities; consumers resolve them without naming the
 service; two services for one capability are ordered by priority; disabling withdraws and keeps data."""
 
+import asyncio
+
+from sqlalchemy import text
+
 from portalab.capabilities.results import Available
 from portalab.connectors.fake import CAPABILITY
 from portalab.modules.connectors.sync.runner import source_ref
@@ -43,6 +47,35 @@ async def test_restore_rebuilds_providers_from_stored_state(cn: ConnectorsHarnes
     service_id = await cn.enabled()
     cn.full.identity.capabilities.unregister(f"service:{service_id}")  # e.g. a fresh process
     assert await cn.module.start() == 4  # items, probe, metrics, operations
+    assert [r.instance_ref for r in cn.full.identity.capabilities.system_providers(CAPABILITY)] == [
+        str(service_id)
+    ]
+
+
+async def test_two_processes_restore_a_capability_an_upgrade_brings(cn: ConnectorsHarness) -> None:
+    """Issue 550: after an upgrade, ``serve`` and ``worker`` both add the new capability's row at start-up —
+    the second one keeps the first one's row and still provides every service."""
+    service_id = await cn.enabled()
+    async with cn.full.database.session() as session:
+        await session.execute(
+            text("DELETE FROM connectors.service_capabilities WHERE service_id = :s AND capability = :c"),
+            {"s": service_id, "c": CAPABILITY},
+        )
+        await session.commit()
+    cn.full.identity.capabilities.unregister(f"service:{service_id}")  # e.g. a fresh process
+    provided = await asyncio.gather(cn.module.manager.restore(), cn.module.manager.restore())
+    assert provided == [4, 4]
+    async with cn.full.database.session() as session:
+        rows = (
+            await session.execute(
+                text(
+                    "SELECT enabled FROM connectors.service_capabilities"
+                    " WHERE service_id = :s AND capability = :c"
+                ),
+                {"s": service_id, "c": CAPABILITY},
+            )
+        ).all()
+    assert [tuple(r) for r in rows] == [(True,)]
     assert [r.instance_ref for r in cn.full.identity.capabilities.system_providers(CAPABILITY)] == [
         str(service_id)
     ]

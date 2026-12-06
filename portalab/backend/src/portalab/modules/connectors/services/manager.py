@@ -17,6 +17,7 @@ from uuid import UUID
 
 from pydantic import ValidationError
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from portalab.capabilities.connector_sdk import Connector, ConnectorRegistry, ServiceHandle, TestResult
@@ -709,17 +710,31 @@ class ServiceManager:
             for cap in (await session.execute(select(ServiceCapability))).scalars():
                 caps_by_service.setdefault(cap.service_id, {})[cap.capability] = cap
             # a connector upgrade may bring a capability the stored service does not know yet (027: the
-            # accounts of a service): it is enabled like the ones present at configuration
-            for row in rows:
-                connector = self.connectors.get(row.connector_key)
-                known = caps_by_service.setdefault(row.id, {})
-                for binding in connector.provides if connector is not None else ():
-                    if binding.spec.name not in known:
-                        added = ServiceCapability(
-                            service_id=row.id, capability=binding.spec.name, enabled=True, priority=100
-                        )
-                        session.add(added)
-                        known[binding.spec.name] = added
+            # accounts of a service): it is enabled like the ones present at configuration. ``serve`` and
+            # ``worker`` start together and both get here (issue 550): the row another process has just added
+            # is left as it is, and the stored rows are read again
+            missing = [
+                {
+                    "id": new_id(),
+                    "service_id": row.id,
+                    "capability": binding.spec.name,
+                    "enabled": True,
+                    "priority": 100,
+                }
+                for row in rows
+                if (connector := self.connectors.get(row.connector_key)) is not None
+                for binding in connector.provides
+                if binding.spec.name not in caps_by_service.get(row.id, {})
+            ]
+            if missing:
+                await session.execute(
+                    insert(ServiceCapability)
+                    .values(missing)
+                    .on_conflict_do_nothing(constraint="uq_service_capabilities")
+                )
+                caps_by_service = {}
+                for cap in (await session.execute(select(ServiceCapability))).scalars():
+                    caps_by_service.setdefault(cap.service_id, {})[cap.capability] = cap
         for row in rows:
             self._withdraw(row.id)
             if row.state in ACTIVE:

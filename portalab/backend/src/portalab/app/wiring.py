@@ -23,6 +23,7 @@ from portalab.core.db import Database
 from portalab.core.event_port import EventPublisher, OutboxEventPublisher
 from portalab.core.jobs.periodic import register_periodic
 from portalab.core.jobs.registry import JobRegistry
+from portalab.core.logging import get_logger
 from portalab.core.secrets import SecretBox
 from portalab.modules.administration.backup.service import BackupService
 from portalab.modules.administration.config.registry import SettingRegistry
@@ -63,6 +64,8 @@ from portalab.modules.ui.module import UiModule
 from portalab.modules.visuals.builtin import BuiltinSync
 from portalab.modules.visuals.module import VisualsModule
 from portalab.modules.wiki.module import WikiModule
+
+log = get_logger("portalab.wiring")
 
 
 class DeferredAuthorizer:
@@ -168,6 +171,8 @@ class Platform:
         try:
             await self.connectors.start()
         except Exception:
+            # issue 550: said, not swallowed — this process provides no service until it restarts
+            log.warning("services.start_failed", exc_info=True)
             return False
         return True
 
