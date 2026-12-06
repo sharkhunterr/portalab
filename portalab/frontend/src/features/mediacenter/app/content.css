@@ -99,7 +99,14 @@
 /* --- an article / a wiki page ------------------------------------------------------------------------------ */
 .mc-article article {
   display: grid;
+  grid-template-columns: minmax(
+      0,
+      1fr
+    ); /* a wide table scrolls in its box, the article keeps the screen's width */
   gap: 1rem;
+}
+.mc-article article > * {
+  min-inline-size: 0;
 }
 .mc-article .mc-article__hero .news-cover {
   border-radius: 0;
