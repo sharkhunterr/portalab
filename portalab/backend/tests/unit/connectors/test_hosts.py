@@ -172,3 +172,51 @@ def test_a_warning_degrades_without_counting_as_an_outage() -> None:
     }
     assert derive(Inputs(**base), Thresholds()).state == "operational"
     assert derive(Inputs(**base, last_warning=True), Thresholds()).state == "degraded"
+
+
+# --- issue 572: a check Unraid's API no longer counts (since a reboot), told by its notices ---------------
+def _notices(*items: tuple[str, str], history: list[dict] | None = None) -> dict:
+    listed = [{"subject": subject, "timestamp": at} for subject, at in items]
+    return {"unread": {"list": listed}, "archived": {"list": []}, "parityHistory": history or []}
+
+
+def test_a_check_told_by_its_started_notice_runs_with_an_estimate() -> None:
+    from datetime import UTC, datetime
+
+    from portalab.connectors.unraid import parity_from_notices
+
+    now = datetime(2026, 12, 7, 23, 0, tzinfo=UTC)
+    data = _notices(
+        ("Notice [TOWER] - Parity-Check started", "2026-12-06T23:00:00.000Z"),
+        ("Warning [TOWER] - Parity disk is hot (46 C)", "2026-12-06T23:21:01.000Z"),
+        history=[
+            {"date": "2026-11-17T19:11:20.000Z", "status": "COMPLETED", "duration": 172800},
+            {"date": "2026-11-10T17:51:17.000Z", "status": "COMPLETED", "duration": 100},
+        ],
+    )
+    check = parity_from_notices(data, None, now)
+    assert check is not None and check.running and check.status == "running"
+    assert check.progress == 50.0 and check.remaining_seconds == 86400  # a day of the latest two-day check
+
+
+def test_the_notices_say_nothing_once_the_check_ended() -> None:
+    from datetime import UTC, datetime
+
+    from portalab.capabilities.health import ParityCheck
+    from portalab.connectors.unraid import parity_from_notices
+
+    now = datetime(2026, 12, 7, 23, 0, tzinfo=UTC)
+    started = ("Notice [TOWER] - Parity-Check started", "2026-12-06T23:00:00.000Z")
+    ended = ("Notice [TOWER] - Parity-Check finished (0 errors)", "2026-12-07T20:00:00.000Z")
+    assert parity_from_notices(_notices(started, ended), None, now) is None
+    aborted = ("Warning [TOWER] - Parity check aborted", "2026-12-07T01:00:00.000Z")
+    assert parity_from_notices(_notices(started, aborted), None, now) is None
+    recorded = ParityCheck(
+        status="completed", progress=100.0, errors=0, speed=None, running=False, paused=False,
+        correcting=None, started_at="2026-12-06T23:00:00+00:00", elapsed_seconds=3600.0,
+        remaining_seconds=None,
+    )  # fmt: skip
+    assert parity_from_notices(_notices(started), recorded, now) is None  # Unraid recorded its end
+    old = ("Notice [TOWER] - Parity-Check started", "2026-11-20T23:00:00.000Z")
+    assert parity_from_notices(_notices(old), None, now) is None  # no check lasts a week: its end was lost
+    assert parity_from_notices(_notices(), None, now) is None

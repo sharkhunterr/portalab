@@ -13,9 +13,11 @@ read access is enough) sent as ``x-api-key``. Unraid usually serves a self-signe
 * ``infrastructure.host``: the full picture (``HostReport``).
 """
 
+import re
 import time
 from collections.abc import Mapping, Sequence
-from datetime import UTC, datetime
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from portalab.capabilities.connector_sdk import CapabilityBinding, ServiceHandle, TestResult
@@ -135,7 +137,21 @@ class UnraidConnector(HttpConnector):
         return merged
 
     async def report(self, service: ServiceHandle, sections: Sequence[str] | None = None) -> HostReport:
-        return build_report(await self.gather(service, sections or tuple(SECTIONS)))
+        asked = sections or tuple(SECTIONS)
+        report = build_report(await self.gather(service, asked))
+        if "array" in asked and not (report.parity and (report.parity.running or report.parity.paused)):
+            # issue 572: since a reboot, Unraid's API may tell the counters of the boot (no check running)
+            # while a check runs — its « started » notice tells it, until the notice of its end
+            try:
+                notices, _ = await self.query(service, PARITY_NOTICES)
+            except ProviderAuthError:
+                raise
+            except Exception:
+                notices = {}
+            started = parity_from_notices(notices, report.parity)
+            if started is not None:
+                report = replace(report, parity=started)
+        return report
 
     async def test_connection(self, service: ServiceHandle) -> TestResult:
         try:
@@ -269,6 +285,77 @@ def _parity(raw: Mapping[str, Any], resync: Mapping[str, Any] | None = None) -> 
         started_at=started.isoformat() if started else None,
         elapsed_seconds=elapsed,
         remaining_seconds=remaining,
+    )
+
+
+# issue 572: the check told by Unraid's own notices (« Notice [TOWER] - Parity-Check started »), the latest
+# of the unread and of the archived ones, and the past checks' lengths (to tell how far this one should be)
+PARITY_NOTICES = """query PortalabParityNotices {
+  unread: notifications { list(filter: {type: UNREAD, offset: 0, limit: 60}) { subject timestamp } }
+  archived: notifications { list(filter: {type: ARCHIVE, offset: 0, limit: 60}) { subject timestamp } }
+  parityHistory { date status duration }
+}"""
+_CHECK = r"(parity[- ]?(check|sync)|read[- ]?check|data[- ]?rebuild)"
+_STARTED = re.compile(_CHECK + r".*\bstarted\b", re.IGNORECASE)
+_ENDED = re.compile(_CHECK + r".*\b(finished|completed|aborted|cancel+ed|stopped|ended|error)", re.IGNORECASE)
+NOTICE_LIFETIME = timedelta(days=7)  # a check never lasts that long: a lost end notice cannot hold it on
+
+
+def parity_from_notices(
+    data: Mapping[str, Any], known: ParityCheck | None, now: datetime | None = None
+) -> ParityCheck | None:
+    """The check under way when only Unraid's notices tell it: its latest « started » notice with no notice of
+    an end after it, more recent than the last check Unraid recorded; its progress estimated from the last
+    complete check's length. ``None`` when the notices tell nothing more."""
+    now = now or datetime.now(UTC)
+    notices = [
+        n
+        for box in ("unread", "archived")
+        for n in _list(_map(data.get(box)).get("list"))
+        if isinstance(n, Mapping)
+    ]
+    starts = [
+        t
+        for n in notices
+        if _STARTED.search(str(n.get("subject") or "")) and (t := parse_time(n.get("timestamp")))
+    ]
+    ends = [
+        t
+        for n in notices
+        if _ENDED.search(str(n.get("subject") or "")) and (t := parse_time(n.get("timestamp")))
+    ]
+    if not starts:
+        return None
+    started = max(starts)
+    if (ends and max(ends) >= started) or now - started > NOTICE_LIFETIME or started > now:
+        return None
+    history = [h for h in _list(data.get("parityHistory")) if isinstance(h, Mapping)]
+    recorded = [t for h in history if (t := parse_time(h.get("date")))]
+    if known is not None and known.started_at:
+        begun = parse_time(known.started_at)
+        if begun is not None:
+            recorded.append(begun + timedelta(seconds=known.elapsed_seconds or 0))
+    if recorded and max(recorded) >= started:  # Unraid recorded this check's end already
+        return None
+    lengths: list[tuple[datetime, float]] = []
+    for h in history:
+        ended, length = parse_time(h.get("date")), _number(h.get("duration"))
+        if str(h.get("status") or "").upper() == "COMPLETED" and ended is not None and length:
+            lengths.append((ended, length))
+    typical = max(lengths)[1] if lengths else None  # the latest complete check's length
+    elapsed = max(0.0, (now - started).total_seconds())
+    progress = round(min(99.0, 100 * elapsed / typical), 1) if typical else None
+    return ParityCheck(
+        status="running",
+        progress=progress,
+        errors=0,
+        speed=None,
+        running=True,
+        paused=False,
+        correcting=None,
+        started_at=started.isoformat(),
+        elapsed_seconds=elapsed,
+        remaining_seconds=max(0.0, typical - elapsed) if typical else None,
     )
 
 
