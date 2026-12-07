@@ -55,6 +55,67 @@
 
 ---
 
+# v1.14.0
+
+## Portalab v1.14.0 — chapters at hand, and a fresh start for the progression
+
+Every player has its chapters at hand: the previous and next ones, and their list, for a film, an
+audiobook or a book. The « playing now » widget shows what members play in the portal itself: books,
+audiobooks, the radio and live TV. Administrators can reset every member's progression to zero, after a
+backup and a confirmation.
+
+![A film in the portal's player: the chapter being watched in its bar, the previous and next chapters, the chapters' list open](https://raw.githubusercontent.com/sharkhunterr/portalab/v1.14.0/assets/screenshots/player-chapters.jpg)
+
+### Highlights
+
+- **Chapters in the film player.** The chapter being watched is named in the player's bar. Two buttons
+  (or the `,` / `.` and Page Up / Page Down keys) go to the previous and next chapter. A « Chapters »
+  button opens their list, with a picture and start time for each, the current one marked.
+- **Chapters in the audiobook player.** Chapter marks on the progress bar, and a « Chapters » list showing
+  where you are (« 3 / 10 ») and each chapter's length. Tap a chapter to go to it.
+- **Chapters in the book reader.** Under the page, the chapter being read, with the previous and next
+  chapter on either side. Its name opens the contents, the current chapter highlighted. The progress bar
+  marks where each part begins (EPUB and PDF).
+- **Everything that plays in « Playing now ».** Besides the media server's sessions, the widget shows the
+  books being read, the audiobooks and radio being listened to, and the live TV channels watched in the
+  portal, each with its cover. A new *What plays* setting picks all of it, or only video, audio or reading.
+- **Reset every member's progression.** *Administration → Engagement* has a « Danger zone » card. It
+  shows what the reset would erase: members, XP, Coins, items, achievements and cards. To confirm, the
+  administrator types RESET (or RÉINITIALISER), their password and a passphrase. A full backup is saved
+  first, encrypted with that passphrase. The progression is then erased in a single step, and the action
+  is written to the audit log. Accounts, services, media and settings are kept.
+
+![The book reader: its contents open, the chapter being read under the page](https://raw.githubusercontent.com/sharkhunterr/portalab/v1.14.0/assets/screenshots/reader-chapters.jpg)
+
+<img src="https://raw.githubusercontent.com/sharkhunterr/portalab/v1.14.0/assets/screenshots/phone-audiobook-chapters.jpg" alt="The phone app's audiobook player: chapter marks on the progress bar, the chapters' list open" width="320">
+
+![Resetting every member's progression: what will be erased, the word, the password and the backup's passphrase](https://raw.githubusercontent.com/sharkhunterr/portalab/v1.14.0/assets/screenshots/progression-reset.jpg)
+
+### Closed issues
+
+#### Fixed
+- `bug` On a phone, *My progression* and the engagement administration no longer slide sideways when the
+  operations journal shows a campaign's gain.
+- `bug` Animated backgrounds adjust to a slow device within two seconds instead of staying jerky. The
+  nightly regression run now finishes on a test machine without a graphics card.
+
+#### New
+- `feat` Every player has its chapters at hand: previous and next chapter, and their list, for a film, an
+  audiobook or a book, with the current chapter shown.
+- `feat` « Playing now » shows books, audiobooks, the radio and live TV played in the portal, with a filter
+  by kind of media.
+- `feat` Administrators can reset every member's progression to zero after a backup and a confirmation.
+  This covers XP, levels, Contribution, Coins and shop purchases, achievements, quests, streaks, cards and
+  boosters.
+
+### Upgrading
+- `docker compose pull && docker compose up -d` (the migrations run before Portalab restarts).
+- The reset needs the database role Portalab connects with to own its tables, which is what the provided
+  Compose file sets up. The reset's backup goes with the others, under *Administration → Backups*. It can
+  only be restored in full, on a new portal.
+
+---
+
 # v1.13.0
 
 ## Portalab v1.13.0 — live TV, with the other media
