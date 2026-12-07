@@ -480,6 +480,22 @@ class LiveSitting(MediaBase):
     ended_at: Mapped[datetime | None] = mapped_column(TZDateTime)
 
 
+class MetadataImage(MediaBase):
+    """Issue 571: which stored picture is a metadata provider's image (TMDB, fanart.tv) at a size — so a
+    picture fetched once is served from the blob store after a restart too (the link lived in memory only:
+    every picture was fetched again, the stored ones never read nor removed). ``used_at`` says when it was
+    last served (to the day): one unused for a long while is swept with its file."""
+
+    __tablename__ = "metadata_images"
+    __table_args__ = (Index("ix_metadata_images_used", "used_at"),)
+
+    ref: Mapped[str] = mapped_column(String(500), primary_key=True)
+    size: Mapped[str] = mapped_column(String(32), primary_key=True)  # a size, or « preview »/« full »
+    blob_key: Mapped[str] = mapped_column(String(120), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(TZDateTime, nullable=False)
+    used_at: Mapped[datetime] = mapped_column(TZDateTime, nullable=False)
+
+
 class TasteVerdict(MediaBase):
     """Issue 190: what a member said of a work — ``like``, ``dislike`` (not for me) or ``later`` (to watch,
     read or play later). One per member and work (a film, a series, a book, a game…: an episode's goes to its

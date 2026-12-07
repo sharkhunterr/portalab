@@ -20,6 +20,7 @@ from portalab.capabilities.registry import CapabilityRegistry
 from portalab.core.blobstore import BlobStore
 from portalab.core.db import Database
 from portalab.core.time import Clock, utc_now
+from portalab.modules.media.insights.image_cache import MetadataImageCache
 from portalab.modules.media.insights.progress import Progress
 from portalab.modules.media.models import Activity, ExternalId, MediaObject, ObjectMetadata
 from portalab.modules.media.observability import log, metrics
@@ -63,7 +64,8 @@ class MetadataEnricher:
         self.language = language
         self.blobs = blobs
         self.clock = clock
-        self._images: dict[tuple[str, str], str] = {}
+        # issue 571: which stored picture is which, kept in the database (it was lost at every restart)
+        self.pictures = MetadataImageCache(database, blobs, clock) if blobs is not None else None
         self._posters: dict[tuple[Any, ...], dict[str, Any]] = {}
         self.progress = Progress(database)
 
@@ -321,21 +323,14 @@ class MetadataEnricher:
         providers = self.capabilities.system_providers(ARTWORK)
         if not providers:
             raise LookupError("no artwork provider")
-        key = (ref, "preview" if preview else "full")
-        if self.blobs is not None and key in self._images:
-            try:
-                return await self.blobs.get(self._images[key])
-            except Exception:
-                self._images.pop(key, None)
+        key = (f"artwork:{ref}", "preview" if preview else "full")
+        if self.pictures is not None and (cached := await self.pictures.get(key)) is not None:
+            return cached
         data: bytes = unwrap(
             await asyncio.wait_for(providers[0].provider.fetch_artwork(ref, preview), timeout=TIMEOUT * 2)
         )
-        if self.blobs is not None:
-            content = "image/png" if ref.endswith(".png") else "image/jpeg"
-            stored = await self.blobs.put("media-metadata", data, content_type=content)
-            if len(self._images) > 5000:
-                self._images.clear()
-            self._images[key] = stored.key
+        if self.pictures is not None:
+            await self.pictures.put(key, data, "image/png" if ref.endswith(".png") else "image/jpeg")
         return data
 
     async def image(self, ref: str, size: str) -> bytes:
@@ -344,16 +339,10 @@ class MetadataEnricher:
         if found is None:
             raise LookupError("no metadata provider")
         key = (ref, size)
-        if self.blobs is not None and key in self._images:
-            try:
-                return await self.blobs.get(self._images[key])
-            except Exception:
-                self._images.pop(key, None)
+        if self.pictures is not None and (cached := await self.pictures.get(key)) is not None:
+            return cached
         fetch = getattr(found[1], "fetch_image", None) or found[1].portrait
         data: bytes = unwrap(await asyncio.wait_for(fetch(ref, size), timeout=TIMEOUT))
-        if self.blobs is not None:
-            stored = await self.blobs.put("media-metadata", data, content_type="image/jpeg")
-            if len(self._images) > 5000:
-                self._images.clear()
-            self._images[key] = stored.key
+        if self.pictures is not None:
+            await self.pictures.put(key, data, "image/jpeg")
         return data

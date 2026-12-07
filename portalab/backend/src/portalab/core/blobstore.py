@@ -104,6 +104,25 @@ class FileSystemBlobStore:
             return False
         return True
 
+    async def keys(self, namespace: str) -> AsyncIterator[str]:
+        """Issue 571: every blob of a namespace (its key) — for a sweep of the ones nobody points at."""
+        if not _NAMESPACE.fullmatch(namespace):
+            raise InvalidBlobKey(f"invalid blob namespace {namespace!r}")
+        folder = self.root / namespace
+        names = await anyio.to_thread.run_sync(_digests, folder)
+        for digest in names:
+            yield f"{namespace}/{digest}"
+
+
+def _digests(folder: Path) -> list[str]:
+    if not folder.is_dir():
+        return []
+    return sorted(
+        path.name
+        for path in folder.glob("??/*")
+        if path.is_file() and _KEY.fullmatch(f"x/{path.name}") and path.parent.name == path.name[:2]
+    )
+
 
 def _atomic_write(path: Path, data: bytes) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)

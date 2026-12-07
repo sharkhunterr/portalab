@@ -726,6 +726,10 @@ class MediaModule:
         async def images() -> None:  # 027: covers whose fetch failed are tried again
             await self.images.backfill()
 
+        async def metadata_pictures() -> None:
+            if self.enricher.pictures is not None:
+                await self.enricher.pictures.sweep()
+
         # #256: books and audiobooks left without a word end, their minutes counted (#259: the radio too)
         async def sittings() -> None:
             while await self.books.sweep():
@@ -771,6 +775,15 @@ class MediaModule:
             ),
             register_periodic(
                 jobs, self.database, "media.images_backfill", timedelta(hours=1), images, owner=OWNER
+            ),
+            register_periodic(  # issue 571: the metadata pictures unused for long, and orphan files, go
+                jobs,
+                self.database,
+                "media.metadata_images_sweep",
+                timedelta(days=1),
+                metadata_pictures,
+                owner=OWNER,
+                timeout_seconds=1800,
             ),
             register_periodic(
                 jobs, self.database, "media.request_faces", timedelta(hours=6), request_faces, owner=OWNER
