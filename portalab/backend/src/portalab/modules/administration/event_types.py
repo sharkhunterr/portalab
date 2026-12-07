@@ -16,6 +16,7 @@ register_event_types(
     "admin.firstrun_completed",
     "admin.import_performed",
     "admin.export_performed",
+    "admin.progression_reset",  # issue 557: every member back to zero (counts and the backup only)
     retention_class="business",
     visibility_class="restricted",
 )

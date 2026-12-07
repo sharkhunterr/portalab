@@ -39,6 +39,7 @@ from portalab.capabilities.observability import (
     default_observables,
 )
 from portalab.capabilities.privacy_participants import ERASURE_CAPABILITY, EXPORT_CAPABILITY
+from portalab.capabilities.progression_reset import CAPABILITY as PROGRESSION_RESET
 from portalab.capabilities.registry import CapabilityRegistry
 from portalab.capabilities.search import SearchRegistry, default_search
 from portalab.capabilities.terms import CAPABILITY as TERMS
@@ -90,6 +91,7 @@ from portalab.modules.marketplace.projects.service import Projects
 from portalab.modules.marketplace.purchase.service import AlreadyOwned, Purchases
 from portalab.modules.marketplace.refunds.service import Refunds
 from portalab.modules.marketplace.requests.service import Requests
+from portalab.modules.marketplace.reset import MarketplaceReset
 from portalab.modules.marketplace.resolution.service import Resolution
 from portalab.modules.marketplace.revocation.service import Revocations
 from portalab.modules.marketplace.settings import SETTINGS, MarketplaceConfig
@@ -410,6 +412,14 @@ class MarketplaceModule:
         for capability in (ERASURE_CAPABILITY, EXPORT_CAPABILITY):
             if not any(p.instance_ref == INSTANCE for p in self.capabilities.system_providers(capability)):
                 self.capabilities.provide(capability, participant, instance_ref=INSTANCE, owner=OWNER)
+        if not any(p.instance_ref == INSTANCE for p in self.capabilities.system_providers(PROGRESSION_RESET)):
+            # issue 557: every member back to zero
+            self.capabilities.provide(
+                PROGRESSION_RESET,
+                MarketplaceReset(self.activation, self.cosmetics),
+                instance_ref=INSTANCE,
+                owner=OWNER,
+            )
         for key, label in CATEGORIES.items():
             if default_categories.get(key) is None:
                 declare_category(key, OWNER, label, default_channels=("portal", "email"))

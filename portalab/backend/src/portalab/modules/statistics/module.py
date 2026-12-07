@@ -28,6 +28,7 @@ from portalab.capabilities.observability import (
     default_observables,
 )
 from portalab.capabilities.privacy_participants import ERASURE_CAPABILITY, EXPORT_CAPABILITY
+from portalab.capabilities.progression_reset import CAPABILITY as PROGRESSION_RESET
 from portalab.capabilities.registry import CapabilityRegistry
 from portalab.capabilities.retention import RetentionTarget, default_retention_targets
 from portalab.capabilities.search import SearchRegistry, default_search
@@ -53,6 +54,7 @@ from portalab.modules.statistics.provider.provider import Provider
 from portalab.modules.statistics.search import StatisticsSearchProvider
 from portalab.modules.statistics.settings import SETTINGS, StatisticsConfig
 from portalab.modules.statistics.unlock.evaluator import UnlockEvaluator
+from portalab.modules.statistics.unlock.reset import StatisticsReset
 from portalab.modules.statistics.widgets import CARD, StatisticCard
 from portalab.modules.statistics.wrapped.service import WrappedService
 
@@ -151,6 +153,13 @@ class StatisticsModule:
                 p.instance_ref == "statistics" for p in self.capabilities.system_providers(capability)
             ):
                 self.capabilities.provide(capability, participant, instance_ref="statistics", owner=OWNER)
+        if not any(
+            p.instance_ref == "statistics" for p in self.capabilities.system_providers(PROGRESSION_RESET)
+        ):
+            # issue 557: what a level or an achievement unlocked locks again
+            self.capabilities.provide(
+                PROGRESSION_RESET, StatisticsReset(), instance_ref="statistics", owner=OWNER
+            )
         months = lambda: timedelta(days=31 * max(1, self.config.bucket_retention_months))  # noqa: E731
         for name, table, column in (
             ("statistics.buckets", "stats.buckets", "bucket_day"),

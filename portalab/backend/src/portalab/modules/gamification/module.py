@@ -39,6 +39,7 @@ from portalab.capabilities.observability import (
     default_observables,
 )
 from portalab.capabilities.privacy_participants import ERASURE_CAPABILITY, EXPORT_CAPABILITY
+from portalab.capabilities.progression_reset import CAPABILITY as PROGRESSION_RESET
 from portalab.capabilities.registry import CapabilityRegistry
 from portalab.capabilities.retention import RetentionTarget, default_retention_targets
 from portalab.capabilities.search import SearchRegistry, default_search
@@ -90,6 +91,7 @@ from portalab.modules.gamification.notify import CATEGORIES, SERIES_S, Notifier
 from portalab.modules.gamification.observability import log
 from portalab.modules.gamification.privacy.participant import GamificationParticipant
 from portalab.modules.gamification.progression.level_up import level_up_summary
+from portalab.modules.gamification.progression.reset import GamificationReset
 from portalab.modules.gamification.progression.service import ProgressionService
 from portalab.modules.gamification.progression.summary import ProgressionChanges
 from portalab.modules.gamification.quests.service import Quests
@@ -254,6 +256,11 @@ class GamificationModule:
         for capability in (ERASURE_CAPABILITY, EXPORT_CAPABILITY):
             if not any(p.instance_ref == INSTANCE for p in self.capabilities.system_providers(capability)):
                 self.capabilities.provide(capability, participant, instance_ref=INSTANCE, owner=OWNER)
+        if not any(p.instance_ref == INSTANCE for p in self.capabilities.system_providers(PROGRESSION_RESET)):
+            # issue 557: every member back to zero
+            self.capabilities.provide(
+                PROGRESSION_RESET, GamificationReset(), instance_ref=INSTANCE, owner=OWNER
+            )
         if not any(
             p.instance_ref == INSTANCE for p in self.capabilities.system_providers(PREFERENCE_CAPABILITY)
         ):

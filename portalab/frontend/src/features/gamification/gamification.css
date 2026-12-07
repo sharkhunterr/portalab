@@ -2666,3 +2666,22 @@
   color: var(--color-text-muted);
   font-size: var(--font-size-xs);
 }
+
+/* issue 557: the danger zone — every member's progression back to zero */
+.progression-reset {
+  display: grid;
+  gap: var(--space-3);
+}
+.progression-reset p {
+  margin: 0;
+}
+.progression-reset__list,
+.progression-reset__details ul {
+  margin: 0;
+  padding-inline-start: var(--space-5);
+  color: var(--color-text-muted);
+}
+.progression-reset__details summary {
+  cursor: pointer;
+  color: var(--color-accent);
+}

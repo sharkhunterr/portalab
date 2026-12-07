@@ -80,6 +80,11 @@ class SettingRegistry:
         other scopes) — 027 US11: a theme sold in the Marketplace may only be chosen by its owners."""
         self._user_validators[key] = (validator, owner)
 
+    def user_validated(self) -> list[str]:
+        """The settings whose user values are checked against the user (issue 557: checked again when what
+        they own changes)."""
+        return sorted(self._user_validators)
+
     async def dynamic_errors(self, key: str, value: Any, *, user_ref: str | None = None) -> list[str]:
         errors: list[str] = []
         if (entry := self._validators.get(key)) is not None:

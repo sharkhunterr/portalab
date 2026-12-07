@@ -19742,6 +19742,123 @@
         "title": "ProgressionOut",
         "type": "object"
       },
+      "ProgressionResetIn": {
+        "additionalProperties": false,
+        "properties": {
+          "confirm": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Confirm",
+            "type": "string"
+          },
+          "passphrase": {
+            "maxLength": 512,
+            "minLength": 12,
+            "title": "Passphrase",
+            "type": "string"
+          },
+          "password": {
+            "maxLength": 1024,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "confirm",
+          "password",
+          "passphrase"
+        ],
+        "title": "ProgressionResetIn",
+        "type": "object"
+      },
+      "ProgressionResetOut": {
+        "properties": {
+          "backup": {
+            "title": "Backup",
+            "type": "string"
+          },
+          "erased": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "type": "object"
+            },
+            "title": "Erased",
+            "type": "object"
+          },
+          "members": {
+            "title": "Members",
+            "type": "integer"
+          },
+          "preferences": {
+            "title": "Preferences",
+            "type": "integer"
+          },
+          "reset": {
+            "title": "Reset",
+            "type": "string"
+          },
+          "rows": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "type": "object"
+            },
+            "title": "Rows",
+            "type": "object"
+          }
+        },
+        "required": [
+          "reset",
+          "members",
+          "erased",
+          "rows",
+          "backup",
+          "preferences"
+        ],
+        "title": "ProgressionResetOut",
+        "type": "object"
+      },
+      "ProgressionResetPreviewOut": {
+        "properties": {
+          "backup": {
+            "title": "Backup",
+            "type": "boolean"
+          },
+          "counts": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "integer"
+              },
+              "type": "object"
+            },
+            "title": "Counts",
+            "type": "object"
+          },
+          "members": {
+            "title": "Members",
+            "type": "integer"
+          },
+          "words": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Words",
+            "type": "object"
+          }
+        },
+        "required": [
+          "members",
+          "counts",
+          "backup",
+          "words"
+        ],
+        "title": "ProgressionResetPreviewOut",
+        "type": "object"
+      },
       "ProjectAdminFundingOut": {
         "properties": {
           "amount": {
@@ -35064,6 +35181,69 @@
         "summary": "Progress",
         "tags": [
           "gamification-admin"
+        ]
+      }
+    },
+    "/api/v1/admin/gamification/progression-reset": {
+      "post": {
+        "description": "The word first, then the password (step-up, the sign-in's throttling with it), then the reset.",
+        "operationId": "progression_reset_api_v1_admin_gamification_progression_reset_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProgressionResetIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgressionResetOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Progression Reset",
+        "tags": [
+          "administration"
+        ]
+      }
+    },
+    "/api/v1/admin/gamification/progression-reset/preview": {
+      "get": {
+        "operationId": "progression_reset_preview_api_v1_admin_gamification_progression_reset_preview_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgressionResetPreviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Progression Reset Preview",
+        "tags": [
+          "administration"
         ]
       }
     },

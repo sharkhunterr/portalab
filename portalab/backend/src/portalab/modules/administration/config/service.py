@@ -451,6 +451,30 @@ class ConfigService:
     async def snapshot(self, keys: Iterable[str]) -> Mapping[str, Any]:
         return {key: (await self.get(key)).value for key in keys}
 
+    async def drop_invalid_user_values(self, actor: Principal, *, reason: str) -> int:
+        """Issue 557: every member's own value a user validator now refuses — a look sold in the shop that its
+        member no longer owns — is unset (the default then applies); answers how many were."""
+        keys = self.registry.user_validated()
+        if not keys:
+            return 0
+        async with self.database.session() as session:
+            rows = (
+                (await session.execute(select(Setting).where(Setting.scope == "user", Setting.key.in_(keys))))
+                .scalars()
+                .all()
+            )
+        changes = []
+        for row in rows:
+            declaration = self.registry.declaration(row.key)
+            value = self.decode(declaration, row)
+            if value is MISSING or value is None:
+                continue
+            if await self.registry.dynamic_errors(row.key, value, user_ref=row.scope_ref):
+                changes.append(Change(row.key, None, "user", row.scope_ref, unset=True))
+        if changes:
+            await self.apply(changes, actor, admin_change=False, reason=reason)
+        return len(changes)
+
     async def delete_user_values(self, session: AsyncSession, user_id: UUID) -> int:
         result = await session.execute(
             delete(Setting).where(Setting.scope == "user", Setting.scope_ref == str(user_id))

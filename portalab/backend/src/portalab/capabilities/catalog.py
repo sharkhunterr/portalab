@@ -24,6 +24,7 @@ from portalab.capabilities import (
     observability,
     plugins,
     privacy_participants,
+    progression_reset,
     retro,
     search,
     service_data,
@@ -49,6 +50,7 @@ KERNEL_SPECS: tuple[CapabilitySpec, ...] = (
     household.PROFILE_ACCOUNTS_SPEC,
     privacy_participants.ERASURE_SPEC,
     privacy_participants.EXPORT_SPEC,
+    progression_reset.SPEC,  # issue 557: every member's progression back to zero
     user_grants.SPEC,
     user_grants.ROLES_SPEC,
     confirmations.SPEC,

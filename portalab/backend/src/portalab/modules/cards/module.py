@@ -21,6 +21,7 @@ from portalab.capabilities.events import (
 from portalab.capabilities.marketplace import ProductType, ProductTypeRegistry, default_product_types
 from portalab.capabilities.media_core import CARD_FACES, CONTENT_BOOSTERS
 from portalab.capabilities.privacy_participants import ERASURE_CAPABILITY, EXPORT_CAPABILITY
+from portalab.capabilities.progression_reset import CAPABILITY as PROGRESSION_RESET
 from portalab.capabilities.registry import CapabilityRegistry
 from portalab.core.blobstore import BlobStore
 from portalab.core.db import Database
@@ -49,6 +50,7 @@ from portalab.modules.cards.packs import (
     Packs,
 )
 from portalab.modules.cards.participant import CardsParticipant
+from portalab.modules.cards.reset import CardsReset
 from portalab.modules.cards.roles import RoleArt
 from portalab.modules.cards.search import RoleSearch
 from portalab.modules.cards.service import CardFaces, CardService
@@ -137,6 +139,9 @@ class CardsModule:
         for capability in (ERASURE_CAPABILITY, EXPORT_CAPABILITY):
             if not any(p.instance_ref == "cards" for p in self.capabilities.system_providers(capability)):
                 self.capabilities.provide(capability, participant, instance_ref="cards", owner=OWNER)
+        if not any(p.instance_ref == "cards" for p in self.capabilities.system_providers(PROGRESSION_RESET)):
+            # issue 557: every member back to zero
+            self.capabilities.provide(PROGRESSION_RESET, CardsReset(), instance_ref="cards", owner=OWNER)
         if not any(p.instance_ref == "cards" for p in self.capabilities.system_providers(HOUSEHOLD_POT)):
             # issue 443: a master's switch of its household economy, the card packs' side
             self.capabilities.provide(HOUSEHOLD_POT, self.packs, instance_ref="cards", owner=OWNER)

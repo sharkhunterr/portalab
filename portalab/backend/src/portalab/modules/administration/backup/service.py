@@ -210,32 +210,61 @@ class BackupService:
             )
 
         async def work(run: Run) -> dict[str, Any]:
-            site = await self._site()
-            stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M")
-            target = self.folder / f"{_slug(site)}-{stamp}{SUFFIX}"
-            manifest = await archive.create(
-                self.database,
-                self.data_dir,
-                self._key,
-                target,
-                passphrase,
-                options=options,
-                heads=await self.versions.current(),
-                site=site,
-                portalab=self.portalab,
-                progress=self._progress(run),
-            )
-            summary = {
-                "name": target.name,
-                "bytes": target.stat().st_size,
-                "tables": len(manifest.tables),
-                "counts": manifest.counts,
-                "options": manifest.options,
-            }
-            await self._audit(actor, "admin.backup_created", summary)
-            return summary
+            return await self._create(actor, passphrase, options, run)
 
         return self._start("create", work)
+
+    async def save_now(self, actor: Principal, passphrase: str, *, reason: str) -> dict[str, Any]:
+        """Issue 557: a backup made there and then, awaited — the progression reset's, before it erases: the
+        data without the media images nor the technical history, named after ``reason``. Refused while another
+        save or restore runs; a failure is raised (the reset then erases nothing)."""
+        if len(passphrase) < 12:
+            raise BackupRefused(
+                "The passphrase needs 12 characters at least.", code="backup.passphrase_short"
+            )
+        if self.run is not None and self.run.state == "running":
+            raise BackupBusy("A backup or a restore is already running.")
+        run = Run("create")
+        self.run = run
+        try:
+            run.result = await self._create(
+                actor, passphrase, Options(history=False, media=False), run, reason
+            )
+        except BaseException as exc:
+            run.state = "failed"
+            run.error = {"code": str(getattr(exc, "code", "backup.failed")), "message": type(exc).__name__}
+            raise
+        run.state = "done"
+        return run.result
+
+    async def _create(
+        self, actor: Principal, passphrase: str, options: Options, run: Run, reason: str = ""
+    ) -> dict[str, Any]:
+        site = await self._site()
+        stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S" if reason else "%Y%m%d-%H%M")
+        named = f"-{_slug(reason)}" if reason else ""
+        target = self.folder / f"{_slug(site)}-{stamp}{named}{SUFFIX}"
+        manifest = await archive.create(
+            self.database,
+            self.data_dir,
+            self._key,
+            target,
+            passphrase,
+            options=options,
+            heads=await self.versions.current(),
+            site=site,
+            portalab=self.portalab,
+            progress=self._progress(run),
+        )
+        summary = {
+            "name": target.name,
+            "bytes": target.stat().st_size,
+            "tables": len(manifest.tables),
+            "counts": manifest.counts,
+            "options": manifest.options,
+        }
+        await self._audit(actor, "admin.backup_created", summary)
+        return summary
 
     def start_restore(self, name: str, passphrase: str, chosen: Iterable[str] | None = None) -> Run:
         """``chosen``: the blocks to bring (issue 392), and what they need; ``None``: everything."""

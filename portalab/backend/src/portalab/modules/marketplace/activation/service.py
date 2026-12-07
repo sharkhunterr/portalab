@@ -186,7 +186,11 @@ class Activation:
         return copy
 
     async def deactivate(self, ownership: Ownership) -> None:
-        view = await self.view(ownership)
+        await self.deactivate_view(await self.view(ownership))
+
+    async def deactivate_view(self, view: OwnershipView) -> None:
+        """The product type's effect withdrawn (a failure logged, never raised) — issue 557: also for an
+        ownership the progression reset erased, from what it was."""
         product_type = self.types.get(view.product_type)
         if product_type is None:
             return

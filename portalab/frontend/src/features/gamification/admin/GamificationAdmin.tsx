@@ -2,11 +2,13 @@ import { useSearchParams } from "react-router";
 import { AdminPage, AdminTabs } from "../../../design-system/admin/AdminKit";
 import { Icon } from "../../../design-system/components/Icon";
 import { useT } from "../../../i18n/hooks/useT";
+import { useHasPermission } from "../../authz/useMyPermissions";
 import { AchievementsPanel, QuestsPanel } from "./AchievementsPanel";
 import { ActionRules } from "./ActionRules";
 import { HouseholdGrouping } from "./HouseholdGrouping";
 import { LevelsPanel } from "./LevelsPanel";
 import { Overview } from "./Overview";
+import { ProgressionReset } from "./ProgressionReset";
 import { ProgressionTuner } from "./ProgressionTuner";
 import { StreakPanel } from "./StreakPanel";
 import "../gamification.css";
@@ -34,10 +36,12 @@ function storedMode(): "simple" | "detailed" {
 /**
  * ``/admin/gamification`` (spec 013; 027 redesign): two ways to tune the economy — **simple** (shape the
  * progression curve: one pace for every gain, level rewards, streaks) or **detailed** (also the XP of each
- * action and the level formula) — plus the overview (curves, anomalies), achievements and quests.
+ * action and the level formula) — plus the overview (curves, anomalies), achievements and quests. Issue 557:
+ * the overview ends on a « danger zone » — every member's progression back to zero.
  */
 export default function GamificationAdmin() {
   const t = useT();
+  const resettable = useHasPermission("economy.manage"); // issue 557: the danger zone (the server decides)
   const [params, setParams] = useSearchParams();
   const mode =
     params.get("mode") === "detailed" || (!params.get("mode") && storedMode() === "detailed")
@@ -90,6 +94,7 @@ export default function GamificationAdmin() {
         <>
           <HouseholdGrouping />
           <Overview />
+          {resettable ? <ProgressionReset /> : null}
         </>
       ) : null}
       {tab === "gains" ? (

@@ -61,6 +61,7 @@ from portalab.capabilities.observability import (
     default_observables,
 )
 from portalab.capabilities.privacy_participants import ERASURE_CAPABILITY, EXPORT_CAPABILITY
+from portalab.capabilities.progression_reset import CAPABILITY as PROGRESSION_RESET
 from portalab.capabilities.record_sink import SinkRegistry, default_sinks
 from portalab.capabilities.registry import CapabilityRegistry
 from portalab.capabilities.retention import RetentionTarget, default_retention_targets
@@ -185,6 +186,7 @@ from portalab.modules.media.requests.moderation import RequestModeration
 from portalab.modules.media.requests.quota import RequestQuota
 from portalab.modules.media.requests.service import Requests, RequestSink
 from portalab.modules.media.requests.watched import LeavingWatched, RequestWatched
+from portalab.modules.media.reset import MediaReset
 from portalab.modules.media.restrictions import GatedSearch, GatedWidget, TitleGate
 from portalab.modules.media.retro_games import LibraryGames
 from portalab.modules.media.reviews.service import ReviewService
@@ -572,6 +574,11 @@ class MediaModule:
         for capability in (ERASURE_CAPABILITY, EXPORT_CAPABILITY):
             if not any(p.instance_ref == "media" for p in self.capabilities.system_providers(capability)):
                 self.capabilities.provide(capability, participant, instance_ref="media", owner=OWNER)
+        if not any(p.instance_ref == "media" for p in self.capabilities.system_providers(PROGRESSION_RESET)):
+            # issue 557: what the shop credited and is not spent goes with the purchases
+            self.capabilities.provide(
+                PROGRESSION_RESET, MediaReset(clock=self.clock), instance_ref="media", owner=OWNER
+            )
         default_retention_targets.register(
             RetentionTarget(
                 "media.playback_sessions",

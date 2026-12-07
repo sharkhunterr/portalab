@@ -49,6 +49,7 @@ from portalab.modules.administration.overview.panels import (
 )
 from portalab.modules.administration.overview.service import ControlCenter
 from portalab.modules.administration.policies.service import PolicyService
+from portalab.modules.administration.progression_reset import ProgressionReset
 from portalab.modules.administration.toggles.service import ToggleService
 
 OWNER = "module:administration"
@@ -102,6 +103,10 @@ class AdministrationModule:
         self.import_export = ImportExportService(self.config, audit, events, clock=clock)
         self.first_run = FirstRunService(database, capabilities, self.config, audit, events, clock=clock)
         self.backups: BackupService | None = None  # issue 247: set by the wiring (it knows the data folder)
+        # issue 557: every member back to zero, after a backup
+        self.progression_reset = ProgressionReset(
+            database, capabilities, audit, events, self.config, lambda: self.backups, clock=clock
+        )
         self.control_center = ControlCenter(capabilities, authorizer, timeout_ms=panel_timeout_ms)
         self.clock = clock
 

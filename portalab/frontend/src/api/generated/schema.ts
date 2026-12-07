@@ -1642,6 +1642,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/gamification/progression-reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Progression Reset
+         * @description The word first, then the password (step-up, the sign-in's throttling with it), then the reset.
+         */
+        post: operations["progression_reset_api_v1_admin_gamification_progression_reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/gamification/progression-reset/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Progression Reset Preview */
+        get: operations["progression_reset_preview_api_v1_admin_gamification_progression_reset_preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/gamification/quests": {
         parameters: {
             query?: never;
@@ -21085,6 +21122,55 @@ export interface components {
             /** Xp */
             xp: number;
         };
+        /** ProgressionResetIn */
+        ProgressionResetIn: {
+            /** Confirm */
+            confirm: string;
+            /** Passphrase */
+            passphrase: string;
+            /** Password */
+            password: string;
+        };
+        /** ProgressionResetOut */
+        ProgressionResetOut: {
+            /** Backup */
+            backup: string;
+            /** Erased */
+            erased: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            };
+            /** Members */
+            members: number;
+            /** Preferences */
+            preferences: number;
+            /** Reset */
+            reset: string;
+            /** Rows */
+            rows: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            };
+        };
+        /** ProgressionResetPreviewOut */
+        ProgressionResetPreviewOut: {
+            /** Backup */
+            backup: boolean;
+            /** Counts */
+            counts: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            };
+            /** Members */
+            members: number;
+            /** Words */
+            words: {
+                [key: string]: string;
+            };
+        };
         /** ProjectAdminFundingOut */
         ProjectAdminFundingOut: {
             /** Amount */
@@ -28045,6 +28131,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    progression_reset_api_v1_admin_gamification_progression_reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProgressionResetIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgressionResetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    progression_reset_preview_api_v1_admin_gamification_progression_reset_preview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgressionResetPreviewOut"];
                 };
             };
         };
