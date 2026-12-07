@@ -109,6 +109,10 @@ something act as the system and are written to the audit log. Bulk and destructi
 - `feat` Console commands for members and sessions, and for the Admin's login and two-step verification.
 - `feat` Console commands for a test e-mail and for listing and pruning backups.
 
+#### Documentation and tooling
+- `doc` The README, the Docker Hub page and the getting-started guide present the console. The getting-started
+  guide also explains how an Admin who is locked out gets back in.
+
 ### Upgrading
 - `docker compose pull && docker compose up -d`. Nothing else to do: no migration in this release.
 - The commands run in the Portalab container: `docker exec -it portalab portalab <command>` on a running

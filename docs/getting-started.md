@@ -175,6 +175,18 @@ When single sign-on is set up (Authentik or any OpenID Connect provider), the pa
 
 How new members arrive depends on the access mode you chose: with open sign-up they create their own account and verify it by e-mail; by invitation, you create accounts (or create them from your services' accounts) and each member activates theirs with a link.
 
+**The Admin forgot their password, or lost their phone?** Nobody can reset the Admin from the administration,
+so the server's console does it:
+
+```bash
+docker exec -it portalab portalab admin show                                # the Admin's login, if forgotten too
+docker exec -it portalab portalab admin reset-password --login <login>      # prompts for the new password
+docker exec -it portalab portalab admin mfa-off --login <login>             # phone and recovery codes lost
+```
+
+Every session of the Admin is signed out, and the change is written to the audit log. After too many wrong
+attempts, `portalab security blocks list` and `security blocks lift <login>` lift the sign-in block.
+
 ## Upgrading
 
 Portalab upgrades its own database: pull the new image and start again.
@@ -221,7 +233,7 @@ Details, command-line equivalents and the portal reset are in [Running the porta
 - [Services and integrations](admin/services.md): connect Plex, Jellyfin, Seerr, the *arr apps and more.
 - [Members and roles](admin/members-and-roles.md): accounts, access, roles and permissions.
 - [Customization](admin/customization.md): themes, visual packs, the members' dashboard.
-- [Running the portal](admin/operations.md): backups, monitoring, logs, security.
+- [Running the portal](admin/operations.md): backups, monitoring, logs, security, and the operator console (`portalab status`, `jobs`, `services`, `users`…).
 - Share the [member guides](members/media.md) with your community.
 
 Next: [Configuration](configuration.md) · [Services and integrations](admin/services.md) · [Documentation index](README.md)

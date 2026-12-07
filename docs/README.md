@@ -13,7 +13,7 @@ developers.
 | --- | --- |
 | [Getting started](getting-started.md) | Docker Compose, secrets, the arrival wizard, upgrading, backups |
 | [Configuration](configuration.md) | the few environment variables, reverse proxies, going on the internet |
-| [Operations](admin/operations.md) | backups and imports, maintenance, observability, audit, security blocks, incidents and alerts |
+| [Operations](admin/operations.md) | backups and imports, maintenance, observability, audit, security blocks, incidents and alerts, the operator console |
 
 ## For members
 

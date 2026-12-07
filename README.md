@@ -305,6 +305,36 @@ database (and in its backups).
 
 More in [docs/configuration.md](docs/configuration.md).
 
+## From the server's console
+
+The administration does everything day to day; the server's command line is there for the rest. It shows
+how the portal stands, handles the background jobs, the services, the members and their sessions, e-mail
+and backups. It also gets a locked-out Admin back in: a forgotten password, or a lost phone.
+
+```bash
+docker exec -it portalab portalab status                         # version, migrations, worker, problems
+docker exec -it portalab portalab jobs failed                    # what failed in the background, and why
+docker exec -it portalab portalab services test plex             # check a connection, nothing stored
+docker exec -it portalab portalab admin reset-password --login <admin>   # the Admin forgot their password
+```
+
+| Area | Commands |
+| --- | --- |
+| State | `status` · `services list` · `services test <name>` |
+| Background jobs | `jobs list` · `jobs failed` · `jobs retry` · `jobs run <kind>` |
+| Upkeep | `services sync <name>` · `search reindex` · `images retry` · `gamification recompute` · `retention run` |
+| Members | `users list` · `users suspend` · `users reactivate` · `sessions list` · `sessions revoke` |
+| The Admin | `admin show` · `admin reset-password` · `admin mfa-off` |
+| E-mail and backups | `email test <address>` · `archive list` · `archive prune --keep N` · `archive create` · `archive restore` |
+
+- **Reading commands** change nothing and take `--json`, for a script or Home Assistant.
+- **Commands that change something** act as the system and are written to the audit log. Bulk and
+  destructive ones ask to be confirmed (`--yes` in a script).
+- **No secret is printed**, and no password is ever typed on the command line.
+
+`portalab --help` lists them all. Each one is explained in
+[Operations](docs/admin/operations.md#the-operator-console).
+
 ## On the internet
 
 Put Portalab behind a reverse proxy that terminates TLS (Nginx Proxy Manager, Traefik, Caddy…), declare

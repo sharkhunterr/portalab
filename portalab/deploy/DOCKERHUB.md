@@ -49,6 +49,11 @@ Then open `http://<server>:8080` from your local network: the arrival wizard cre
   [`.env.example`](https://github.com/sharkhunterr/portalab/blob/main/portalab/deploy/.env.example) lists them.
 - **Upgrade**: `docker compose pull && docker compose up -d` — the migrations run before Portalab restarts.
 - **Hardened**: read-only filesystem, non-root, every capability dropped.
+- **A console for the operator**: `docker exec -it portalab portalab status` shows how the portal stands.
+  Other commands handle the background jobs, the services, the members and their sessions, e-mail and
+  backups. `admin reset-password` gets a locked-out Admin back in. `portalab --help` lists them all, and the
+  [operations guide](https://github.com/sharkhunterr/portalab/blob/main/docs/admin/operations.md#the-operator-console)
+  explains each one.
 
 ### On Unraid
 
