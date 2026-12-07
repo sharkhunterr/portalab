@@ -610,6 +610,9 @@ def build_parser() -> argparse.ArgumentParser:
     openapi = sub.add_parser("openapi", help="export the OpenAPI schema")
     openapi.add_argument("--output", "-o", default="-")
     openapi.set_defaults(func=_cmd_openapi)
+    from portalab.app.ops_cli import add_parsers as add_ops_parsers
+
+    add_ops_parsers(sub, admin, archive_cmd)  # issues 560 to 564: the operator console
     return parser
 
 

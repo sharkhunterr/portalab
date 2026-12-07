@@ -244,4 +244,30 @@ Run these with `docker compose run --rm portalab <command>` (or `migrate` for mi
 | `security blocks list` · `lift` | List or lift the intrusion guard's blocks |
 | `demo seed` | Fill a test portal with demo data |
 
+### The operator console
+
+More commands for whoever runs the server, with the same `docker compose run --rm portalab <command>` (or
+`docker exec -it portalab portalab <command>` on a running portal). Reading changes nothing and takes `--json`
+(for a script or Home Assistant). A command that changes something acts as the system and is written to the
+audit log; a bulk or destructive one asks to be confirmed (type `yes`, or add `--yes` in a script). No secret
+is ever printed and no password is taken on the command line.
+
+| Command | Purpose |
+| --- | --- |
+| `status` | How the portal stands: version, database, migrations, whether the worker picks jobs up, open problems, services down. Exits with 1 when something needs you. |
+| `services list` · `services test <name>` · `services sync <name>` | Each connected service (state, health, 24 h availability, last synchronization) · test its connection, nothing stored · synchronize it now. A service is named by its name, its id or its connector (`plex`, `radarr`…). |
+| `jobs list [--problems]` · `jobs failed` | Each kind of background job: last success, next run, retrying, dead · the failed jobs with their error |
+| `jobs retry <id…>` · `jobs retry --all-dead` · `jobs run <kind>` | Queue dead jobs again · run a periodic job now (the worker runs it) |
+| `search reindex [--kind …]` · `images retry` | Rebuild the search index · fetch again the covers that failed |
+| `gamification recompute` | Recompute the levels and refresh the leaderboards |
+| `retention run` | Delete now what is past its retention period (confirmed) |
+| `users list [--search …] [--state …]` · `users suspend <login>` · `users reactivate <login>` | The members · suspend one (confirmed; never the Admin; every session signed out) · reactivate them |
+| `sessions list <login>` · `sessions revoke <login>` · `sessions revoke --all` | A member's open sessions (device, network) · sign them out · sign everybody out (confirmed) |
+| `admin show` · `admin mfa-off --login <login>` | Who the Admin is (login, e-mail, two-step verification) · turn the Admin's two-step verification off when their phone and recovery codes are lost (confirmed) |
+| `email test <address>` | Send a test e-mail with the current e-mail settings |
+| `archive list` · `archive prune --keep <n>` | The backups in the server's folder · delete the oldest, keeping the `n` newest (confirmed) |
+
+Whoever can run these commands can already read the portal's database and key: keep the server's shell, its
+Docker access and any tool holding the Docker socket (Portainer…) to the people who administer it.
+
 Next: [Services and integrations](services.md) · [Members and roles](members-and-roles.md) · [Configuration](../configuration.md) · [Documentation index](../README.md)

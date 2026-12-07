@@ -66,3 +66,29 @@ def test_cli_exposes_operator_commands() -> None:
     # 559: the Admin's forgotten password, from the server
     reset = parser.parse_args(["admin", "reset-password", "--login", "admin"])
     assert reset.login == "admin" and reset.password_file is None
+    # 560 to 564: the operator console
+    for argv in (
+        ["status", "--json"],
+        ["services", "list"],
+        ["services", "test", "plex"],
+        ["services", "sync", "plex"],
+        ["jobs", "list", "--problems"],
+        ["jobs", "failed", "--limit", "5"],
+        ["jobs", "retry", "--all-dead", "--yes"],
+        ["jobs", "run", "gamification.leaderboards"],
+        ["search", "reindex", "--kind", "media"],
+        ["images", "retry"],
+        ["gamification", "recompute"],
+        ["retention", "run", "--yes"],
+        ["users", "list", "--search", "bob"],
+        ["users", "suspend", "bob", "--yes"],
+        ["users", "reactivate", "bob"],
+        ["sessions", "list", "bob"],
+        ["sessions", "revoke", "--all", "--yes"],
+        ["admin", "show"],
+        ["admin", "mfa-off", "--login", "admin"],
+        ["email", "test", "me@example.org"],
+        ["archive", "list"],
+        ["archive", "prune", "--keep", "3"],
+    ):
+        assert callable(parser.parse_args(argv).func), argv

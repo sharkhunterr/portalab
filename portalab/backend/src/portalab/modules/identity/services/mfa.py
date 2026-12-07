@@ -24,7 +24,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from portalab.core.authz_port import Principal
-from portalab.core.errors import Conflict, Unauthorized, ValidationFailed
+from portalab.core.errors import Conflict, NotFound, Unauthorized, ValidationFailed
 from portalab.core.secrets import SecretBox
 from portalab.modules.identity.context import IdentityContext
 from portalab.modules.identity.models import MfaChallenge, RecoveryCode, TotpFactor, User
@@ -277,6 +277,42 @@ class MfaService:
                 occurred_at=now,
                 metadata={"by": "admin"},
             )
+
+    async def lift_admin(self, login: str) -> bool:
+        """#563: the server's console turns the Admin's second factor off (phone and recovery codes lost) —
+        ``login`` must be the Admin's; returns whether there was one to turn off."""
+        now = self.ctx.now()
+        system = Principal(channel="system")
+        async with self.ctx.database.unit_of_work() as uow:
+            admin = await self.ctx.admin_authority().current_admin(uow.session)
+            if admin is None:
+                raise NotFound("This portal has no Admin yet.")
+            held = await uow.session.scalar(select(User.login).where(User.id == admin))
+            if (held or "").casefold() != login.strip().casefold():
+                raise Conflict("This login is not the Admin's.", code="identity.not_the_admin")
+            removed = await uow.session.execute(delete(TotpFactor).where(TotpFactor.user_id == admin))
+            await uow.session.execute(delete(RecoveryCode).where(RecoveryCode.user_id == admin))
+            if not int(getattr(removed, "rowcount", 0) or 0):
+                return False
+            await audit(
+                self.ctx,
+                uow.session,
+                "identity.mfa_lifted",
+                system,
+                resource=user_ref(admin),
+                context={"by": "command_line"},
+                sensitive=True,
+            )
+            await publish(
+                self.ctx,
+                uow.session,
+                "user.mfa_changed",
+                admin,
+                actor=system,
+                occurred_at=now,
+                metadata={"by": "command_line"},
+            )
+        return True
 
     # --- the sign-in's second step ----------------------------------------------------------------------
     async def challenge(self, user_id: UUID) -> str:
