@@ -455,12 +455,16 @@ export function runFlow(canvas: HTMLCanvasElement, preset: FlowPreset): (() => v
   let last = performance.now();
   let late = 0;
   let frames = 0;
+  let opened = 0; // when the window being counted began
   const started = last;
   let held = false;
   const step = (now: number) => {
     frame = requestAnimationFrame(step);
     if (document.hidden) {
       last = now;
+      opened = 0;
+      frames = 0;
+      late = 0;
       return;
     }
     if (held && stillFor(canvas)) return; // #29: one still frame
@@ -471,10 +475,14 @@ export function runFlow(canvas: HTMLCanvasElement, preset: FlowPreset): (() => v
     held = stillFor(canvas);
     frames += 1;
     if (gap > interval * 1.6 && gap < 1000) late += 1;
-    if (frames >= 60) {
-      if (late > 20) budget = Math.max(0.3, budget * 0.75);
+    if (!opened) opened = now;
+    // a window of 60 frames or 2 s, whichever first (as the shader's): a slow device sheds particles in
+    // seconds, not after a minute of stutter
+    if (frames >= 60 || now - opened >= 2000) {
+      if (late * 3 > frames) budget = Math.max(0.3, budget * 0.75);
       frames = 0;
       late = 0;
+      opened = now;
     }
     resize();
     const dt = Math.min(gap, 100) / 1000;

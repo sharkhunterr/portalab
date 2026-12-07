@@ -30,18 +30,36 @@ export const STEPS: ReadonlyArray<{ scale: number; fps: number }> = [
 ];
 const LAST = STEPS[STEPS.length - 1] as { scale: number; fps: number };
 
-/** Calm windows in a row (60 frames each, hardly any late) before a step is won back. */
+/** Calm windows in a row (hardly any late frame) before a step is won back. */
 export const RECOVER_AFTER = 8;
 
 /**
- * After each window of 60 frames: many late frames — a step down; calm windows in a row — a step back up
- * (a page that was busy for a moment, a route loading, must not leave the ambience blurred for the rest
- * of the visit: it only went down before). ``calm`` counts the calm windows.
+ * A window is judged after 60 frames or 2 seconds, whichever comes first: counted in frames only, a device
+ * drawing 5 frames a second waited 12 s for each step — about a minute stuttering before the ambience was
+ * light enough, or given up.
  */
-export function judge(level: number, late: number, calm: number): { level: number; calm: number } {
-  if (late > 20 && level < STEPS.length - 1) return { level: level + 1, calm: 0 };
-  if (late > 2 || level === 0) return { level, calm: 0 };
+export const WINDOW = { frames: 60, ms: 2000 } as const;
+
+/**
+ * After each window: many late frames (over a third) — a step down; calm windows in a row (hardly any
+ * late: one in thirty) — a step back up (a page that was busy for a moment, a route loading, must not
+ * leave the ambience blurred for the rest of the visit: it only went down before). ``calm`` counts the
+ * calm windows; ``frames``, those the window drew.
+ */
+export function judge(
+  level: number,
+  late: number,
+  calm: number,
+  frames: number = WINDOW.frames,
+): { level: number; calm: number } {
+  if (late * 3 > frames && level < STEPS.length - 1) return { level: level + 1, calm: 0 };
+  if (late * 30 > frames || level === 0) return { level, calm: 0 };
   return calm + 1 >= RECOVER_AFTER ? { level: level - 1, calm: 0 } : { level, calm: calm + 1 };
+}
+
+/** At its fewest pixels and still over half its frames late: an imported pack's shader is given up. */
+export function givenUp(level: number, late: number, frames: number): boolean {
+  return level === STEPS.length - 1 && late * 2 > frames;
 }
 const DENSITY = Math.min(typeof window === "undefined" ? 1 : window.devicePixelRatio || 1, 1.5);
 
@@ -105,6 +123,7 @@ export function runShader(
   let frames = 0;
   let frame = 0;
   let last = 0;
+  let opened = 0; // when the window being counted began
   const started = performance.now();
   const size = () => {
     const scale = (STEPS[level] ?? LAST).scale * DENSITY;
@@ -119,7 +138,12 @@ export function runShader(
   let held = false;
   const draw = (now: number) => {
     frame = requestAnimationFrame(draw);
-    if (document.hidden) return;
+    if (document.hidden) {
+      opened = 0; // a hidden tab is not a slow device: its window starts again when it shows
+      frames = 0;
+      late = 0;
+      return;
+    }
     // #29: half the frames when saving, one still frame when motion is « none »
     if (held && stillFor(canvas)) return;
     const interval = Math.max(frameInterval(), 1000 / (STEPS[level] ?? LAST).fps);
@@ -130,16 +154,18 @@ export function runShader(
     // a frame much later than asked, often: the device is struggling — fewer pixels
     frames += 1;
     if (gap > interval * 1.6 && gap < 1000) late += 1;
-    if (frames >= 60) {
-      if (guarded && late > 30 && level === STEPS.length - 1) {
+    if (!opened) opened = now;
+    if (frames >= WINDOW.frames || now - opened >= WINDOW.ms) {
+      if (guarded && givenUp(level, late, frames)) {
         // already at its fewest pixels and still far behind: it is given up, the page breathes again
         cancelAnimationFrame(frame);
         canvas.dispatchEvent(new Event("webglcontextlost", { bubbles: true, cancelable: true }));
         return;
       }
-      ({ level, calm } = judge(level, late, calm));
+      ({ level, calm } = judge(level, late, calm, frames));
       frames = 0;
       late = 0;
+      opened = now;
     }
     size();
     gl.uniform2f(uResolution, canvas.width, canvas.height);

@@ -422,7 +422,9 @@ test:nightly-regression:
   image: mcr.microsoft.com/playwright:v1.63.0-noble
   stage: test
   needs: [{ job: "test:api-fuzz", artifacts: false, optional: true }]
-  timeout: 3h
+  # the desktop's part is the longest (every interface, the profile designs, the ambiences measured again
+  # once they have adapted to the runner without a graphics card): 2 h 50 one night, against 3 h
+  timeout: 4h
   services:
     - name: postgres:16-alpine
       alias: postgres

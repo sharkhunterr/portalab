@@ -36,7 +36,9 @@ def main() -> None:
         ),
     )
     guard_of(app).enabled = False
-    uvicorn.run(app, host="127.0.0.1", port=port, log_config=None, access_log=False)
+    # a connection kept alive longer than the browser's own idle ones: closed by the server at 5 s (uvicorn's
+    # default) while Playwright's request context reused it, a test failed on « read ECONNRESET »
+    uvicorn.run(app, host="127.0.0.1", port=port, log_config=None, access_log=False, timeout_keep_alive=75)
 
 
 if __name__ == "__main__":
