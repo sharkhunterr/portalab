@@ -21,6 +21,7 @@ from portalab.core.authz_port import Principal
 from portalab.core.db import Database
 from portalab.core.ids import new_id
 from portalab.modules.cards.models import Card, CardSet, Copy, Pack
+from portalab.modules.community.models import FeedEntry
 from portalab.modules.gamification.models import (
     AppliedEvent,
     FreezeGrant,
@@ -182,6 +183,20 @@ async def test_every_member_starts_again_from_zero(database: Database, tmp_path:
     )
     alice = await create_user(platform.identity, "alice")
     await _seed(platform, admin, alice)
+    async with database.unit_of_work() as uow:  # issue 566: the feed told her quest, and her project
+        for kind in ("quest.completed", "project.created"):
+            uow.session.add(
+                FeedEntry(
+                    source_event_id=new_id(),
+                    actor_user_id=alice,
+                    kind=kind,
+                    text_key=f"community:feed.{kind}",
+                    params={},
+                    visibility_class="community",
+                    occurred_at=NOW,
+                    created_at=NOW,
+                )
+            )
     reset = platform.administration.progression_reset
     kept = {table: await _count(database, table) for table in KEPT}
 
@@ -196,6 +211,7 @@ async def test_every_member_starts_again_from_zero(database: Database, tmp_path:
     assert counts["cards"] == {"cards": 1, "packs": 1}
     assert counts["statistics"] == {"unlocks": 1}
     assert counts["media"] == {"rescues": 1, "radio_requests": 0, "request_units": 3}
+    assert counts["community"] == {"feed": 1}  # her quest told in the feed; not her project
 
     done = await reset.run(Principal(user_id=admin), PASSPHRASE)
 
@@ -217,6 +233,9 @@ async def test_every_member_starts_again_from_zero(database: Database, tmp_path:
         )
     assert rescues == 0 and units == 0
     assert await _count(database, "media.rescues", "reason = 'rescue'") == 1
+    # the feed no longer tells a progression that is gone; the project she proposed is still told
+    assert await _count(database, "community.feed_entries", "kind = 'quest.completed'") == 0
+    assert await _count(database, "community.feed_entries", "kind = 'project.created'") == 1
     progress = await platform.gamification.progression.progress(alice)
     assert progress.xp == 0 and progress.coins == 0
     again = await reset.preview()

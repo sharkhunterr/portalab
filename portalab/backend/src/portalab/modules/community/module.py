@@ -36,6 +36,7 @@ from portalab.capabilities.observability import (
     default_observables,
 )
 from portalab.capabilities.privacy_participants import ERASURE_CAPABILITY, EXPORT_CAPABILITY
+from portalab.capabilities.progression_reset import CAPABILITY as PROGRESSION_RESET
 from portalab.capabilities.registry import CapabilityRegistry
 from portalab.capabilities.retention import RetentionTarget, default_retention_targets
 from portalab.capabilities.search import SearchRegistry, default_search
@@ -81,6 +82,7 @@ from portalab.modules.community.proposals.lifecycle import CONSUMER as STATUS_CO
 from portalab.modules.community.proposals.service import ProposalCreatorAdapter, Proposals
 from portalab.modules.community.proposals.types import register_slice_d_types
 from portalab.modules.community.quests.view import QuestsView
+from portalab.modules.community.reset import CommunityReset
 from portalab.modules.community.settings import SETTINGS, CommunityConfig
 from portalab.modules.community.votes.service import Votes
 
@@ -197,6 +199,9 @@ class CommunityModule:
         for capability in (ERASURE_CAPABILITY, EXPORT_CAPABILITY):
             if not any(p.instance_ref == INSTANCE for p in self.capabilities.system_providers(capability)):
                 self.capabilities.provide(capability, participant, instance_ref=INSTANCE, owner=OWNER)
+        if not any(p.instance_ref == INSTANCE for p in self.capabilities.system_providers(PROGRESSION_RESET)):
+            # issue 566: the feed's lines telling a progression go with it
+            self.capabilities.provide(PROGRESSION_RESET, CommunityReset(), instance_ref=INSTANCE, owner=OWNER)
         if not any(
             p.instance_ref == INSTANCE for p in self.capabilities.system_providers(PREFERENCE_CAPABILITY)
         ):
