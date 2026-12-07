@@ -532,7 +532,11 @@
 }
 
 /* issue 523: an objective (or a gain) of a campaign says so */
+/* its words for screen readers (a visually hidden span, absolutely placed) stay inside the badge: without a
+   positioned box around them they escaped any sideways-scrolling table (the operations journal) and the whole
+   page slid sideways on a phone */
 .campaign-badge {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;

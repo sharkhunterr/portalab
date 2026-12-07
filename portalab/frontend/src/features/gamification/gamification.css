@@ -1620,6 +1620,7 @@
 /* issue 107: the journal of every operation — a real table everywhere: on a phone it scrolls sideways,
    the date staying in view */
 .gam-ops__scroll {
+  position: relative; /* what is absolutely placed in a cell scrolls (and is clipped) with the table */
   inline-size: 100%;
   overflow-x: auto;
   overscroll-behavior-x: contain;
