@@ -1,4 +1,4 @@
-import { type CSSProperties, lazy, Suspense, useEffect, useState } from "react";
+import { type CSSProperties, lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Route, Routes } from "react-router";
 import { Icon } from "../../../design-system/components/Icon";
 import { useT } from "../../../i18n/hooks/useT";
@@ -139,7 +139,15 @@ function BookPlayer({ onClose }: { onClose: () => void }) {
   const t = useT();
   const listen = useListen();
   const [dragging, setDragging] = useState<number | null>(null);
+  const [listOpen, setListOpen] = useState(false);
+  const list = useRef<HTMLOListElement>(null);
+  const chapters = listen.info?.item.chapters ?? [];
   const chapter = currentChapter(listen.position);
+  useEffect(() => {
+    // the list opens on the chapter playing
+    if (listOpen)
+      list.current?.querySelector<HTMLElement>("[data-current]")?.scrollIntoView?.({ block: "center" });
+  }, [listOpen]);
   const cover = coverOf(listen.image);
   const position = dragging ?? listen.position;
   const left = Math.max(0, listen.duration - position);
@@ -155,27 +163,43 @@ function BookPlayer({ onClose }: { onClose: () => void }) {
         <h2 className="mc-player__title">{listen.title || listen.info?.item.title}</h2>
         {chapter?.title ? <p className="mc-player__sub">{chapter.title}</p> : null}
         <div className="mc-player__seek">
-          <input
-            type="range"
-            min={0}
-            max={Math.max(1, Math.round(listen.duration))}
-            step={1}
-            value={Math.round(position)}
-            aria-label={t("media:center.player.position")}
-            aria-valuetext={`${clock(position)} / ${clock(listen.duration)}`}
-            onChange={(event) => setDragging(Number(event.target.value))}
-            onPointerUp={() => {
-              if (dragging !== null) seekTo(dragging);
-              setDragging(null);
-            }}
-            onKeyUp={() => {
-              if (dragging !== null) seekTo(dragging);
-              setDragging(null);
-            }}
-            style={
-              { "--mc-seek": `${listen.duration ? (position / listen.duration) * 100 : 0}%` } as CSSProperties
-            }
-          />
+          <span className="mc-player__track">
+            {listen.duration > 0
+              ? chapters
+                  .slice(1)
+                  .map((c) => (
+                    <span
+                      key={c.index}
+                      className="mc-player__mark"
+                      aria-hidden="true"
+                      style={{ insetInlineStart: `${(c.start_s / listen.duration) * 100}%` }}
+                    />
+                  ))
+              : null}
+            <input
+              type="range"
+              min={0}
+              max={Math.max(1, Math.round(listen.duration))}
+              step={1}
+              value={Math.round(position)}
+              aria-label={t("media:center.player.position")}
+              aria-valuetext={`${clock(position)} / ${clock(listen.duration)}`}
+              onChange={(event) => setDragging(Number(event.target.value))}
+              onPointerUp={() => {
+                if (dragging !== null) seekTo(dragging);
+                setDragging(null);
+              }}
+              onKeyUp={() => {
+                if (dragging !== null) seekTo(dragging);
+                setDragging(null);
+              }}
+              style={
+                {
+                  "--mc-seek": `${listen.duration ? (position / listen.duration) * 100 : 0}%`,
+                } as CSSProperties
+              }
+            />
+          </span>
           <span className="mc-player__times">
             <span>{clock(position)}</span>
             <span>-{clock(left)}</span>
@@ -225,6 +249,42 @@ function BookPlayer({ onClose }: { onClose: () => void }) {
             <Icon name="skip-forward" size={22} />
           </button>
         </div>
+        {chapters.length > 1 ? (
+          <section className="mc-player__row mc-player__chapters">
+            <button
+              type="button"
+              className="mc-player__chapters-toggle"
+              aria-expanded={listOpen}
+              onClick={() => setListOpen((open) => !open)}
+            >
+              <Icon name="chapters" size={18} />
+              <span>{t("media:listen.chapters")}</span>
+              <small>
+                {chapter ? `${chapters.indexOf(chapter) + 1} / ${chapters.length}` : chapters.length}
+              </small>
+              <Icon name={listOpen ? "chevron-up" : "chevron-down"} size={16} />
+            </button>
+            {listOpen ? (
+              <ol ref={list}>
+                {chapters.map((c) => (
+                  <li key={c.index} data-current={c === chapter || undefined}>
+                    <button
+                      type="button"
+                      aria-current={c === chapter ? "true" : undefined}
+                      onClick={() => {
+                        seekTo(c.start_s);
+                        setListOpen(false);
+                      }}
+                    >
+                      <span>{c.title}</span>
+                      <small>{clock(c.end_s - c.start_s)}</small>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            ) : null}
+          </section>
+        ) : null}
         <fieldset className="mc-player__row">
           <legend>{t("media:center.player.speed")}</legend>
           <div className="mc-chips" data-wrap>

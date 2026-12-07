@@ -287,7 +287,48 @@
   align-items: center;
   gap: var(--space-2);
 }
+/* the chapter being read, its neighbours a tap away, the contents behind its name */
+.reader-foot {
+  flex-wrap: wrap;
+}
+.reader-foot__chapter {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+.reader-foot__chapter-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  max-inline-size: min(36rem, 100%);
+  min-block-size: 2.25rem;
+  padding: 0.25rem 0.75rem;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--player-ink) 10%, transparent);
+  color: var(--player-ink);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+.reader-foot__chapter-name span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.reader-foot__chapter .reader-icon:disabled {
+  opacity: 0.35;
+}
+.reader-list li[data-current] > button {
+  background: color-mix(in srgb, var(--player-accent) 22%, transparent);
+  font-weight: var(--font-weight-bold);
+}
 .reader-foot__slider {
+  position: relative;
   flex: 1;
   min-inline-size: 0;
 }

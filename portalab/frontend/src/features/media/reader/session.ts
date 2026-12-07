@@ -9,6 +9,8 @@ import { reportReading, type SessionState } from "../books/api";
 export interface Place {
   position: string;
   percent: number;
+  /** where it is in the reading order, as the headings count it (``Heading.order``) */
+  order?: number | undefined;
 }
 
 const EVERY_MS = 30_000;

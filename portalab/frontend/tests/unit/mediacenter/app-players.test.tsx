@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
@@ -28,6 +28,7 @@ vi.mock("../../../src/shell/nav/NavigationProvider", async (importOriginal) => {
   };
 });
 
+import { closeBook, currentChapter, openBook } from "../../../src/features/media/listen/store";
 import { closeRadio } from "../../../src/features/media/radio/store";
 import { AppShell } from "../../../src/features/mediacenter/app/AppShell";
 import { NowPlaying, RadioCard } from "../../../src/features/mediacenter/app/players";
@@ -186,5 +187,56 @@ describe("the shop", () => {
         ),
       ).toBe(true),
     );
+  });
+});
+
+// An audiobook in the app: its chapters cut into the bar, and their list a tap away under the controls — the one
+// playing marked, a chapter chosen plays from its start.
+describe("an audiobook's chapters", () => {
+  const chapter = (index: number, title: string, start: number, end: number) => ({
+    index,
+    title,
+    start_s: start,
+    end_s: end,
+  });
+  const LISTEN = {
+    item: {
+      title: "Le Petit Prince",
+      author: "Saint-Exupéry",
+      narrator: null,
+      kind: "audiobook",
+      external_id: "ab-1",
+      codec: "mp3",
+      bitrate_kbps: 128,
+      duration_s: 3600,
+      tracks: [{ index: 0, title: "Le Petit Prince", start_s: 0, duration_s: 3600 }],
+      chapters: [
+        chapter(0, "Le dessin", 0, 900),
+        chapter(1, "L'astéroïde B 612", 900, 2400),
+        chapter(2, "Le renard", 2400, 3600),
+      ],
+    },
+    resume: { position_s: 1000, track: 0, percent: 0.28 },
+    service_name: "Audiobookshelf",
+    synced: true,
+    ticket: "t".repeat(40),
+  };
+
+  afterEach(() => closeBook());
+
+  it("lists the chapters, the one playing marked, and plays the one chosen", async () => {
+    serve({ "/api/v1/media/ab-1/listen": LISTEN });
+    mount(<NowPlaying />, "/app");
+    await openBook("ab-1", { play: false });
+    fireEvent.click(await screen.findByRole("button", { name: "Expand the player" }));
+    expect(document.querySelectorAll(".mc-player__mark")).toHaveLength(2);
+    const toggleList = screen.getByRole("button", { name: /Chapters/ });
+    expect(toggleList.textContent).toContain("2 / 3");
+    fireEvent.click(toggleList);
+    const playing = screen.getByRole("button", { name: /L'astéroïde B 612/ });
+    expect(playing.getAttribute("aria-current")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: /Le renard/ }));
+    await waitFor(() => expect(currentChapter()?.title).toBe("Le renard"));
+    expect(screen.queryByRole("button", { name: /Le dessin/ })).toBeNull(); // the list closed
   });
 });

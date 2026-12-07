@@ -1,4 +1,4 @@
-import { type CSSProperties, useCallback, useEffect, useMemo, useState } from "react";
+import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router";
 import { Icon } from "../../../design-system/components/Icon";
 import { useFormat } from "../../../i18n/format/useFormat";
@@ -9,7 +9,7 @@ import { backFrom } from "../player/backFrom";
 import { ComicView } from "./ComicView";
 import { EpubView } from "./EpubView";
 import { PdfView } from "./PdfView";
-import { useBookmarks, useReaderSettings, useReadingSession } from "./session";
+import { type Place, useBookmarks, useReaderSettings, useReadingSession } from "./session";
 import type { Controls, Heading, Hit } from "./types";
 import "../player/player.css";
 import "./reader.css";
@@ -132,6 +132,23 @@ function Reader({
   const [hits, setHits] = useState<Hit[] | null>(null);
   const [searching, setSearching] = useState(false);
   const [chrome, setChrome] = useState(true);
+  // where the reader is in the reading order (the views say it as they move): the chapter being read
+  const [order, setOrder] = useState<number | null>(null);
+  const sessionMoved = session.moved;
+  const moved = useCallback(
+    (place: Place) => {
+      sessionMoved(place);
+      setOrder(place.order ?? null);
+    },
+    [sessionMoved],
+  );
+  const here = useMemo(() => chapterOf(toc, order), [toc, order]);
+  const tocList = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    // the contents open on the chapter being read
+    if (panel === "toc")
+      tocList.current?.querySelector<HTMLElement>("[data-current]")?.scrollIntoView?.({ block: "center" });
+  }, [panel]);
 
   const ready = useCallback((headings: Heading[], given: Controls) => {
     setToc(headings);
@@ -154,7 +171,7 @@ function Reader({
     format,
     resume,
     settings,
-    onMoved: session.moved,
+    onMoved: moved,
     onReady: ready,
     onFailed: failedOnce,
   };
@@ -162,6 +179,12 @@ function Reader({
     controls?.goto(target);
     setPanel(null);
   };
+  // the previous or next heading (before the first one: the first)
+  const chapterStep = (step: 1 | -1) => {
+    const target = toc[here < 0 ? (step > 0 ? 0 : -1) : here + step];
+    if (target) controls?.goto(target.target);
+  };
+  const chapter = here >= 0 ? toc[here] : null;
 
   return (
     <div className="reader-page" data-chrome={chrome || undefined}>
@@ -275,13 +298,18 @@ function Reader({
             </button>
           </div>
           {panel === "toc" ? (
-            <ol className="reader-list">
-              {toc.map((heading) => (
+            <ol className="reader-list" ref={tocList}>
+              {toc.map((heading, index) => (
                 <li
                   key={`${heading.target}-${heading.label}`}
                   style={{ paddingInlineStart: `${heading.depth}rem` }}
+                  data-current={index === here || undefined}
                 >
-                  <button type="button" onClick={() => pick(heading.target)}>
+                  <button
+                    type="button"
+                    aria-current={index === here ? "true" : undefined}
+                    onClick={() => pick(heading.target)}
+                  >
                     {heading.label}
                   </button>
                 </li>
@@ -510,6 +538,40 @@ function Reader({
       ) : null}
 
       <footer className="reader-foot">
+        {toc.length ? (
+          <div className="reader-foot__chapter">
+            <button
+              type="button"
+              className="player-icon reader-icon"
+              onClick={() => chapterStep(-1)}
+              disabled={here <= 0}
+              aria-label={t("media:player.previousChapter")}
+              title={t("media:player.previousChapter")}
+            >
+              <Icon name="skip-back" size={18} />
+            </button>
+            <button
+              type="button"
+              className="reader-foot__chapter-name"
+              aria-label={t("media:reader.contents")}
+              aria-pressed={panel === "toc"}
+              onClick={() => setPanel(panel === "toc" ? null : "toc")}
+            >
+              <Icon name="list" size={16} />
+              <span>{chapter?.label ?? t("media:reader.contents")}</span>
+            </button>
+            <button
+              type="button"
+              className="player-icon reader-icon"
+              onClick={() => chapterStep(1)}
+              disabled={here >= toc.length - 1}
+              aria-label={t("media:player.nextChapter")}
+              title={t("media:player.nextChapter")}
+            >
+              <Icon name="skip-forward" size={18} />
+            </button>
+          </div>
+        ) : null}
         <button
           type="button"
           className="player-icon reader-icon"
@@ -522,6 +584,17 @@ function Reader({
           className="player-bar reader-foot__slider"
           style={{ "--played": `${share * 100}%`, "--buffered": "100%" } as CSSProperties}
         >
+          {toc
+            .filter((h) => h.depth === 0 && h.share !== undefined && h.share > 0.001)
+            .map((h) => (
+              <span
+                key={`${h.target}-${h.label}`}
+                className="player-mark"
+                data-kind="chapter"
+                aria-hidden="true"
+                style={{ left: `${(h.share ?? 0) * 100}%` }}
+              />
+            ))}
           <input
             type="range"
             min={0}
@@ -555,6 +628,23 @@ function Reader({
       </footer>
     </div>
   );
+}
+
+/**
+ * The heading being read: the first of those at the furthest ``order`` reached (a section may hold several
+ * headings, its first is where it begins) — -1 before the first one, or when the view gives no order.
+ */
+export function chapterOf(toc: Heading[], order: number | null): number {
+  if (order === null) return -1;
+  let found = -1;
+  let best = Number.NEGATIVE_INFINITY;
+  toc.forEach((heading, index) => {
+    if (heading.order !== undefined && heading.order <= order && heading.order > best) {
+      found = index;
+      best = heading.order;
+    }
+  });
+  return found;
 }
 
 export default ReaderPage;

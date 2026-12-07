@@ -960,6 +960,8 @@
   "player.castingTo": "Lecture sur {device}",
   "player.chapter": "Chapitre {number}",
   "player.chapters": "Chapitres",
+  "player.previousChapter": "Chapitre précédent",
+  "player.nextChapter": "Chapitre suivant",
   "player.cta.episode": "Regarder {label}",
   "player.cta.link": "Liez votre compte du serveur multimédia pour regarder ici",
   "player.cta.reset": "Remettre à zéro",

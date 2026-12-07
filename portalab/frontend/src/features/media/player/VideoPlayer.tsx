@@ -26,7 +26,7 @@ import {
 import { airPlayCapable, useAirPlay, useCast } from "./cast";
 import { loadPrefs, type PlayerPrefs, savePrefs } from "./prefs";
 import { clock, initialAudio, initialSubtitle, qualitiesFor, trackById } from "./quality";
-import { SettingsMenu } from "./SettingsMenu";
+import { chapterAt, SettingsMenu } from "./SettingsMenu";
 import "./player.css";
 
 /**
@@ -438,6 +438,15 @@ export function VideoPlayer({ objectId, info, fromStart = false, onExit, onEpiso
   // --- controls -----------------------------------------------------------------------------------------
   const [active, setActive] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
+  // the settings menu opens on its main list (⚙) or straight on the chapters (the « Chapters » button)
+  const [menuStart, setMenuStart] = useState<"main" | "chapters">("main");
+  const openMenu = (start: "main" | "chapters") => {
+    if (menuOpen && menuStart === start) setMenuOpen(false);
+    else {
+      setMenuStart(start);
+      setMenuOpen(true);
+    }
+  };
   const hideTimer = useRef<number | undefined>(undefined);
   const poke = useCallback(() => {
     setActive(true);
@@ -475,6 +484,19 @@ export function VideoPlayer({ objectId, info, fromStart = false, onExit, onEpiso
     },
     [duration, poke, casting, castSeek, cast.state.duration],
   );
+  // chapters: the previous one goes back to the start of this one first (past its first 3 seconds)
+  const chapters = item.chapters;
+  const hasChapters = chapters.length > 1;
+  const chapterNow = chapterAt(chapters, time);
+  const chapterStep = (step: 1 | -1) => {
+    const index = chapterNow ? chapters.indexOf(chapterNow) : -1;
+    if (step < 0 && chapterNow && time - chapterNow.start_s > 3) return seek(chapterNow.start_s);
+    const target = chapters[index + step];
+    if (target) seek(target.start_s);
+  };
+  const chapterName = chapterNow
+    ? (chapterNow.label ?? t("media:player.chapter", { number: chapters.indexOf(chapterNow) + 1 }))
+    : null;
   const [fullscreen, setFullscreen] = useState(false);
   useEffect(() => {
     const onChange = () => setFullscreen(document.fullscreenElement === frameRef.current);
@@ -540,6 +562,8 @@ export function VideoPlayer({ objectId, info, fromStart = false, onExit, onEpiso
     else if (key === "m") updatePrefs({ muted: !prefs.muted });
     else if (key === "f") toggleFullscreen();
     else if (key === "c") toggleSubtitles();
+    else if ((key === "," || key === "PageUp") && hasChapters) chapterStep(-1);
+    else if ((key === "." || key === "PageDown") && hasChapters) chapterStep(1);
     else if (key === "Escape") {
       if (menuOpen) setMenuOpen(false);
       else if (!document.fullscreenElement) onExit();
@@ -826,6 +850,28 @@ export function VideoPlayer({ objectId, info, fromStart = false, onExit, onEpiso
           >
             <Icon name="forward-10" size={22} />
           </button>
+          {hasChapters ? (
+            <>
+              <button
+                type="button"
+                className="player-icon"
+                onClick={() => chapterStep(-1)}
+                aria-label={t("media:player.previousChapter")}
+                title={t("media:player.previousChapter")}
+              >
+                <Icon name="chevron-left" size={24} />
+              </button>
+              <button
+                type="button"
+                className="player-icon"
+                onClick={() => chapterStep(1)}
+                aria-label={t("media:player.nextChapter")}
+                title={t("media:player.nextChapter")}
+              >
+                <Icon name="chevron-right" size={24} />
+              </button>
+            </>
+          ) : null}
           {item.previous_id ? (
             <button
               type="button"
@@ -882,7 +928,21 @@ export function VideoPlayer({ objectId, info, fromStart = false, onExit, onEpiso
           <span className="player-time">
             {clock(time)} / {clock(total)}
           </span>
+          {chapterName && hasChapters ? <span className="player-chapter-now">{chapterName}</span> : null}
           <span className="player-spacer" />
+          {hasChapters ? (
+            <button
+              type="button"
+              className="player-icon"
+              data-on={(menuOpen && menuStart === "chapters") || undefined}
+              aria-expanded={menuOpen && menuStart === "chapters"}
+              aria-label={t("media:player.chapters")}
+              title={chapterName ?? t("media:player.chapters")}
+              onClick={() => openMenu("chapters")}
+            >
+              <Icon name="chapters" size={22} />
+            </button>
+          ) : null}
           {textTracks.length ? (
             <button
               type="button"
@@ -900,14 +960,17 @@ export function VideoPlayer({ objectId, info, fromStart = false, onExit, onEpiso
             <button
               type="button"
               className="player-icon"
-              aria-expanded={menuOpen}
+              aria-expanded={menuOpen && menuStart === "main"}
               aria-label={t("media:player.settings")}
-              onClick={() => setMenuOpen((open) => !open)}
+              onClick={() => openMenu("main")}
             >
               <Icon name="settings" size={22} />
             </button>
             {menuOpen ? (
               <SettingsMenu
+                key={menuStart}
+                start={menuStart}
+                position={time}
                 info={info}
                 stream={stream}
                 versionIndex={versionIndex}

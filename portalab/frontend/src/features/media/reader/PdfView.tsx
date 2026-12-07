@@ -74,7 +74,14 @@ export function PdfView({
             } catch {
               target = null;
             }
-            if (target) toc.push({ label: item.title.trim(), target: String(target), depth });
+            if (target)
+              toc.push({
+                label: item.title.trim(),
+                target: String(target),
+                depth,
+                order: target,
+                share: opened.numPages ? (target - 1) / opened.numPages : undefined,
+              });
             if (item.items?.length) await walk(item.items, depth + 1);
           }
         };
@@ -157,7 +164,7 @@ export function PdfView({
         // replaced by a newer drawing
       }
     })();
-    onMoved({ position: String(page), percent: pages ? page / pages : 0 });
+    onMoved({ position: String(page), percent: pages ? page / pages : 0, order: page });
     return () => {
       cancelled = true;
       task?.cancel();

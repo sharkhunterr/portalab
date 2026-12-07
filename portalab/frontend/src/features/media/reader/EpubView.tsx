@@ -18,7 +18,7 @@ interface SpineSection {
 }
 
 interface Located {
-  start: { cfi: string; percentage: number; href: string };
+  start: { cfi: string; percentage: number; href: string; index: number };
   atEnd?: boolean;
 }
 
@@ -47,6 +47,25 @@ function styles(settings: ReaderSettings) {
     a: { color: `${colors.link} !important` },
     img: { "max-width": "100% !important" },
   };
+}
+
+/** Each heading's share of the book, from the « locations » (the first one inside its section). */
+function withShares(opened: Book, toc: Heading[]): Heading[] {
+  try {
+    const cfis = (opened.locations as unknown as { _locations?: string[] })._locations ?? [];
+    if (!cfis.length) return toc;
+    const spine = opened.spine as unknown as { spineItems: { index: number; cfiBase: string }[] };
+    const starts = new Map<number, number>();
+    for (const section of spine.spineItems) {
+      const at = cfis.findIndex((cfi) => cfi.startsWith(`epubcfi(${section.cfiBase}!`));
+      if (at >= 0) starts.set(section.index, at / cfis.length);
+    }
+    return toc.map((h) =>
+      h.order !== undefined && starts.has(h.order) ? { ...h, share: starts.get(h.order) } : h,
+    );
+  } catch {
+    return toc; // no notches: the chapters are still listed
+  }
 }
 
 export function EpubView({
@@ -93,7 +112,7 @@ export function EpubView({
           const cfi = location.start.cfi;
           const total = opened.locations.length();
           const share = total ? opened.locations.percentageFromCfi(cfi) : location.start.percentage;
-          onMoved({ position: cfi, percent: location.atEnd ? 1 : share || 0 });
+          onMoved({ position: cfi, percent: location.atEnd ? 1 : share || 0, order: location.start.index });
         });
         view.on("keyup", (event: KeyboardEvent) => keys(event));
         let touchX: number | null = null;
@@ -112,7 +131,8 @@ export function EpubView({
         const toc: Heading[] = [];
         const walk = (items: typeof navigation.toc, depth: number) => {
           for (const item of items) {
-            toc.push({ label: item.label.trim(), target: item.href, depth });
+            const section = opened.spine.get(item.href) as { index?: number } | null;
+            toc.push({ label: item.label.trim(), target: item.href, depth, order: section?.index });
             if (item.subitems?.length) walk(item.subitems, depth + 1);
           }
         };
@@ -155,7 +175,10 @@ export function EpubView({
             // computed again next time
           }
         }
-        if (!cancelled) await view.reportLocation();
+        if (cancelled) return;
+        // the chapters' notches: where each heading's section begins among the book's locations
+        onReady(withShares(opened, toc), controls);
+        await view.reportLocation();
       } catch {
         if (!cancelled) onFailed();
       }

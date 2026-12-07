@@ -324,6 +324,18 @@ html[data-playing="true"] body {
   white-space: nowrap;
 }
 
+/* the chapter playing, beside the time (cut short when the row is narrow) */
+.player-chapter-now {
+  min-inline-size: 0;
+  max-inline-size: 18rem;
+  overflow: hidden;
+  color: var(--player-ink);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold, 600);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .player-volume {
   display: flex;
   align-items: center;
@@ -686,6 +698,12 @@ html[data-playing="true"] body {
 
   .player-volume input[type="range"] {
     display: none;
+  }
+
+  /* on a phone the chapter's name goes under the bar, with the time */
+  .player-chapter-now {
+    order: 11;
+    max-inline-size: 100%;
   }
 
   .player-skip,

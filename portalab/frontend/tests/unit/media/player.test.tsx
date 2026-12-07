@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -153,12 +153,12 @@ describe("player", () => {
     bar.getBoundingClientRect = () => ({ left: 0, width: 1000, top: 0, height: 10 }) as DOMRect;
     expect(document.querySelectorAll('.player-mark[data-kind="chapter"]')).toHaveLength(1);
     fireEvent.pointerMove(bar, { clientX: 200 });
-    expect(await screen.findByText("Chapter 1")).toBeTruthy();
+    await waitFor(() => expect(document.querySelector(".player-hover")?.textContent).toContain("Chapter 1"));
     expect(document.querySelector(".player-hover img")?.getAttribute("src")).toMatch(
       /image\?ref=chapter%3A7%3A1$/,
     );
     fireEvent.pointerMove(bar, { clientX: 600 });
-    expect(await screen.findByText("Finale")).toBeTruthy();
+    await waitFor(() => expect(document.querySelector(".player-hover")?.textContent).toContain("Finale"));
     expect(document.querySelector(".player-hover img")).toBeNull();
     fireEvent.pointerLeave(bar);
 
@@ -198,6 +198,65 @@ describe("player", () => {
     await waitFor(() => expect(starts).toHaveLength(1));
     await waitFor(() => expect(hls.instances[0]?.config.startPosition).toBe(0));
     expect(screen.queryByRole("button", { name: /20:34/ })).toBeNull();
+  });
+
+  // the chapters at hand: the previous and next one, their list opened straight from the controls (the one
+  // playing marked), the keyboard's « , » and « . », and the chapter's name beside the time
+  it("steps through the chapters and opens their list from the controls", async () => {
+    fake.handler = async (request) => {
+      const path = new URL(request.url).pathname;
+      if (path.endsWith("/player")) return json(200, INFO);
+      if (path.endsWith("/player/start"))
+        return json(200, {
+          ticket: TICKET,
+          playlist: "session/s9/base/index.m3u8",
+          video: "copy",
+          audio: "copy",
+          subtitles: "none",
+          width: null,
+          height: null,
+          bitrate_kbps: null,
+          video_codec: null,
+          audio_codec: null,
+        });
+      return new Response(null, { status: 204 });
+    };
+    show("?start=0");
+    await waitFor(() => expect(hls.instances).toHaveLength(1));
+    const video = document.querySelector("video") as HTMLVideoElement;
+    Object.defineProperty(video, "duration", { configurable: true, value: 7000 });
+    Object.defineProperty(video, "currentTime", { configurable: true, writable: true, value: 1200 });
+    const at = async (seconds: number) => {
+      video.currentTime = seconds;
+      await act(async () => {
+        video.dispatchEvent(new Event("timeupdate"));
+      });
+    };
+    await at(1200);
+    expect(document.querySelector(".player-chapter-now")?.textContent).toBe("Chapter 1");
+
+    fireEvent.click(screen.getByRole("button", { name: "Next chapter" }));
+    expect(video.currentTime).toBe(3000);
+    await at(3010);
+    expect(document.querySelector(".player-chapter-now")?.textContent).toBe("Finale");
+    // ten seconds in: « previous » goes back to the start of this one first, then to the one before
+    fireEvent.click(screen.getByRole("button", { name: "Previous chapter" }));
+    expect(video.currentTime).toBe(3000);
+    await at(3001);
+    fireEvent.keyDown(video, { key: "," });
+    expect(video.currentTime).toBe(0);
+    await at(5);
+    fireEvent.keyDown(video, { key: "." });
+    expect(video.currentTime).toBe(3000);
+    await at(3020);
+
+    fireEvent.click(screen.getByRole("button", { name: "Chapters" }));
+    const menu = await screen.findByRole("dialog", { name: "Playback settings" });
+    const finale = within(menu).getByRole("button", { name: /Finale/ });
+    expect(finale.getAttribute("aria-pressed")).toBe("true"); // the one playing
+    fireEvent.click(within(menu).getByRole("button", { name: /Chapter 1/ }));
+    expect(video.currentTime).toBe(0);
+    expect(screen.queryByRole("dialog", { name: "Playback settings" })).toBeNull(); // closed, playing on
   });
 
   it("asks a member with no linked account to link it", async () => {

@@ -42,6 +42,17 @@ export interface SettingsMenuProps {
   onPrefs: (patch: Partial<PlayerPrefs>) => void;
   onSeek: (to: number) => void;
   onClose: () => void;
+  /** the panel it opens on: its main list, or straight on the chapters (the player's « Chapters » button) */
+  start?: "main" | "chapters";
+  /** where the film is: its chapter is the one marked in the list */
+  position?: number;
+}
+
+/** The chapter at ``position``: the last one begun (half a second's grace, a seek lands just before). */
+export function chapterAt<T extends { start_s: number }>(chapters: readonly T[], position: number): T | null {
+  let found: T | null = null;
+  for (const chapter of chapters) if (position >= chapter.start_s - 0.5) found = chapter;
+  return found;
 }
 
 function Choice({
@@ -56,7 +67,7 @@ function Choice({
   hint?: ReactNode;
 }) {
   return (
-    <li>
+    <li data-current={selected || undefined}>
       <button type="button" className="player-choice" aria-pressed={selected} onClick={onSelect}>
         <Icon name={selected ? "check" : "minus"} size={16} />
         <span>{children}</span>
@@ -71,14 +82,15 @@ export function SettingsMenu(props: SettingsMenuProps) {
   const { info, stream, prefs } = props;
   const item = info.item;
   const version = item.versions[props.versionIndex] ?? item.versions[0];
-  const [panel, setPanel] = useState<Panel>("main");
+  const [panel, setPanel] = useState<Panel>(props.start ?? "main");
+  const here = chapterAt(item.chapters, props.position ?? 0);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    box.current?.querySelector<HTMLButtonElement>("button")?.focus();
-  }, []);
-  useEffect(() => {
     void panel;
-    box.current?.querySelector<HTMLButtonElement>("button")?.focus();
+    // the chapters open on the one playing (in view, focused); any other panel on its first choice
+    const current = box.current?.querySelector<HTMLButtonElement>("[data-current] button");
+    current?.scrollIntoView?.({ block: "center" });
+    (current ?? box.current?.querySelector<HTMLButtonElement>("button"))?.focus();
   }, [panel]);
 
   const qualityLabel = (key: string) => {
@@ -157,6 +169,12 @@ export function SettingsMenu(props: SettingsMenuProps) {
   const pick = (action: () => void) => () => {
     action();
     setPanel("main");
+  };
+  // a chapter chosen from the list opened by the player's « Chapters » button: the menu closes, the film plays on
+  const jump = (to: number) => () => {
+    props.onSeek(to);
+    if (props.start === "chapters") props.onClose();
+    else setPanel("main");
   };
 
   return (
@@ -340,8 +358,8 @@ export function SettingsMenu(props: SettingsMenuProps) {
             {item.chapters.map((chapter, index) => (
               <Choice
                 key={chapter.start_s}
-                selected={false}
-                onSelect={pick(() => props.onSeek(chapter.start_s))}
+                selected={chapter === here}
+                onSelect={jump(chapter.start_s)}
                 hint={clock(chapter.start_s)}
               >
                 {chapter.image && stream ? (
