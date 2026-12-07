@@ -410,15 +410,22 @@
   }
   .widget-frame__title {
     flex: 1;
-    /* never squeezed to a letter a line by the tools beside it: a word wraps whole */
-    min-inline-size: min(6rem, 50%);
+    /* issue 573: never squeezed to a letter a line by the tools beside it — a word wraps whole, the icon
+       gives its room, the unread pill keeps its dot alone (its number in its tooltip, each new line its dot) */
+    min-inline-size: min(5rem, 50%);
     overflow-wrap: break-word;
   }
-  .widget-unread__label {
+  .widget-frame__title > .ds-icon {
     display: none;
   }
-  .widget-unread__count {
-    display: inline;
+  .widget-unread {
+    padding: 0.35rem;
+  }
+  .widget-unread .widget-unread__label {
+    display: none;
+  }
+  .widget-unread .widget-unread__dot {
+    margin-inline-end: 0;
   }
 }
 
@@ -2519,6 +2526,7 @@ html[data-motion="none"] .widget-shuffle__track {
   vertical-align: 0.1em;
 }
 .widget-unread {
+  flex: none; /* never squeezed by the title beside it */
   display: inline-flex;
   align-items: center;
   padding: 0.1rem var(--space-2);
@@ -2528,9 +2536,6 @@ html[data-motion="none"] .widget-shuffle__track {
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
   white-space: nowrap;
-}
-.widget-unread__count {
-  display: none; /* the narrow tile's short form (the words are in its title) */
 }
 .widget-unread .widget-unread__dot {
   inline-size: 0.45rem;
