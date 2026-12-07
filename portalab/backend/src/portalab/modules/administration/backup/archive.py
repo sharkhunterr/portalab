@@ -509,6 +509,16 @@ async def restore(
             manifest,
             selection.keeps_folder if selection is not None else lambda _: True,
         )
+        if selection is None or "plugins" in selection.blocks:
+            # issue 570: a plugin's tables only exist once the plugin made them (its role, its migrations):
+            # their rows wait in its folder, brought back when it is turned on again
+            result["plugins_pending"] = await asyncio.to_thread(
+                _keep_plugin_rows,
+                staging / "tables",
+                data_dir / "plugins",
+                manifest,
+                result.get("skipped", []),
+            )
         progress("done", 1, 1)
         result["site"] = manifest.get("site", "")
         result["created_at"] = manifest.get("created_at", "")
@@ -745,6 +755,38 @@ async def _rekey(
         done, failed = done + rewritten, failed + unreadable
     await session.flush()
     return {"rewritten": done, "unreadable": failed}
+
+
+_PLUGIN_TABLE = re.compile(r"plugin_([a-z][a-z0-9_]{0,62})\.([a-z][a-z0-9_]{0,62})")
+PLUGIN_RESTORE = "restore"  # ``<plugins>/restore/<key>/``: a plugin's rows waiting for its tables (issue 570)
+
+
+def _keep_plugin_rows(
+    tables_dir: Path, plugins_dir: Path, manifest: Mapping[str, Any], skipped: Iterable[str]
+) -> list[str]:
+    """Issue 570: the rows of the plugins' tables this portal does not have yet, kept beside their packages
+    (``pending.json`` names each table's columns); answers the plugins concerned."""
+    saved = {t["name"]: t for t in manifest.get("tables", [])}
+    pending: dict[str, list[dict[str, Any]]] = {}
+    for name in skipped:
+        match = _PLUGIN_TABLE.fullmatch(name)
+        if match is None or match.group(2) == "portalab_migrations":  # its migrations are run again
+            continue
+        table, source = saved.get(name), tables_dir / f"{name}.csv.gz"
+        if table is None or not table.get("rows") or not source.is_file():
+            continue
+        key, relation = match.group(1), match.group(2)
+        folder = plugins_dir / PLUGIN_RESTORE / key
+        folder.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, folder / f"{relation}.csv.gz")
+        pending.setdefault(key, []).append(
+            {"table": relation, "columns": list(table["columns"]), "rows": int(table["rows"])}
+        )
+    for key, tables in pending.items():
+        (plugins_dir / PLUGIN_RESTORE / key / "pending.json").write_text(
+            json.dumps({"tables": tables}), encoding="utf-8"
+        )
+    return sorted(pending)
 
 
 def data_entries(data_dir: Path) -> list[Path]:

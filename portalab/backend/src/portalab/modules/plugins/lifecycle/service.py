@@ -35,6 +35,7 @@ from portalab.modules.plugins.context.plugin_context import Context, apply_manif
 from portalab.modules.plugins.context.registries import Registries
 from portalab.modules.plugins.contributions.ledger_store import Ledger
 from portalab.modules.plugins.db.plugin_db import PluginStorage
+from portalab.modules.plugins.db.restore import bring_back, has_pending
 from portalab.modules.plugins.guard.guard import PluginGuard
 from portalab.modules.plugins.lifecycle import loader
 from portalab.modules.plugins.manifest.schema import Manifest, validate
@@ -489,6 +490,7 @@ class Lifecycle:
         package = self.store.verify(key, row.version, row.sha256)
         await self.storage.provision(key, self.config().statement_timeout_ms)
         await self.storage.migrate(key, package, manifest.raw.get("migrations"), expand_only=False)
+        await bring_back(self.database, self.storage.schema(key), self.store.root, key)  # issue 570
         try:
             waiting = await self._register(key, with_code=False)
         except Held as held:
@@ -555,6 +557,15 @@ class Lifecycle:
             except Exception:
                 log.warning("quarantine notification not sent")
 
+    async def _restore_tables(self, key: str, manifest: Manifest) -> None:
+        """Issue 570: a plugin enabled in a restored portal makes its tables, then takes its saved rows."""
+        plugin = await self.get(key)
+        row = await self.version(key, plugin.current_version)
+        package = self.store.verify(key, row.version, row.sha256)
+        await self.storage.provision(key, self.config().statement_timeout_ms)
+        await self.storage.migrate(key, package, manifest.raw.get("migrations"), expand_only=False)
+        await bring_back(self.database, self.storage.schema(key), self.store.root, key)
+
     async def load_enabled(self) -> list[str]:
         """Startup (app and worker): load every enabled plugin, dependencies first; one failing plugin is
         quarantined and never stops the portal from starting."""
@@ -566,6 +577,8 @@ class Lifecycle:
         priority = dict(self.config().contribution_priority)
         for key in load_order({k: m for k, m in manifests.items() if k in enabled}, priority):
             try:
+                if has_pending(self.store.root, key):  # issue 570: restored from a backup, its tables first
+                    await self._restore_tables(key, manifests[key])
                 await self.registries.remove(f"plugin:{key}")
                 await self.ledger.removed(key)
                 await self._register(key, with_code=True)
