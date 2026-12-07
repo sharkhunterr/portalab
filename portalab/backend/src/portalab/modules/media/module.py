@@ -113,6 +113,7 @@ from portalab.modules.media.insights.upcoming import Upcoming
 from portalab.modules.media.library_match import MediaLibraryMatch
 from portalab.modules.media.links.accounts import AccountMatching
 from portalab.modules.media.links.service import UserLinkService
+from portalab.modules.media.live_sittings import LiveSittings
 from portalab.modules.media.livetv import LiveTv
 from portalab.modules.media.mentions import LibraryMentions
 from portalab.modules.media.models import MatchCandidate, PlaybackSession, SourceItem
@@ -350,6 +351,7 @@ class MediaModule:
         )
         # 027 (#2): the portal's player (its stream tickets are signed with a key of the portal's secret)
         self.extras = MediaExtrasService(database, capabilities, blobs=blobs)  # issue 465
+        self.live_sittings = LiveSittings(database, clock)  # issue 558: the portal's live TV, watched now
         self.player = PlayerService(
             database,
             capabilities,
@@ -358,6 +360,7 @@ class MediaModule:
             events=events,  # #103: a title cast to a TV is the member's event
             clock=clock,
             extras=self.extras,  # issue 465: a title's extras played through it
+            live=self.live_sittings,
         )
         # issue 553: the media server's live TV, its streams under the player's tickets
         self.livetv = LiveTv(
@@ -368,6 +371,7 @@ class MediaModule:
             self.livetv_hidden,
             self.player.qualities,
             clock=clock,
+            sittings=self.live_sittings,
         )
         # #20, #21: listening and reading in the portal (their tickets: another key of the same secret)
         self.books = BookService(
@@ -616,6 +620,9 @@ class MediaModule:
                     self.enricher,
                     visibility=self.widget_visibility,  # issue 547: who watches, as each member allows
                     capabilities=self.capabilities,
+                    live=self.live_sittings,  # issue 558: and what plays in the portal itself
+                    livetv=self.livetv,
+                    radio=self.radio,
                 ),
             ),
             (ON_THIS_DAY, OnThisDayWidget(self.database, self.clock, self.enricher)),

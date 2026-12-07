@@ -8,9 +8,10 @@ from contextlib import suppress
 from dataclasses import replace
 from datetime import timedelta
 from typing import Any
+from urllib.parse import quote
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 
 from portalab.capabilities.dashboard import (
     Refresh,
@@ -34,11 +35,13 @@ from portalab.modules.media.insights.stats import CATEGORIES, InsightsQuery
 from portalab.modules.media.insights.upcoming import Upcoming
 from portalab.modules.media.models import (
     Activity,
+    BookPosition,
     Image,
     MediaObject,
     MediaRequest,
     ObjectMetadata,
     PlaybackSession,
+    RadioSitting,
     SourceItem,
 )
 from portalab.modules.media.permissions import MEDIA_READ, MEDIA_REQUEST
@@ -186,10 +189,13 @@ SERVER_PLAYING = replace(  # 027 (#31): what plays on the server now — titles 
             "properties": {
                 "scope": {"type": "string", "enum": ["all", "me"]},
                 "viewers": {"type": "string", "enum": ["hidden", "named"]},
+                # issue 558: which plays — all, the screen's (films, series, live TV), the ear's (music,
+                # audiobooks, the radio), or reading
+                "kinds": {"type": "string", "enum": ["all", "video", "audio", "reading"]},
             },
             "additionalProperties": False,
         },
-        defaults={"scope": "all", "viewers": "hidden"},
+        defaults={"scope": "all", "viewers": "hidden", "kinds": "all"},
     ),
     refresh=Refresh(mode="interval", interval_s=30),
     stale_after_s=120,
@@ -826,10 +832,129 @@ class ServerPlayingWidget(_Base):
         *,
         visibility: VisibilityFilter | None = None,
         capabilities: CapabilityRegistry | None = None,
+        live: Any = None,
+        livetv: Any = None,
+        radio: Any = None,
     ) -> None:
         super().__init__(database, clock, enricher)
         self.visibility: VisibilityFilter = visibility or OwnerOnlyVisibility()
         self.capabilities = capabilities
+        # issue 558: what plays in the portal itself — its live TV sittings and guide, the radio's station
+        self.live = live
+        self.livetv = livetv
+        self.radio = radio
+
+    async def _portal(self, me: UUID | None, mine: bool) -> list[tuple[UUID, dict[str, Any]]]:
+        """Issue 558: what is read or played in the portal now, which no media server reports — a book or an
+        audiobook in a sitting under way, the radio relayed to a member, a live channel watched with the
+        portal's player. Each with the member it is (for « mine » and the viewer's name)."""
+        now = utc_now(self.clock)
+        found: list[tuple[UUID, dict[str, Any]]] = []
+        async with self.database.session() as session:
+            books = (
+                await session.execute(
+                    select(BookPosition, MediaObject)
+                    .join(MediaObject, MediaObject.id == BookPosition.object_id)
+                    .where(
+                        BookPosition.session_started_at.is_not(None),
+                        BookPosition.session_ended_at.is_(None),
+                        BookPosition.updated_at >= now - PORTAL_BOOKS,
+                        or_(BookPosition.state.is_(None), BookPosition.state.in_(PLAYING)),
+                        *([BookPosition.user_id == me] if mine else []),
+                    )
+                    .order_by(BookPosition.updated_at.desc())
+                    .limit(12)
+                )
+            ).all()
+            radios = (
+                await session.scalars(
+                    select(RadioSitting)
+                    .where(
+                        RadioSitting.ended_at.is_(None),
+                        RadioSitting.updated_at >= now - PORTAL_RADIO,
+                        *([RadioSitting.user_id == me] if mine else []),
+                    )
+                    .order_by(RadioSitting.started_at.desc())
+                    .limit(12)
+                )
+            ).all()
+        for row, item in books:
+            found.append(
+                (
+                    row.user_id,
+                    {
+                        "id": str(item.id),
+                        "title": item.title,
+                        "subtitle": None,
+                        "kind": "audiobook" if row.format == "audio" else "book",
+                        "state": "paused" if row.state == "paused" else "playing",
+                        "progress": min(1.0, max(0.0, row.percent)) if row.percent else None,
+                        "remaining_s": None,
+                        "live": False,
+                        "channel": None,
+                    },
+                )
+            )
+        if radios and self.radio is not None:
+            on_air: dict[str, Any] = {}
+            with suppress(Exception):  # the station silent: its listeners shown all the same
+                on_air = await self.radio.state()
+            track = on_air.get("current") or {}
+            cover = track.get("cover_ref")
+            for sitting in radios:
+                found.append(
+                    (
+                        sitting.user_id,
+                        {
+                            "id": None,
+                            "title": track.get("title") or on_air.get("station") or "Radio",
+                            "subtitle": track.get("artist"),
+                            "kind": "radio",
+                            "state": "playing",
+                            "progress": None,
+                            "remaining_s": None,
+                            "live": True,
+                            "channel": on_air.get("station"),
+                            "cover": f"/api/v1/media/radio/covers/{quote(cover, safe='')}" if cover else None,
+                        },
+                    )
+                )
+        if self.live is not None:
+            sittings = [s for s in await self.live.watching() if not mine or s.user_id == me]
+            listings: dict[str, Any] = {}
+            if sittings and self.livetv is not None:
+                with suppress(Exception):  # no guide: the channel's key, all the same
+                    listings = {c.channel.key: c for c in (await self.livetv.guide(everything=True)).channels}
+            for sitting in sittings:
+                listing = listings.get(sitting.channel)
+                airing = next(
+                    (a for a in (listing.airings if listing else []) if a.begins_at <= now < a.ends_at), None
+                )
+                channel = f"{listing.channel.number} · {listing.channel.name}" if listing else sitting.channel
+                title = (airing.series or airing.title) if airing else channel
+                episode = (
+                    " · ".join(x for x in (airing.label, airing.title) if x)
+                    if airing and airing.series
+                    else None
+                )
+                card: dict[str, Any] = {
+                    "id": None,
+                    "title": title,
+                    "subtitle": episode,
+                    "kind": "live",
+                    "state": sitting.state if sitting.state in PLAYING else "playing",
+                    "progress": None,
+                    "remaining_s": None,
+                    "live": True,
+                    "channel": channel,
+                    "cover": f"/api/v1/media/live/image?ref={quote(airing.image, safe='')}"
+                    if airing is not None and airing.image
+                    else None,
+                }
+                if airing is not None:
+                    card["_lookup"] = ("movie" if airing.kind == "movie" else "series", {}, title, None)
+                found.append((sitting.user_id, card))
+        return found
 
     async def viewers(self, principal: Principal, users: set[UUID]) -> dict[UUID, str]:
         """The names this viewer may read, as each member's « what I am watching now » allows."""
@@ -891,7 +1016,9 @@ class ServerPlayingWidget(_Base):
             return parent
 
         named = config.get("viewers") == "named" and config.get("scope") != "me"
+        portal = await self._portal(me, config.get("scope") == "me")
         others = {r.user_id for r, _ in rows if r.user_id is not None and r.user_id != me}
+        others |= {user for user, _ in portal if user != me}
         names = await self.viewers(principal, others) if named and others else {}
         items = []
         for session_row, item in rows:
@@ -921,11 +1048,36 @@ class ServerPlayingWidget(_Base):
                 kind = "movie" if session_row.kind == "movie" else "series"
                 card["_lookup"] = (kind, {}, session_row.title, None)
             items.append(card)
+        for user, card in portal:
+            card["mine"] = user == me
+            if named and user != me:
+                card["viewer"] = names.get(user)
+                card["viewer_hidden"] = user not in names
+            items.append(card)
+        wanted = KINDS.get(str(config.get("kinds") or "all"))
+        if wanted is not None:
+            items = [card for card in items if _kind_group(card["kind"]) == wanted]
         cards = await self.cards(items, detailed=True)
         mine = config.get("scope") == "me"
         return WidgetPayload(
             "available", as_of=utc_now(self.clock), data={"items": cards, "count": len(cards), "mine": mine}
         )
+
+
+# issue 558: a book's or an audiobook's sitting reported less than this ago is under way (the reader reports
+# every 30 s, the audiobook player as often); the radio's every minute
+PORTAL_BOOKS = timedelta(minutes=3)
+PORTAL_RADIO = timedelta(minutes=3)
+PLAYING = ("playing", "paused", "buffering")
+KINDS: dict[str, str | None] = {"all": None, "video": "video", "audio": "audio", "reading": "reading"}
+_AUDIO = frozenset({"track", "music", "album", "artist", "audiobook", "radio", "podcast"})
+
+
+def _kind_group(kind: str | None) -> str:
+    """Issue 558: the widget's kind filter — reading, the ear, or the screen (anything else)."""
+    if kind == "book":
+        return "reading"
+    return "audio" if kind in _AUDIO else "video"
 
 
 class OnThisDayWidget(_Base):

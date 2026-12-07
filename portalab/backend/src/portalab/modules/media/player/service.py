@@ -38,6 +38,7 @@ from portalab.core.errors import Conflict, Forbidden, NotFound, PortalError, Una
 from portalab.core.event_port import EventPublisher, SubjectRef
 from portalab.core.time import Clock, utc_now
 from portalab.modules.media.links.household import link_holder, profiles_of
+from portalab.modules.media.live_sittings import LIVE, LiveSittings
 from portalab.modules.media.models import Activity, PortalStream, SourceItem, UserLink
 from portalab.modules.media.player.subtitles import SubtitleFeeds
 from portalab.modules.media.player.tickets import (
@@ -133,8 +134,10 @@ class PlayerService:
         events: EventPublisher | None = None,
         clock: Clock | None = None,
         extras: Any = None,
+        live: LiveSittings | None = None,
     ) -> None:
         self.database = database
+        self.live = live  # issue 558: the portal's live TV sittings, kept by the player's reports
         self.capabilities = capabilities
         self.config = config
         self.key = key
@@ -519,6 +522,8 @@ class PlayerService:
         self, user: UUID, token: str, state: str, position_s: float, duration_s: float | None
     ) -> None:
         ticket = self.ticket(user, token)
+        if self.live is not None and ticket.item.startswith(LIVE):
+            await self.live.heard(ticket.user, ticket.session, state)
         channel = self._channel(ticket.service, ticket.account)
         await _call(
             channel.report(
@@ -540,6 +545,8 @@ class PlayerService:
     async def stop(self, user: UUID, token: str) -> None:
         ticket = self.ticket(user, token)
         self.feeds.close(ticket.session)
+        if self.live is not None and ticket.item.startswith(LIVE):
+            await self.live.closed(ticket.user, ticket.session)
         channel = self._channel(ticket.service, ticket.account)
         await _call(channel.stop(ticket.session))
 

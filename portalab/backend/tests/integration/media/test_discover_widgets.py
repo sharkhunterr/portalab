@@ -244,3 +244,147 @@ async def test_who_watches_only_as_each_member_allows(app: FastAPI, media: Media
     assert shown["Heat"]["viewer"] == "Max" and not shown["Heat"]["viewer_hidden"]
     assert shown["Up"]["viewer"] is None and shown["Up"]["viewer_hidden"] is True  # « a member »
     assert "Ada" not in str(shown) and "viewer" not in shown["Alien"]  # mine: « you », not my name
+
+
+# --- issue 558: what plays in the portal itself ------------------------------------------------------------
+class _Radio:
+    async def state(self) -> dict[str, Any]:
+        return {
+            "station": "SUB/WAVE",
+            "current": {"title": "Midnight City", "artist": "M83", "cover_ref": "c 1"},
+        }
+
+
+class _Guide:
+    def __init__(self) -> None:
+        from portalab.capabilities.media import LiveAiring, LiveChannel
+        from portalab.modules.media.livetv import LiveGuide, LiveListing
+
+        airing = LiveAiring(
+            channel="C6",
+            title="Le Crabe aux pinces d'or",
+            begins_at=NOW - timedelta(minutes=5),
+            ends_at=NOW + timedelta(minutes=20),
+            kind="episode",
+            series="Tintin",
+            label="S01E03",
+            summary=None,
+            year=None,
+            rating=None,
+            image="abcdef0123456789abcdef01",
+        )
+        channel = LiveChannel(key="C6", number="6", name="RetroToon", logo=None)
+        self.guided = LiveGuide(service_id=UUID(int=1), channels=[LiveListing(channel, [airing])], at=NOW)
+
+    async def guide(self, *, everything: bool = False) -> Any:
+        assert everything  # a channel the administrator hides is still what a member watches
+        return self.guided
+
+
+async def test_what_plays_in_the_portal(app: FastAPI, media: MediaHarness) -> None:
+    """Issue 558: beside what the media servers report, what is read or played in the portal: a book and an
+    audiobook in a sitting under way (paused shown as such), the radio relayed to a member (its current
+    track), a live channel watched with the portal's player (its programme) — and nothing that is over."""
+    from portalab.modules.media.live_sittings import LiveSittings
+    from portalab.modules.media.models import BookPosition, RadioSitting
+
+    people = await users(app, media, "zoe", "max", "lea")
+    await media.module.library.upsert(
+        [
+            library_record("b1", title="Dune", year=1965, kind="book"),
+            library_record("a1", title="1984", year=1949, kind="audiobook"),
+            library_record("b2", title="Done", year=2000, kind="book"),
+        ],
+        media.service(1, "plex"),
+    )
+    objects = await _objects(media)
+
+    def position(user: UUID, work: UUID, fmt: str, **kw: Any) -> BookPosition:
+        return BookPosition(
+            user_id=user,
+            object_id=work,
+            format=fmt,
+            service_id=UUID(int=2),
+            external_id="x",
+            position="1",
+            percent=kw.pop("percent", 0.4),
+            updated_at=kw.pop("updated", NOW - timedelta(seconds=30)),
+            session_ref="s",
+            session_started_at=NOW - timedelta(minutes=20),
+            session_ended_at=kw.pop("ended", None),
+            state=kw.pop("state", "playing"),
+        )
+
+    async with media.database.unit_of_work() as uow:
+        uow.session.add_all(
+            [
+                position(people["zoe"], objects["Dune"], "epub"),
+                position(people["max"], objects["1984"], "audio", state="paused", percent=0.25),
+                position(people["lea"], objects["Done"], "pdf", ended=NOW - timedelta(minutes=1)),  # over
+                RadioSitting(
+                    user_id=people["lea"],
+                    seconds=600.0,
+                    started_at=NOW - timedelta(minutes=10),
+                    updated_at=NOW - timedelta(seconds=40),
+                ),
+            ]
+        )
+    live = LiveSittings(media.database, media.module.clock)
+    await live.opened(people["max"], "tune-1", "C6")
+    await live.heard(people["max"], "tune-1", "playing")
+    await live.opened(people["zoe"], "tune-2", "C6")
+    await live.closed(people["zoe"], "tune-2")  # stopped: not shown
+
+    widget = ServerPlayingWidget(
+        media.database, media.module.clock, live=live, livetv=_Guide(), radio=_Radio()
+    )
+    data = (await widget.load(Principal(user_id=people["zoe"]), {}, LocaleContext(locale="en"))).data or {}
+    shown = {item["kind"]: item for item in data["items"]}
+    assert set(shown) == {"book", "audiobook", "radio", "live"} and data["count"] == 4
+    assert shown["book"]["title"] == "Dune" and shown["book"]["mine"] is True
+    assert shown["book"]["progress"] == 0.4 and shown["book"]["route"] == f"/media/{objects['Dune']}"
+    assert shown["audiobook"]["state"] == "paused" and shown["audiobook"]["mine"] is False
+    radio = shown["radio"]
+    assert (radio["title"], radio["subtitle"], radio["channel"]) == ("Midnight City", "M83", "SUB/WAVE")
+    assert radio["live"] is True and radio["cover"] == "/api/v1/media/radio/covers/c%201"
+    tv = shown["live"]
+    assert (tv["title"], tv["subtitle"], tv["channel"]) == (
+        "Tintin",
+        "S01E03 · Le Crabe aux pinces d'or",
+        "6 · RetroToon",
+    )
+    assert tv["live"] is True and tv["cover"].startswith("/api/v1/media/live/image?ref=")
+
+    # the kind filter of its settings, and « mine »
+    reading = (
+        await widget.load(Principal(user_id=people["zoe"]), {"kinds": "reading"}, LocaleContext(locale="en"))
+    ).data
+    assert reading is not None and [i["kind"] for i in reading["items"]] == ["book"]
+    audio = (
+        await widget.load(Principal(user_id=people["zoe"]), {"kinds": "audio"}, LocaleContext(locale="en"))
+    ).data
+    assert audio is not None and {i["kind"] for i in audio["items"]} == {"audiobook", "radio"}
+    mine = (
+        await widget.load(Principal(user_id=people["zoe"]), {"scope": "me"}, LocaleContext(locale="en"))
+    ).data
+    assert mine is not None and [i["kind"] for i in mine["items"]] == ["book"]
+
+
+async def test_live_sittings_follow_the_player(app: FastAPI, media: MediaHarness) -> None:
+    """Issue 558: tuning another channel ends the member's previous sitting (zapping); the player's reports
+    keep it alive in their state; « stopped » ends it; one nothing was heard of for a while is not shown."""
+    from portalab.modules.media.live_sittings import LiveSittings
+
+    people = await users(app, media, "zoe")
+    live = LiveSittings(media.database, media.module.clock)
+    await live.opened(people["zoe"], "one", "C1")
+    await live.opened(people["zoe"], "two", "C6")
+    [watching] = await live.watching()
+    assert (watching.session, watching.channel, watching.state) == ("two", "C6", "buffering")
+    await live.heard(people["zoe"], "two", "paused")
+    [watching] = await live.watching()
+    assert watching.state == "paused"
+    await live.heard(people["zoe"], "two", "stopped")
+    assert await live.watching() == []
+    await live.opened(people["zoe"], "three", "C6")
+    assert await live.watching(since=NOW + timedelta(minutes=5)) == []  # not heard of since

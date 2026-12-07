@@ -368,6 +368,8 @@ class BookPosition(MediaBase):
     # #256: the sitting over (its minutes counted, once) — and the minutes it had reached, for ending it
     # when the member's page went away without a word
     session_ended_at: Mapped[datetime | None] = mapped_column(TZDateTime)
+    # issue 558: what the player last said (playing, paused…) — « playing now » tells a paused book apart
+    state: Mapped[str | None] = mapped_column(String(12))
     session_watched_s: Mapped[float | None] = mapped_column(Float)
 
 
@@ -454,6 +456,25 @@ class RadioSitting(MediaBase):
     id: Mapped[UUID] = mapped_column(primary_key=True, default=new_id)
     user_id: Mapped[UUID] = mapped_column(nullable=False)
     seconds: Mapped[float] = mapped_column(Float, nullable=False)
+    started_at: Mapped[datetime] = mapped_column(TZDateTime, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(TZDateTime, nullable=False)
+    ended_at: Mapped[datetime | None] = mapped_column(TZDateTime)
+
+
+class LiveSitting(MediaBase):
+    """Issue 558: a member watching a live TV channel with the portal's player — opened when the channel is
+    tuned, kept alive by the player's reports, ended when it stops (or nothing is heard for a while). What
+    « playing now » shows of the portal's live TV, which the media server does not list among its sessions."""
+
+    __tablename__ = "live_sittings"
+    __table_args__ = (
+        Index("ix_live_sittings_open", "updated_at", postgresql_where=text("ended_at IS NULL")),
+    )
+
+    session: Mapped[str] = mapped_column(String(64), primary_key=True)  # the tuner's session
+    user_id: Mapped[UUID] = mapped_column(nullable=False)
+    channel: Mapped[str] = mapped_column(String(200), nullable=False)
+    state: Mapped[str] = mapped_column(String(12), nullable=False)
     started_at: Mapped[datetime] = mapped_column(TZDateTime, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(TZDateTime, nullable=False)
     ended_at: Mapped[datetime | None] = mapped_column(TZDateTime)

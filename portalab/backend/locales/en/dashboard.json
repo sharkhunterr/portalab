@@ -403,5 +403,10 @@
   "compose.profilesEveryone": "Everyone",
   "field.viewers": "Who watches",
   "field.viewers.hidden": "Nobody named",
-  "field.viewers.named": "Their names (as each member allows)"
+  "field.viewers.named": "Their names (as each member allows)",
+  "field.kinds": "What plays",
+  "field.kinds.all": "Everything",
+  "field.kinds.video": "To watch (films, series, live TV)",
+  "field.kinds.audio": "To listen to (music, audiobooks, radio)",
+  "field.kinds.reading": "Reading (books)"
 }

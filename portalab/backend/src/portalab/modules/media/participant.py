@@ -18,6 +18,7 @@ from portalab.modules.media.models import (
     FeedSeen,
     Follow,
     HistoryEntry,
+    LiveSitting,
     MediaObject,
     MediaRequest,
     PlaybackSession,
@@ -260,6 +261,7 @@ class MediaParticipant:
                 FeedSeen,
                 FeedNotified,
                 ScreenBeat,  # 439
+                LiveSitting,  # issue 558
                 WatchPartyVote,  # spec 033
                 WatchPartyMember,
             ):

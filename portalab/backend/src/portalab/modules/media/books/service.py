@@ -468,6 +468,8 @@ class BookService:
                 row.service_id, row.external_id = ticket.service, ticket.item
                 row.file_ref, row.position, row.track = file_ref, position[:2000], track
                 row.percent, row.updated_at = percent, now
+            if row is not None:
+                row.state = state  # issue 558: « playing now » tells a paused book apart
             watched = None
             if row is not None:  # #94: the minutes of this sitting — what the progression counts
                 ended = row.session_ref == ticket.session[:64] and row.session_ended_at is not None

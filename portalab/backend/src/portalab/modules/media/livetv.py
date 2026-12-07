@@ -31,9 +31,9 @@ from portalab.capabilities.registry import CapabilityRegistry
 from portalab.capabilities.results import InvalidPayload, ProviderAuthError, ProviderNotFound
 from portalab.core.errors import Conflict, Forbidden, NotFound, PortalError, Unavailable
 from portalab.core.time import Clock, utc_now
+from portalab.modules.media.live_sittings import LIVE, LiveSittings
 from portalab.modules.media.player.tickets import LIFETIME_S, Ticket, sign
 
-LIVE = "live:"
 GUIDE_TTL = timedelta(seconds=60)
 GUIDE_SPAN = timedelta(hours=8)  # the TV guide's span
 AIRINGS_PER_CHANNEL = 80  # a channel of clips airs dozens an hour
@@ -103,8 +103,10 @@ class LiveTv:
         qualities: Callable[[], list[str]],
         *,
         clock: Clock | None = None,
+        sittings: LiveSittings | None = None,
     ) -> None:
         self.capabilities = capabilities
+        self.sittings = sittings  # issue 558: who watches which channel now
         self.key = key  # the player's ticket key: the stream's ticket opens the player's relay
         self.enabled = enabled
         self.player_enabled = player_enabled
@@ -194,6 +196,8 @@ class LiveTv:
             duration_s=None,
             expires=int(utc_now(self.clock).timestamp()) + LIFETIME_S,
         )
+        if self.sittings is not None:
+            await self.sittings.opened(user, started.session, channel)
         return sign(self.key, ticket), started
 
     async def image(self, ref: str) -> bytes:

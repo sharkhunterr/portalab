@@ -39,6 +39,9 @@ const KIND_ICON: Record<string, string> = {
   series: "tv",
   track: "music",
   live: "tv",
+  book: "book-open",
+  audiobook: "headphones",
+  radio: "radio",
 };
 
 // --- living wall ---------------------------------------------------------------------------------------------
@@ -135,6 +138,8 @@ interface Playing extends Card {
   /** issue 547: who watches — their name, or hidden when their media history is not ours to see */
   viewer?: string | null;
   viewer_hidden?: boolean;
+  /** issue 558: the radio's cover, the live programme's picture (when there is no poster of the library) */
+  cover?: string | null;
 }
 
 function StateIcon({ state }: { state?: string | undefined }) {
@@ -175,7 +180,7 @@ function Progress({ card }: { card: Playing }) {
 
 function PlayingCard({ card, hero = false }: { card: Playing; hero?: boolean }) {
   const t = useT();
-  const src = art(card);
+  const src = art(card) ?? card.cover ?? null;
   const body = (
     <>
       <span className="widget-playing__poster">
@@ -213,7 +218,7 @@ function PlayingCard({ card, hero = false }: { card: Playing; hero?: boolean }) 
             <span className="widget-playing__live-badge">{t("media:widget.server_playing.live")}</span>
             {card.channel ? (
               <small>
-                <Icon name="tv" size={12} />
+                <Icon name={card.kind === "radio" ? "radio" : "tv"} size={12} />
                 {card.channel}
               </small>
             ) : null}

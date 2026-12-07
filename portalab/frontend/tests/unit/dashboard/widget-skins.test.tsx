@@ -181,6 +181,52 @@ describe("playing on the server", () => {
     expect(screen.getByText("Episode 3")).toBeInTheDocument();
   });
 
+  // issue 558: what plays in the portal itself — the radio (its cover, « live » on its station) and the live
+  // TV (its programme's picture, « live » on its channel), a book and an audiobook with their progress
+  it("shows the radio, live TV, books and audiobooks played in the portal", () => {
+    show("media.server_playing", {
+      count: 4,
+      items: [
+        {
+          ...card(1),
+          id: null,
+          route: null,
+          image_id: null,
+          title: "Midnight City",
+          subtitle: "M83",
+          kind: "radio",
+          state: "playing",
+          live: true,
+          channel: "SUB/WAVE",
+          cover: "/api/v1/media/radio/covers/c1",
+        },
+        {
+          ...card(2),
+          id: null,
+          route: null,
+          image_id: null,
+          title: "Tintin",
+          kind: "live",
+          state: "playing",
+          live: true,
+          channel: "6 · RetroToon",
+          cover: "/api/v1/media/live/image?ref=abc",
+        },
+        { ...card(3), title: "Dune", kind: "book", state: "playing", progress: 0.4 },
+        { ...card(4), title: "1984", kind: "audiobook", state: "paused", progress: 0.25 },
+      ],
+    });
+    const items = [...document.querySelectorAll(".widget-playing__track > li")];
+    expect(items).toHaveLength(4);
+    const [radio, tv, book, audio] = items as HTMLElement[];
+    expect(radio?.querySelector("img")?.getAttribute("src")).toBe("/api/v1/media/radio/covers/c1");
+    expect(radio?.textContent).toContain("SUB/WAVE");
+    expect(tv?.querySelector("img")?.getAttribute("src")).toBe("/api/v1/media/live/image?ref=abc");
+    expect(tv?.textContent).toContain("6 · RetroToon");
+    expect(book?.querySelector("[role=progressbar]")?.getAttribute("aria-valuenow")).toBe("40");
+    expect(audio?.textContent).toContain("Paused");
+  });
+
   it("says when nothing plays", () => {
     show("media.server_playing", { count: 0, items: [] });
     expect(screen.getByText("Nothing is playing right now.")).toBeInTheDocument();
