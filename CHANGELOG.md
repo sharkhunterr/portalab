@@ -3,6 +3,21 @@
 All notable changes to Portalab. The release pages (GitLab, GitHub) show the curated notes of
 [GITHUB_RELEASES.md](GITHUB_RELEASES.md); this file is generated from the commits by `npm run release`.
 
+## [1.14.0](https://github.com/sharkhunterr/portalab/compare/v1.13.0...v1.14.0) (2026-12-07)
+
+
+### Features
+
+* **gamification:** reset every member's progression to zero ([23d5812](https://github.com/sharkhunterr/portalab/commit/23d5812d4db940b6529f08db39771777a101a96f))
+* **media:** chapters at hand in every player — previous/next and their list ([50253fb](https://github.com/sharkhunterr/portalab/commit/50253fb66e485d0049a735c2e7085181c389cd31))
+* **media:** playing-now widget shows books, audiobooks, radio and live TV played in the portal ([715bd6c](https://github.com/sharkhunterr/portalab/commit/715bd6c30bf8c093ad03c6ee8d40a4220956853a))
+
+
+### Bug Fixes
+
+* **ambient,nightly:** governor judges every 2 s; nightly lets ambiences adapt ([6eecc39](https://github.com/sharkhunterr/portalab/commit/6eecc395281fa61a4eb8ddd52976d0967215e7a8))
+* **gamification:** campaign badge no longer widens the page on a phone ([c95fa6f](https://github.com/sharkhunterr/portalab/commit/c95fa6fdee117664927543e09a5c345b06097b1e))
+
 ## [1.13.0](https://github.com/sharkhunterr/portalab/compare/v1.12.0...v1.13.0) (2026-12-06)
 
 
