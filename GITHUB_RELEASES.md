@@ -57,11 +57,12 @@
 
 # v1.15.0
 
-## Portalab v1.15.0 — the operator console
+## Portalab v1.15.0 — the operator console, and the portal's data in one place
 
 The server's command line becomes a toolbox for whoever runs Portalab. It shows how the portal stands and
 handles the background jobs, the connected services, the members and their sessions, e-mail and backups.
-An Admin who forgot their password, or lost their phone, gets back in from there.
+An Admin who forgot their password, or lost their phone, gets back in from there. In the administration,
+*Data & backups* now gathers the backups and both resets.
 
 ```text
 $ docker exec -it portalab portalab status
@@ -94,13 +95,25 @@ Dead jobs    0
 - **E-mail and backups.** `email test` sends a test e-mail with the current settings. `archive list` shows
   the backups, and `archive prune --keep N` deletes all but the newest ones.
 
+- **Data & backups.** The *Backups* page becomes *Data & backups*: save and download the portal, how to
+  restore it, then a danger zone with every member's progression back to zero and the portal reset. The
+  *Version* and *Engagement* pages link there.
+- **A cleaner fresh start.** Resetting every member's progression also clears the community feed's lines
+  about it (achievements unlocked, levels reached, quests completed). The projects proposed stay.
+
 Reading commands change nothing and take `--json`, for a script or Home Assistant. Commands that change
 something act as the system and are written to the audit log. Bulk and destructive ones ask to be confirmed
 (`--yes` in a script). No secret is printed, and no password is ever typed on the command line.
 
 ### Closed issues
 
+#### Fixed
+- `bug` After every member's progression was reset, their profiles still listed the quests completed and the
+  achievements unlocked before: those lines of the community feed go with the progression now.
+
 #### New
+- `feat` The backups, the progression reset and the portal reset gathered in *Administration › Data &
+  backups*.
 - `feat` An Admin who forgot their password sets a new one from the server's command line.
 - `feat` Console commands for the portal's state and its services: status, list, connection test.
 - `feat` Console commands for the background jobs: list, failures, retry, run now.
