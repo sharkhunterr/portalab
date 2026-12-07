@@ -256,7 +256,7 @@
   "admin.quests.empty": "Aucune quête pour l'instant.",
   "admin.quests.hint": "Objectifs du jour ou de la semaine, quêtes en plusieurs étapes et défis limités dans le temps.",
   "admin.remove": "Retirer",
-  "admin.reset.backup": "Avant tout effacement, une sauvegarde de tout le portail est faite (Administration › Sauvegardes), chiffrée avec la phrase secrète ci-dessous : si elle échoue, rien n'est effacé.",
+  "admin.reset.backup": "Avant tout effacement, une sauvegarde de tout le portail est faite (Administration › Données et sauvegardes), chiffrée avec la phrase secrète ci-dessous : si elle échoue, rien n'est effacé.",
   "admin.reset.confirm": "Tapez {word} pour confirmer",
   "admin.reset.count.cards.cards": "Cartes possédées",
   "admin.reset.count.cards.packs": "Paquets de cartes ouverts",

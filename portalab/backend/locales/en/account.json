@@ -134,7 +134,7 @@
   "arrival.import.files": "Files",
   "arrival.import.from": "From {site}",
   "arrival.import.holds": "It holds",
-  "arrival.import.lead": "Bring in the archive saved from another portal (Administration › Backups): its members keep their accounts and passwords, its settings, services, content, play and history come with it.",
+  "arrival.import.lead": "Bring in the archive saved from another portal (Administration › Data & backups): its members keep their accounts and passwords, its settings, services, content, play and history come with it.",
   "arrival.import.noMedia": "without the images fetched from the services (fetched again)",
   "arrival.import.older": "Saved by an earlier Portalab ({version}): its data will be brought up to this version while it is imported.",
   "arrival.import.passphrase": "The archive's passphrase",

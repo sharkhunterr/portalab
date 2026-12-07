@@ -1062,7 +1062,19 @@ BUILTIN: tuple[dict[str, object], ...] = (
         "topic": "system",
         "order_hint": 3,
         "required_permission": "configuration.manage",
-        "keywords": ("backup", "restore", "export", "import", "sauvegarde", "archive"),
+        "keywords": (
+            "backup",
+            "restore",
+            "export",
+            "import",
+            "sauvegarde",
+            "archive",
+            "data",
+            "données",
+            "reset",
+            "réinitialiser",
+            "progression",
+        ),  # issue 568: the data page (backups, progression reset, portal reset)
     },
     {
         "key": "administration.version",  # issue 247: the version, and starting again from scratch

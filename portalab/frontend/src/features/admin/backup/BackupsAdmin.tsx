@@ -17,8 +17,11 @@ import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
 import { useLocaleContext } from "../../../i18n/provider/I18nProvider";
 import { ApiError } from "../../../state/regions";
+import { useHasPermission } from "../../authz/useMyPermissions";
+import { ProgressionReset } from "../../gamification/admin/ProgressionReset";
 import { formatBytes } from "../ControlCenter";
 import { type Archive, BACKUPS_KEY, percent, type Run, useBackups } from "./api";
+import { PortalReset } from "./PortalReset";
 import "./backup.css";
 
 /**
@@ -26,6 +29,9 @@ import "./backup.css";
  * secrets readable again only with the passphrase), the content, play and the media history, the files and,
  * on request, the media images and the technical history. Saved here (in the background, the portal keeps
  * answering), downloaded, and brought into a new installation by its arrival wizard.
+ *
+ * Issue 568 — the portal's data in one place: below the backups, the danger zone — every member's progression
+ * back to zero (with ``economy.manage``), and the whole portal erased.
  */
 export function RunProgress({ run }: { run: Run }) {
   const t = useT();
@@ -168,6 +174,7 @@ export function BackupsAdmin() {
   const backups = useBackups();
   const run = backups.data?.run ?? null;
   const running = run?.state === "running";
+  const resettable = useHasPermission("economy.manage"); // issue 557: the server decides
   return (
     <AdminPage icon="database" title={t("admin:backup.title")} description={t("admin:backup.subtitle")}>
       <AdminSection title={t("admin:backup.new")} icon="database" description={t("admin:backup.newHint")}>
@@ -190,6 +197,16 @@ export function BackupsAdmin() {
       <AdminSection title={t("admin:backup.restoreTitle")} icon="rocket">
         <p className="admin-muted">{t("admin:backup.restoreHint")}</p>
       </AdminSection>
+      <h2 className="backup-danger-title" id="danger-zone">
+        <Icon name="alert" size={18} /> {t("admin:data.danger")}
+      </h2>
+      <p className="admin-muted">{t("admin:data.dangerHint")}</p>
+      {resettable ? <ProgressionReset /> : null}
+      <div id="portal-reset">
+        <AdminSection title={t("admin:system.reset.title")} icon="alert">
+          <PortalReset />
+        </AdminSection>
+      </div>
     </AdminPage>
   );
 }

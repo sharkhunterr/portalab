@@ -250,3 +250,12 @@ In **System → Configuration**, group **Play & shop**:
 ---
 
 Next: [Content and communication](content.md) · [Customization](customization.md) · [Members and roles](members-and-roles.md) · Members' view: [Playing on the portal](../members/gamification.md)
+
+## Starting the game again from zero
+
+To give every member a fresh start, use **Reset every member's progression** in the danger zone of
+*Administration › Data & backups* (the *Engagement* page links there). XP, levels, Contribution, Coins, shop
+purchases, achievements, quests, streaks, cards and boosters go back to zero for everyone, and so do the
+community feed's lines about them. The accounts, the definitions (rules, levels, achievements, quests,
+products, card sets), the services and the media history stay. A backup of the whole portal is saved first.
+See [Running the portal](operations.md#the-danger-zone).

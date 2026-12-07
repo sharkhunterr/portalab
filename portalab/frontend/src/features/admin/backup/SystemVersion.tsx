@@ -1,22 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, useState } from "react";
 import { Link } from "react-router";
 import { api } from "../../../api/client";
 import { AdminPage, AdminSection, AdminTable, StatusBadge } from "../../../design-system/admin/AdminKit";
 import { Button } from "../../../design-system/components/Button";
-import { TextField } from "../../../design-system/components/Field";
 import { Icon } from "../../../design-system/components/Icon";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
-import { useSite } from "../../../shell/site/site";
-import { ApiError } from "../../../state/regions";
 import "./backup.css";
 
 /**
- * Issue 247 — which Portalab this is (its version, its archives' layout, each module's schema, the database)
- * and, at the bottom, starting again from scratch: everything erased but the backups, after typing the
- * portal's name and the password; the portal then restarts on its arrival wizard (``/resetting`` follows it,
- * outside the shell — the session goes with the database).
+ * Issue 247 — which Portalab this is (its version, its archives' layout, each module's schema, the database);
+ * starting again from scratch lives with the backups (issue 568), this page points there.
  */
 interface Update {
   enabled: boolean;
@@ -46,60 +40,6 @@ interface Version {
   database: string;
   started_at: string;
   schema: { module: string; revision: string }[];
-}
-
-function Reset() {
-  const t = useT();
-  const site = useSite();
-  const [confirm, setConfirm] = useState("");
-  const [password, setPassword] = useState("");
-  const reset = useMutation({
-    mutationFn: async () => api.POST("/api/v1/admin/system/reset", { body: { confirm, password } as never }),
-    onSuccess: () => globalThis.location.assign("/resetting"),
-  });
-  const matches = confirm.trim().toLowerCase() === site.name.trim().toLowerCase();
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    if (matches && password) reset.mutate();
-  };
-  return (
-    <form onSubmit={submit} className="system-reset">
-      <p>{t("admin:system.reset.lead")}</p>
-      <ul className="system-reset__list">
-        <li>{t("admin:system.reset.erased")}</li>
-        <li>{t("admin:system.reset.kept")}</li>
-        <li>{t("admin:system.reset.after")}</li>
-      </ul>
-      <p>
-        <Link to="/admin/backups" className="ds-button ds-button--secondary">
-          <Icon name="database" size={16} />
-          {t("admin:system.reset.backupFirst")}
-        </Link>
-      </p>
-      <TextField
-        label={t("admin:system.reset.confirm", { name: site.name })}
-        autoComplete="off"
-        value={confirm}
-        onChange={(e) => setConfirm(e.target.value)}
-      />
-      <TextField
-        label={t("admin:system.reset.password")}
-        type="password"
-        autoComplete="current-password"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-      />
-      {reset.isError ? (
-        <p role="alert" className="services-admin__ko">
-          {reset.error instanceof ApiError ? reset.error.message : t("admin:system.reset.failed")}
-        </p>
-      ) : null}
-      <Button type="submit" variant="danger" disabled={!matches || !password || reset.isPending}>
-        <Icon name="trash" size={16} />
-        {t("admin:system.reset.go")}
-      </Button>
-    </form>
-  );
 }
 
 const VERSION_KEY = ["admin", "system", "version"];
@@ -281,7 +221,14 @@ export function SystemVersion() {
         </details>
       </AdminSection>
       <AdminSection title={t("admin:system.reset.title")} icon="alert">
-        <Reset />
+        {/* the reset lives with the backups now: everything about the portal's data in one place */}
+        <p className="admin-muted">{t("admin:system.reset.moved")}</p>
+        <p>
+          <Link to="/admin/backups#portal-reset" className="ds-button ds-button--secondary">
+            <Icon name="database" size={16} />
+            {t("admin:data.open")}
+          </Link>
+        </p>
       </AdminSection>
     </AdminPage>
   );

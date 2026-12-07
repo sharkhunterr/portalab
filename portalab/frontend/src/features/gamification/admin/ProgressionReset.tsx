@@ -183,7 +183,7 @@ export function ResetForm({ onDone }: { onDone?: (done: Done) => void }) {
   );
 }
 
-/** The « Danger zone » card of the gamification administration, and its dialog. */
+/** Every member's progression back to zero: its card in the data page's danger zone (issue 568), its dialog. */
 export function ProgressionReset() {
   const t = useT();
   const [open, setOpen] = useState(false);
@@ -191,7 +191,7 @@ export function ProgressionReset() {
     <AdminSection
       span="full"
       icon="alert"
-      title={t("gamification:admin.reset.zone")}
+      title={t("gamification:admin.reset.title")}
       description={t("gamification:admin.reset.zoneHint")}
     >
       <Dialog

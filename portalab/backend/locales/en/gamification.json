@@ -256,7 +256,7 @@
   "admin.quests.empty": "No quest yet.",
   "admin.quests.hint": "Daily or weekly objectives, multi-step quests and time-boxed challenges.",
   "admin.remove": "Remove",
-  "admin.reset.backup": "Before anything is erased, a backup of the whole portal is saved (Administration › Backups), encrypted with the passphrase below: if it fails, nothing is erased.",
+  "admin.reset.backup": "Before anything is erased, a backup of the whole portal is saved (Administration › Data & backups), encrypted with the passphrase below: if it fails, nothing is erased.",
   "admin.reset.confirm": "Type {word} to confirm",
   "admin.reset.count.cards.cards": "Cards owned",
   "admin.reset.count.cards.packs": "Card packs opened",

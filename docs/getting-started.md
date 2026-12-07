@@ -198,7 +198,7 @@ docker compose up -d
 
 `up` runs `init` and `migrate` again before it restarts `portalab` and `worker`. If you build from source, update the repository (`git pull`), build the image again (see [Run an image built from source](#run-an-image-built-from-source)) and run `docker compose up -d`.
 
-- **Back up first.** Save the portal from *Administration › Backups* before a major upgrade (see below).
+- **Back up first.** Save the portal from *Administration › Data & backups* before a major upgrade (see below).
 - Until the migrations are applied, `/readyz` reports the portal as not ready. To check whether migrations are pending without applying them: `docker compose run --rm migrate migrate --status`.
 - *Administration › Version* shows the running version and build, whether a newer release is out, the portal's security posture, the database, and the schema of each module.
 
@@ -220,7 +220,7 @@ The copies run in a container because `appdata/` may already belong to root. Use
 
 Portalab saves **the whole portal in one archive encrypted with a passphrase**: members and their accounts, settings, services, content, play, media history and files.
 
-- **Save** from *Administration › Backups*. You choose a passphrase (12 characters at least) and, optionally, the technical history (audit log, metrics, logs) and the images fetched from your services. The portal keeps answering while it saves. Archives are kept in the data folder (`appdata/data/backups`, `/var/lib/portalab/backups` in the container) and can be downloaded.
+- **Save** from *Administration › Data & backups*. You choose a passphrase (12 characters at least) and, optionally, the technical history (audit log, metrics, logs) and the images fetched from your services. The portal keeps answering while it saves. Archives are kept in the data folder (`appdata/data/backups`, `/var/lib/portalab/backups` in the container) and can be downloaded.
 - **Restore** on a new installation: the arrival wizard's **Import another Portalab** takes the archive (sent from your browser, or copied into the server's backups folder) and its passphrase, then lets you untick the parts this portal should not take (the members, the marketplace, the services…; what a part needs comes with it, and the Admin's account always comes). Members keep their accounts and passwords; the services' secrets are encrypted again with the new portal's key. Restart `portalab` and `worker` afterwards.
 
 > **Keep the passphrase safe.** Without it the archive cannot be opened, and nobody can recover it. Copy your archives off the server.

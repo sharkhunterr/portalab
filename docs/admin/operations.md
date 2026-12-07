@@ -15,7 +15,7 @@ This page is for whoever keeps the portal running. It covers the technical side 
 | Setup assistant | `/admin/setup` | [Getting started](../getting-started.md#the-arrival-wizard) |
 | Configuration | `/admin/configuration` | [Configuration](../configuration.md#everything-else-is-in-the-administration) |
 | Services, Alert rules | `/admin/services`, `/admin/services/alerts` | [Services and integrations](services.md) |
-| Backups | `/admin/backups` | [below](#backups-and-restore) |
+| Data & backups | `/admin/backups` | [below](#backups-and-restore): backups, progression reset, portal reset |
 | Version | `/admin/version` | [below](#version-and-reset) |
 | Maintenance | `/admin/maintenance` | [below](#incidents-and-maintenance) |
 | Incident console | `/admin/incidents` | [below](#incidents-and-maintenance) |
@@ -37,7 +37,7 @@ Every page and action requires the matching permission (see [Roles and permissio
 
 ### Saving the portal
 
-**Administration › Backups** saves **the whole portal in one archive** encrypted with a passphrase: members, settings, services, content, play, media history and files. The portal keeps answering while it saves, and the progress is shown live.
+**Administration › Data & backups** gathers what saves, restores and erases the portal's data. It saves **the whole portal in one archive** encrypted with a passphrase: members, settings, services, content, play, media history and files. The portal keeps answering while it saves, and the progress is shown live.
 
 | Option | When to use it |
 | --- | --- |
@@ -88,7 +88,7 @@ docker compose run --rm -v "$PWD/secrets/backup_passphrase:/run/secrets/backup_p
 
 | Command | Purpose |
 | --- | --- |
-| `portalab archive create --output <file> --passphrase-file <file> [--history] [--no-media]` | Save the portal (the same archive as *Backups*) |
+| `portalab archive create --output <file> --passphrase-file <file> [--history] [--no-media]` | Save the portal (the same archive as *Data & backups*) |
 | `portalab archive restore --input <file> --passphrase-file <file> --yes` | Bring an archive into this portal, then restart `serve` and `worker` |
 | `portalab backup --output <folder>` / `portalab restore --input <folder> --yes` | Low-level operator backup: a `pg_dump` of the database plus a tarball of `DATA_DIR`. It needs the PostgreSQL client tools (`pg_dump`, `pg_restore`), which the Portalab image does not include. |
 
@@ -104,7 +104,22 @@ The API also offers a configuration-only export (`/api/v1/admin/config/export`):
 - **Build**: the commit and date the image was built from (empty when Portalab runs from the source).
 - **Security**: how the portal is protected and what to do where it could be safer — reached over HTTPS or plain HTTP, your own two-step verification and how many members use it, the password length, the single sign-on's e-mail trust, the outbound allow-list, the `/metrics` token, TLS for e-mails, and the last backup. Each point that can be improved links to its setting.
 
-The same page can **reset the portal**: it erases the members and their accounts, the settings, the services, the content, play, the history and the files, and keeps only the backups. You confirm with your password and by typing the portal's name. The portal then restarts on its arrival wizard, for a new installation or the import of a backup. Save the portal first.
+### The danger zone
+
+Below the backups, **Administration › Data & backups** has a **danger zone** with two resets. Save the portal
+first: neither can be undone.
+
+- **Reset every member's progression**: XP, levels and Contribution, Coins and the ledger, everything bought in
+  the shop, achievements, quests, streaks, cards and boosters, and the community feed's lines that told them.
+  The accounts, the services, the media and their history, the settings and every definition stay. You type
+  the confirmation word, your password and a passphrase: a backup of the whole portal is saved first, encrypted
+  with it. It needs the *Manage the economy* permission.
+- **Reset the portal**: it erases the members and their accounts, the settings, the services, the content,
+  play, the history and the files, and keeps only the backups. You confirm with your password and by typing
+  the portal's name. The portal then restarts on its arrival wizard, for a new installation or the import of a
+  backup. After an import, restart `portalab` and `worker`.
+
+*Version* and *Engagement* link there.
 
 ## Incidents and maintenance
 

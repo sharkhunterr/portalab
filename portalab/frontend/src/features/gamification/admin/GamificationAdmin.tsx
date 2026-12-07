@@ -1,5 +1,5 @@
-import { useSearchParams } from "react-router";
-import { AdminPage, AdminTabs } from "../../../design-system/admin/AdminKit";
+import { Link, useSearchParams } from "react-router";
+import { AdminPage, AdminSection, AdminTabs } from "../../../design-system/admin/AdminKit";
 import { Icon } from "../../../design-system/components/Icon";
 import { useT } from "../../../i18n/hooks/useT";
 import { useHasPermission } from "../../authz/useMyPermissions";
@@ -8,7 +8,6 @@ import { ActionRules } from "./ActionRules";
 import { HouseholdGrouping } from "./HouseholdGrouping";
 import { LevelsPanel } from "./LevelsPanel";
 import { Overview } from "./Overview";
-import { ProgressionReset } from "./ProgressionReset";
 import { ProgressionTuner } from "./ProgressionTuner";
 import { StreakPanel } from "./StreakPanel";
 import "../gamification.css";
@@ -94,7 +93,20 @@ export default function GamificationAdmin() {
         <>
           <HouseholdGrouping />
           <Overview />
-          {resettable ? <ProgressionReset /> : null}
+          {resettable ? (
+            // issue 568: the reset lives with the portal's other data (backups, portal reset)
+            <AdminSection
+              span="full"
+              icon="alert"
+              title={t("gamification:admin.reset.zone")}
+              description={t("gamification:admin.reset.zoneHint")}
+            >
+              <Link to="/admin/backups#danger-zone" className="ds-button ds-button--secondary">
+                <Icon name="database" size={16} />
+                {t("admin:data.open")}
+              </Link>
+            </AdminSection>
+          ) : null}
         </>
       ) : null}
       {tab === "gains" ? (

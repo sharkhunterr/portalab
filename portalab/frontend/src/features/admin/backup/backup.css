@@ -95,3 +95,13 @@
   color: var(--color-accent);
   font-weight: 600;
 }
+
+/* issue 568: the danger zone of the data page — the progression reset and the portal reset, apart */
+.backup-danger-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-5) 0 0;
+  font-size: 1.125rem;
+  color: var(--state-error-fg);
+}
