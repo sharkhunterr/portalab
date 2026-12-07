@@ -236,6 +236,7 @@ Run these with `docker compose run --rm portalab <command>` (or `migrate` for mi
 | `migrate` · `migrate --status` | Apply database migrations · only report whether some are pending |
 | `doctor` | Check how the deployment stands (user, read-only code, confinement, outbound allow-list, plugins). Changes nothing. |
 | `admin bootstrap --login <login>` | Create the sole Admin of a fresh portal |
+| `admin reset-password --login <login>` | Set a new password for the Admin who forgot theirs (prompted, or `--password-file`). The login must be the Admin's; every session of the Admin is signed out and the reset is written to the audit log. |
 | `archive create` · `archive restore` | Save the portal into an encrypted archive · bring one in |
 | `backup` · `restore` | Low-level database and `DATA_DIR` backup (needs the PostgreSQL client tools) |
 | `audit verify` | Verify the audit log's hash-chain checkpoints |

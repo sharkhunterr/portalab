@@ -63,3 +63,6 @@ def test_cli_exposes_operator_commands() -> None:
     assert parser.parse_args(["migrate", "--status"]).status is True
     assert parser.parse_args(["backup", "--output", "/tmp/x"]).output == "/tmp/x"  # noqa: S108
     assert parser.parse_args(["restore", "--input", "/b", "--yes"]).yes is True
+    # 559: the Admin's forgotten password, from the server
+    reset = parser.parse_args(["admin", "reset-password", "--login", "admin"])
+    assert reset.login == "admin" and reset.password_file is None

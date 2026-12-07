@@ -277,6 +277,41 @@ async def _bootstrap_admin(args: argparse.Namespace, password: str) -> str:
         await database.dispose()
 
 
+async def _reset_admin_password(args: argparse.Namespace, password: str) -> int:
+    from portalab.app.composition import import_all_models
+    from portalab.app.wiring import wire_platform
+    from portalab.capabilities.catalog import new_registry
+    from portalab.core.db import Database
+
+    settings = load_settings()
+    import_all_models()
+    database = Database.from_url(settings.database_url.reveal())
+    try:
+        platform = wire_platform(
+            database, data_dir=settings.data_dir, capabilities=new_registry(), secret_key=settings.secret_key
+        )
+        await platform.refresh_config()
+        return await platform.identity.passwords.reset_admin(args.login, password)
+    finally:
+        await database.dispose()
+
+
+def _cmd_admin_reset_password(args: argparse.Namespace) -> int:
+    """#559: a new password for the Admin who forgot theirs (operator command, on the server)."""
+    from portalab.core.errors import PortalError
+
+    configure_logging(load_settings().log_level)
+    try:
+        password = _read_password(args.password_file)
+        signed_out = asyncio.run(_reset_admin_password(args, password))
+    except (PortalError, ValueError, OSError) as exc:
+        detail = exc.detail if isinstance(exc, PortalError) else str(exc)
+        sys.stderr.write(f"admin reset-password refused: {detail}\n")
+        return 3
+    sys.stdout.write(f"Admin password changed; {signed_out} session(s) signed out.\n")
+    return 0
+
+
 def _cmd_admin_bootstrap(args: argparse.Namespace) -> int:
     """Create the sole Admin of a fresh portal (refuses when an Admin exists, research R13)."""
     from portalab.core.errors import PortalError
@@ -485,6 +520,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--password-file", default=None, help="file containing the password (else prompted)"
     )
     bootstrap.set_defaults(func=_cmd_admin_bootstrap)
+    reset = admin.add_parser("reset-password", help="set a new password for the Admin (forgotten)")
+    reset.add_argument("--login", required=True, help="the Admin's login")
+    reset.add_argument(
+        "--password-file", default=None, help="file containing the new password (else prompted)"
+    )
+    reset.set_defaults(func=_cmd_admin_reset_password)
     audit = sub.add_parser("audit", help="audit log commands").add_subparsers(
         dest="audit_command", required=True
     )

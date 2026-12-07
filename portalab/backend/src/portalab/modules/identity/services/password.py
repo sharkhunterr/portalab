@@ -5,7 +5,11 @@ An account without a local password (signed in through the single sign-on) has n
 password lives with that provider.
 
 #348: an administrator sets a member's password (forgotten, or to see the portal as they do) — confirmed with
-their own password, never their own account nor the Admin's; every session of the member is signed out."""
+their own password, never their own account nor the Admin's; every session of the member is signed out.
+
+#559: the Admin who forgot their password gets a new one from the server's command line
+(``portalab admin reset-password``): whoever runs commands on the server holds the portal already. Every
+session of the Admin is signed out and the reset is audited."""
 
 from uuid import UUID
 
@@ -147,5 +151,35 @@ class PasswordChangeService:
             await publish(
                 self.ctx, uow.session, "user.password_changed", user_id, actor=principal, occurred_at=now,
                 metadata={"by": "admin", "sessions_signed_out": signed_out},
+            )  # fmt: skip
+        return signed_out
+
+    async def reset_admin(self, login: str, new: str) -> int:
+        """#559: the operator sets the Admin's password (``login`` must be the Admin's, so nobody resets an
+        account they did not name); returns how many of the Admin's sessions ended."""
+        check_password_policy(new, self.ctx.config.password_policy)
+        now = self.ctx.now()
+        async with self.ctx.database.unit_of_work() as uow:
+            admin = await self.ctx.admin_authority().current_admin(uow.session)
+            if admin is None:
+                raise NotFound("This portal has no Admin yet: create one with `portalab admin bootstrap`.")
+            held = await uow.session.scalar(select(User.login).where(User.id == admin))
+            if (held or "").casefold() != login.strip().casefold():
+                raise Conflict("This login is not the Admin's.", code="identity.not_the_admin")
+            await set_password(uow.session, self.hasher, admin, new, now)
+            signed_out = await self.sessions.revoke_all(uow.session, admin, now, "admin")
+            system = Principal(channel="system")
+            await audit(
+                self.ctx,
+                uow.session,
+                "identity.admin_password_reset",
+                system,
+                resource=user_ref(admin),
+                context={"sessions_signed_out": signed_out, "by": "command_line"},
+                sensitive=True,
+            )
+            await publish(
+                self.ctx, uow.session, "user.password_changed", admin, actor=system, occurred_at=now,
+                metadata={"by": "command_line", "sessions_signed_out": signed_out},
             )  # fmt: skip
         return signed_out

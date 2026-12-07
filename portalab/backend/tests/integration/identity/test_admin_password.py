@@ -67,3 +67,30 @@ async def test_refused_for_a_member_or_a_single_sign_on_account(
         f"/api/v1/users/{bob}/password", json={"password": PASSWORD, "new_password": NEW}
     )
     assert refused.status_code == 409 and refused.json()["code"] == "identity.password_not_local"
+
+
+async def test_the_admin_who_forgot_their_password_gets_one_from_the_server(
+    app: FastAPI, client: httpx.AsyncClient
+) -> None:
+    """#559: ``portalab admin reset-password`` — only for the Admin's own login, every session signed out."""
+    from portalab.core.errors import Conflict, NotFound, ValidationFailed
+
+    module = module_of(app)
+    with pytest.raises(NotFound):  # no Admin yet: that is `admin bootstrap`
+        await module.passwords.reset_admin("admin", NEW)
+    await make_admin(module)
+    await create_user(module, "bob")
+    assert (await login(client, "admin")).status_code == 200
+
+    with pytest.raises(Conflict):  # a member's login: never reset this way
+        await module.passwords.reset_admin("bob", NEW)
+    with pytest.raises(ValidationFailed):  # the password policy holds
+        await module.passwords.reset_admin("admin", "x")
+
+    assert await module.passwords.reset_admin(" Admin ", NEW) == 1
+    assert (await client.get("/api/v1/me")).status_code == 401  # the old session is over
+    assert "identity.admin_password_reset" in module.ctx.audit.actions()  # type: ignore[attr-defined]
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="https://portal.test") as fresh:
+        assert (await login(fresh, "admin")).status_code == 401
+        assert (await login(fresh, "admin", NEW)).status_code == 200
