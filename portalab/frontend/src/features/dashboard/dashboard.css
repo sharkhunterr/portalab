@@ -410,7 +410,15 @@
   }
   .widget-frame__title {
     flex: 1;
-    min-inline-size: 0;
+    /* never squeezed to a letter a line by the tools beside it: a word wraps whole */
+    min-inline-size: min(6rem, 50%);
+    overflow-wrap: break-word;
+  }
+  .widget-unread__label {
+    display: none;
+  }
+  .widget-unread__count {
+    display: inline;
   }
 }
 
@@ -2520,6 +2528,9 @@ html[data-motion="none"] .widget-shuffle__track {
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
   white-space: nowrap;
+}
+.widget-unread__count {
+  display: none; /* the narrow tile's short form (the words are in its title) */
 }
 .widget-unread .widget-unread__dot {
   inline-size: 0.45rem;

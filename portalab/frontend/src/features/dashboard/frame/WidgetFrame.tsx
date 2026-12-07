@@ -337,7 +337,11 @@ function UnreadBadge({ data }: { data: unknown }) {
     <WidgetHeaderAction>
       <span className="widget-unread" title={t("dashboard:unread", { count })}>
         <span className="widget-unread__dot" aria-hidden="true" />
-        {t("dashboard:unread", { count })}
+        {/* a narrow tile shows the number alone: the words would leave the title no room */}
+        <span className="widget-unread__label">{t("dashboard:unread", { count })}</span>
+        <span className="widget-unread__count" aria-hidden="true">
+          {count}
+        </span>
       </span>
     </WidgetHeaderAction>
   );
