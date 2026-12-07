@@ -108,6 +108,16 @@ something act as the system and are written to the audit log. Bulk and destructi
 ### Closed issues
 
 #### Fixed
+- `bug` A plugin's data (forum topics, messages, playlists…) was lost when a backup was restored into a new
+  portal. It is now kept aside and loaded back as soon as the plugin is turned on again, or at startup when
+  it already is.
+- `bug` The parity check banner did not come back after Unraid restarted: since a reboot, Unraid's API can
+  keep reporting the state it had at boot. The connector now also reads Unraid's « Parity-Check started »
+  notice and estimates the progress from the last complete check.
+- `bug` The TMDB and fanart.tv pictures were downloaded again after every restart, and the stored copies
+  were never reused or removed. They are reused now, and the ones unused for two months are deleted.
+- `bug` On a phone, a widget in a narrow cell no longer shows its title one letter per line next to its
+  « N new » pill.
 - `bug` A portal restored from a backup saved without the images showed missing covers for days, because
   they came back 300 an hour. Every missing cover is now fetched again as soon as the worker starts. Two
   folders (the extras' stills, the support tickets' attachments) now follow the parts they belong to, and
