@@ -103,6 +103,9 @@ FOLDERS: dict[str, Category] = {
     "blobs/cards": "media",  # the cards' images: fetched from the services, cut out, looked for again
     "blobs/media": "media",
     "blobs/media-metadata": "media",
+    "blobs/media-extras": "data",  # 569: the extras' stills (small, kept)
+    "blobs/support": "data",  # 569: the tickets' attachments
+    "blobs/exports": "transient",  # 569: a member's export, downloaded then expired (as identity.export_jobs)
     "blobs/news-feeds": "transient",  # #299: the news sources' pictures (copied again when read)
     "cards": "transient",  # the cards' models (downloaded again when needed)
     "visuals": "data",

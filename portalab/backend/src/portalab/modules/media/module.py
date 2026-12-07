@@ -12,6 +12,7 @@ from uuid import UUID
 from sqlalchemy import func, select
 
 from portalab.capabilities.activity import CAPABILITY as ACTIVITY
+from portalab.capabilities.administration import BACKUP_LEFT_OUT_CAPABILITY
 from portalab.capabilities.ai import AIToolRegistry, default_ai_tools
 from portalab.capabilities.config import CAPABILITY as CONFIG
 from portalab.capabilities.content import CalendarSourceRegistry, default_calendar_sources
@@ -82,6 +83,7 @@ from portalab.modules.media import permissions as _permissions  # noqa: F401 —
 from portalab.modules.media import settings as _settings  # noqa: F401 — declares settings
 from portalab.modules.media.attention import FeedAttention, RequestsAttention
 from portalab.modules.media.availability.service import AvailabilityService
+from portalab.modules.media.backup import CATCH_UP_JOB, CATCH_UP_LIMIT, MediaLeftOut
 from portalab.modules.media.books.service import BookService
 from portalab.modules.media.cards import MediaCardSources
 from portalab.modules.media.catalog import CatalogPort, CatalogQuery
@@ -574,6 +576,12 @@ class MediaModule:
         for capability in (ERASURE_CAPABILITY, EXPORT_CAPABILITY):
             if not any(p.instance_ref == "media" for p in self.capabilities.system_providers(capability)):
                 self.capabilities.provide(capability, participant, instance_ref="media", owner=OWNER)
+        if not any(
+            p.instance_ref == "media" for p in self.capabilities.system_providers(BACKUP_LEFT_OUT_CAPABILITY)
+        ):  # issue 569: covers left out of a restored backup are fetched again at once
+            self.capabilities.provide(
+                BACKUP_LEFT_OUT_CAPABILITY, MediaLeftOut(), instance_ref="media", owner=OWNER
+            )
         if not any(p.instance_ref == "media" for p in self.capabilities.system_providers(PROGRESSION_RESET)):
             # issue 557: what the shop credited and is not spent goes with the purchases
             self.capabilities.provide(
@@ -676,6 +684,17 @@ class MediaModule:
     def register_jobs(self, jobs: JobRegistry) -> list[Any]:
         jobs.register(
             IMAGE_JOB, self.images.run, idempotency="image ref checked before fetching", owner=OWNER
+        )
+
+        async def catch_up(payload: dict[str, Any]) -> None:  # issue 569: after a restore without the images
+            await self.images.backfill(limit=CATCH_UP_LIMIT)
+
+        jobs.register(
+            CATCH_UP_JOB,
+            catch_up,
+            idempotency="each cover queued once a day (its dedup key)",
+            timeout_seconds=600,
+            owner=OWNER,
         )
 
         async def review(payload: dict[str, Any]) -> None:

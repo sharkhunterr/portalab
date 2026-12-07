@@ -43,7 +43,9 @@ Every page and action requires the matching permission (see [Roles and permissio
 | --- | --- |
 | **Passphrase** (12 characters at least) | Always. Without it the archive cannot be opened, and nobody can recover it. |
 | **With the technical history** | Audit log, metrics, logs, service samples and technical events. Rarely needed, often large. |
-| **With the images fetched from the services** | Posters, artwork and the trading cards' images (several GB). Without them the archive stays small; they are fetched and cut out again in the background after an import. |
+| **With the images fetched from the services** | Posters, artwork and the trading cards' images (several GB). Without them the archive stays small. After an import, every missing poster is queued at once, and the worker fetches them as soon as it starts. Large libraries take a while, and the cards' images are cut out again in the background. |
+
+What never goes in an archive: sessions, queues and caches the portal rebuilds, members' personal-data exports, the news sources' pictures and the cards' models (fetched again when needed).
 
 Archives are kept in the data volume, in `<DATA_DIR>/backups` (`/var/lib/portalab/backups` with the reference Compose file). From the list you can **download** or **delete** each one. Saving is recorded in the audit log.
 

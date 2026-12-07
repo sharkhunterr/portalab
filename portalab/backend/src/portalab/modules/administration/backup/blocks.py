@@ -61,7 +61,7 @@ BLOCKS: tuple[Block, ...] = (
         "media",
         schemas=("media", "requests", "retro"),  # 419: the games played in the portal
         modules=("media", "requests", "retro"),
-        folders=("blobs/media", "blobs/media-metadata"),
+        folders=("blobs/media", "blobs/media-metadata", "blobs/media-extras"),
         needs=("services",),
         counts={"requests": "media.requests"},
     ),
@@ -77,7 +77,7 @@ BLOCKS: tuple[Block, ...] = (
         "content",
         schemas=("content", "wiki", "news", "calendar", "community", "support"),
         modules=("content", "wiki", "news", "calendar", "community", "support"),
-        folders=("blobs/content",),
+        folders=("blobs/content", "blobs/support"),
         counts={"pages": "wiki.pages", "articles": "news.articles"},
     ),
     Block(

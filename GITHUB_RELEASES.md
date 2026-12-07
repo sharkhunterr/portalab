@@ -108,6 +108,10 @@ something act as the system and are written to the audit log. Bulk and destructi
 ### Closed issues
 
 #### Fixed
+- `bug` A portal restored from a backup saved without the images showed missing covers for days, because
+  they came back 300 an hour. Every missing cover is now fetched again as soon as the worker starts. Two
+  folders (the extras' stills, the support tickets' attachments) now follow the parts they belong to, and
+  members' personal-data exports no longer go into backups.
 - `bug` After every member's progression was reset, their profiles still listed the quests completed and the
   achievements unlocked before: those lines of the community feed go with the progression now.
 
