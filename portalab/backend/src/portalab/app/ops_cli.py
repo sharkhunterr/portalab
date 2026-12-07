@@ -28,9 +28,9 @@ from portalab.core.logging import configure_logging
 from portalab.core.settings import load_settings
 
 PERIODIC = "periodic sweep; each run is repeatable"
-WORKER_SILENT = timedelta(
-    minutes=5
-)  # a job finished within this: the worker is alive (some run every minute)
+PROBLEMS_SHOWN = 8  # the rest in the monitoring page, or with --json
+# a job finished within this: the worker is alive (some run every minute)
+WORKER_SILENT = timedelta(minutes=5)
 
 
 # --- wiring ----------------------------------------------------------------------------------------------
@@ -82,7 +82,9 @@ def run(
     def runner(args: argparse.Namespace) -> int:
         from portalab.core.errors import PortalError
 
-        configure_logging(load_settings().log_level)
+        # the console's answer on stdout, alone: the logs go to stderr, warnings and worse (unless DEBUG)
+        level = load_settings().log_level
+        configure_logging(level if level == "DEBUG" else "WARNING", stream=sys.stderr)
         try:
             return asyncio.run(command(args))
         except (PortalError, ValueError, LookupError, OSError) as exc:
@@ -135,8 +137,22 @@ async def audited(database: Any, action: str, resource: tuple[str, str], context
     )
 
 
-def when(value: datetime | None) -> str:
-    return value.strftime("%Y-%m-%d %H:%M") if value else "—"
+def when(value: datetime | str | None) -> str:
+    """A moment, to the minute (a datetime, or the ISO text a service view carries)."""
+    if not value:
+        return "—"
+    if isinstance(value, str):
+        try:
+            return datetime.fromisoformat(value).strftime("%Y-%m-%d %H:%M")
+        except ValueError:
+            return value
+    return value.strftime("%Y-%m-%d %H:%M")
+
+
+def first_line(text: str | None, width: int = 160) -> str:
+    """An error's gist: its first line, cut (``--json`` keeps it whole)."""
+    line = (text or "").strip().splitlines()[0] if (text or "").strip() else ""
+    return line if len(line) <= width else line[: width - 1] + "…"
 
 
 def _percent(value: float | None) -> str:
@@ -215,8 +231,11 @@ async def cmd_status(args: argparse.Namespace) -> int:
         + ("  (see `portalab jobs failed`)" if worker["dead_jobs"] else ""),
     ]
     if problems:
-        lines.append("Problems:")
-        lines += [f"  - {x.get('title')} (since {when(x.get('since'))})" for x in problems]
+        shown = problems[:PROBLEMS_SHOWN]
+        lines.append(f"Problems ({len(problems)}{'+' if len(problems) >= 20 else ''}):")
+        lines += [f"  - {x.get('title')} (since {when(x.get('since'))})" for x in shown]
+        if len(problems) > len(shown):
+            lines.append("  … the others in Administration > Monitoring, or with --json")
     emit(args, data, lines)
     return 0 if migrated and worker["alive"] else 1
 
@@ -260,7 +279,7 @@ async def cmd_services_list(args: argparse.Namespace) -> int:
     lines = [
         f"{r['name']:<24} {r['connector']:<12} {r['state']:<12} "
         f"health {r['health'] or '—':<9} 24h {_percent(r['availability_24h']):<7}"
-        f" last sync {r['last_sync'] or '—'}"
+        f" last sync {when(r['last_sync'])}"
         for r in rows
     ] or ["No service connected."]
     emit(args, rows, lines)
@@ -385,7 +404,7 @@ async def cmd_jobs_failed(args: argparse.Namespace) -> int:
     ]
     lines = [
         f"{r['id']}  {r['kind']:<30} {r['status']:<7} {r['attempts']:<6} {when(r['updated_at'])}"
-        f"\n    {r['error'] or ''}"
+        f"\n    {first_line(r['error'])}"
         for r in rows
     ] or ["No failed job."]
     emit(args, rows, lines)
