@@ -55,6 +55,70 @@
 
 ---
 
+# v1.15.0
+
+## Portalab v1.15.0 — the operator console
+
+The server's command line becomes a toolbox for whoever runs Portalab. It shows how the portal stands and
+handles the background jobs, the connected services, the members and their sessions, e-mail and backups.
+An Admin who forgot their password, or lost their phone, gets back in from there.
+
+```text
+$ docker exec -it portalab portalab status
+Portalab 1.15.0  ·  PostgreSQL 16
+Migrations   up to date
+Worker       alive (last job 2026-12-07 19:06)
+Portal       operational
+Services     19 connected, 0 down
+Dead jobs    0
+```
+
+### Highlights
+
+- **The portal's state at a glance.** `status` shows the version, the database, the migrations, whether
+  the worker picks jobs up, the open problems and the services that are down. It exits with 1 when
+  something needs you.
+- **Services.** `services list` shows each connected service with its state, health, availability over
+  24 hours and last synchronization. `services test` checks a connection without storing anything.
+  `services sync` synchronizes a service now.
+- **Background jobs.** `jobs list` shows each kind of job with its last and next run and its failures.
+  `jobs failed` shows the jobs that failed, with their error. `jobs retry` queues dead jobs again, and
+  `jobs run` runs a periodic job now.
+- **Upkeep.** `search reindex` rebuilds the search index and `images retry` fetches again the covers that
+  failed. `gamification recompute` recomputes the levels and the leaderboards. `retention run` deletes
+  what is past its retention period.
+- **Members and sessions.** List, suspend and reactivate members (never the Admin). See a member's open
+  sessions and sign one member, or everybody, out.
+- **The Admin locked out.** `admin show` gives the Admin's login. `admin reset-password` sets a new
+  password, and `admin mfa-off` turns two-step verification off when the phone and recovery codes are lost.
+- **E-mail and backups.** `email test` sends a test e-mail with the current settings. `archive list` shows
+  the backups, and `archive prune --keep N` deletes all but the newest ones.
+
+Reading commands change nothing and take `--json`, for a script or Home Assistant. Commands that change
+something act as the system and are written to the audit log. Bulk and destructive ones ask to be confirmed
+(`--yes` in a script). No secret is printed, and no password is ever typed on the command line.
+
+### Closed issues
+
+#### New
+- `feat` An Admin who forgot their password sets a new one from the server's command line.
+- `feat` Console commands for the portal's state and its services: status, list, connection test.
+- `feat` Console commands for the background jobs: list, failures, retry, run now.
+- `feat` Console commands for upkeep: service sync, search reindex, covers, levels and leaderboards,
+  retention.
+- `feat` Console commands for members and sessions, and for the Admin's login and two-step verification.
+- `feat` Console commands for a test e-mail and for listing and pruning backups.
+
+### Upgrading
+- `docker compose pull && docker compose up -d`. Nothing else to do: no migration in this release.
+- The commands run in the Portalab container: `docker exec -it portalab portalab <command>` on a running
+  portal, or `docker compose run --rm portalab <command>`. `portalab --help` lists them all, and
+  *docs/admin/operations.md* explains each one.
+- Whoever can run these commands can already read the portal's database and key. Keep the server's shell,
+  its Docker access and any tool holding the Docker socket (Portainer…) to the people who administer it.
+
+---
+
 # v1.14.0
 
 ## Portalab v1.14.0 — chapters at hand, and a fresh start for the progression
