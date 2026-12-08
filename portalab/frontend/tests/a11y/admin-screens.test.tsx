@@ -20,6 +20,7 @@ vi.mock("../../src/api/client", async (importOriginal) => {
 
 import { MemoryRouter } from "react-router";
 import { ArrivalWizard, ConfigEditor, ControlCenter, Toggles } from "../../src/features/admin";
+import { PortalReset } from "../../src/features/admin/backup/PortalReset";
 import { SystemVersion } from "../../src/features/admin/backup/SystemVersion";
 import { json } from "../support/fake-api";
 
@@ -328,7 +329,7 @@ describe("admin screens", () => {
     expect(progress).toMatchObject({ arrival: { step: "open" }, step: "summary" });
     expect((progress.arrival as { finished_at?: string }).finished_at).toBeTruthy();
   }, 20_000); // many screens, each checked by axe
-  it("version page (issue 247): what runs here, and the reset only once the portal's name is typed", async () => {
+  it("version page (issue 247): what runs here, and where the reset went", async () => {
     let checks = 0;
     fake.handler = (request) => {
       const path = new URL(request.url).pathname;
@@ -385,7 +386,22 @@ describe("admin screens", () => {
     expect(checks).toBe(1);
     fireEvent.click(screen.getByText("Show the module"));
     expect(screen.getByText("identity_0007")).toBeInTheDocument();
-    const go = screen.getByRole("button", { name: /Erase everything/ });
+    // issue 568: the reset lives with the backups now — the version page leads there
+    expect(screen.getByRole("link", { name: /Open Data & backups|data\.open/ })).toHaveAttribute(
+      "href",
+      "/admin/backups#portal-reset",
+    );
+    await expectAccessible(container);
+  });
+
+  it("portal reset (issue 247): only once the portal's name is typed", async () => {
+    fake.handler = (request) => {
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/auth/site") return json(200, { name: "Starport" });
+      return json(200, {});
+    };
+    const { container } = render(withClient(<MemoryRouter>{<PortalReset />}</MemoryRouter>));
+    const go = await screen.findByRole("button", { name: /Erase everything/ });
     expect(go).toBeDisabled();
     fireEvent.change(await screen.findByLabelText(/Type the portal's name to confirm: Starport/), {
       target: { value: "starport" },
