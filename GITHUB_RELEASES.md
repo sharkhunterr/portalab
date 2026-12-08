@@ -124,6 +124,8 @@ something act as the system and are written to the audit log. Bulk and destructi
   members' personal-data exports no longer go into backups.
 - `bug` After every member's progression was reset, their profiles still listed the quests completed and the
   achievements unlocked before: those lines of the community feed go with the progression now.
+- `bug` A guided tour's bubble could stick out past the right edge of a computer screen. It is now placed
+  from its final size, not from its size while it appears.
 
 #### New
 - `feat` The backups, the progression reset and the portal reset gathered in *Administration › Data &
