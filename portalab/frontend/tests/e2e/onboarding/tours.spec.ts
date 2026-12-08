@@ -102,7 +102,10 @@ for (const [width, viewport] of Object.entries(WIDTHS)) {
           const def = tour.steps[step - 1] as TourStep;
           const where = `${tour.key}.${def.key}@${width}`;
           const bubble = page.locator(".tour__bubble");
-          // the bubble within the screen, the element lit, the page no wider than the screen
+          // the bubble within the screen once it has popped in and moved, the element lit, the page no wider
+          await bubble.evaluate(async (el) => {
+            await Promise.all(el.getAnimations().map((a) => a.finished.catch(() => null)));
+          });
           const box = await bubble.boundingBox();
           expect.soft(box, `${where}: the bubble is shown`).not.toBeNull();
           if (box) {

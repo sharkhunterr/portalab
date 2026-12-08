@@ -167,8 +167,10 @@ function TourRun({ tour, onClose }: { tour: TourDef; onClose: () => void }) {
     const element = target?.isConnected ? target : step.targets.length ? findTarget(step) : null;
     const box = element ? clip(element.getBoundingClientRect()) : null;
     setSpot(box);
-    const size = bubble.current?.getBoundingClientRect() ?? { width: 340, height: 180 };
-    setPosition(place(box, { width: size.width, height: size.height }));
+    // its layout size, not its box: measured while it pops in, a scaled-down box would place it too far right
+    const own = bubble.current;
+    const size = own ? { width: own.offsetWidth, height: own.offsetHeight } : { width: 340, height: 180 };
+    setPosition(place(box, size));
   }, [step, target]);
 
   // bring the element into view, then follow it (scrolling, resizing, late layout)
