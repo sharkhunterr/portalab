@@ -3,6 +3,13 @@
 All notable changes to Portalab. The release pages (GitLab, GitHub) show the curated notes of
 [GITHUB_RELEASES.md](GITHUB_RELEASES.md); this file is generated from the commits by `npm run release`.
 
+### [1.15.1](https://github.com/sharkhunterr/portalab/compare/v1.15.0...v1.15.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* **backup:** a reset shows each folder's files going; an import or a reset leaves no former service behind (#565 #567) ([5cdb425](https://github.com/sharkhunterr/portalab/commit/5cdb42593e3dc1d1a889acb96e54f0a4d3e42b80))
+
 ## [1.15.0](https://github.com/sharkhunterr/portalab/compare/v1.14.0...v1.15.0) (2026-12-08)
 
 
