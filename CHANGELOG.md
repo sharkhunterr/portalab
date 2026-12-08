@@ -3,6 +3,27 @@
 All notable changes to Portalab. The release pages (GitLab, GitHub) show the curated notes of
 [GITHUB_RELEASES.md](GITHUB_RELEASES.md); this file is generated from the commits by `npm run release`.
 
+## [1.15.0](https://github.com/sharkhunterr/portalab/compare/v1.14.0...v1.15.0) (2026-12-08)
+
+
+### Features
+
+* **admin:** Data & backups — the backups, the progression reset and the portal reset in one place ([5451f2e](https://github.com/sharkhunterr/portalab/commit/5451f2ee32e04e2fbe91d990423639da00f9ac5f))
+* **identity:** reset the Admin's forgotten password from the server ([f3b9c2a](https://github.com/sharkhunterr/portalab/commit/f3b9c2aac9c0888efb3844fb0ebe9fbd7ba4bf9c))
+* **ops:** operator console — status, services, jobs, upkeep, members and sessions, e-mail, backups (#560 #561 #562 #563 #564) ([d02d9c0](https://github.com/sharkhunterr/portalab/commit/d02d9c008d00c2aebc4e58c32791385eef74c3f9))
+
+
+### Bug Fixes
+
+* **backup:** a plugin's rows come back after a restore, once the plugin made its tables ([af78e68](https://github.com/sharkhunterr/portalab/commit/af78e6891fc1d974c7f3511c06cbbaf6ed8fd8d2))
+* **backup:** covers fetched again at once after a restore without images; every picture store sorted ([e41b827](https://github.com/sharkhunterr/portalab/commit/e41b8271ae912410febbf9b6076efd7fb83e873f))
+* **dashboard:** a narrow widget gives its title the room — no icon, the unread pill's dot alone ([1fe7ef8](https://github.com/sharkhunterr/portalab/commit/1fe7ef819e6c6c618df787a75fd09a78fec9d393))
+* **dashboard:** a narrow widget's title no longer written one letter a line beside its unread pill ([8de859d](https://github.com/sharkhunterr/portalab/commit/8de859d91bfe9e878289b6b6394d60262eb0121c))
+* **gamification:** the progression reset also clears the community feed's progression lines ([9299a2f](https://github.com/sharkhunterr/portalab/commit/9299a2f2415e606bf7f581eeb7be7137283331ae))
+* **media:** metadata pictures kept across restarts, unused ones swept ([f573fd3](https://github.com/sharkhunterr/portalab/commit/f573fd3c7e0f2d656d358ecdb0e2192e5faeb048))
+* **ops:** console output on real data — ISO dates, logs on stderr, errors to their first line, problems capped ([862122b](https://github.com/sharkhunterr/portalab/commit/862122bd598f8dac4dc7d597ceb46885af8530b5))
+* **unraid:** a parity check running since a reboot is told by Unraid's notices ([dd02938](https://github.com/sharkhunterr/portalab/commit/dd02938279a7906d5732d794db3e93d0fd5685b2))
+
 ## [1.14.0](https://github.com/sharkhunterr/portalab/compare/v1.13.0...v1.14.0) (2026-12-07)
 
 
