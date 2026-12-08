@@ -9,7 +9,7 @@ from portalab.modules.administration.backup.blocks import BLOCKS
 from portalab.modules.administration.backup.catalog import FOLDERS
 
 SOURCE = Path(__file__).resolve().parents[3] / "src" / "portalab"
-WRITES = re.compile(r'(?:blobs\.put\(\s*"([a-z0-9-]+)"|^[A-Z_]*NAMESPACE\s*=\s*"([a-z0-9-]+)")', re.M)
+WRITES = re.compile(r'(?:blobs\.put\(\s*"([a-z0-9-]+)"|^[A-Z_]*NAMESPACE\s*=\s*"([a-z0-9-]+)")', re.MULTILINE)
 
 
 def written_namespaces() -> set[str]:
