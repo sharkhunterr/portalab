@@ -55,6 +55,38 @@
 
 ---
 
+# v1.15.1
+
+## Portalab v1.15.1 — a reset you can follow, an import that leaves nothing behind
+
+Two fixes around starting again: the portal reset now shows its progress while it empties the data folders,
+and a portal that imports a backup no longer keeps the services of the portal it replaced.
+
+### Highlights
+
+- **A reset you can follow.** Each data folder is emptied file by file: the progress shows its files
+  counted, then going (« media: 12,000 of 26,742 files »), and the bar moves within each folder.
+- **An import that leaves nothing behind.** As soon as a backup is brought in, the server reads its
+  settings and services again, and the worker does within a minute. A service of the former portal is no
+  longer listed under a bare id on *Members › Service accounts*.
+
+### Closed issues
+
+#### Fixed
+- `bug` After a backup was imported, *Members › Service accounts* could list a service of the former portal
+  under a bare id, with its accounts « not linked », until both containers were restarted. The server takes
+  the imported services and settings in at once, the worker within a minute, and the services no longer
+  stored are dropped. The end of the import says why both containers are still restarted (the plugins).
+
+#### Improved
+- `improvement` The portal reset stayed at 0% for minutes while it emptied large data folders. It now shows
+  each folder's files going, and says that a large folder on a slow disk (an Unraid array) takes minutes.
+
+### Upgrading
+- `docker compose pull && docker compose up -d` (no migration in this release).
+
+---
+
 # v1.15.0
 
 ## Portalab v1.15.0 — the operator console, and the portal's data in one place
