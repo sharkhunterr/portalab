@@ -59,7 +59,7 @@ Restoring is done by the **arrival wizard** of a new (or reset) portal, from the
 2. Send the archive from your browser, or copy it beforehand into the server's backups folder.
 3. Enter its passphrase. The wizard shows what the archive holds (members, services, visual packs, the portal it came from, its version) before you confirm.
 4. **Choose what to bring.** Every part of the portal is ticked: untick what this portal should not take (see below).
-5. When the import is complete, **restart** the portal (`docker compose restart portalab worker`) and sign in with your usual account.
+5. When the import is complete, the server takes the new services and settings in at once, and the worker within a minute: no service of the former portal stays listed. Then **restart** both containers (`docker compose restart portalab worker`, or both containers on Unraid) so the plugins and the rest follow, and sign in with your usual account.
 
 #### Choosing what to bring
 
@@ -118,8 +118,11 @@ first: neither can be undone.
   with it. It needs the *Manage the economy* permission.
 - **Reset the portal**: it erases the members and their accounts, the settings, the services, the content,
   play, the history and the files, and keeps only the backups. You confirm with your password and by typing
-  the portal's name. The portal then restarts on its arrival wizard, for a new installation or the import of a
-  backup. After an import, restart `portalab` and `worker`.
+  the portal's name. The progress shows each data folder's files going: a folder of tens of thousands of
+  covers on a slow disk (an Unraid array) takes minutes. Meanwhile the database's log may show
+  `canceling statement due to user request`: the queries still running when the data is dropped, expected.
+  The portal then restarts on its arrival wizard, for a new installation or the import of a backup. After an
+  import, restart `portalab` and `worker`.
 
 *Version* and *Engagement* link there.
 

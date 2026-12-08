@@ -147,7 +147,7 @@
   "arrival.import.phase.tables": "Reprise des données",
   "arrival.import.phase.upgrade": "Mise à niveau des données",
   "arrival.import.portal": "Portail",
-  "arrival.import.restart": "Redémarrez le portail (son serveur et son worker) pour qu'il prenne en compte ses nouvelles données, puis connectez-vous avec votre compte habituel.",
+  "arrival.import.restart": "Les services et les réglages sont pris en compte tout de suite (par le worker en moins d'une minute). Redémarrez ensuite les deux conteneurs Portalab — le serveur et le worker (`docker compose restart portalab worker`, ou les deux conteneurs sur Unraid) — pour les plugins et le reste, puis connectez-vous avec votre compte habituel.",
   "arrival.import.running": "Import du portail",
   "arrival.import.saved": "Sauvegardé le",
   "arrival.import.sendFailed": "L'archive n'a pas pu être envoyée. Réessayez.",
@@ -671,5 +671,9 @@
   "signInBackground.locked": "Vendu en boutique",
   "signInBackground.preview": "Aperçu",
   "signInBackground.perk": "Choisir votre propre fond de connexion est vendu en boutique : {price}, à partir du niveau {level}.",
-  "signInBackground.perkUnsold": "Choisir son propre fond de connexion n'est pas proposé sur ce portail."
+  "signInBackground.perkUnsold": "Choisir son propre fond de connexion n'est pas proposé sur ce portail.",
+  "reset.counting": "{name} : décompte des fichiers…",
+  "reset.files": "{name} : {done} fichiers sur {total}",
+  "reset.slide.slow.title": "Cela peut prendre quelques minutes",
+  "reset.slide.slow.text": "Vider un gros dossier (des dizaines de milliers de jaquettes sur un disque lent) prend du temps : la progression continue d'avancer, laissez cette page ouverte."
 }

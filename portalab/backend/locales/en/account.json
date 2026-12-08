@@ -147,7 +147,7 @@
   "arrival.import.phase.tables": "Bringing in the data",
   "arrival.import.phase.upgrade": "Bringing the data up to this version",
   "arrival.import.portal": "Portal",
-  "arrival.import.restart": "Restart the portal (its server and its worker) so it takes its new data into account, then sign in with your usual account.",
+  "arrival.import.restart": "The services and the settings are taken in right away (by the worker within a minute). Then restart both Portalab containers — the server and the worker (`docker compose restart portalab worker`, or both containers on Unraid) — for the plugins and the rest, and sign in with your usual account.",
   "arrival.import.running": "Importing the portal",
   "arrival.import.saved": "Saved on",
   "arrival.import.sendFailed": "The archive could not be sent. Try again.",
@@ -671,5 +671,9 @@
   "signInBackground.locked": "Sold in the shop",
   "signInBackground.preview": "Preview",
   "signInBackground.perk": "Choosing your own sign-in background is sold in the shop: {price}, from level {level}.",
-  "signInBackground.perkUnsold": "Choosing your own sign-in background is not offered on this portal."
+  "signInBackground.perkUnsold": "Choosing your own sign-in background is not offered on this portal.",
+  "reset.counting": "{name}: counting the files…",
+  "reset.files": "{name}: {done} of {total} files",
+  "reset.slide.slow.title": "It can take a few minutes",
+  "reset.slide.slow.text": "Emptying a large folder (tens of thousands of covers on a slow disk) takes time: the progress keeps moving, leave this page open."
 }

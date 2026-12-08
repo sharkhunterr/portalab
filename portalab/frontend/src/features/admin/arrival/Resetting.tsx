@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../../api/client";
+import { uiLocale } from "../../../i18n/format/uiLocale";
 import { useT } from "../../../i18n/hooks/useT";
 import { I18nProvider } from "../../../i18n/provider/I18nProvider";
 import type { Run } from "../backup/api";
@@ -17,6 +18,22 @@ import "./arrival.css";
 type Reset = Run & { steps?: string[]; on?: string | null };
 
 const STEPS = ["schema.drop", "schema.create", "schema.permissions", "schema.packs"]; // before the server tells
+
+/** What the running step is on: a module (its rank), or a folder — its files counted, then going (issue 565). */
+function detailOf(
+  run: Reset,
+  folder: boolean,
+  t: (id: string, values?: Record<string, string | number>) => string,
+): string {
+  const name = run.on ?? "";
+  if (!folder) return run.total > 0 ? `${name} (${run.done + 1}/${run.total})` : name;
+  if (run.total === 0) return run.done === 0 ? t("account:reset.counting", { name }) : name;
+  return t("account:reset.files", {
+    name,
+    done: run.done.toLocaleString(uiLocale()),
+    total: run.total.toLocaleString(uiLocale()),
+  });
+}
 
 export function resetTasks(
   run: Reset | null | undefined,
@@ -36,8 +53,7 @@ export function resetTasks(
     return {
       key,
       label,
-      detail:
-        running && run?.on ? (run.total > 0 ? `${run.on} (${run.done + 1}/${run.total})` : run.on) : null,
+      detail: running && run?.on ? detailOf(run, key.startsWith("files."), t) : null,
       state: index < at ? "done" : running ? (failed ? "failed" : "running") : "waiting",
     };
   });
@@ -69,6 +85,11 @@ function Progress() {
               icon: "database",
               title: t("account:reset.slide.kept.title"),
               text: t("account:reset.slide.kept.text"),
+            },
+            {
+              icon: "clock",
+              title: t("account:reset.slide.slow.title"),
+              text: t("account:reset.slide.slow.text"),
             },
             {
               icon: "rocket",

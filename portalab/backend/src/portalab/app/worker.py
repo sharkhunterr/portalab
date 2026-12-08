@@ -39,8 +39,10 @@ SERVICES_REFRESH_SECONDS = 60.0
 
 async def provide_services(platform: Platform, stop: asyncio.Event) -> None:
     """Provide the capabilities of the enabled services in the worker too (images, playback, requests run
-    here), and pick up the services enabled from the web process since the last round."""
+    here), and pick up the services enabled from the web process since the last round — with the settings:
+    a backup brought in from the web process is taken in here within the minute (issue 567)."""
     while not stop.is_set():
+        await platform.refresh_config()  # never raises: a failed refresh keeps the values known
         if not await platform.start_services():
             log.warning("service providers could not be refreshed, will retry")
         with contextlib.suppress(TimeoutError):

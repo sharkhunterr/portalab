@@ -166,6 +166,12 @@ class Platform:
 
         return await safe_refresh(self)
 
+    async def data_changed(self) -> None:
+        """Issue 567: a backup brought in or the portal erased under this process — its settings and its
+        services read again, the ones no longer stored withdrawn."""
+        await self.refresh_config()
+        await self.start_services()
+
     async def start_services(self) -> bool:
         """Provide the capabilities of the enabled services in this process (spec 005)."""
         try:
@@ -440,4 +446,5 @@ def wire_platform(
     from portalab.app.config_bindings import bind
 
     bind(platform)
+    administration.backups.after_change = platform.data_changed  # issue 567
     return platform

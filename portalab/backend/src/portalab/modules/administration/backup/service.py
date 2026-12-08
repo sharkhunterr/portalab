@@ -95,6 +95,9 @@ class BackupService:
         self.run: Run | None = None
         self.started_at = datetime.now(UTC).isoformat(timespec="seconds")
         self._task: asyncio.Task[None] | None = None
+        # issue 567: this process takes the new data in once a backup is brought in or the portal erased —
+        # its settings and its services read again (the wiring sets it; the worker reads them each minute)
+        self.after_change: Callable[[], Awaitable[None]] | None = None
 
     async def site_name(self) -> str:
         return await self._site()
@@ -288,6 +291,7 @@ class BackupService:
                 setting_owner=self.setting_owner,
             )
             await self._audit(None, "admin.backup_restored", {"name": name, **result})
+            await self._settle()
             return result
 
         return self._start("restore", work)
@@ -309,13 +313,28 @@ class BackupService:
                 run.phase, run.done, run.total, run.on = key, done, total, on
 
             for entry in entries:
-                step(f"files.{entry.name}", 0, 0, None)
-                await asyncio.to_thread(archive.clear_entry, entry)
+                key = f"files.{entry.name}"
+                step(key, 0, 0, entry.name)  # 0 of 0 while its files are counted (issue 565)
+
+                def report(done: int, total: int, key: str = key, name: str = entry.name) -> None:
+                    step(key, done, total, name)
+
+                await asyncio.to_thread(archive.clear_entry, entry, report)
             await self.versions.reset(step)
+            await self._settle()
             step("done", 0, 0, None)
             return {"cleared": [entry.name for entry in entries]}
 
         return self._start("reset", work)
+
+    async def _settle(self) -> None:
+        """Issue 567: the running process forgets the services and settings it knew before."""
+        if self.after_change is None:
+            return
+        try:
+            await self.after_change()
+        except Exception:
+            log.warning("portal data changed, this process not refreshed", exc_info=True)
 
     async def _audit(self, actor: Principal | None, action: str, context: dict[str, Any]) -> None:
         try:

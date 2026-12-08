@@ -79,3 +79,16 @@ async def test_two_processes_restore_a_capability_an_upgrade_brings(cn: Connecto
     assert [r.instance_ref for r in cn.full.identity.capabilities.system_providers(CAPABILITY)] == [
         str(service_id)
     ]
+
+
+async def test_restore_withdraws_a_service_no_longer_stored(cn: ConnectorsHarness) -> None:
+    """Issue 567: a backup brought in under a running process — the services it provided are gone from the
+    database; the next round withdraws them, so no accounts are listed under a bare service id."""
+    kept = await cn.enabled("Kept")
+    gone = await cn.enabled("Gone", base_url=cn.base_url)
+    async with cn.full.database.session() as session:
+        await session.execute(text("DELETE FROM connectors.services WHERE id = :s"), {"s": gone})
+        await session.commit()
+    await cn.module.manager.restore()
+    refs = {r.instance_ref for r in cn.full.identity.capabilities.system_providers(CAPABILITY)}
+    assert refs == {str(kept)}

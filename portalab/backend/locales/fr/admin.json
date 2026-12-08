@@ -2325,5 +2325,6 @@
   "setting.media.livetv.hiddenChannels.hint": "Les chaînes en direct qui ne sont pas proposées aux membres (leurs identifiants dans le guide du serveur). Plus simple depuis la liste des chaînes.",
   "liveChannels.title": "Chaînes TV en direct",
   "liveChannels.hint": "Les chaînes cochées sont proposées aux membres : page Média, guide TV et applis. Une chaîne décochée est masquée et ne peut pas être regardée dans le portail.",
-  "liveChannels.none": "Le serveur multimédia ne propose aucune chaîne en direct (Live TV de Plex et son tuner)."
+  "liveChannels.none": "Le serveur multimédia ne propose aucune chaîne en direct (Live TV de Plex et son tuner).",
+  "system.reset.slow": "Vider un gros dossier de données (des dizaines de milliers de jaquettes sur un disque lent) peut prendre plusieurs minutes : la progression montre les fichiers de chaque dossier partir."
 }

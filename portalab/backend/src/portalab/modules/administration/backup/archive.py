@@ -15,6 +15,7 @@ portal as it was. The portal is restarted afterwards (its caches are those of th
 """
 
 import asyncio
+import contextlib
 import gzip
 import io
 import json
@@ -796,11 +797,35 @@ def data_entries(data_dir: Path) -> list[Path]:
     return [entry for entry in sorted(data_dir.iterdir()) if entry.name != "backups"]
 
 
-def clear_entry(entry: Path) -> None:
-    if entry.is_dir() and not entry.is_symlink():
-        shutil.rmtree(entry, ignore_errors=True)
-    else:
+CLEAR_REPORT_EVERY = 200  # files deleted between two progress reports
+
+
+def clear_entry(entry: Path, report: Callable[[int, int], None] | None = None) -> None:
+    """Issue 565: a data folder emptied file by file, ``report(done, total)`` as it goes — a folder of tens of
+    thousands of covers on a slow array takes minutes, and the progress shows it moving."""
+    if not entry.is_dir() or entry.is_symlink():
         entry.unlink(missing_ok=True)
+        return
+    if report is None:
+        shutil.rmtree(entry, ignore_errors=True)
+        return
+    files: list[Path] = []
+    folders: list[Path] = []
+    for root, dirnames, filenames in entry.walk(top_down=False):  # never follows a link
+        files.extend(root / name for name in filenames)
+        files.extend(link for name in dirnames if (link := root / name).is_symlink())
+        folders.append(root)  # deepest first
+    total = len(files)
+    report(0, total)
+    for done, path in enumerate(files, start=1):
+        with contextlib.suppress(OSError):  # gone already, or left to the sweep below
+            path.unlink()
+        if done % CLEAR_REPORT_EVERY == 0 or done == total:
+            report(done, total)
+    for folder in folders:
+        with contextlib.suppress(OSError):
+            folder.rmdir()
+    shutil.rmtree(entry, ignore_errors=True)  # whatever the walk did not see
 
 
 def clear_data(data_dir: Path) -> list[str]:

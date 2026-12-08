@@ -735,6 +735,11 @@ class ServiceManager:
                 caps_by_service = {}
                 for cap in (await session.execute(select(ServiceCapability))).scalars():
                     caps_by_service.setdefault(cap.service_id, {})[cap.capability] = cap
+        # issue 567: a service this process provided that is no longer stored (a backup imported, a reset, a
+        # service deleted from the other process) goes too — its accounts no longer listed under a bare id
+        stored = {str(row.id) for row in rows}
+        for gone in [key for key in self._states if key not in stored]:
+            self._withdraw(UUID(gone))
         for row in rows:
             self._withdraw(row.id)
             if row.state in ACTIVE:

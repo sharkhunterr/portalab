@@ -34,6 +34,7 @@ export function PortalReset() {
         <li>{t("admin:system.reset.erased")}</li>
         <li>{t("admin:system.reset.kept")}</li>
         <li>{t("admin:system.reset.after")}</li>
+        <li>{t("admin:system.reset.slow")}</li>
       </ul>
       <p className="admin-muted">{t("admin:system.reset.backupFirstHere")}</p>
       <TextField
