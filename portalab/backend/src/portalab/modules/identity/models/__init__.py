@@ -131,8 +131,8 @@ class UserSession(IdentityBase):
     expires_at: Mapped[datetime] = mapped_column(TZDateTime, nullable=False)
     revoked_at: Mapped[datetime | None] = mapped_column(TZDateTime)
     revoke_reason: Mapped[str | None] = mapped_column(String(32))
-    user_agent_summary: Mapped[str | None] = mapped_column(String(128), info=pii("technical"))
-    ip_prefix: Mapped[str | None] = mapped_column(String(64), info=pii("technical"))
+    user_agent_summary: Mapped[str | None] = mapped_column(String(128), info=pii("technical", tombstone=""))
+    ip_prefix: Mapped[str | None] = mapped_column(String(64), info=pii("technical", tombstone=""))
     # 032: the household profile this session acts as (``None``: the account itself) and whether the
     # « Who's there? » choice was made since signing in
     acting_user_id: Mapped[UUID | None] = mapped_column(ForeignKey(USERS_FK, ondelete="CASCADE"))
@@ -153,6 +153,31 @@ class LoginThrottle(IdentityBase):
     failures: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     window_start: Mapped[datetime] = mapped_column(TZDateTime, nullable=False)
     blocked_until: Mapped[datetime | None] = mapped_column(TZDateTime)
+
+
+class ApiToken(IdentityBase):
+    """Issue 585: a personal API token — a program (a script, a diagnosis) calls the API as its member with
+    ``Authorization: Bearer``; only its SHA-256 is kept; read-only (GET) or full; expires; revocable."""
+
+    __tablename__ = "api_tokens"
+    __table_args__ = (CheckConstraint("scope IN ('read', 'full')", name="scope"),)
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=new_id)
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey(USERS_FK, ondelete="CASCADE"), nullable=False, index=True
+    )
+    name: Mapped[str] = mapped_column(String(80), nullable=False, info=pii("technical", tombstone=""))
+    token_hash: Mapped[str] = mapped_column(
+        String(64), nullable=False, unique=True, info=not_personal("SHA-256 of an API token")
+    )
+    prefix: Mapped[str] = mapped_column(
+        String(16), nullable=False, info=not_personal("the token's first characters, to recognise it")
+    )
+    scope: Mapped[str] = mapped_column(String(8), nullable=False, default="read")
+    created_at: Mapped[datetime] = mapped_column(TZDateTime, nullable=False)
+    expires_at: Mapped[datetime | None] = mapped_column(TZDateTime)
+    last_used_at: Mapped[datetime | None] = mapped_column(TZDateTime)
+    revoked_at: Mapped[datetime | None] = mapped_column(TZDateTime)
 
 
 class VerificationToken(IdentityBase):

@@ -22,6 +22,7 @@ from portalab.core.logging import get_logger
 from portalab.modules.identity.domain.state_machine import AccountState
 from portalab.modules.identity.models import User
 from portalab.modules.identity.module import IdentityModule
+from portalab.modules.identity.services.api_tokens import TokenReadOnly, is_api_token
 from portalab.modules.identity.services.households import acting as acting_profile
 from portalab.modules.identity.services.sessions import IssuedSession, csrf_matches, recently_confirmed
 from portalab.modules.identity.services.visits import record_visit
@@ -87,8 +88,41 @@ def check_csrf(request: Request, token: str) -> None:
         raise CsrfFailed("This request needs a valid X-CSRF-Token header.")
 
 
+def bearer_token(request: Request) -> str | None:
+    """Issue 585: a personal API token sent as ``Authorization: Bearer plb_…`` (never a cookie: no CSRF)."""
+    scheme, _, value = request.headers.get("authorization", "").partition(" ")
+    value = value.strip()
+    return value if scheme.lower() == "bearer" and is_api_token(value) else None
+
+
+async def _token_principal(request: Request, bearer: str) -> Principal:
+    module = identity_module(request)
+    ctx = module.ctx
+    try:
+        async with ctx.database.unit_of_work() as uow:
+            now = ctx.now()
+            row = await module.api_tokens.resolve(uow.session, bearer, now)
+            state = (
+                await uow.session.scalar(select(User.state).where(User.id == row.user_id))
+                if row is not None
+                else None
+            )
+    except (SQLAlchemyError, OSError) as exc:
+        raise Unavailable("Authentication is temporarily unavailable.", code="auth.unavailable") from exc
+    if row is None or state != AccountState.ACTIVE.value:
+        return ANONYMOUS
+    if row.scope != "full" and request.method not in SAFE_METHODS:
+        raise TokenReadOnly("This API token can only read (GET).")
+    request.state.recently_confirmed = False  # a token never passes the sensitive actions' confirmation
+    request.state.api_token = True
+    return Principal(user_id=row.user_id)
+
+
 class SessionPrincipalResolver:
     async def resolve(self, request: Request) -> Principal:
+        bearer = bearer_token(request)
+        if bearer is not None:
+            return await _token_principal(request, bearer)
         token = session_token(request)
         if not token:
             return ANONYMOUS

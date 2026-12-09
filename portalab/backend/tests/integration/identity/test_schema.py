@@ -22,6 +22,7 @@ TABLES = {
     "onboarding_progress",
     "export_jobs",
     "security_blocks",  # 028: the intrusion guard's blocks, kept across restarts
+    "api_tokens",  # 585: personal API tokens
     "external_identities",  # 027: single sign-on accounts linked to members
     "oidc_logins",  # 027: single sign-ons in progress
     "totp_factors",  # issue 408: the second factor, its recovery codes and the sign-ins waiting on it

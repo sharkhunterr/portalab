@@ -18,6 +18,7 @@ import "../community/profile/profile.css";
 import { uiLocale } from "../../i18n/format/uiLocale";
 import { useHouseholdSession } from "../household/api";
 import { openWelcome } from "../onboarding/api";
+import { ApiTokensSection } from "./ApiTokensSection";
 import { passwordRuleMessage } from "./passwordRules";
 import { SessionsSection } from "./SessionsSection";
 import { TwoFactorSection } from "./TwoFactorSection";
@@ -80,6 +81,7 @@ function AccountView({ me }: { me: Me }) {
           <PasswordSection hasPassword={me.has_password ?? true} />
           <TwoFactorSection hasPassword={me.has_password ?? true} />
           <SessionsSection />
+          <ApiTokensSection />
         </>
       )}
     </SettingsPage>

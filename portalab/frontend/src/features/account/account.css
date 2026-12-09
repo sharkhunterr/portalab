@@ -514,3 +514,36 @@
   display: grid;
   gap: var(--space-3);
 }
+
+/* issue 585: personal API tokens */
+.api-token__form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: var(--space-3);
+  align-items: end;
+  margin-block-start: var(--space-3);
+}
+.api-token__form .settings-actions {
+  grid-column: 1 / -1;
+}
+.api-token__shown {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  margin-block-end: var(--space-3);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-md);
+}
+.api-token__shown p {
+  margin: 0;
+}
+.api-token__value {
+  inline-size: 100%;
+  min-inline-size: 0;
+  font-family: var(--font-mono, monospace);
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+}

@@ -36,6 +36,8 @@ _MESSAGE_PATTERNS: tuple[re.Pattern[str], ...] = (
     ),
     # Authorization headers / bearer tokens
     re.compile(r"(?P<prefix>\b(?:bearer|basic|token)\s+)(?P<secret>[A-Za-z0-9._~+/=\-]{6,})", re.IGNORECASE),
+    # issue 585: a personal API token, wherever it shows (bounded: no quadratic scan)
+    re.compile(r"(?P<prefix>\b)(?P<secret>plb_[A-Za-z0-9_\-]{16,128})"),
     # key=value or key: value pairs for secret-looking keys
     re.compile(
         r"(?P<prefix>\b(?:pass(?:word|wd)?|secret|token|api[_-]?key|client[_-]?secret|access[_-]?key|"

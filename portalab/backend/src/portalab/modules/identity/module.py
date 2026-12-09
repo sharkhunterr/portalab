@@ -17,6 +17,7 @@ from portalab.modules.identity.jobs import dormancy, finalize_deletion, sessions
 from portalab.modules.identity.search_provider import register_search
 from portalab.modules.identity.services.account_service import AccountService
 from portalab.modules.identity.services.admin_ops import AdminOperations
+from portalab.modules.identity.services.api_tokens import ApiTokenService
 from portalab.modules.identity.services.auth import AuthService, LocalAuthProvider
 from portalab.modules.identity.services.bootstrap import IdentityBootstrap
 from portalab.modules.identity.services.credentials import CredentialHasher
@@ -56,6 +57,7 @@ class IdentityModule:
         self.step_up = StepUpService(ctx, self.auth, self.mfa, self.oidc)  # issue 280: prove it again
         self.passwords = PasswordChangeService(ctx, self.auth, self.hasher, self.sessions)
         self.registration = RegistrationService(ctx, self.accounts, self.hasher, self.onboarding, channel)
+        self.api_tokens = ApiTokenService(ctx)  # issue 585
         self.bootstrap = IdentityBootstrap(ctx, self.accounts, self.hasher, self.onboarding)
         self.admin = AdminOperations(ctx, self.accounts, self.sessions)
         self.profiles = ProfileService(ctx)
