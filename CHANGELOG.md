@@ -3,6 +3,13 @@
 All notable changes to Portalab. The release pages (GitLab, GitHub) show the curated notes of
 [GITHUB_RELEASES.md](GITHUB_RELEASES.md); this file is generated from the commits by `npm run release`.
 
+### [1.16.1](https://github.com/sharkhunterr/portalab/compare/v1.16.0...v1.16.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* **observability,identity:** quiet false anomalies, readable components, lost avatar 404, members created or invited ([216cd61](https://github.com/sharkhunterr/portalab/commit/216cd61709e088b7cc3571ac1fe06cd6c17d030b))
+
 ## [1.16.0](https://github.com/sharkhunterr/portalab/compare/v1.15.1...v1.16.0) (2026-12-09)
 
 
