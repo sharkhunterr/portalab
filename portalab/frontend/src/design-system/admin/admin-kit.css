@@ -306,6 +306,10 @@
     border: 0;
     text-align: end;
   }
+  .admin-table td > * {
+    min-inline-size: 0; /* a cell's value shrinks to the card, never pushes the row past the screen */
+    max-inline-size: 100%;
+  }
   .admin-table td::before {
     content: attr(data-label);
     flex: none;
