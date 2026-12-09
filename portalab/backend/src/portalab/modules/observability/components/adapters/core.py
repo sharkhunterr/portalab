@@ -89,13 +89,21 @@ def events_component(capabilities: CapabilityRegistry, config: ConfigGetter) -> 
     )
 
 
+RECENT_DEAD = timedelta(days=7)
+
+
 def jobs_component(database: Database, config: ConfigGetter, clock: Clock | None) -> ObservedComponent:
     async def queue() -> CheckResult:
         now = utc_now(clock)
         cfg = config()
         async with database.session() as session:
-            dead = int(
-                await session.scalar(select(func.count()).select_from(Job).where(Job.status == "dead")) or 0
+            dead = int(  # issue 580: a job given up on weeks ago no longer says anything about now
+                await session.scalar(
+                    select(func.count())
+                    .select_from(Job)
+                    .where(Job.status == "dead", Job.updated_at >= now - RECENT_DEAD)
+                )
+                or 0
             )
             failed = int(
                 await session.scalar(select(func.count()).select_from(Job).where(Job.status == "failed")) or 0

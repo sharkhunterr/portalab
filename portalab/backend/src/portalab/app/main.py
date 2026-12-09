@@ -148,6 +148,7 @@ async def _flush_loop(observability: ObservabilityModule, interval: float = 30.0
         await asyncio.sleep(interval)
         with contextlib.suppress(Exception):
             await observability.collector.flush()
+            await observability.tell_operations(web=True)  # issue 581
 
 
 def _problem_response(problem: dict[str, Any]) -> JSONResponse:
@@ -429,6 +430,11 @@ def create_app(
             if app.state.platform is not None
             else None
         )
+        beacon = (  # issue 580: this process telling how it does
+            asyncio.create_task(app.state.platform.observability.beacon("serve").run())
+            if app.state.platform is not None
+            else None
+        )
         blocks: BlockStore | None = app.state._state.get("security_blocks")
         platform = app.state._state.get("platform")
         config = platform.administration.config if platform is not None else None
@@ -456,6 +462,10 @@ def create_app(
                 journal.cancel()
                 with contextlib.suppress(asyncio.CancelledError):
                     await journal
+            if beacon is not None:
+                beacon.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await beacon
             if owns_database and app.state.database is not None:
                 await app.state.database.dispose()
 

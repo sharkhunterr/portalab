@@ -663,6 +663,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/cards/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cards State
+         * @description Issue 579: the cards at a glance — sets, cards per kind (pictured, cut out…), copies, packs.
+         */
+        get: operations["cards_state_api_v1_admin_cards_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/cards/packs/trial": {
         parameters: {
             query?: never;
@@ -2578,6 +2598,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/media/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Overview
+         * @description Issue 579: the media at a glance — titles per kind, ids coverage, services, enrichment, covers.
+         */
+        get: operations["admin_overview_api_v1_admin_media_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/media/quotas": {
         parameters: {
             query?: never;
@@ -3628,6 +3668,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/observability/jobs/{job_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry Job
+         * @description Issue 580: a dead job, or one waiting after a failure, queued again now (audited).
+         */
+        post: operations["retry_job_api_v1_admin_observability_jobs__job_id__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/observability/logs": {
         parameters: {
             query?: never;
@@ -3691,6 +3751,28 @@ export interface paths {
         };
         /** Performance View */
         get: operations["performance_view_api_v1_admin_observability_performance_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/observability/runtime": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Runtime
+         * @description Issue 580: the portal's processes (web, workers) and how they do, the job queues, the jobs running,
+         *     failing or dead, each kind's last success and next run. A job's error is only shown to holders of
+         *     ``observability.manage`` (it may quote a service's answer).
+         */
+        get: operations["runtime_api_v1_admin_observability_runtime_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4682,6 +4764,29 @@ export interface paths {
         };
         /** Surfaces */
         get: operations["surfaces_api_v1_admin_surfaces_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/sync/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sync Overview
+         * @description Issue 579: every service's synchronization at a glance — running (and how far), idle, failing, when
+         *     it last succeeded and runs next — and the latest runs of all of them (what each added, changed,
+         *     removed). ``family``: only the services offering one of its capabilities (``media``: ``media.*``). The
+         *     credentials and settings stay out.
+         */
+        get: operations["sync_overview_api_v1_admin_sync_overview_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -26209,6 +26314,28 @@ export interface operations {
             };
         };
     };
+    cards_state_api_v1_admin_cards_overview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     trial_pack_api_v1_admin_cards_packs_trial_post: {
         parameters: {
             query?: never;
@@ -29924,6 +30051,28 @@ export interface operations {
             };
         };
     };
+    admin_overview_api_v1_admin_media_overview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     quotas_overview_api_v1_admin_media_quotas_get: {
         parameters: {
             query?: never;
@@ -32002,6 +32151,39 @@ export interface operations {
             };
         };
     };
+    retry_job_api_v1_admin_observability_jobs__job_id__retry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: boolean;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     read_logs_api_v1_admin_observability_logs_get: {
         parameters: {
             query?: {
@@ -32135,6 +32317,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    runtime_api_v1_admin_observability_runtime_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };
@@ -34115,6 +34319,40 @@ export interface operations {
                     "application/json": {
                         [key: string]: string;
                     }[];
+                };
+            };
+        };
+    };
+    sync_overview_api_v1_admin_sync_overview_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                family?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

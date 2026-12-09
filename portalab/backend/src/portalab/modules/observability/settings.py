@@ -35,6 +35,11 @@ class ObservabilityConfig:
     ai_failure_rate_degraded: float = 0.2
     db_latency_degraded_ms: int = 500
     slow_request_ms: int = 1_500
+    # issue 581: what the administrators are told (each chooses portal and/or e-mail in their preferences)
+    alert_new_errors: bool = True
+    alert_dead_jobs: bool = True
+    alert_worker_silent: bool = True
+    alert_max_per_hour: int = 10
 
 
 SETTINGS: dict[str, str] = {
@@ -61,6 +66,10 @@ SETTINGS: dict[str, str] = {
     "ai_failure_rate_degraded": "observability.thresholds.ai.failureRate",
     "db_latency_degraded_ms": "observability.thresholds.db.latencyMs",
     "slow_request_ms": "observability.thresholds.performance.slowMs",
+    "alert_new_errors": "observability.alerts.newErrors",
+    "alert_dead_jobs": "observability.alerts.deadJobs",
+    "alert_worker_silent": "observability.alerts.workerSilent",
+    "alert_max_per_hour": "observability.alerts.maxPerHour",
 }
 METRICS_TOKEN = "observability.metricsToken"  # noqa: S105 — a setting key, not a secret
 

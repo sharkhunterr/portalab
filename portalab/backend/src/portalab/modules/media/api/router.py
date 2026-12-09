@@ -58,6 +58,7 @@ from portalab.modules.media.models import (
     PlaybackSession,
 )
 from portalab.modules.media.module import MediaModule
+from portalab.modules.media.overview import media_overview
 from portalab.modules.media.permissions import (
     MEDIA_MANAGE,
     MEDIA_READ,
@@ -1825,6 +1826,7 @@ async def service_accounts(_: Manager, module: Module) -> dict[str, Any]:
                             else None
                         ),
                         "unlinked_sessions": a.unlinked_sessions,
+                        "active": a.active,
                     }
                     for a in b.accounts
                 ],
@@ -1872,6 +1874,14 @@ async def admin_verify_link(principal: Manager, link_id: UUID, module: Module) -
 @router.get("/admin/media/status")
 async def admin_status(_: Manager, module: Module) -> dict[str, Any]:
     return await module.status()
+
+
+@router.get("/admin/media/overview")
+async def admin_overview(_: Manager, module: Module) -> dict[str, Any]:
+    """Issue 579: the media at a glance — titles per kind, ids coverage, services, enrichment, covers."""
+    names = await module.accounts.service_names()
+    async with module.database.session() as session:
+        return await media_overview(session, names, module.clock)
 
 
 @router.get("/admin/media/insights/sources")

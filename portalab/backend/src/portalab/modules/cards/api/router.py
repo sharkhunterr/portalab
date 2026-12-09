@@ -11,6 +11,7 @@ from portalab.core.authorization import require
 from portalab.core.authz_port import Principal
 from portalab.core.errors import NotFound, Unavailable
 from portalab.modules.cards.module import CardsModule
+from portalab.modules.cards.overview import cards_overview
 from portalab.modules.cards.permissions import MANAGE, READ
 from portalab.modules.cards.search import image_type
 
@@ -125,6 +126,13 @@ async def sync_cards(principal: Manager, module: Module) -> dict[str, Any]:
         "taken": await module.frames.run(),
         "searched": await module.search.run(),
     }
+
+
+@router.get("/admin/cards/overview")
+async def cards_state(_: Manager, module: Module) -> dict[str, Any]:
+    """Issue 579: the cards at a glance — sets, cards per kind (pictured, cut out…), copies, packs."""
+    async with module.database.session() as session:
+        return await cards_overview(session)
 
 
 @router.post("/admin/cards/packs/trial")

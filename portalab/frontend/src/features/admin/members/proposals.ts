@@ -43,6 +43,14 @@ export interface Proposal {
 const STRENGTH: Record<Reason, number> = { email: 3, login: 2, name: 1 };
 export const LOGIN_PATTERN = /^[a-z0-9][a-z0-9._-]{2,63}$/;
 
+/** Issue 582: the unlinked accounts that can no longer use their service — left out of the proposals. */
+export function formerAccounts(overview: AccountsOverview): number {
+  return overview.services.reduce(
+    (n, block) => n + block.accounts.filter((a) => !a.linked_user_id && a.active === false).length,
+    0,
+  );
+}
+
 export function normalize(value: string | null | undefined): string {
   if (!value) return "";
   return value
@@ -116,6 +124,7 @@ export function propose(overview: AccountsOverview): Proposal[] {
         hold(owner.id, block.service_id, found);
         continue;
       }
+      if (account.active === false) continue; // issue 582: a former account (no access any more) is proposed for no one
       const ref: AccountRef = { key, service: block.service_id, serviceName: block.name, account };
       add({ id: key, services: new Set([block.service_id]), member: null, refs: [ref], reasons: new Set() });
       hold(key, block.service_id, found);

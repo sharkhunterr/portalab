@@ -40,7 +40,12 @@ async def test_sections_for_users_and_admins(sh: ShellHarness) -> None:
     # #4: « media » (requests to decide, quotas, identity, history) right after the services
     order = list(topics)
     assert order.index("media") == order.index("services") + 1
-    assert {"media.requests_admin", "media.quotas", "media.admin", "media.sources"} <= topics["media"]
+    assert {
+        "media.requests_admin",
+        "media.quotas",
+        "media.admin",
+        "media.overview",
+    } <= topics["media"]
     # the hubs in their order — all of them: the harness runs on the production permission catalog (#139)
     expected = [
         "pilot",

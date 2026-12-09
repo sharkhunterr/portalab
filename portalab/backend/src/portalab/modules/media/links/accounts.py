@@ -66,6 +66,7 @@ class AccountRow:
     verified: bool = False
     suggestion: tuple[UUID, str] | None = None
     unlinked_sessions: int = 0
+    active: bool | None = None  # issue 582: can it still use the service; None: unknown
 
 
 @dataclass
@@ -161,8 +162,11 @@ class AccountMatching:
                     linked_user_id=link.user_id if link else None,
                     verified=bool(link and link.verified),
                     unlinked_sessions=unlinked.get((service_id, account.external_id), 0),
+                    active=account.active,
                 )
-                if link is None:
+                if (
+                    link is None and account.active is not False
+                ):  # issue 582: a former account suggests nothing
                     guess = suggest(account, members)
                     # a member already linked to another account of this service is not suggested again
                     if guess is not None and (service_id, guess[0]) not in linked_by_member:

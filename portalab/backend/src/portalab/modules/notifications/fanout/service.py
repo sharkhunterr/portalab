@@ -122,18 +122,28 @@ class FanOut:
                     out[name] = instant.isoformat()
         return out
 
-    def _text(self, namespace: str, key: str, params: Mapping[str, Any], ctx: LocaleContext) -> str | None:
+    def _text(
+        self,
+        namespace: str,
+        key: str,
+        params: Mapping[str, Any],
+        ctx: LocaleContext,
+        *,
+        optional: bool = False,
+    ) -> str | None:
         renderer = self._provider(RENDERER)
         if renderer is None:
             return None
-        text = str(renderer.t(key, ctx, params, namespace=namespace))
+        text = str(renderer.t(key, ctx, params, namespace=namespace, optional=optional))
         return None if text == key else text
 
     def render(self, template_key: str, params: Mapping[str, Any], ctx: LocaleContext) -> tuple[str, str]:
         namespace, _, key = template_key.partition(":")
         shown = self.localized(params, ctx)
         title = self._text(namespace, key, shown, ctx)
-        return title if title is not None else key, self._text(namespace, f"{key}.body", shown, ctx) or ""
+        return title if title is not None else key, self._text(
+            namespace, f"{key}.body", shown, ctx, optional=True
+        ) or ""
 
     def details(
         self, template_key: str, params: Mapping[str, Any], ctx: LocaleContext
@@ -147,10 +157,12 @@ class FanOut:
         for name, value in shown.items():
             if value == 0 or not self._value(value, ctx):
                 continue  # nothing to say (« none », 0, empty)
-            label = self._text(namespace, f"{key}.fact.{name}", shown, ctx)
+            label = self._text(namespace, f"{key}.fact.{name}", shown, ctx, optional=True)
             if label is None:
                 continue
-            text = self._text(namespace, f"{key}.fact.{name}.value", shown, ctx) or self._value(value, ctx)
+            text = self._text(
+                namespace, f"{key}.fact.{name}.value", shown, ctx, optional=True
+            ) or self._value(value, ctx)
             if text:
                 rows.append((label, text[:300]))
         won = []

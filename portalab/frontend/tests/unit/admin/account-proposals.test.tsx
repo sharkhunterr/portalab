@@ -18,7 +18,7 @@ vi.mock("../../../src/api/client", async (importOriginal) => {
 });
 
 import type { AccountsOverview, ServiceAccount } from "../../../src/features/admin/members/accounts";
-import { propose } from "../../../src/features/admin/members/proposals";
+import { formerAccounts, propose } from "../../../src/features/admin/members/proposals";
 import { ServiceAccountsPanel } from "../../../src/features/admin/members/ServiceAccountsPanel";
 import { json } from "../../support/fake-api";
 
@@ -97,6 +97,26 @@ describe("proposals", () => {
     expect(of("plex:3")).not.toBe(of("plex:4"));
     expect(of("seerr:22")).toMatchObject({ selected: false, reasons: [] });
     expect(proposals.some((p) => p.accounts.some((r) => r.key === "plex:2"))).toBe(false); // linked already
+  });
+
+  it("leaves out a former account (no access any more), even with the same name as a current one", () => {
+    const withFormer: AccountsOverview = {
+      ...OVERVIEW,
+      services: OVERVIEW.services.map((block) =>
+        block.service_id === "plex"
+          ? {
+              ...block,
+              accounts: [
+                ...block.accounts,
+                account("5", { username: "tomtom.4", display_name: "Old", active: false }),
+              ],
+            }
+          : block,
+      ),
+    };
+    const again = propose(withFormer);
+    expect(again.some((p) => p.accounts.some((r) => r.key === "plex:5"))).toBe(false);
+    expect(formerAccounts(withFormer)).toBe(1);
   });
 
   it("lists the known members first, then the groups, then the lone accounts", () => {

@@ -142,20 +142,31 @@ class CatalogService:
         return merged, version
 
     # --- rendering ----------------------------------------------------------------------------------
-    def lookup(self, namespace: str, key: str, ctx: LocaleContext) -> tuple[str | None, str | None]:
+    def lookup(
+        self, namespace: str, key: str, ctx: LocaleContext, *, optional: bool = False
+    ) -> tuple[str | None, str | None]:
+        """``optional``: a text the caller does without (a notification's body, a fact's label) — its
+        absence is not a missing translation (issue 580: they kept i18n « degraded »)."""
         for language in _chain(ctx):
             message = self.effective(namespace, language).get(key)
             if message is not None:
                 if language != ctx.language:
                     self._count_missing(namespace, ctx.language, key)
                 return message, language
-        self._count_missing(namespace, ctx.language, key)
+        if not optional:
+            self._count_missing(namespace, ctx.language, key)
         return None, None
 
     def t(
-        self, key: str, ctx: LocaleContext, args: Mapping[str, Any] | None = None, *, namespace: str = "core"
+        self,
+        key: str,
+        ctx: LocaleContext,
+        args: Mapping[str, Any] | None = None,
+        *,
+        namespace: str = "core",
+        optional: bool = False,
     ) -> str:
-        message, language = self.lookup(namespace, key, ctx)
+        message, language = self.lookup(namespace, key, ctx, optional=optional)
         if message is None:
             return key
         try:

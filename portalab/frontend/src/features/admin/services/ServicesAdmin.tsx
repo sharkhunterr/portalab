@@ -670,7 +670,7 @@ function ServiceActions({
             key: "follow",
             label: t("admin:services.followUp"),
             icon: "chart",
-            onSelect: () => window.location.assign("/admin/media-sources"),
+            onSelect: () => window.location.assign("/admin/media-overview"),
           },
         ]
       : []),

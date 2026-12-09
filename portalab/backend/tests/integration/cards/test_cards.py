@@ -26,6 +26,7 @@ from portalab.core.time import FixedClock
 from portalab.modules.cards.artwork import FanArt
 from portalab.modules.cards.generator import CardForge, plan, set_code
 from portalab.modules.cards.models import VARIANTS, Card, CardSet, Copy
+from portalab.modules.cards.overview import cards_overview
 from portalab.modules.cards.packs import CardBoosterHandler, ContentBoosters, Packs, booster_of, variant_for
 from portalab.modules.cards.participant import CardsParticipant
 from portalab.modules.cards.rarity import Ranked, rarities
@@ -198,6 +199,12 @@ async def test_made_numbered_ranked_drawn_and_erased(database: Database) -> None
     assert opened["cards"][0]["new"] is True  # the member's first copy of it
     summary = await service.summary(user)
     assert summary["copies"] == 3 and summary["unopened"] == 0
+    async with database.session() as session:  # issue 579: the cards at a glance, for the administration
+        glance = await cards_overview(session)
+    assert {s["kind"]: s["total"] for s in glance["sets"]} == {"movie": 2}
+    assert sum(c["total"] for c in glance["cards"]) == 8 and sum(c["retired"] for c in glance["cards"]) == 1
+    assert (glance["copies"], glance["collectors"]) == (78, 2)  # drawn when given, revealed when opened
+    assert glance["packs"] == {"given": 26, "opened": 1}
     pool = await service.pool(user, rarity=None, kind="cast")
     assert pool["total"] == 3 and pool["countries"] == ["US", "FR"]
     assert (await service.pool(user, q="dujardin"))["items"][0]["name"] == "Jean Dujardin"

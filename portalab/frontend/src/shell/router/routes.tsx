@@ -26,6 +26,7 @@ const Audit = lazy(() => import("../../pages/admin/AuditRoute"));
 const Events = lazy(() => import("../../pages/admin/EventsRoute"));
 const Observability = lazy(() => import("../../pages/admin/ObservabilityRoute"));
 const Logs = lazy(() => import("../../pages/admin/LogsRoute"));
+const RuntimeAdmin = lazy(() => import("../../features/admin/observability/RuntimeAdmin"));
 const Site = lazy(() => import("../../pages/admin/SiteRoute")); // issue 159
 const SetupAssistant = lazy(() => import("../../features/admin/setup/SetupAssistant"));
 const ArrivalContinue = lazy(() => import("../../features/admin/arrival/ArrivalContinue")); // issue 249
@@ -68,7 +69,7 @@ const WatchPartyNew = lazy(() => import("../../features/media/watchparty/CreateP
 const WatchParty = lazy(() => import("../../features/media/watchparty/PartyPage"));
 const MediaAccounts = lazy(() => import("../../features/media/links/LinksSettings"));
 const MediaAdmin = lazy(() => import("../../features/media/admin/MatchingScreen"));
-const MediaSourcesAdmin = lazy(() => import("../../features/admin/media/MediaSourcesAdmin"));
+const MediaOverviewAdmin = lazy(() => import("../../features/admin/media/MediaOverviewAdmin"));
 const MediaQuotasAdmin = lazy(() => import("../../features/admin/media/RequestQuotasAdmin"));
 const MediaRequestsAdmin = lazy(() => import("../../features/admin/media/RequestsAdmin"));
 const NewsPage = lazy(() => import("../../features/news/NewsPage"));
@@ -637,10 +638,12 @@ export function routes(shell: RouteObject["element"]): RouteObject[] {
             { path: "media-quotas", element: <MediaQuotasAdmin />, handle: h({ crumb: "Request quotas" }) },
             { path: "media-requests", element: <MediaRequestsAdmin />, handle: h({ crumb: "Requests" }) },
             {
-              path: "media-sources",
-              element: <MediaSourcesAdmin />,
-              handle: h({ crumb: "History and metadata" }),
+              path: "media-overview",
+              element: <MediaOverviewAdmin />,
+              handle: h({ crumb: "Media overview" }),
             },
+            // issue 580: merged into the media overview (its play history section)
+            { path: "media-sources", loader: () => redirect("/admin/media-overview") },
             { path: "incidents", element: <IncidentConsole />, handle: h({ crumb: "Incident console" }) },
             { path: "configuration", element: <Configuration />, handle: h({ crumb: "Configuration" }) },
             { path: "services", element: <ServicesAdmin />, handle: h({ crumb: "Services" }) },
@@ -650,6 +653,7 @@ export function routes(shell: RouteObject["element"]): RouteObject[] {
             { path: "events", element: <Events />, handle: h({ crumb: "Events" }) },
             { path: "observability", element: <Observability />, handle: h({ crumb: "Observability" }) },
             { path: "observability/logs", element: <Logs />, handle: h({ crumb: "Logs" }) },
+            { path: "observability/runtime", element: <RuntimeAdmin />, handle: h({ crumb: "Runtime" }) },
             { path: "site", element: <Site />, handle: h({ crumb: "Site identity" }) },
           ],
         },

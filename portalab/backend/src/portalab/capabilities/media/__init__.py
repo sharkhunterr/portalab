@@ -394,6 +394,8 @@ class ServiceAccount:
     username: str | None = None
     display_name: str | None = None
     email: str | None = None
+    # issue 582: can it still use the service (a former Plex friend stays in the server's list)? None: unknown
+    active: bool | None = None
 
 
 @runtime_checkable

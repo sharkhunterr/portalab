@@ -440,6 +440,48 @@ function PanelBody({ panel }: { panel: PanelView }) {
         </>
       );
     }
+    case "runtime": {
+      // issue 580: the processes alive and the job queues — what to look at first when something stalls
+      const workers = Number(data.workers ?? 0);
+      const oldest = Number(data.oldest_due_seconds ?? 0);
+      return (
+        <>
+          <KeyValues
+            items={[
+              {
+                key: "workers",
+                label: t("admin:cc.runtime.workers"),
+                value: workers ? (
+                  format.number(workers)
+                ) : (
+                  <StatusBadge tone="bad">{t("admin:cc.runtime.noWorker")}</StatusBadge>
+                ),
+              },
+              { key: "web", label: t("admin:cc.runtime.web"), value: format.number(Number(data.web ?? 0)) },
+              {
+                key: "due",
+                label: t("admin:cc.runtime.due"),
+                value: oldest
+                  ? `${format.number(Number(data.due ?? 0))} · ${format.relative(-oldest)}`
+                  : format.number(Number(data.due ?? 0)),
+              },
+              {
+                key: "failed",
+                label: t("admin:cc.runtime.failed"),
+                value: t("admin:cc.runtime.failedValue", {
+                  retrying: Number(data.retrying ?? 0),
+                  dead: Number(data.dead ?? 0),
+                }),
+              },
+            ]}
+          />
+          <PanelLinks>
+            <Link to="/admin/observability/runtime">{t("admin:cc.runtime.open")}</Link>
+            <Link to="/admin/observability/logs?process=worker">{t("admin:cc.runtime.workerLogs")}</Link>
+          </PanelLinks>
+        </>
+      );
+    }
     default: {
       const entries = Object.entries(data).filter(([, value]) => typeof value !== "object" || value === null);
       return (

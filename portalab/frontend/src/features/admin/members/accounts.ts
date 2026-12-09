@@ -11,6 +11,8 @@ export interface ServiceAccount {
   verified: boolean;
   suggestion: { user_id: string; reason: "email" | "name" } | null;
   unlinked_sessions: number;
+  /** Issue 582: can it still use the service (a former Plex friend stays listed)? null: unknown. */
+  active?: boolean | null;
 }
 
 export interface ServiceAccounts {

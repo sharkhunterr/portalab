@@ -12,7 +12,7 @@ from portalab.core.authorization import require
 from portalab.core.authz_port import Principal
 from portalab.core.errors import Conflict, Forbidden, Unavailable
 from portalab.modules.connectors.api.services import Module
-from portalab.modules.connectors.models import SyncRun, SyncState
+from portalab.modules.connectors.models import Service, ServiceCapability, SyncRun, SyncState
 from portalab.modules.connectors.permissions import SERVICES_MANAGE, SERVICES_READ
 from portalab.modules.connectors.services.common import ServiceDisabled, SyncInProgress, service_ref
 
@@ -120,3 +120,68 @@ async def sync_runs(
             )
         ).scalars()
         return {"items": [_run(row) for row in rows]}
+
+
+@router.get("/admin/sync/overview")
+async def sync_overview(
+    _: Annotated[Principal, require(SERVICES_READ)],
+    module: Module,
+    limit: Annotated[int, Query(ge=1, le=100)] = 30,
+    family: Annotated[str | None, Query(pattern=r"^[a-z]{2,32}$")] = None,
+) -> dict[str, Any]:
+    """Issue 579: every service's synchronization at a glance — running (and how far), idle, failing, when
+    it last succeeded and runs next — and the latest runs of all of them (what each added, changed,
+    removed). ``family``: only the services offering one of its capabilities (``media``: ``media.*``). The
+    credentials and settings stay out."""
+    kept = (
+        select(ServiceCapability.service_id).where(ServiceCapability.capability.like(f"{family}.%"))
+        if family
+        else None
+    )
+    async with module.database.session() as session:
+        listed = (
+            select(Service.id, Service.name, Service.connector_key, Service.state, SyncState)
+            .outerjoin(SyncState, SyncState.service_id == Service.id)
+            .order_by(Service.name)
+        )
+        latest = (
+            select(SyncRun, Service.name)
+            .join(Service, Service.id == SyncRun.service_id)
+            .order_by(SyncRun.started_at.desc(), SyncRun.id.desc())
+            .limit(limit)
+        )
+        if kept is not None:
+            listed, latest = listed.where(Service.id.in_(kept)), latest.where(Service.id.in_(kept))
+        states = (await session.execute(listed)).all()
+        runs = (await session.execute(latest)).all()
+    return {
+        "services": [
+            {
+                "service_id": str(service_id),
+                "name": name,
+                "connector": connector,
+                "state": state,
+                "sync": None
+                if sync is None
+                else {
+                    "status": sync.status,
+                    "last_attempt_at": sync.last_attempt_at.isoformat() if sync.last_attempt_at else None,
+                    "last_success_at": sync.last_success_at.isoformat() if sync.last_success_at else None,
+                    "next_run_at": sync.next_run_at.isoformat() if sync.next_run_at else None,
+                    "failures": sync.consecutive_failures,
+                    "progress": _progress(sync.progress) if sync.status == "running" else None,
+                },
+            }
+            for service_id, name, connector, state, sync in states
+        ],
+        "runs": [{**_run(row), "service_id": str(row.service_id), "service": name} for row, name in runs],
+    }
+
+
+def _progress(value: dict[str, Any] | None) -> dict[str, Any] | None:
+    """Only the progress' known fields (it is written by the running sync)."""
+    if not isinstance(value, dict):
+        return None
+    out = {key: value.get(key) for key in ("capability", "started_at") if isinstance(value.get(key), str)}
+    out.update({key: value[key] for key in ("done", "total") if isinstance(value.get(key), int)})
+    return out

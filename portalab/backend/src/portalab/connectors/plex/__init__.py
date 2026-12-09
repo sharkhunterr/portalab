@@ -520,12 +520,30 @@ class _Accounts:
         self.connector, self.service = connector, service
 
     async def list_accounts(self) -> Sequence[ServiceAccount]:
+        from portalab.connectors.plex.streaming import OWNER as OWNER_ACCOUNT
+        from portalab.connectors.plex.streaming import with_access
+
         container = _container(await self.connector.get_json(self.service, "/accounts"))
-        return [
-            ServiceAccount(external_id=str(a["id"]), username=a.get("name"), display_name=a.get("name"))
-            for a in container.get("Account") or []
-            if a.get("id") and a.get("name")  # id 0 is the anonymous system account
-        ]
+        try:  # issue 582: who can still use the server (plex.tv); unknown when plex.tv does not answer
+            access: dict[str, str | None] | None = await with_access(self.connector, self.service)
+        except Exception:
+            access = None
+        out = []
+        for a in container.get("Account") or []:
+            if not (a.get("id") and a.get("name")):  # id 0 is the anonymous system account
+                continue
+            key = str(a["id"])
+            owner = key == OWNER_ACCOUNT
+            out.append(
+                ServiceAccount(
+                    external_id=key,
+                    username=a.get("name"),
+                    display_name=a.get("name"),
+                    email=(access or {}).get(key),
+                    active=None if access is None else owner or key in access,
+                )
+            )
+        return out
 
 
 class _Links:

@@ -81,7 +81,7 @@ export const STEPS: readonly Step[] = [
     links: [
       ["/admin/media-quotas", "quotas"],
       ["/admin/media-requests", "requests"],
-      ["/admin/media-sources", "sources"],
+      ["/admin/media-overview", "sources"],
     ],
   },
   {

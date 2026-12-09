@@ -77,6 +77,7 @@ TABLES: dict[str, Category] = {
     "plugins.error_stats": "transient",
     "search.index_state": "transient",  # the index is built again
     "news.feed_items": "transient",  # #299: read again from the sources
+    "obs.processes": "transient",  # 580: the running processes tell themselves again
     # the covers fetched from the services go with their files: left out, they are fetched again
     "media.images": "media",
     "media.metadata_images": "media",  # 571: with the pictures they point at (blobs/media-metadata)

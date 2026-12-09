@@ -62,7 +62,13 @@ class LocaleResolverPort(Protocol):
 @runtime_checkable
 class MessageRendererPort(Protocol):
     def t(
-        self, key: str, ctx: LocaleContext, args: Mapping[str, Any] | None = None, *, namespace: str = "core"
+        self,
+        key: str,
+        ctx: LocaleContext,
+        args: Mapping[str, Any] | None = None,
+        *,
+        namespace: str = "core",
+        optional: bool = False,
     ) -> str: ...
 
 

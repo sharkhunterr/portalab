@@ -15,6 +15,7 @@
 """
 
 import codecs
+import contextlib
 import hashlib
 import re
 import time
@@ -243,6 +244,53 @@ async def _cues(chunks: AsyncIterator[bytes]) -> AsyncIterator[SubtitleCue]:
                 pending, lines = None, []
 
 
+async def plex_tv(service: ServiceHandle, path: str, client_id: str) -> Any:
+    """A plex.tv document read with the server owner's token (XML, parsed without entity expansion)."""
+    owner = service.secrets.get("token", "")
+    client = ConnectorHttpClient(
+        PLEX_TV,
+        timeout_seconds=10,
+        retries=1,
+        secrets={"token": owner},
+        transport=getattr(service.http, "transport", None),  # a test's fake network
+    )
+    try:
+        response = await client.get(
+            path, headers={"X-Plex-Token": owner, "X-Plex-Client-Identifier": client_id}
+        )
+    except ConnectorHttpError as exc:
+        raise ConnectionError(str(exc)) from exc
+    if response.status_code in (401, 403):
+        raise ProviderAuthError("plex.tv rejected the server owner's token")
+    if response.status_code >= 400:
+        raise ConnectionError(f"plex.tv answered HTTP {response.status_code}")
+    try:
+        return SafeET.fromstring(response.content)  # issue 396: no entity expansion from plex.tv
+    except ET.ParseError as exc:
+        raise InvalidPayload("plex.tv did not answer with XML") from exc
+
+
+async def with_access(connector: HttpConnector, service: ServiceHandle) -> dict[str, str | None]:
+    """Issue 582: the accounts that can use the server now — the users it is shared with and the owner's
+    home users — and their e-mail when plex.tv tells it (by Plex account id). A former friend the server is
+    no longer shared with stays in the server's own account list: this tells them apart."""
+    channel = PlexChannel(connector, service, None)
+    machine = await channel._machine()
+    out: dict[str, str | None] = {}
+    shared = await plex_tv(service, f"/api/servers/{safe_id(machine)}/shared_servers", channel.client_id)
+    for row in shared:
+        user = row.attrib.get("userID")
+        if user:
+            out[user] = row.attrib.get("email") or None
+    with contextlib.suppress(Exception):  # no Plex Home: no home users
+        home = await plex_tv(service, "/api/home/users", channel.client_id)
+        for row in home:
+            user = row.attrib.get("id")
+            if user:
+                out.setdefault(user, row.attrib.get("email") or None)
+    return out
+
+
 class PlexStreaming:
     def __init__(self, connector: HttpConnector, service: ServiceHandle) -> None:
         self.connector, self.service = connector, service
@@ -286,28 +334,7 @@ class PlexChannel:
 
     async def _shared_tokens(self, owner: str) -> dict[str, str]:
         machine = await self._machine()
-        client = ConnectorHttpClient(
-            PLEX_TV,
-            timeout_seconds=10,
-            retries=1,
-            secrets={"token": owner},
-            transport=getattr(self.service.http, "transport", None),  # a test's fake network
-        )
-        try:
-            response = await client.get(
-                f"/api/servers/{safe_id(machine)}/shared_servers",
-                headers={"X-Plex-Token": owner, "X-Plex-Client-Identifier": self.client_id},
-            )
-        except ConnectorHttpError as exc:
-            raise ConnectionError(str(exc)) from exc
-        if response.status_code in (401, 403):
-            raise ProviderAuthError("plex.tv rejected the server owner's token")
-        if response.status_code >= 400:
-            raise ConnectionError(f"plex.tv answered HTTP {response.status_code}")
-        try:
-            root = SafeET.fromstring(response.content)  # issue 396: no entity expansion from plex.tv
-        except ET.ParseError as exc:
-            raise InvalidPayload("plex.tv did not answer with XML") from exc
+        root = await plex_tv(self.service, f"/api/servers/{safe_id(machine)}/shared_servers", self.client_id)
         tokens: dict[str, str] = {}
         for shared in root:
             user, token = shared.attrib.get("userID"), shared.attrib.get("accessToken")

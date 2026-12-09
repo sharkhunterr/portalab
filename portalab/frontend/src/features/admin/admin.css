@@ -1346,3 +1346,99 @@ code.provider-setup__value {
 .account-proposal__fields select {
   max-inline-size: 100%;
 }
+
+/* issue 579: the media overview — each kind's ids coverage */
+.media-overview__coverage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.media-overview__coverage h4 {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* issue 580: the runtime page — the processes and the latest problems */
+.runtime-processes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.runtime-process {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--color-border) 55%, transparent);
+  border-radius: var(--radius-md);
+  opacity: 0.7;
+}
+.runtime-process[data-alive] {
+  opacity: 1;
+}
+.runtime-process__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.runtime-process__facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  font-size: var(--font-size-sm);
+}
+.runtime-process__facts dt {
+  color: var(--color-text-muted);
+}
+.runtime-process__facts dd {
+  margin: 0;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.runtime-problems {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.runtime-problems li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-inline-size: 0;
+  padding-inline-start: var(--space-2);
+  border-inline-start: 3px solid var(--color-warning, var(--color-border));
+}
+.runtime-problems li[data-level="error"],
+.runtime-problems li[data-level="critical"] {
+  border-inline-start-color: var(--color-danger, var(--color-border));
+}
+.runtime-problems__message,
+.runtime-error {
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono, monospace);
+  font-size: var(--font-size-xs);
+}
+.runtime-stopped {
+  margin-block-start: var(--space-3);
+}
+.runtime-stopped summary {
+  cursor: pointer;
+  min-block-size: 2.5rem;
+  display: flex;
+  align-items: center;
+  color: var(--color-text-muted);
+}
+.runtime-stopped .runtime-processes {
+  margin-block-start: var(--space-2);
+}

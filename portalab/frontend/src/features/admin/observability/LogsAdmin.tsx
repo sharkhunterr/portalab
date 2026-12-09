@@ -190,12 +190,16 @@ function Line({
 
 export function LogsAdmin() {
   const t = useT();
-  const [levels, setLevels] = useState<string[]>([]);
+  // issue 580: opened from a link — a process' lines, a job's lines (its correlation id), the problems only
+  const [params] = useState(() => new URLSearchParams(globalThis.location?.search ?? ""));
+  const [levels, setLevels] = useState<string[]>(() =>
+    params.get("problems") ? ["WARNING", "ERROR", "CRITICAL"] : [],
+  );
   const [source, setSource] = useState("");
-  const [process, setProcess] = useState("");
+  const [process, setProcess] = useState(() => (params.get("process") ?? "").slice(0, 32));
   const [period, setPeriod] = useState<Period>("24h");
   const [text, setText] = useState("");
-  const [correlation, setCorrelation] = useState("");
+  const [correlation, setCorrelation] = useState(() => (params.get("correlation") ?? "").slice(0, 64));
   const [requests, setRequests] = useState(false);
   const [live, setLive] = useState(true);
   const [open, setOpen] = useState<number | null>(null);

@@ -1,9 +1,10 @@
 """Error management (T010): list with filters, acknowledge, resolve with a resolution note (audited)."""
 
+from datetime import timedelta
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from portalab.core.audit_port import AuditRecord, AuditSink
 from portalab.core.authz_port import Principal, ResourceRef
@@ -11,6 +12,9 @@ from portalab.core.db import Database
 from portalab.core.time import Clock, utc_now
 from portalab.modules.observability.errors.recorder import ErrorRecorder
 from portalab.modules.observability.models import ErrorRecord
+
+STALE = timedelta(days=30)
+STALE_RESOLUTION = "Not seen again for 30 days: resolved on its own."
 
 
 def error_out(row: ErrorRecord, *, full_context: bool) -> dict[str, Any]:
@@ -81,3 +85,17 @@ class ErrorService:
                 ),
             )
             return error_out(row, full_context=True)
+
+    async def close_stale(self, after: timedelta = STALE) -> int:
+        """Issue 580: an error not seen again for ``after`` is resolved on its own (a fixed bug left open
+        kept the portal « degraded » for months); it opens again if it comes back."""
+        now = utc_now(self.clock)
+        async with self.database.unit_of_work() as uow:
+            result = await uow.session.execute(
+                update(ErrorRecord)
+                .where(
+                    ErrorRecord.state.in_(("open", "acknowledged")), ErrorRecord.last_seen_at < now - after
+                )
+                .values(state="resolved", resolution=STALE_RESOLUTION, resolved_at=now, resolved_by=None)
+            )
+        return int(getattr(result, "rowcount", 0) or 0)

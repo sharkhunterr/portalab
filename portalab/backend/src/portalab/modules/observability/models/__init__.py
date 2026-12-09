@@ -199,3 +199,24 @@ class LogEntry(ObsBase):
     fields: Mapped[dict[str, Any]] = mapped_column(
         JSONB, nullable=False, default=dict, info=not_personal("redacted structured log fields")
     )
+
+
+class ProcessBeacon(ObsBase):
+    """Issue 580: one running process of the portal — the web server or a worker — as it last told it, every
+    few seconds: who it is, since when, its memory, CPU, database pool and event loop (``facts``). Alive
+    while seen lately; a process gone is pruned after a day. Rebuilt by the processes themselves: never
+    restored from a backup."""
+
+    __tablename__ = "processes"
+    __table_args__ = (Index("ix_processes_seen", "seen_at"),)
+
+    instance: Mapped[str] = mapped_column(
+        String(200), primary_key=True, info=not_personal("host name and process id of a portal process")
+    )
+    process: Mapped[str] = mapped_column(String(32), nullable=False)
+    version: Mapped[str] = mapped_column(String(64), nullable=False)
+    started_at: Mapped[datetime] = mapped_column(TZDateTime, nullable=False)
+    seen_at: Mapped[datetime] = mapped_column(TZDateTime, nullable=False)
+    facts: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, default=dict, info=not_personal("a process' resource figures")
+    )

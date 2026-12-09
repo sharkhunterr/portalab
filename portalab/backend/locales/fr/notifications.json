@@ -832,5 +832,12 @@
   "account.mfa_changed.fact.occurred_at": "Quand",
   "email.duration.days": "{days} j {hours} h",
   "email.duration.hours": "{hours} h {minutes} min",
-  "email.duration.minutes": "{minutes} min"
+  "email.duration.minutes": "{minutes} min",
+  "category.operations": "Fonctionnement du portail (erreurs, tâches, worker)",
+  "observability.error": "Nouvelle erreur — {name}",
+  "observability.error.body": "{title}. Elle est enregistrée dans Observabilité › Erreurs, avec chacune de ses occurrences.",
+  "observability.job": "Une tâche de fond a été abandonnée — {name}",
+  "observability.job.body": "{title}. La page Fonctionnement montre son erreur et ses lignes de log, et permet de la relancer.",
+  "observability.worker": "Le worker ne répond plus",
+  "observability.worker.body": "Synchros, affiches, e-mails et toutes les tâches de fond sont à l'arrêt tant qu'il ne repart pas. La page Fonctionnement et ses logs disent pourquoi."
 }

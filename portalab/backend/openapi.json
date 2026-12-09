@@ -32413,6 +32413,30 @@
         ]
       }
     },
+    "/api/v1/admin/cards/overview": {
+      "get": {
+        "description": "Issue 579: the cards at a glance \u2014 sets, cards per kind (pictured, cut out\u2026), copies, packs.",
+        "operationId": "cards_state_api_v1_admin_cards_overview_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Cards State Api V1 Admin Cards Overview Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Cards State",
+        "tags": [
+          "cards"
+        ]
+      }
+    },
     "/api/v1/admin/cards/packs/trial": {
       "post": {
         "description": "A trial pack for me (an administrator): six cards among the works whose characters were looked for,\nfoil and borderless more often \u2014 to see the cards as members will. Opened like any pack.",
@@ -37812,6 +37836,30 @@
         ]
       }
     },
+    "/api/v1/admin/media/overview": {
+      "get": {
+        "description": "Issue 579: the media at a glance \u2014 titles per kind, ids coverage, services, enrichment, covers.",
+        "operationId": "admin_overview_api_v1_admin_media_overview_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Admin Overview Api V1 Admin Media Overview Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Admin Overview",
+        "tags": [
+          "media"
+        ]
+      }
+    },
     "/api/v1/admin/media/quotas": {
       "get": {
         "description": "#3: every account of the request service (Seerr) \u2014 the member it is, its own limits (films,\nseries: requests per number of days), what it used and has left \u2014 and the service's defaults.",
@@ -40718,6 +40766,54 @@
         ]
       }
     },
+    "/api/v1/admin/observability/jobs/{job_id}/retry": {
+      "post": {
+        "description": "Issue 580: a dead job, or one waiting after a failure, queued again now (audited).",
+        "operationId": "retry_job_api_v1_admin_observability_jobs__job_id__retry_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "boolean"
+                  },
+                  "title": "Response Retry Job Api V1 Admin Observability Jobs  Job Id  Retry Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retry Job",
+        "tags": [
+          "observability"
+        ]
+      }
+    },
     "/api/v1/admin/observability/logs": {
       "get": {
         "operationId": "read_logs_api_v1_admin_observability_logs_get",
@@ -41217,6 +41313,30 @@
           }
         },
         "summary": "Performance View",
+        "tags": [
+          "observability"
+        ]
+      }
+    },
+    "/api/v1/admin/observability/runtime": {
+      "get": {
+        "description": "Issue 580: the portal's processes (web, workers) and how they do, the job queues, the jobs running,\nfailing or dead, each kind's last success and next run. A job's error is only shown to holders of\n``observability.manage`` (it may quote a service's answer).",
+        "operationId": "runtime_api_v1_admin_observability_runtime_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Runtime Api V1 Admin Observability Runtime Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Runtime",
         "tags": [
           "observability"
         ]
@@ -43968,6 +44088,71 @@
         "summary": "Surfaces",
         "tags": [
           "administration"
+        ]
+      }
+    },
+    "/api/v1/admin/sync/overview": {
+      "get": {
+        "description": "Issue 579: every service's synchronization at a glance \u2014 running (and how far), idle, failing, when\nit last succeeded and runs next \u2014 and the latest runs of all of them (what each added, changed,\nremoved). ``family``: only the services offering one of its capabilities (``media``: ``media.*``). The\ncredentials and settings stay out.",
+        "operationId": "sync_overview_api_v1_admin_sync_overview_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "family",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[a-z]{2,32}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Family"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Sync Overview Api V1 Admin Sync Overview Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sync Overview",
+        "tags": [
+          "connectors"
         ]
       }
     },

@@ -851,12 +851,12 @@
     "advanced": false,
     "group": "media"
   },
-  "media.livetv.hiddenChannels": {
-    "advanced": true,
-    "group": "media"
-  },
   "media.livetv.enabled": {
     "advanced": false,
+    "group": "media"
+  },
+  "media.livetv.hiddenChannels": {
+    "advanced": true,
     "group": "media"
   },
   "media.match.autoThreshold": {
@@ -994,6 +994,22 @@
   "notifications.retentionDays": {
     "advanced": true,
     "group": "security"
+  },
+  "observability.alerts.deadJobs": {
+    "advanced": false,
+    "group": "services"
+  },
+  "observability.alerts.maxPerHour": {
+    "advanced": false,
+    "group": "services"
+  },
+  "observability.alerts.newErrors": {
+    "advanced": false,
+    "group": "services"
+  },
+  "observability.alerts.workerSilent": {
+    "advanced": false,
+    "group": "services"
   },
   "observability.detectors.errorSpike.factor": {
     "advanced": true,
@@ -1503,6 +1519,10 @@
     "advanced": false,
     "group": "general"
   },
+  "visuals.signInBackground": {
+    "group": "general",
+    "advanced": false
+  },
   "wiki.guide.enabled": {
     "advanced": false,
     "group": "media"
@@ -1514,9 +1534,5 @@
   "wiki.maxPageBytes": {
     "advanced": true,
     "group": "media"
-  },
-  "visuals.signInBackground": {
-    "group": "general",
-    "advanced": false
   }
 }

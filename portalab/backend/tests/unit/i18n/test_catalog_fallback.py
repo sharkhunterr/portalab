@@ -32,6 +32,9 @@ def test_fallback_and_stats(service: CatalogService) -> None:
     assert service.t("nope", FR) == "nope"  # never empty, never raises
     assert service._missing[("core", "fr", "only_en")] == 1 and service._missing[("core", "fr", "nope")] == 1
     assert service.t("secret_ns", FR) == "secret_ns"  # other namespace does not leak
+    # issue 580: a text the caller does without (a notification's body) is not a missing translation
+    assert service.t("hello.body", FR, optional=True) == "hello.body"
+    assert ("core", "fr", "hello.body") not in service._missing
 
 
 def test_overrides_and_etag(service: CatalogService) -> None:

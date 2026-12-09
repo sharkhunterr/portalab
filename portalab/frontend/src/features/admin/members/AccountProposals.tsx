@@ -16,6 +16,7 @@ import {
   type AccountRef,
   applyProposal,
   draft,
+  formerAccounts,
   LOGIN_PATTERN,
   type Proposal,
   type ProposalResult,
@@ -308,6 +309,11 @@ export function AccountProposals({
           </Button>
         }
       >
+        {formerAccounts(overview) ? (
+          <p className="admin-muted">
+            {t("admin:accounts.proposals.former", { count: formerAccounts(overview) })}
+          </p>
+        ) : null}
         {items.length ? (
           <>
             <div className="account-proposals__bar">

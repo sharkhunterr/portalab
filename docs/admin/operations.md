@@ -8,7 +8,7 @@ This page is for whoever keeps the portal running. It covers the technical side 
 
 ## The administration at a glance
 
-**Administration** (`/admin`) opens on the **Control Center**: what needs your attention, key figures, and panels for services, health, configuration, the audit trail, storage (database size and largest areas) and support. The pages below are reached from there.
+**Administration** (`/admin`) opens on the **Control Center**: what needs your attention, key figures, and panels for services, health, the runtime (workers running, jobs waiting past due, failing and dead jobs), configuration, the audit trail, storage (database size and largest areas) and support. When no worker answers, it is the first thing the Control Center asks you to look at. The pages below are reached from there.
 
 | Page | Path | Covered in |
 | --- | --- | --- |
@@ -19,7 +19,7 @@ This page is for whoever keeps the portal running. It covers the technical side 
 | Version | `/admin/version` | [below](#version-and-reset) |
 | Maintenance | `/admin/maintenance` | [below](#incidents-and-maintenance) |
 | Incident console | `/admin/incidents` | [below](#incidents-and-maintenance) |
-| Observability, Logs | `/admin/observability`, `/admin/observability/logs` | [below](#observability-and-logs) |
+| Observability, Runtime, Logs | `/admin/observability`, `/admin/observability/runtime`, `/admin/observability/logs` | [below](#observability-and-logs) |
 | Audit | `/admin/audit` | [below](#audit-log) |
 | Events | `/admin/events` | [below](#events) |
 | Security blocks | `/admin/security-blocks` | [below](#security-blocks-and-the-intrusion-guard) |
@@ -161,11 +161,22 @@ Maintenance windows are announcements: they do not lock members out. When the po
 - **Anomalies** come from detectors watching for error spikes, slow synchronisations, latency spikes, stuck event consumers, repeated failures and runaway automations. By default an anomaly waits for you to **Validate (incident)** or **Dismiss** it (`observability.escalation.requireValidation`); you can let critical ones escalate on their own.
 - Thresholds, detector parameters and retention are in *Configuration* (Observability). Errors are kept 90 days by default.
 
+### Runtime
+
+**Exploitation › Runtime** (`/admin/observability/runtime`) shows how the portal runs, to analyse a problem; it refreshes every 10 seconds:
+
+- **Processes**: the web server and each worker tell every 15 seconds who they are and how they do — instance (host:pid), version, start time, memory, CPU, event loop lag (a blocked process shows here), database connections in use (a pool always full means requests waiting for the database), threads and tasks, the queues a worker serves, log lines dropped under a flood. One silent for a minute is stopped or stuck.
+- **Latest problems** of the web server and of the worker: their last warnings and errors, with a link to each process' logs.
+- **Job queues** (`default`, `health`, `bulk`): queued, due and the oldest wait, running, retrying, dead.
+- **Running now**: each job, on which worker, since when.
+- **Failed jobs**: the dead ones and those waiting for another attempt, with their error (shown to holders of `observability.manage`), **Log lines** (every line of that job, by its correlation id) and **Retry** (queued again now; audited).
+- **Jobs by kind**: each kind's last success and next run.
+
 ### Logs
 
 **Observability › Logs** shows what the server and the worker write, newest first and live:
 
-- Filter by level, source, process (server or worker), period and text; follow every line of one request or job by its correlation id.
+- Filter by level, source, process (server or worker), period and text; follow every line of one request or job by its correlation id. A link can open it filtered (`?process=worker`, `?correlation=…`, `?problems=1` for warnings and errors).
 - *Show the HTTP traffic* adds one line per request answered and per call to a service (hidden by default).
 - Pause, follow live, copy, or export a selection as JSON or text.
 - Secrets are never shown: lines are redacted before they are stored.

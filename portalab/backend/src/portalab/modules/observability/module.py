@@ -28,6 +28,7 @@ from portalab.core.time import Clock, utc_now
 from portalab.modules.observability import event_types as _event_types  # noqa: F401 — registers event types
 from portalab.modules.observability import permissions as _permissions  # noqa: F401 — declares permissions
 from portalab.modules.observability import settings as _settings  # noqa: F401 — declares settings
+from portalab.modules.observability.alerts.operational import OperationalAlerts
 from portalab.modules.observability.alerts.service import AlertService
 from portalab.modules.observability.collector.job import Collector
 from portalab.modules.observability.components.adapters.core import register_core
@@ -48,6 +49,7 @@ from portalab.modules.observability.overview.service import (
 from portalab.modules.observability.permissions import OBSERVABILITY_READ
 from portalab.modules.observability.privacy import ObservabilityErasure
 from portalab.modules.observability.retention import register_targets
+from portalab.modules.observability.runtime import Beacon, Runtime, RuntimePanel, RuntimeRequiredActions
 from portalab.modules.observability.settings import ObservabilityConfig
 
 OWNER = "module:observability"
@@ -102,6 +104,16 @@ class ObservabilityModule:
         )
         self.overview = OverviewService(database, registry)
         self.logs = LogJournal(database, audit, lambda: self.config, clock=clock)  # issue 158
+        self.runtime = Runtime(database, audit, clock=clock)  # issue 580
+        self.operational = OperationalAlerts(  # issue 581
+            database, self.alerts, self.runtime, lambda: self.config, clock=clock
+        )
+
+    def beacon(self, process: str, queues: tuple[str, ...] = ()) -> Beacon:
+        """Issue 580: this process telling how it does (``serve`` or ``worker``)."""
+        from portalab import __version__
+
+        return Beacon(self.database, process, __version__, queues=queues, clock=self.clock)
 
     def register_capabilities(self) -> None:
         config = lambda: self.config  # noqa: E731
@@ -127,6 +139,20 @@ class ObservabilityModule:
             instance_ref="observability",
             owner=OWNER,
             metadata={"panel": "observability", "permission": OBSERVABILITY_READ, "order": 20},
+        )
+        self.capabilities.provide(  # issue 580: the processes and the job queues
+            PANEL_CAPABILITY,
+            RuntimePanel(self.runtime),
+            instance_ref="observability.runtime",
+            owner=OWNER,
+            metadata={"panel": "runtime", "permission": OBSERVABILITY_READ, "order": 25},
+        )
+        self.capabilities.provide(
+            REQUIRED_ACTION_CAPABILITY,
+            RuntimeRequiredActions(self.runtime, self.clock),
+            instance_ref="observability.runtime",
+            owner=OWNER,
+            metadata={"permission": OBSERVABILITY_READ},
         )
         self.capabilities.provide(
             REQUIRED_ACTION_CAPABILITY,
@@ -194,13 +220,27 @@ class ObservabilityModule:
                 )
         await self.escalation.observe(await self.detectors.detect())
         await self.escalation.retry_pending()
+        await self.tell_operations()
         return evaluations
+
+    async def tell_operations(self, *, web: bool = False) -> None:
+        """Issue 581: the new errors this process recorded, the jobs given up on (the worker's cycle), the
+        worker gone silent (the web process' look: a silent worker cannot tell it)."""
+        try:
+            await self.operational.errors(self.collector.fresh)
+            if web:
+                await self.operational.worker()
+            else:
+                await self.operational.dead_jobs()
+        except Exception:
+            log.warning("operational alerts failed")
 
     def register_jobs(self, jobs: JobRegistry) -> list[Callable[[], Awaitable[None]]]:
         async def rollup() -> None:
             await self.ensure_partitions()
             await self.collector.rollup()
             await self.logs.trim()
+            await self.errors.close_stale()  # issue 580
 
         return [
             register_periodic(

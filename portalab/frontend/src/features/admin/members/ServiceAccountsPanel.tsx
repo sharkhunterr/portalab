@@ -177,12 +177,14 @@ function ServiceBlock({
   filter,
   needle,
   create,
+  showFormer,
 }: {
   block: ServiceAccounts;
   members: AccountMember[];
   filter: string;
   needle: string;
   create: Create;
+  showFormer: boolean;
 }) {
   const t = useT();
   const format = useFormat();
@@ -193,9 +195,10 @@ function ServiceBlock({
     onSuccess: () => void client.invalidateQueries({ queryKey: ACCOUNTS_KEY }),
   });
   const suggestions = block.accounts.filter((a) => !a.linked_user_id && a.suggestion).length;
-  const orphans = block.accounts.filter((a) => !a.linked_user_id && !a.suggestion);
+  const orphans = block.accounts.filter((a) => !a.linked_user_id && !a.suggestion && a.active !== false);
   const rows = block.accounts.filter(
     (a) =>
+      (showFormer || a.linked_user_id || a.active !== false) &&
       (filter === "all" ||
         (filter === "linked" && a.linked_user_id) ||
         (filter === "unlinked" && !a.linked_user_id) ||
@@ -268,6 +271,8 @@ function ServiceBlock({
             render: (a) =>
               a.linked_user_id ? (
                 <StatusBadge tone="ok">{t("admin:accounts.linked")}</StatusBadge>
+              ) : a.active === false ? (
+                <StatusBadge tone="neutral">{t("admin:accounts.former")}</StatusBadge>
               ) : a.suggestion ? (
                 <StatusBadge tone="info">{t("admin:accounts.suggested")}</StatusBadge>
               ) : (
@@ -337,6 +342,7 @@ function ManualAccounts() {
   const [filter, setFilter] = useState("all");
   const [query, setQuery] = useState("");
   const [created, setCreated] = useState<CreatedMember[]>([]);
+  const [showFormer, setShowFormer] = useState(false);
   const create = useCreateMembers(overview.data?.members ?? [], (made) => setCreated((c) => [...made, ...c]));
   const applyAll = useMutation({
     mutationFn: async () => api.POST("/api/v1/admin/media/accounts/apply-suggestions", { body: {} }),
@@ -344,7 +350,10 @@ function ManualAccounts() {
   });
   const services = overview.data?.services ?? [];
   const members = overview.data?.members ?? [];
-  const accounts = services.flatMap((s) => s.accounts);
+  const all = services.flatMap((s) => s.accounts);
+  // issue 582: the accounts that can no longer use their service count for nothing (shown on request)
+  const former = all.filter((a) => !a.linked_user_id && a.active === false).length;
+  const accounts = all.filter((a) => a.linked_user_id || a.active !== false);
   const linked = accounts.filter((a) => a.linked_user_id).length;
   const suggested = accounts.filter((a) => !a.linked_user_id && a.suggestion).length;
   if (overview.isError) {
@@ -397,6 +406,12 @@ function ManualAccounts() {
       <div className="config-toolbar">
         <AdminToolbar>
           <SearchBox label={t("admin:accounts.search")} value={query} onChange={setQuery} />
+          {former ? (
+            <Button variant="ghost" aria-pressed={showFormer} onClick={() => setShowFormer((v) => !v)}>
+              <Icon name="user" size={16} />
+              {t(showFormer ? "admin:accounts.hideFormer" : "admin:accounts.showFormer", { count: former })}
+            </Button>
+          ) : null}
           {suggested ? (
             <Button disabled={applyAll.isPending} onClick={() => applyAll.mutate()}>
               <Icon name="sparkles" size={16} />
@@ -430,6 +445,7 @@ function ManualAccounts() {
           filter={filter}
           needle={query.trim().toLowerCase()}
           create={create}
+          showFormer={showFormer}
         />
       ))}
     </>

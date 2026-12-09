@@ -115,6 +115,20 @@ async def test_manual_sync_api_and_history(
     assert runs.status_code == 200 and [(r["kind"], r["added"]) for r in runs.json()["items"]] == [
         ("manual", 1)
     ]
+    # issue 579: every service's synchronization and the latest runs, at a glance
+    overview = (await client.get("/api/v1/admin/sync/overview")).json()
+    [service] = [s for s in overview["services"] if s["service_id"] == str(service_id)]
+    assert service["sync"]["status"] == "idle" and service["sync"]["progress"] is None
+    assert service["sync"]["last_success_at"] and "config" not in service and "credentials" not in service
+    assert [(r["service_id"], r["kind"], r["added"]) for r in overview["runs"]] == [
+        (str(service_id), "manual", 1)
+    ]
+    other = (await client.get("/api/v1/admin/sync/overview", params={"family": "nothing"})).json()
+    assert other == {
+        "services": [],
+        "runs": [],
+    }  # only the services offering one of the family's capabilities
+    assert (await client.get("/api/v1/admin/sync/overview", params={"family": "Bad!"})).status_code == 422
     await cn.module.manager.disable(cn.admin, service_id)
     refused = await client.post(f"/api/v1/services/{service_id}/sync")
     assert refused.status_code == 409 and refused.json()["code"] == "service.disabled"

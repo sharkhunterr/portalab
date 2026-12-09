@@ -50,9 +50,13 @@ Each row of *Configured services* shows the service's state and its last synchro
 
 ### Linking members to their service accounts
 
-Plex, Jellyfin, Tautulli, Seerr, RomM, Grimmory and Authentik can list their user accounts. In the Members administration, the **Service accounts** panel suggests links (same e-mail, same name), lets you apply them in bulk and creates the missing members from their accounts. Once an account is linked, its past plays and requests are attributed to the member. Members can also manage their own links in *Settings › Media accounts*. See [Members and roles](members-and-roles.md).
+Plex, Jellyfin, Tautulli, Seerr, RomM, Grimmory and Authentik can list their user accounts. In the Members administration, the **Service accounts** panel opens on proposed members — the accounts that look like the same person across services, grouped, each to create as a new member or link to an existing one, editable before applying — and its **Advanced** view links accounts one by one. Once an account is linked, its past plays and requests are attributed to the member. Members can also manage their own links in *Settings › Media accounts*. See [Members and roles](members-and-roles.md).
 
 ## Monitoring services
+
+### The media overview
+
+**Media › Media overview** (`/admin/media-overview`) shows the library at a glance: the titles of each kind (available, covers stored), the **metadata coverage** — per kind, the share of titles carrying each identifier (TMDB, TheTVDB, IMDb, IGDB, Hardcover, ISBN, Goodreads, Open Library, ASIN…) and the details found by each metadata service —, what each service brings, the media services' **synchronizations** (running with their progress, up to date, failing, last success, next run), the **update history** (each sync's additions, changes and removals, a failed one with its error), the covers still being fetched (after a restore without the images) and the **media cards** (sets in the library, cards pictured, copies and packs). It refreshes every 10 seconds while a sync runs or covers are fetched.
 
 ### The service status page
 

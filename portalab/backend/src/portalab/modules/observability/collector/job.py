@@ -65,6 +65,7 @@ class Collector:
         self.database = database
         self.registry = registry
         self.recorder = ErrorRecorder(events)
+        self.fresh: list[tuple[str, dict[str, Any]]] = []
         self.clock = clock
         self.stats = CollectorStats()
 
@@ -130,7 +131,9 @@ class Collector:
                 )
             for item, count in errors.values():
                 assert item.error is not None
-                await self.recorder.record(uow.session, item.component, item.error, item.at, count)
+                if await self.recorder.record(uow.session, item.component, item.error, item.at, count):
+                    # issue 581: a new error (or one back after being resolved), told to the administrators
+                    self.fresh.append((item.component, dict(item.error)))
 
     async def rollup(self, now: datetime | None = None) -> int:
         """Roll complete hours (and days) since the last rollup; idempotent per bucket."""

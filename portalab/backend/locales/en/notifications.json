@@ -832,5 +832,12 @@
   "account.mfa_changed.fact.occurred_at": "When",
   "email.duration.days": "{days} d {hours} h",
   "email.duration.hours": "{hours} h {minutes} min",
-  "email.duration.minutes": "{minutes} min"
+  "email.duration.minutes": "{minutes} min",
+  "category.operations": "Portal runtime (errors, jobs, worker)",
+  "observability.error": "New error — {name}",
+  "observability.error.body": "{title}. It is recorded in Observability › Errors, with every time it happened.",
+  "observability.job": "A background job was given up on — {name}",
+  "observability.job.body": "{title}. The runtime page shows its error and its log lines, and can retry it.",
+  "observability.worker": "The worker is not answering",
+  "observability.worker.body": "Syncs, covers, e-mails and every background task are stopped until it runs again. The runtime page and its logs tell why."
 }

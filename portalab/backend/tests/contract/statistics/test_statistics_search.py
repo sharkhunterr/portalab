@@ -38,7 +38,13 @@ CATALOG = {
 
 class Renderer:
     def t(
-        self, key: str, ctx: LocaleContext, args: Mapping[str, Any] | None = None, *, namespace: str = "core"
+        self,
+        key: str,
+        ctx: LocaleContext,
+        args: Mapping[str, Any] | None = None,
+        *,
+        namespace: str = "core",
+        optional: bool = False,
     ) -> str:
         return CATALOG.get((namespace, key), {}).get(ctx.language, key)
 

@@ -135,3 +135,24 @@ async def trends_view(
 ) -> dict[str, Any]:
     since = utc_now(module.clock) - timedelta(days=days)
     return await trends(module.database, metric=metric, component=component, since=since, bucket=bucket)
+
+
+@router.get("/runtime")
+async def runtime(principal: Reader, request: Request, module: Module) -> dict[str, Any]:
+    """Issue 580: the portal's processes (web, workers) and how they do, the job queues, the jobs running,
+    failing or dead, each kind's last success and next run. A job's error is only shown to holders of
+    ``observability.manage`` (it may quote a service's answer)."""
+    full = await full_context(request, principal)
+    jobs = await module.runtime.jobs()
+    if not full:
+        for row in (*jobs["running"], *jobs["failed"]):
+            row["error"] = None
+    return {"processes": await module.runtime.processes(), "jobs": jobs, "full_context": full}
+
+
+@router.post("/jobs/{job_id}/retry")
+async def retry_job(principal: Manager, job_id: UUID, module: Module) -> dict[str, bool]:
+    """Issue 580: a dead job, or one waiting after a failure, queued again now (audited)."""
+    if not await module.runtime.retry(principal, job_id):
+        raise NotFound("No such failed job.", code="observability.job_not_found")
+    return {"queued": True}

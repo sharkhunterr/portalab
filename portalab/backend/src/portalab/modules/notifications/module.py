@@ -71,6 +71,9 @@ BUILTIN = (
     ("system.health", "notifications:category.health", "critical", ("portal",), (), True),
     # 027: an outage the service's alerting rule also sends by e-mail (members may still turn it off)
     ("system.health_email", "notifications:category.healthEmail", "critical", ("portal", "email"), (), True),
+    # issue 581: the portal itself going wrong (new errors, jobs given up on, the worker silent) — each
+    # administrator keeps or drops the e-mail
+    ("system.operations", "notifications:category.operations", "high", ("portal", "email"), (), True),
     ("account.security", "notifications:category.security", "high", ("portal", "email"), ("portal",), False),
     ("communications.broadcast", "notifications:category.broadcast", "normal", ("portal",), (), True),
     # 027: an announcement the administrator chose to e-mail (members may still turn it off)
@@ -97,11 +100,16 @@ class AlertPort:
         template, url = {
             "connector": ("notifications:observability.service", "/admin/services"),
             "sync": ("notifications:observability.sync", "/admin/services"),
+            # issue 581: the portal itself — where to look at it
+            "error": ("notifications:observability.error", "/admin/observability"),
+            "job": ("notifications:observability.job", "/admin/observability/runtime"),
+            "worker": ("notifications:observability.worker", "/admin/observability/runtime"),
         }.get(kind, ("notifications:observability.alert", "/admin/observability"))
+        operations = kind in ("error", "job", "worker")
         label = str(alert.facts.get("label") or alert.component)[:120]
         await self.module.send(
             CommunicationRequest(
-                category="system.health",
+                category="system.operations" if operations else "system.health",
                 template_key=template,
                 audience=WithPermission("observability.read"),
                 dedup_key=f"alert:{alert.key}:{alert.raised_at.isoformat()}",
