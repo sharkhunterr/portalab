@@ -39,7 +39,7 @@ from portalab.modules.notifications.fanout.merge import merged, rewards_of
 from portalab.modules.notifications.models import Communication, Delivery, EmailOutbox, Notification
 from portalab.modules.notifications.observability import log, metrics
 from portalab.modules.notifications.preferences.resolver import decide
-from portalab.modules.notifications.settings import DIGEST, PREFERENCES, NotificationsConfig
+from portalab.modules.notifications.settings import PREFERENCES, NotificationsConfig, effective_digest
 
 RANK = {"low": 0, "normal": 1, "high": 2, "critical": 3}
 EMAIL_JOB = "notifications.send_email"
@@ -404,7 +404,7 @@ class FanOut:
             await self._record(communication, user, "email", "suppressed", "no_address")
             metrics.increment("notifications.suppressed.no_address")
             return
-        digest = await self.user_setting(DIGEST, user, self.config().digest_default_mode)
+        digest, _ = await effective_digest(self._provider(CONFIG), user, self.config().digest_default_mode)
         own = communication.email_body or {}  # 027: a newsletter brings its own e-mail
         async with self.database.unit_of_work() as uow:
             delivery = await self._delivery(uow.session, communication, user, "email", "pending")

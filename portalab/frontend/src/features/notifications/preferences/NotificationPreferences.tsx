@@ -57,7 +57,12 @@ function merged(category: Category, all: readonly Category[]): { line: Category;
 }
 
 export function groupOf(category: Category): string {
-  const prefix = category.key.split(".")[0] ?? "";
+  return groupOfKey(category.key);
+}
+
+/** Issue 584: the card of a category key (the administrator's policy and a member's card group alike). */
+export function groupOfKey(key: string): string {
+  const prefix = key.split(".")[0] ?? "";
   return GROUPS.find((group) => group.prefixes.includes(prefix))?.key ?? "other";
 }
 

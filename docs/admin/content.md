@@ -136,7 +136,13 @@ Every e-mail — notifications, announcements, newsletters — goes out in Porta
 
 **Switching the members' e-mails off.** To stop e-mail notifications for every member at once, call `PUT /api/v1/admin/notifications/members/email` with `{"enabled": false}` (`true` turns them back on). It switches the e-mail channel off in every member's own preferences and turns their e-mail digest off; the members who manage notifications (the administrators) keep theirs, required and locked channels stay as they are, and each member may switch theirs back on afterwards. The change is audited. There is no button for it in the administration yet.
 
-The default rhythm of the notification digest, for members who chose none, is the *E-mail digest of notifications (default)* setting; it has nothing to do with the newsletters. The *Newsletters* setting switches the whole newsletter feature off: nothing is sent and its screens disappear.
+### Communication policy
+
+Under the e-mail form, **Communication policy** decides what members get when they have not chosen, in the notification center (**On the portal**) and **By e-mail**, kind of notification by kind (grouped as in the members' own preferences: account, media, community…). For each channel: **On by default**, **Off by default**, **Required** (members cannot turn it off) or **Forbidden** (never sent that way); **Locked** keeps every member on the portal's choice (their own choice is kept aside and comes back if you unlock). Channels the portal needs (account security…) read **Always** and cannot be changed. **Back to default** returns a kind to Portalab's own behaviour. A member's own choices stay theirs unless the kind is locked.
+
+**E-mail digest by default** is the digest of every member who chose none: **Off** (each e-mail leaves at once), **Daily** or **Weekly** (grouped into one e-mail; critical ones still leave at once). It has nothing to do with the newsletters.
+
+On a member's card, the **Communication** tab shows what applies to them, channel by channel, and why: **Portal default**, **Their choice**, **Required**, **Forbidden** or **Locked by the portal**; their digest (theirs or the portal's), how many settings they changed (**Only their changes** lists those), and whether e-mails can reach them at all (no e-mail address, or the portal sends none). You may switch a channel or set the digest for them (a member who asked, an e-mail that bothers them): within the portal's rules — a required, forbidden or locked channel cannot be switched — and it then counts as their own choice, which they may change again; **Put the portal's settings back** removes all their choices. Each change is audited. The *Newsletters* setting switches the whole newsletter feature off: nothing is sent and its screens disappear.
 
 ## The wiki
 

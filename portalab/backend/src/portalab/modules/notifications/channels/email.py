@@ -32,7 +32,7 @@ from portalab.modules.notifications.channels.inline import embed
 from portalab.modules.notifications.channels.look import brand, words
 from portalab.modules.notifications.models import Communication, Delivery, DigestState, EmailOutbox
 from portalab.modules.notifications.observability import log, metrics
-from portalab.modules.notifications.settings import DIGEST, SMTP_PASSWORD, NotificationsConfig
+from portalab.modules.notifications.settings import SMTP_PASSWORD, NotificationsConfig, effective_digest
 
 EMAIL_JOB = "notifications.send_email"
 BASE_BACKOFF = 30
@@ -257,13 +257,7 @@ class EmailChannel:
             by_user[delivery.user_id].append((delivery, communication))
         sent = 0
         for user, items in by_user.items():
-            reader = self._provider(CONFIG)
-            mode = "off"
-            if reader is not None:
-                try:
-                    mode = str((await reader.get(DIGEST, user_id=user)).value)
-                except Exception:
-                    mode = "off"
+            mode, _ = await effective_digest(self._provider(CONFIG), user, self.config().digest_default_mode)
             period = timedelta(days=7 if mode == "weekly" else 1)
             async with self.database.session() as session:
                 state = await session.get(DigestState, user)

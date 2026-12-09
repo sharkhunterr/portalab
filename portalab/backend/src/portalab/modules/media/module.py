@@ -83,7 +83,7 @@ from portalab.modules.media import permissions as _permissions  # noqa: F401 —
 from portalab.modules.media import settings as _settings  # noqa: F401 — declares settings
 from portalab.modules.media.attention import FeedAttention, RequestsAttention
 from portalab.modules.media.availability.service import AvailabilityService
-from portalab.modules.media.backup import CATCH_UP_JOB, CATCH_UP_LIMIT, MediaLeftOut
+from portalab.modules.media.backup import CATCH_UP_JOB, MediaLeftOut
 from portalab.modules.media.books.service import BookService
 from portalab.modules.media.cards import MediaCardSources
 from portalab.modules.media.catalog import CatalogPort, CatalogQuery
@@ -686,14 +686,16 @@ class MediaModule:
             IMAGE_JOB, self.images.run, idempotency="image ref checked before fetching", owner=OWNER
         )
 
-        async def catch_up(payload: dict[str, Any]) -> None:  # issue 569: after a restore without the images
-            await self.images.backfill(limit=CATCH_UP_LIMIT)
+        async def catch_up(
+            payload: dict[str, Any],
+        ) -> None:  # issue 569/576: after a restore without the images
+            await self.images.catch_up()
 
         jobs.register(
             CATCH_UP_JOB,
             catch_up,
-            idempotency="each cover queued once a day (its dedup key)",
-            timeout_seconds=600,
+            idempotency="committed batches; a cover waiting or queued today is not queued again",
+            timeout_seconds=1800,
             owner=OWNER,
         )
 

@@ -85,3 +85,37 @@ def test_request_validation() -> None:
     ):
         with pytest.raises(InvalidCommunication):
             producer.validate(CommunicationRequest(**{**base, **change}))  # type: ignore[arg-type]
+
+
+def test_the_portals_defaults_and_where_a_state_comes_from() -> None:
+    """Issue 584: the admin's default channels apply to who has not chosen; the source of each state."""
+    policy = {"default_channels": ["portal", "email"]}
+    fresh = decide(MEDIA, {}, policy)
+    assert fresh["email"].enabled and fresh["email"].source == "default"
+    own = decide(MEDIA, {"media.new": {"email": False}}, policy)
+    assert not own["email"].enabled and own["email"].source == "member"
+    locked = decide(MEDIA, {"media.new": {"email": False}}, {**policy, "locked": True})
+    assert locked["email"].enabled and locked["email"].source == "locked"
+    assert decide(MEDIA, {}, {"disabled_channels": ["email"]})["email"].source == "disabled"
+    assert decide(SECURITY, {}, {})["portal"].source == "mandatory"
+    assert not decide(MEDIA, {}, {"default_channels": []})["portal"].enabled
+
+
+async def test_the_effective_digest() -> None:
+    """Issue 584: the member's own digest, else the portal's (its global value, else the old default)."""
+    from types import SimpleNamespace
+
+    from portalab.modules.notifications.settings import effective_digest
+
+    class Reader:
+        def __init__(self, value: object, source: str) -> None:
+            self.answer = SimpleNamespace(value=value, source=source)
+
+        async def get(self, key: str, *, user_id: object = None) -> SimpleNamespace:
+            return self.answer
+
+    assert await effective_digest(Reader("daily", "user"), "u", "off") == ("daily", True)
+    assert await effective_digest(Reader("weekly", "global"), "u", "off") == ("weekly", False)
+    assert await effective_digest(Reader("off", "default"), "u", "daily") == ("daily", False)
+    assert await effective_digest(None, "u", "weekly") == ("weekly", False)
+    assert await effective_digest(Reader("hourly", "user"), "u", "off") == ("off", True)

@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { api } from "../../../api/client";
 import {
@@ -484,6 +484,7 @@ export default function MediaOverviewAdmin() {
                 ? t("media:overview.images.pending", { count: data.images.queued + data.images.running })
                 : t("media:overview.images.idle")}
             </p>
+            <CoversCatchUp />
           </AdminSection>
         ) : null}
         <AdminSection title={t("media:overview.cards.title")} icon="layers">
@@ -635,5 +636,32 @@ export default function MediaOverviewAdmin() {
         </AdminSection>
       </AdminGrid>
     </AdminPage>
+  );
+}
+
+/** Issue 576: every stored cover checked (a file gone is forgotten) and every missing one fetched again,
+ * what the portal shows first — after a restore without the images, or whenever covers are missing. */
+function CoversCatchUp() {
+  const t = useT();
+  const client = useQueryClient();
+  const run = useMutation({
+    mutationFn: async () => (await api.POST("/api/v1/admin/media/images/catch-up")).data,
+    onSuccess: () => void client.invalidateQueries({ queryKey: ["admin", "media", "overview"] }),
+  });
+  return (
+    <div className="covers-catch-up">
+      <Button variant="secondary" disabled={run.isPending || run.isSuccess} onClick={() => run.mutate()}>
+        <Icon name="sync" size={16} />
+        {t("media:overview.images.catchUp")}
+      </Button>
+      <span className="admin-muted" role="status">
+        {run.isSuccess ? t("media:overview.images.catchUpStarted") : t("media:overview.images.catchUpHint")}
+      </span>
+      {run.isError ? (
+        <span role="alert" className="admin-muted">
+          {t("media:overview.images.catchUpFailed")}
+        </span>
+      ) : null}
+    </div>
   );
 }

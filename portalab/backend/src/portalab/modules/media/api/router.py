@@ -33,7 +33,9 @@ from portalab.core.audit_port import AuditRecord
 from portalab.core.authorization import require
 from portalab.core.authz_port import Principal, ResourceRef
 from portalab.core.errors import Conflict, Forbidden, Unavailable, ValidationFailed
+from portalab.core.jobs.queue import enqueue
 from portalab.core.time import utc_now
+from portalab.modules.media.backup import CATCH_UP_JOB
 from portalab.modules.media.catalog import ObjectView, Refine
 from portalab.modules.media.discovery.shelves import SHELVES
 from portalab.modules.media.fields.resolver import ADMIN, FIELDS
@@ -1882,6 +1884,32 @@ async def admin_overview(_: Manager, module: Module) -> dict[str, Any]:
     names = await module.accounts.service_names()
     async with module.database.session() as session:
         return await media_overview(session, names, module.clock)
+
+
+@router.post("/admin/media/images/catch-up", status_code=status.HTTP_202_ACCEPTED)
+async def admin_images_catch_up(principal: Manager, module: Module) -> dict[str, bool]:
+    """Issue 576: check every stored cover (a file gone is forgotten) and fetch again every missing one,
+    what the portal shows first — after a restore without the images, or whenever covers are missing."""
+    now = utc_now(module.clock)
+    async with module.database.unit_of_work() as uow:
+        result = await enqueue(
+            uow.session,
+            kind=CATCH_UP_JOB,
+            dedup_key=f"{CATCH_UP_JOB}:admin:{now.strftime('%Y%m%d%H')}{now.minute // 10}",
+            max_attempts=3,
+        )
+        await module.audit.record(
+            uow.session,
+            AuditRecord(
+                action="media.images_catch_up",
+                actor=principal,
+                resource=ResourceRef("media", "images"),
+                decision="allow",
+                result="success",
+                context={},
+            ),
+        )
+    return {"queued": result.created}
 
 
 @router.get("/admin/media/insights/sources")

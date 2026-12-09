@@ -28,6 +28,7 @@ import { useQueue } from "../../support/tickets/api";
 import { TicketList } from "../../support/tickets/MyTickets";
 import "../admin.css";
 import { MediaRequestsList } from "../media/RequestsAdmin";
+import { MemberCommunication } from "./MemberCommunication";
 import { MemberPassword, MemberProfileForm, MemberRoles, MemberTwoFactor } from "./MemberEdit";
 import { allMembers, InviteLink, MEMBERS_KEY, type Member, MemberActions, STATE_TONE } from "./MembersAdmin";
 import { MemberServiceAccounts } from "./ServiceAccountsPanel";
@@ -37,7 +38,16 @@ import { MemberServiceAccounts } from "./ServiceAccountsPanel";
  * spread over the members list, the shop console, the gamification overview, the request queues and the
  * support desk, in tabs — each tab reuses the page it comes from, filtered to this member.
  */
-const TABS = ["profile", "economy", "progression", "requests", "support", "vigilance", "accounts"] as const;
+const TABS = [
+  "profile",
+  "economy",
+  "progression",
+  "requests",
+  "support",
+  "vigilance",
+  "accounts",
+  "communication",
+] as const;
 type Tab = (typeof TABS)[number];
 const PERIODS = [7, 30, 90, 365];
 
@@ -104,6 +114,7 @@ export default function MemberCard() {
       {tab === "support" ? <SupportTab userId={userId} /> : null}
       {tab === "vigilance" ? <VigilanceTab member={member} /> : null}
       {tab === "accounts" ? <MemberServiceAccounts userId={userId} name={name} /> : null}
+      {tab === "communication" ? <MemberCommunication userId={userId} /> : null}
     </AdminPage>
   );
 }

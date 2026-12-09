@@ -2417,6 +2417,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/media/images/catch-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Images Catch Up
+         * @description Issue 576: check every stored cover (a file gone is forgotten) and fetch again every missing one,
+         *     what the portal shows first — after a restore without the images, or whenever covers are missing.
+         */
+        post: operations["admin_images_catch_up_api_v1_admin_media_images_catch_up_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/media/insights/run": {
         parameters: {
             query?: never;
@@ -3493,6 +3514,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/notifications/digest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Digest Policy
+         * @description Issue 584: the e-mail digest of every member who has not chosen theirs.
+         */
+        put: operations["put_digest_policy_api_v1_admin_notifications_digest_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/notifications/email": {
         parameters: {
             query?: never;
@@ -3542,6 +3583,27 @@ export interface paths {
          *     the e-mail digest goes off too. Each member may change theirs again afterwards.
          */
         put: operations["members_email_api_v1_admin_notifications_members_email_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/notifications/policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Communication Policy
+         * @description Issue 584: the portal's communication policy — per category, what it declares and what the
+         *     administrator decided (defaults, required, forbidden, locked) — and the default e-mail digest.
+         */
+        get: operations["communication_policy_api_v1_admin_notifications_policy_get"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -5009,6 +5071,38 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{user_id}/notification-preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Member Preferences
+         * @description Issue 584: one member's communication as it applies — each category and channel with where its state
+         *     comes from (the portal's default, the member's own choice, required, forbidden, locked), their digest
+         *     (theirs or the portal's) and whether they have an e-mail address at all.
+         */
+        get: operations["member_preferences_api_v1_admin_users__user_id__notification_preferences_get"];
+        /**
+         * Put Member Preferences
+         * @description Issue 584: the administrator changes a member's communication for them (a member who asked, an e-mail
+         *     that bothers them) — within the portal's rules (required channels and locked kinds cannot be changed);
+         *     audited; the member may change it again.
+         */
+        put: operations["put_member_preferences_api_v1_admin_users__user_id__notification_preferences_put"];
+        post?: never;
+        /**
+         * Reset Member Preferences
+         * @description Issue 584: every choice of the member removed — the portal's policy applies to them again.
+         */
+        delete: operations["reset_member_preferences_api_v1_admin_users__user_id__notification_preferences_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -15980,6 +16074,8 @@ export interface components {
         };
         /** CategoryPolicyIn */
         CategoryPolicyIn: {
+            /** Default Channels */
+            default_channels?: ("portal" | "email")[] | null;
             /** Disabled Channels */
             disabled_channels?: ("portal" | "email")[];
             /**
@@ -16855,6 +16951,14 @@ export interface components {
             spent_coins: number;
             /** Xp */
             xp: number;
+        };
+        /** DigestPolicyIn */
+        DigestPolicyIn: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "off" | "daily" | "weekly";
         };
         /** DiscoverIn */
         DiscoverIn: {
@@ -19699,6 +19803,17 @@ export interface components {
             user_id: string;
             /** Xp */
             xp: number;
+        };
+        /** MemberPreferencesIn */
+        MemberPreferencesIn: {
+            /** Digest */
+            digest?: ("off" | "daily" | "weekly" | "portal") | null;
+            /** Preferences */
+            preferences?: {
+                [key: string]: {
+                    [key: string]: boolean;
+                };
+            };
         };
         /** MemberProgressOut */
         MemberProgressOut: {
@@ -29798,6 +29913,28 @@ export interface operations {
             };
         };
     };
+    admin_images_catch_up_api_v1_admin_media_images_catch_up_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: boolean;
+                    };
+                };
+            };
+        };
+    };
     run_insights_api_v1_admin_media_insights_run_post: {
         parameters: {
             query?: never;
@@ -31872,6 +32009,41 @@ export interface operations {
             };
         };
     };
+    put_digest_policy_api_v1_admin_notifications_digest_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DigestPolicyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: string;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     put_email_api_v1_admin_notifications_email_put: {
         parameters: {
             query?: never;
@@ -31960,6 +32132,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    communication_policy_api_v1_admin_notifications_policy_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };
@@ -34802,6 +34996,109 @@ export interface operations {
             header?: never;
             path: {
                 key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    member_preferences_api_v1_admin_users__user_id__notification_preferences_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_member_preferences_api_v1_admin_users__user_id__notification_preferences_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemberPreferencesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_member_preferences_api_v1_admin_users__user_id__notification_preferences_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
             };
             cookie?: never;
         };

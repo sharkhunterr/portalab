@@ -103,6 +103,9 @@ class ConfigWriter(Protocol):
         """A user-overridable setting for the acting user themself (validated like any change)."""
         ...
 
+    # issue 584 (optional, looked up with getattr): the acting user's own value removed — the portal's applies
+    # async def unset_user(self, actor: Principal, key: str) -> None: ...
+
 
 @dataclass(frozen=True, slots=True)
 class AdminSurface:

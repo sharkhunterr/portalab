@@ -113,3 +113,19 @@ def declare_notification_settings(catalog: SettingCatalog = default_catalog) -> 
 
 
 declare_notification_settings()
+
+DIGEST_MODES = ("off", "daily", "weekly")
+
+
+async def effective_digest(reader: Any, user: Any, fallback: str) -> tuple[str, bool]:
+    """Issue 584: a member's e-mail digest and whether it is their own choice — theirs, else the portal's
+    default (the administrator's global value of the digest, else ``digest_default_mode``), else off."""
+    mode, own = fallback, False
+    if reader is not None:
+        try:
+            effective = await reader.get(DIGEST, user_id=user)
+        except Exception:
+            effective = None
+        if effective is not None and effective.source in ("user", "global"):
+            mode, own = str(effective.value), effective.source == "user"
+    return (mode if mode in DIGEST_MODES else "off"), own

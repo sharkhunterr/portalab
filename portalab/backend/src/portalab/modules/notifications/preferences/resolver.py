@@ -1,7 +1,8 @@
 """Preferences (T016; R5, R7): effective channels of one recipient for one category =
 policy ∩ preference, where
 
-* a channel is on by default when the category lists it in ``default_channels``;
+* a channel is on by default when the category lists it in ``default_channels`` — or, issue 584, when the
+  administrator's policy lists it in its own ``default_channels`` (the portal's default for every member);
 * the user's choice (``notifications.preferences[category][channel]``) applies only when the category is
   ``user_mutable`` and not locked by the admin category policy — the choice itself is never deleted;
 * mandatory channels (category declaration or policy) cannot be turned off; critical **alerts** reach the
@@ -24,10 +25,18 @@ class ChannelDecision:
     reason: str | None = None  # why it is off: preference | policy
     mandatory: bool = False
     locked: bool = False
+    # issue 584: where the state comes from — mandatory, disabled, locked, member (own choice), default
+    source: str = "default"
 
 
 def mandatory_channels(category: CategoryDef, policy: Mapping[str, Any]) -> set[str]:
     return set(category.mandatory_channels) | set((policy or {}).get("mandatory_channels") or ())
+
+
+def default_channels(category: CategoryDef, policy: Mapping[str, Any]) -> set[str]:
+    """Issue 584: the channels on for a member who has not chosen (the admin's, else the category's)."""
+    chosen = (policy or {}).get("default_channels")
+    return set(category.default_channels if chosen is None else chosen)
 
 
 def decide(
@@ -42,22 +51,27 @@ def decide(
     mandatory = mandatory_channels(category, policy)
     disabled = set(policy.get("disabled_channels") or ())
     locked = bool(policy.get("locked")) or not category.user_mutable
+    defaults = default_channels(category, policy)
     chosen = (preferences or {}).get(category.key) or {}
     out: dict[str, ChannelDecision] = {}
     for channel in CHANNELS:
         if channel in mandatory:
-            out[channel] = ChannelDecision(channel, True, mandatory=True, locked=True)
+            out[channel] = ChannelDecision(channel, True, mandatory=True, locked=True, source="mandatory")
             continue
         if channel in disabled:
-            out[channel] = ChannelDecision(channel, False, "policy", locked=True)
+            out[channel] = ChannelDecision(channel, False, "policy", locked=True, source="disabled")
             continue
-        default = channel in category.default_channels
+        default = channel in defaults
         wanted = default if locked or channel not in chosen else bool(chosen[channel])
         own = not locked and channel in chosen  # issue 124: the member said no — that is final
+        source = "locked" if locked else "member" if own else "default"
         if not wanted and not own and channel == "portal" and kind == "alert" and priority == "critical":
-            out[channel] = ChannelDecision(channel, True, locked=locked)  # critical alerts reach the portal
+            # critical alerts reach the portal
+            out[channel] = ChannelDecision(channel, True, locked=locked, source=source)
             continue
-        out[channel] = ChannelDecision(channel, wanted, None if wanted else "preference", locked=locked)
+        out[channel] = ChannelDecision(
+            channel, wanted, None if wanted else "preference", locked=locked, source=source
+        )
     return out
 
 

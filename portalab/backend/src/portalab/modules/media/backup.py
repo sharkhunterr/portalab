@@ -8,7 +8,6 @@ from portalab.core.jobs.queue import enqueue
 
 FOLDER = "blobs/media"
 CATCH_UP_JOB = "media.images_catch_up"
-CATCH_UP_LIMIT = 1_000_000  # every title with a cover reference and no stored image
 
 
 class MediaLeftOut:

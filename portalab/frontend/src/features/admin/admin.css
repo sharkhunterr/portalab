@@ -1475,3 +1475,100 @@ code.provider-setup__value {
   margin-block-start: 0.2rem;
   accent-color: var(--color-accent);
 }
+
+/* issue 584: the portal's communication policy */
+.comm-policy {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+.comm-policy > .ds-field {
+  max-inline-size: 24rem;
+}
+.comm-policy__group {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  min-inline-size: 0;
+}
+.comm-policy__group > summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-3);
+  cursor: pointer;
+  font-weight: 600;
+}
+.comm-policy__group > summary .admin-muted {
+  font-weight: 400;
+  margin-inline-start: auto;
+}
+.comm-policy__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.comm-policy__row {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-block-start: 1px solid var(--color-border);
+  min-inline-size: 0;
+}
+.comm-policy__label {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.comm-policy__controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: flex-end;
+  min-inline-size: 0;
+}
+.comm-policy__controls > .ds-field:not(.ds-check) {
+  flex: 1 1 11rem;
+  min-inline-size: 0;
+}
+.comm-policy__always {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  flex: 1 1 11rem;
+}
+/* issue 584: a member's communication on their card */
+.member-comm__channels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  min-inline-size: 0;
+}
+.member-comm__channel {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  align-items: center;
+}
+.member-comm__channel[data-own="true"] {
+  font-weight: 600;
+}
+
+/* issue 576: the covers' catch-up */
+.covers-catch-up {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  margin-block-start: var(--space-3);
+  min-inline-size: 0;
+}
+.member-comm__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block-start: var(--space-3);
+}

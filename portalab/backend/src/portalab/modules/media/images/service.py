@@ -12,13 +12,13 @@ from uuid import UUID
 
 from PIL import Image as PILImage
 from PIL import UnidentifiedImageError
-from sqlalchemy import String, cast, func, literal, select
+from sqlalchemy import String, case, cast, delete, func, literal, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from portalab.capabilities.media import LIBRARY, SourceUnavailable, unwrap
 from portalab.capabilities.registry import CapabilityRegistry
-from portalab.core.blobstore import BlobStore
+from portalab.core.blobstore import BlobNotFound, BlobStore
 from portalab.core.db import Database
 from portalab.core.jobs.models import Job
 from portalab.core.jobs.queue import BULK_QUEUE, enqueue
@@ -32,6 +32,13 @@ JOB = "media.fetch_image"
 PER_SOURCE = 2
 RETRY_LATER = timedelta(minutes=10)
 BACKFILL_SPACING = timedelta(seconds=3)
+# issue 576: a catch-up after a restore relies on the per-source lanes, not on a 3 s spacing (26 000 covers
+# took ~22 h); queued in batches, each committed, what the portal shows first
+CATCH_UP_SPACING = timedelta(milliseconds=250)
+CATCH_UP_BATCH = 500
+VERIFY_BATCH = 2_000
+PENDING = ("queued", "running", "failed")
+WORKS = ("movie", "series", "book", "audiobook", "album", "game")
 MAX_BYTES = 8 * 1024 * 1024
 MAX_SIDE = 8000
 OUTPUT_SIDE = 1000
@@ -166,7 +173,10 @@ class ImageService:
                     select(Image).where(Image.object_id == object_id, Image.role == "poster")
                 )
             ).scalar_one_or_none()
-        if item is None or (existing is not None and existing.source_ref == ref):
+        if item is None:
+            return False
+        # issue 576: a row whose file is gone (a backup restored without the images) is fetched again
+        if existing is not None and existing.source_ref == ref and await self.blobs.exists(existing.blob_key):
             return False
         provider = self._provider(item.service_id)
         if provider is None:
@@ -205,7 +215,80 @@ class ImageService:
         metrics.increment("media.images.stored")
         return True
 
-    async def backfill(self, limit: int = 300) -> int:
+    async def forget_missing(self) -> int:
+        """Issue 576: the stored covers whose file is gone (a backup restored without the images, a disk
+        cleaned) are forgotten, so the catch-up fetches them again. Answers how many."""
+        if self.blobs is None:
+            return 0
+        forgotten = 0
+        last: UUID | None = None
+        while True:
+            async with self.database.session() as session:
+                query = select(Image.id, Image.blob_key).order_by(Image.id).limit(VERIFY_BATCH)
+                if last is not None:
+                    query = query.where(Image.id > last)
+                rows = (await session.execute(query)).all()
+            if not rows:
+                return forgotten
+            last = rows[-1][0]
+            gone = [image_id for image_id, key in rows if not await self.blobs.exists(key)]
+            if gone:
+                async with self.database.unit_of_work() as uow:
+                    await uow.session.execute(delete(Image).where(Image.id.in_(gone)))
+                forgotten += len(gone)
+
+    async def catch_up(self) -> int:
+        """Issue 576 (after 569): every cover missing — forgotten files first — queued again, what the portal
+        shows first (works by most recent, then seasons, then episodes and tracks), in committed batches with
+        a short spacing; a title already waiting for its cover is left alone. Answers how many were queued."""
+        forgotten = await self.forget_missing()
+        queued = 0
+        while True:
+            batch = await self.backfill(
+                limit=CATCH_UP_BATCH, spacing=CATCH_UP_SPACING, start=queued, tag="catchup"
+            )
+            queued += batch
+            if batch < CATCH_UP_BATCH:
+                break
+        log.info("media images catch-up", extra={"fields": {"forgotten": forgotten, "queued": queued}})
+        return queued
+
+    async def missing(self) -> int:
+        """Issue 576: titles with a cover reference and no stored cover (what a catch-up has left to do)."""
+        async with self.database.session() as session:
+            return int(
+                await session.scalar(
+                    select(func.count())
+                    .select_from(MediaObject)
+                    .outerjoin(Image, (Image.object_id == MediaObject.id) & (Image.role == "poster"))
+                    .where(
+                        Image.id.is_(None),
+                        MediaObject.status == "active",
+                        MediaObject.effective["image"].astext.is_not(None),
+                    )
+                )
+                or 0
+            )
+
+    async def heal(self, image_id: UUID) -> None:
+        """Issue 576: a cover asked for whose file is gone — forgotten and fetched again (the placeholder
+        shows meanwhile)."""
+        async with self.database.unit_of_work() as uow:
+            row = await uow.session.get(Image, image_id)
+            if row is None:
+                return
+            object_id = row.object_id
+            await uow.session.delete(row)
+            await self.schedule(uow.session, object_id)
+
+    async def backfill(
+        self,
+        limit: int = 300,
+        *,
+        spacing: timedelta = BACKFILL_SPACING,
+        start: int = 0,
+        tag: str = "backfill",
+    ) -> int:
         """027: titles with an image reference but no stored image (a failed fetch) are queued again — issue
         487: once a day each (a cover its source does not have was asked for again every hour or two), the
         ones not tried yet today first."""
@@ -215,10 +298,20 @@ class ImageService:
             select(literal(1))
             .where(
                 Job.queue == BULK_QUEUE,
-                Job.dedup_key == func.concat(f"{JOB}:", cast(MediaObject.id, String), f":backfill:{day}"),
+                Job.dedup_key == func.concat(f"{JOB}:", cast(MediaObject.id, String), f":{tag}:{day}"),
             )
             .exists()
         )
+        waiting = (  # issue 576: a cover already waiting (queued any day, or retrying) is not queued twice
+            select(literal(1))
+            .where(
+                Job.kind == JOB,
+                Job.status.in_(PENDING),
+                Job.payload["object"].astext == cast(MediaObject.id, String),
+            )
+            .exists()
+        )
+        shown_first = case((MediaObject.kind.in_(WORKS), 0), (MediaObject.kind == "season", 1), else_=2)
         async with self.database.unit_of_work() as uow:
             missing = (
                 (
@@ -230,6 +323,12 @@ class ImageService:
                             MediaObject.status == "active",
                             MediaObject.effective["image"].astext.is_not(None),
                             ~tried_today,
+                            ~waiting,
+                        )
+                        .order_by(
+                            shown_first,
+                            func.coalesce(MediaObject.available_at, MediaObject.created_at).desc(),
+                            MediaObject.id,
                         )
                         .limit(limit)
                     )
@@ -243,9 +342,9 @@ class ImageService:
                     kind=JOB,
                     queue=BULK_QUEUE,
                     payload={"object": str(object_id)},
-                    dedup_key=f"{JOB}:{object_id}:backfill:{day}",
+                    dedup_key=f"{JOB}:{object_id}:{tag}:{day}",
                     # spread out: the source is not hammered (other work runs in its own lanes)
-                    run_at=now + BACKFILL_SPACING * index,
+                    run_at=now + spacing * (start + index),
                     clock=self.clock,
                 )
         return len(missing)
@@ -263,7 +362,11 @@ class ImageService:
         tag = f'"{row.content_hash[:32]}"'
         if known == tag:
             return tag, None
-        return tag, await self.blobs.get(row.blob_key)
+        try:
+            return tag, await self.blobs.get(row.blob_key)
+        except BlobNotFound:
+            await self.heal(image_id)  # issue 576: fetched again; the placeholder shows meanwhile
+            raise MediaNotFound("This image is being fetched again.") from None
 
     async def for_object(self, session: AsyncSession, object_id: UUID) -> UUID | None:
         return (

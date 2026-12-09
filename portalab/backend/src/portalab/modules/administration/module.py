@@ -78,6 +78,13 @@ class _ConfigWriter:
             raise ValueError("a user setting needs a user")
         await self.config.set(key, value, scope="user", scope_ref=str(user), actor=actor)
 
+    async def unset_user(self, actor: Principal, key: str) -> None:
+        """Issue 584: the acting user's own value removed — the portal's (or the default) applies again."""
+        user = actor.acting_for or actor.user_id
+        if user is None:
+            raise ValueError("a user setting needs a user")
+        await self.config.apply([Change(key, None, "user", str(user), unset=True)], actor, admin_change=False)
+
 
 class AdministrationModule:
     def __init__(

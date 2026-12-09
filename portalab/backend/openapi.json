@@ -4848,6 +4848,24 @@
       "CategoryPolicyIn": {
         "additionalProperties": false,
         "properties": {
+          "default_channels": {
+            "anyOf": [
+              {
+                "items": {
+                  "enum": [
+                    "portal",
+                    "email"
+                  ],
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Channels"
+          },
           "disabled_channels": {
             "items": {
               "enum": [
@@ -7220,6 +7238,25 @@
           "levels"
         ],
         "title": "DetailDayOut",
+        "type": "object"
+      },
+      "DigestPolicyIn": {
+        "additionalProperties": false,
+        "properties": {
+          "mode": {
+            "enum": [
+              "off",
+              "daily",
+              "weekly"
+            ],
+            "title": "Mode",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode"
+        ],
+        "title": "DigestPolicyIn",
         "type": "object"
       },
       "DiscoverIn": {
@@ -15201,6 +15238,40 @@
           "level"
         ],
         "title": "MemberPositionOut",
+        "type": "object"
+      },
+      "MemberPreferencesIn": {
+        "additionalProperties": false,
+        "properties": {
+          "digest": {
+            "anyOf": [
+              {
+                "enum": [
+                  "off",
+                  "daily",
+                  "weekly",
+                  "portal"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Digest"
+          },
+          "preferences": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "boolean"
+              },
+              "type": "object"
+            },
+            "title": "Preferences",
+            "type": "object"
+          }
+        },
+        "title": "MemberPreferencesIn",
         "type": "object"
       },
       "MemberProgressOut": {
@@ -37491,6 +37562,32 @@
         ]
       }
     },
+    "/api/v1/admin/media/images/catch-up": {
+      "post": {
+        "description": "Issue 576: check every stored cover (a file gone is forgotten) and fetch again every missing one,\nwhat the portal shows first \u2014 after a restore without the images, or whenever covers are missing.",
+        "operationId": "admin_images_catch_up_api_v1_admin_media_images_catch_up_post",
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "boolean"
+                  },
+                  "title": "Response Admin Images Catch Up Api V1 Admin Media Images Catch Up Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Admin Images Catch Up",
+        "tags": [
+          "media"
+        ]
+      }
+    },
     "/api/v1/admin/media/insights/run": {
       "post": {
         "description": "Update now: read the services' histories, or enrich more titles, without waiting for the schedule.",
@@ -40328,6 +40425,52 @@
         ]
       }
     },
+    "/api/v1/admin/notifications/digest": {
+      "put": {
+        "description": "Issue 584: the e-mail digest of every member who has not chosen theirs.",
+        "operationId": "put_digest_policy_api_v1_admin_notifications_digest_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DigestPolicyIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Put Digest Policy Api V1 Admin Notifications Digest Put",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Digest Policy",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
     "/api/v1/admin/notifications/email": {
       "put": {
         "operationId": "put_email_api_v1_admin_notifications_email_put",
@@ -40437,6 +40580,30 @@
           }
         },
         "summary": "Members Email",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/v1/admin/notifications/policy": {
+      "get": {
+        "description": "Issue 584: the portal's communication policy \u2014 per category, what it declares and what the\nadministrator decided (defaults, required, forbidden, locked) \u2014 and the default e-mail digest.",
+        "operationId": "communication_policy_api_v1_admin_notifications_policy_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Communication Policy Api V1 Admin Notifications Policy Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Communication Policy",
         "tags": [
           "notifications"
         ]
@@ -44729,6 +44896,150 @@
         "summary": "Floor",
         "tags": [
           "ui"
+        ]
+      }
+    },
+    "/api/v1/admin/users/{user_id}/notification-preferences": {
+      "delete": {
+        "description": "Issue 584: every choice of the member removed \u2014 the portal's policy applies to them again.",
+        "operationId": "reset_member_preferences_api_v1_admin_users__user_id__notification_preferences_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Reset Member Preferences Api V1 Admin Users  User Id  Notification Preferences Delete",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reset Member Preferences",
+        "tags": [
+          "notifications"
+        ]
+      },
+      "get": {
+        "description": "Issue 584: one member's communication as it applies \u2014 each category and channel with where its state\ncomes from (the portal's default, the member's own choice, required, forbidden, locked), their digest\n(theirs or the portal's) and whether they have an e-mail address at all.",
+        "operationId": "member_preferences_api_v1_admin_users__user_id__notification_preferences_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Member Preferences Api V1 Admin Users  User Id  Notification Preferences Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Member Preferences",
+        "tags": [
+          "notifications"
+        ]
+      },
+      "put": {
+        "description": "Issue 584: the administrator changes a member's communication for them (a member who asked, an e-mail\nthat bothers them) \u2014 within the portal's rules (required channels and locked kinds cannot be changed);\naudited; the member may change it again.",
+        "operationId": "put_member_preferences_api_v1_admin_users__user_id__notification_preferences_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemberPreferencesIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Put Member Preferences Api V1 Admin Users  User Id  Notification Preferences Put",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Member Preferences",
+        "tags": [
+          "notifications"
         ]
       }
     },

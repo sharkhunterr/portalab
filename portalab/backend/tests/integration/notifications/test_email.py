@@ -280,3 +280,132 @@ async def test_the_portals_pictures_travel_in_the_email(app: FastAPI, notify: No
     assert f'src="cid:{picture.cid}"' in (mail.html or "")
     assert 'src="https://image.tmdb.org/t/p/w342/x.jpg"' in (mail.html or "")
     assert posters.readers == [alex]
+
+
+async def test_communication_policy_and_a_members_settings(
+    app: FastAPI, client: httpx.AsyncClient, notify: NotifyHarness
+) -> None:
+    """Issue 584: the portal's defaults reach members who have not chosen; a member's own choice is kept
+    (and shown as theirs on their admin card); a lock imposes the portal's; the default digest; members and
+    plain members cannot read or change the policy."""
+    declare_category(
+        "media.new",
+        "module:media",
+        "media:category",
+        default_channels=("portal",),
+        registry=notify.categories,
+    )
+    boss = await create_user(module_of(app), "boss")
+    await make_admin(notify.ev.full, boss)
+    alex = await create_user(module_of(app), "alex")
+    sam = await create_user(module_of(app), "sam")
+    await login(client, "sam")  # sam's own choice: no e-mail
+    await client.put(
+        "/api/v1/me/notification-preferences", json={"preferences": {"media.new": {"email": False}}}
+    )
+
+    await login(client, "boss")
+    policy = (await client.get("/api/v1/admin/notifications/policy")).json()
+    media = next(c for c in policy["categories"] if c["key"] == "media.new")
+    assert media["declared"]["default_channels"] == ["portal"] and media["policy"]["default_channels"] is None
+    assert policy["digest"] == "off"
+    on = await client.put(
+        "/api/v1/admin/notifications/categories/media.new", json={"default_channels": ["portal", "email"]}
+    )
+    assert on.status_code == 200
+    assert (
+        await client.put("/api/v1/admin/notifications/digest", json={"mode": "weekly"})
+    ).status_code == 200
+    conflict = await client.put(
+        "/api/v1/admin/notifications/categories/media.new",
+        json={"mandatory_channels": ["email"], "disabled_channels": ["email"]},
+    )
+    assert conflict.status_code == 422 and conflict.json()["code"] == "notifications.policy_conflict"
+
+    alex_card = (await client.get(f"/api/v1/admin/users/{alex}/notification-preferences")).json()
+    alex_media = next(c for c in alex_card["categories"] if c["key"] == "media.new")["channels"]
+    assert alex_media["email"] == {"enabled": True, "source": "default"}
+    assert alex_card["digest"] == {"mode": "weekly", "own": False, "portal": "weekly"}
+    assert alex_card["has_email"] is False and alex_card["changed"] == 0
+    sam_card = (await client.get(f"/api/v1/admin/users/{sam}/notification-preferences")).json()
+    sam_media = next(c for c in sam_card["categories"] if c["key"] == "media.new")["channels"]
+    assert sam_media["email"] == {"enabled": False, "source": "member"} and sam_card["changed"] == 1
+
+    await client.put(
+        "/api/v1/admin/notifications/categories/media.new",
+        json={"default_channels": ["portal", "email"], "locked": True},
+    )
+    sam_card = (await client.get(f"/api/v1/admin/users/{sam}/notification-preferences")).json()
+    sam_media = next(c for c in sam_card["categories"] if c["key"] == "media.new")["channels"]
+    assert sam_media["email"] == {"enabled": True, "source": "locked"}
+    reset = await client.put("/api/v1/admin/notifications/categories/media.new", json={})
+    assert reset.status_code == 200
+    policy = (await client.get("/api/v1/admin/notifications/policy")).json()
+    media = next(c for c in policy["categories"] if c["key"] == "media.new")
+    assert media["policy"] == {
+        "mandatory_channels": [],
+        "disabled_channels": [],
+        "locked": False,
+        "default_channels": None,
+    }
+
+    await login(client, "alex")
+    mine = (await client.get("/api/v1/me/notification-preferences")).json()
+    assert mine["digest"] == "weekly"  # the portal's default digest
+    assert (await client.get("/api/v1/admin/notifications/policy")).status_code == 403
+    assert (await client.get(f"/api/v1/admin/users/{sam}/notification-preferences")).status_code == 403
+    assert (await client.put("/api/v1/admin/notifications/digest", json={"mode": "daily"})).status_code == 403
+
+
+async def test_the_administrator_changes_a_members_communication(
+    app: FastAPI, client: httpx.AsyncClient, notify: NotifyHarness
+) -> None:
+    """Issue 584: the admin switches a channel and the digest for a member (within the portal's rules), then
+    puts the portal's settings back; audited; a plain member cannot."""
+    declare_category(
+        "media.new",
+        "module:media",
+        "media:category",
+        default_channels=("portal",),
+        registry=notify.categories,
+    )
+    boss = await create_user(module_of(app), "boss")
+    await make_admin(notify.ev.full, boss)
+    alex = await create_user(module_of(app), "alex")
+    await login(client, "boss")
+    url = f"/api/v1/admin/users/{alex}/notification-preferences"
+    changed = await client.put(url, json={"preferences": {"media.new": {"email": True}}, "digest": "daily"})
+    assert changed.status_code == 200
+    card = changed.json()
+    media = next(c for c in card["categories"] if c["key"] == "media.new")["channels"]
+    assert media["email"] == {"enabled": True, "source": "member"}
+    assert card["digest"] == {"mode": "daily", "own": True, "portal": "off"}
+    refused = await client.put(url, json={"preferences": {"account.security": {"portal": False}}})
+    assert refused.status_code == 422 and refused.json()["code"] == "notifications.mandatory_channel"
+    portal = await client.put(url, json={"digest": "portal"})
+    assert portal.json()["digest"] == {"mode": "off", "own": False, "portal": "off"}
+    await login(client, "alex")  # the member sees it as theirs, and may change it again
+    mine = (await client.get("/api/v1/me/notification-preferences")).json()
+    assert (
+        next(c for c in mine["categories"] if c["key"] == "media.new")["channels"]["email"]["enabled"] is True
+    )
+    assert (await client.put(url, json={"digest": "weekly"})).status_code == 403
+    assert (await client.delete(url)).status_code == 403
+    await login(client, "boss")
+    reset = (await client.delete(url)).json()
+    media = next(c for c in reset["categories"] if c["key"] == "media.new")["channels"]
+    assert media["email"] == {"enabled": False, "source": "default"} and reset["changed"] == 0
+    async with notify.database.session() as session:
+        actions = (
+            (
+                await session.execute(
+                    text("SELECT action FROM audit.audit_entries WHERE action LIKE 'notifications.member%'")
+                )
+            )
+            .scalars()
+            .all()
+        )
+    assert sorted(set(actions)) == [
+        "notifications.member_preferences",
+        "notifications.member_preferences_reset",
+    ]

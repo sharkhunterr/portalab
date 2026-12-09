@@ -8,6 +8,7 @@ import { looksOf, useLooks } from "../../design-system/visuals/vocabulary";
 import { useT } from "../../i18n/hooks/useT";
 import { ApiError, DataRegion } from "../../state/regions";
 import { SignInBackgroundPicker, UNSHOWN } from "../appearance/SignInBackgroundPicker";
+import { CommunicationPolicy } from "./communication/CommunicationPolicy";
 import { EMAIL_KEYS, EmailSettings, SMTP_PASSWORD } from "./communication/EmailSettings";
 import { LiveChannelsSettings } from "./media/LiveChannelsSettings";
 import { ProviderSetup } from "./ProviderSetup";
@@ -522,6 +523,8 @@ function SettingsExplorer({
           <p className="admin-muted settings-explorer__lead">{t(`admin:config.groupHint.${tab}`)}</p>
         ) : null}
         {!needle && tab === "communication" && !advanced ? <EmailSettings /> : null}
+        {/* issue 584: what members get by default, on the portal and by e-mail */}
+        {!needle && tab === "communication" && !advanced ? <CommunicationPolicy /> : null}
         {/* issue 553: the live TV channels members are offered */}
         {!needle && tab === "media" && !advanced && liveOn ? <LiveChannelsSettings /> : null}
         {!needle && tab === "general" && signIn ? <SignInBackgroundSetting item={signIn} /> : null}

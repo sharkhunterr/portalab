@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import axe from "axe-core";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
@@ -88,8 +88,13 @@ const CARDS = {
 
 describe("media overview", () => {
   it("shows the library, its ids, the syncs and their history, the covers and the cards", async () => {
+    const posted: string[] = [];
     fake.handler = (request) => {
       const path = new URL(request.url).pathname;
+      if (request.method === "POST") {
+        posted.push(path);
+        return json(202, { queued: true });
+      }
       if (path.endsWith("/admin/media/overview")) return json(200, MEDIA);
       if (path.endsWith("/admin/sync/overview")) return json(200, SYNCS);
       if (path.endsWith("/admin/cards/overview")) return json(200, CARDS);
@@ -113,5 +118,9 @@ describe("media overview", () => {
     expect(await screen.findByRole("progressbar", { name: "Cast: 80 of 100 pictured" })).toBeInTheDocument();
     const results = await axe.run(container, { rules: { "color-contrast": { enabled: false } } });
     expect(results.violations.map((v) => v.id)).toEqual([]);
+    // issue 576: the covers checked and fetched again on demand
+    fireEvent.click(screen.getByRole("button", { name: "Check and fetch the missing covers" }));
+    expect(await screen.findByText(/Started: the covers come back/)).toBeInTheDocument();
+    expect(posted).toEqual(["/api/v1/admin/media/images/catch-up"]);
   });
 });

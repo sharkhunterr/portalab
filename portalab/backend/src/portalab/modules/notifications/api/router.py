@@ -28,13 +28,19 @@ from portalab.modules.notifications.fanout.merge import rewards_of
 from portalab.modules.notifications.models import Announcement, Communication, Delivery, Notification
 from portalab.modules.notifications.module import NotificationsModule
 from portalab.modules.notifications.permissions import NOTIFICATIONS_BROADCAST, NOTIFICATIONS_MANAGE, SELF
-from portalab.modules.notifications.preferences.resolver import MandatoryChannel, decide, validate_update
+from portalab.modules.notifications.preferences.resolver import (
+    MandatoryChannel,
+    decide,
+    default_channels,
+    validate_update,
+)
 from portalab.modules.notifications.settings import (
     CATEGORY_POLICY,
     DIGEST,
     PREFERENCES,
     SETTINGS,
     SMTP_PASSWORD,
+    effective_digest,
 )
 
 router = APIRouter(prefix="/api/v1", tags=["notifications"])
@@ -192,6 +198,13 @@ class CategoryPolicyIn(BaseModel):
     mandatory_channels: list[Literal["portal", "email"]] = Field(default_factory=list)
     disabled_channels: list[Literal["portal", "email"]] = Field(default_factory=list)
     locked: bool = False
+    # issue 584: the channels on for members who have not chosen (None: the category's own defaults)
+    default_channels: list[Literal["portal", "email"]] | None = None
+
+
+class DigestPolicyIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    mode: Literal["off", "daily", "weekly"]
 
 
 SUBJECTS = ("quest", "achievement", "product", "item", "reason")
@@ -460,11 +473,28 @@ async def _setting(module: NotificationsModule, key: str, user: UUID | None, def
         return default
 
 
+def _reader(module: NotificationsModule) -> Any:
+    providers = module.capabilities.system_providers(CONFIG)
+    return providers[0].provider if providers else None
+
+
+async def _own_setting(module: NotificationsModule, key: str, user: UUID) -> Any:
+    """The member's own stored value of a user-overridable setting, or None when they never chose."""
+    providers = module.capabilities.system_providers(CONFIG)
+    if not providers:
+        return None
+    try:
+        effective = await providers[0].provider.get(key, user_id=user)
+    except Exception:
+        return None
+    return effective.value if effective.source == "user" else None
+
+
 @router.get("/me/notification-preferences", response_model=NotificationPreferencesOut)
 async def get_preferences(principal: User, module: Module) -> NotificationPreferencesOut:
     assert principal.user_id is not None
     preferences = await _setting(module, PREFERENCES, principal.user_id, {})
-    digest = await _setting(module, DIGEST, principal.user_id, "off")
+    digest, _ = await effective_digest(_reader(module), principal.user_id, module.config.digest_default_mode)
     policies = module.config.category_policy or {}
     categories = []
     for category in module.categories.all():
@@ -480,9 +510,7 @@ async def get_preferences(principal: User, module: Module) -> NotificationPrefer
                 },
             )
         )
-    return NotificationPreferencesOut(
-        categories=categories, digest=digest if digest in ("off", "daily", "weekly") else "off"
-    )
+    return NotificationPreferencesOut(categories=categories, digest=digest)
 
 
 @router.put("/me/notification-preferences", response_model=NotificationPreferencesOut)
@@ -518,7 +546,7 @@ async def categories(_: User, module: Module) -> list[dict[str, Any]]:
             "key": c.key,
             "label_key": c.label_key,
             "default_priority": c.default_priority,
-            "default_channels": list(c.default_channels),
+            "default_channels": sorted(default_channels(c, policies.get(c.key) or {})),
             "mandatory_channels": sorted(
                 set(c.mandatory_channels) | set((policies.get(c.key) or {}).get("mandatory_channels") or ())
             ),
@@ -804,10 +832,157 @@ async def put_category_policy(
     providers = module.capabilities.system_providers(CONFIG_WRITER_CAPABILITY)
     if not providers:
         raise Unavailable("Configuration is not available.", code="admin.unavailable")
+    if set(body.mandatory_channels) & set(body.disabled_channels):
+        raise ValidationFailed(
+            "A channel cannot be both required and forbidden.", code="notifications.policy_conflict"
+        )
     policies = dict(module.config.category_policy or {})
-    policies[key] = body.model_dump()
+    policy = body.model_dump()
+    if policy["default_channels"] is not None:
+        policy["default_channels"] = sorted(set(policy["default_channels"]))
+    if policy == CategoryPolicyIn().model_dump():
+        policies.pop(key, None)  # issue 584: back to the category's own behaviour
+    else:
+        policies[key] = policy
     await providers[0].provider.set_global(
         principal, CATEGORY_POLICY, policies, reason="notification category policy"
     )
     await module.refresh_config()
-    return {"key": key, **policies[key]}
+    return {"key": key, **(policies.get(key) or CategoryPolicyIn().model_dump())}
+
+
+@router.get("/admin/notifications/policy")
+async def communication_policy(_: Manager, module: Module) -> dict[str, Any]:
+    """Issue 584: the portal's communication policy — per category, what it declares and what the
+    administrator decided (defaults, required, forbidden, locked) — and the default e-mail digest."""
+    policies = module.config.category_policy or {}
+    digest, _own = await effective_digest(_reader(module), None, module.config.digest_default_mode)
+    return {
+        "categories": [
+            {
+                "key": c.key,
+                "label_key": c.label_key,
+                "declared": {
+                    "default_channels": list(c.default_channels),
+                    "mandatory_channels": list(c.mandatory_channels),
+                    "user_mutable": c.user_mutable,
+                },
+                "policy": {**CategoryPolicyIn().model_dump(), **(policies.get(c.key) or {})},
+            }
+            for c in module.categories.all()
+        ],
+        "digest": digest,
+    }
+
+
+@router.put("/admin/notifications/digest")
+async def put_digest_policy(principal: Manager, body: DigestPolicyIn, module: Module) -> dict[str, str]:
+    """Issue 584: the e-mail digest of every member who has not chosen theirs."""
+    providers = module.capabilities.system_providers(CONFIG_WRITER_CAPABILITY)
+    if not providers:
+        raise Unavailable("Configuration is not available.", code="admin.unavailable")
+    await providers[0].provider.set_global(principal, DIGEST, body.mode, reason="default e-mail digest")
+    return {"mode": body.mode}
+
+
+class MemberPreferencesIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    preferences: dict[str, dict[str, bool]] = Field(default_factory=dict)
+    # issue 584: a mode sets the member's digest; "portal" removes theirs (the portal's default applies)
+    digest: Literal["off", "daily", "weekly", "portal"] | None = None
+
+
+def _writer(module: NotificationsModule) -> Any:
+    providers = module.capabilities.system_providers(CONFIG_WRITER_CAPABILITY)
+    if not providers:
+        raise Unavailable("Preferences are not available.", code="admin.unavailable")
+    return providers[0].provider
+
+
+@router.put("/admin/users/{user_id}/notification-preferences")
+async def put_member_preferences(
+    principal: Manager, user_id: UUID, body: MemberPreferencesIn, module: Module
+) -> dict[str, Any]:
+    """Issue 584: the administrator changes a member's communication for them (a member who asked, an e-mail
+    that bothers them) — within the portal's rules (required channels and locked kinds cannot be changed);
+    audited; the member may change it again."""
+    try:
+        validate_update(
+            {c.key: c for c in module.categories.all()}, module.config.category_policy or {}, body.preferences
+        )
+    except MandatoryChannel as exc:
+        raise ValidationFailed(str(exc), code="notifications.mandatory_channel") from exc
+    writer = _writer(module)
+    acting = Principal(user_id=principal.user_id, acting_for=user_id, session_id=principal.session_id)
+    if body.preferences:
+        own = await _own_setting(module, PREFERENCES, user_id)
+        current = own if isinstance(own, dict) else {}
+        merged = {
+            **current,
+            **{key: {**current.get(key, {}), **channels} for key, channels in body.preferences.items()},
+        }
+        await writer.set_user(acting, PREFERENCES, merged)
+    if body.digest == "portal":
+        unset = getattr(writer, "unset_user", None)
+        if unset is None:
+            raise Unavailable("Preferences are not available.", code="admin.unavailable")
+        await unset(acting, DIGEST)
+    elif body.digest is not None:
+        await writer.set_user(acting, DIGEST, body.digest)
+    await _audit(
+        module,
+        principal,
+        "notifications.member_preferences",
+        f"user:{user_id}",
+        {"categories": sorted(body.preferences), "digest": body.digest},
+    )
+    return await member_preferences(principal, user_id, module)
+
+
+@router.delete("/admin/users/{user_id}/notification-preferences")
+async def reset_member_preferences(principal: Manager, user_id: UUID, module: Module) -> dict[str, Any]:
+    """Issue 584: every choice of the member removed — the portal's policy applies to them again."""
+    writer = _writer(module)
+    unset = getattr(writer, "unset_user", None)
+    if unset is None:
+        raise Unavailable("Preferences are not available.", code="admin.unavailable")
+    acting = Principal(user_id=principal.user_id, acting_for=user_id, session_id=principal.session_id)
+    await unset(acting, PREFERENCES)
+    await unset(acting, DIGEST)
+    await _audit(module, principal, "notifications.member_preferences_reset", f"user:{user_id}", {})
+    return await member_preferences(principal, user_id, module)
+
+
+@router.get("/admin/users/{user_id}/notification-preferences")
+async def member_preferences(_: Manager, user_id: UUID, module: Module) -> dict[str, Any]:
+    """Issue 584: one member's communication as it applies — each category and channel with where its state
+    comes from (the portal's default, the member's own choice, required, forbidden, locked), their digest
+    (theirs or the portal's) and whether they have an e-mail address at all."""
+    own = await _own_setting(module, PREFERENCES, user_id)
+    preferences = own if isinstance(own, dict) else {}
+    digest, digest_own = await effective_digest(_reader(module), user_id, module.config.digest_default_mode)
+    portal_digest, _own = await effective_digest(_reader(module), None, module.config.digest_default_mode)
+    contacts = module.capabilities.system_providers(CONTACT)
+    address = await contacts[0].provider.email_of(user_id) if contacts else None
+    policies = module.config.category_policy or {}
+    categories: list[dict[str, Any]] = []
+    changed = 0
+    for category in module.categories.all():
+        decisions = decide(category, preferences, policies.get(category.key, {}))
+        changed += sum(1 for d in decisions.values() if d.source == "member")
+        categories.append(
+            {
+                "key": category.key,
+                "label_key": category.label_key,
+                "channels": {
+                    name: {"enabled": d.enabled, "source": d.source} for name, d in decisions.items()
+                },
+            }
+        )
+    return {
+        "categories": categories,
+        "digest": {"mode": digest, "own": digest_own, "portal": portal_digest},
+        "has_email": bool(address),
+        "email_enabled": module.config.email_enabled,
+        "changed": changed,
+    }
