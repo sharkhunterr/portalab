@@ -3,6 +3,14 @@
 All notable changes to Portalab. The release pages (GitLab, GitHub) show the curated notes of
 [GITHUB_RELEASES.md](GITHUB_RELEASES.md); this file is generated from the commits by `npm run release`.
 
+## [1.17.0](https://github.com/sharkhunterr/portalab/compare/v1.16.1...v1.17.0) (2026-12-09)
+
+
+### Features
+
+* **identity:** personal API tokens for administrators ([a05b948](https://github.com/sharkhunterr/portalab/commit/a05b94865f39d6a0ef2572f30e0503187ada1e56))
+* **notifications,media:** communication policy, a member's communication on their card, covers caught up after a restore ([6bde32a](https://github.com/sharkhunterr/portalab/commit/6bde32ad5bca2fe40c7c6bf603cfda97181b6095))
+
 ### [1.16.1](https://github.com/sharkhunterr/portalab/compare/v1.16.0...v1.16.1) (2026-12-09)
 
 
