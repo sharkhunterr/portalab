@@ -210,7 +210,7 @@ class TestMediaSearch(SearchProviderContractKit):
     async def make_world(self) -> ProviderWorld:
         media = self.harness
         await media.ev.full.authz.catalog.sync()
-        people = await users(self.app, media, f"u{id(self) % 10000}")
+        people = await users(self.app, media, f"u{id(self) % 10000:04d}")
         user = next(iter(people.values()))
         await media.module.library.upsert(
             [
