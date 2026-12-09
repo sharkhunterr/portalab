@@ -16,6 +16,7 @@ import { Icon } from "../../../design-system/components/Icon";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
 import { ApiError } from "../../../state/regions";
+import { AccountProposals } from "./AccountProposals";
 import {
   ACCOUNTS_KEY,
   type AccountMember,
@@ -295,7 +296,40 @@ function ServiceBlock({
   );
 }
 
+/**
+ * Issue 578: the screen opens on the proposed members (the same person's accounts across services);
+ * « Advanced » shows the manual mapping below, service by service, account by account.
+ */
 export function ServiceAccountsPanel() {
+  const t = useT();
+  const overview = useServiceAccounts();
+  const [advanced, setAdvanced] = useState(false);
+  if (overview.isError) return <AdminEmpty icon="lock" title={t("admin:accounts.forbidden")} />;
+  if (!overview.data) return null;
+  if (!overview.data.services.length) {
+    return (
+      <AdminEmpty
+        icon="server"
+        title={t("admin:accounts.noService")}
+        action={<span className="admin-muted">{t("admin:accounts.noServiceHint")}</span>}
+      />
+    );
+  }
+  if (!advanced) return <AccountProposals overview={overview.data} onAdvanced={() => setAdvanced(true)} />;
+  return (
+    <>
+      <div className="account-proposals__back">
+        <Button variant="secondary" onClick={() => setAdvanced(false)}>
+          <Icon name="sparkles" size={16} />
+          {t("admin:accounts.proposals.back")}
+        </Button>
+      </div>
+      <ManualAccounts />
+    </>
+  );
+}
+
+function ManualAccounts() {
   const t = useT();
   const format = useFormat();
   const client = useQueryClient();

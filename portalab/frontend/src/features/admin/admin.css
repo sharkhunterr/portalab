@@ -1250,3 +1250,99 @@ code.provider-setup__value {
     grid-template-columns: 1fr;
   }
 }
+
+/* issue 578: members proposed from the services' accounts */
+.account-proposals__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+}
+.account-proposals__bar p {
+  margin: 0;
+}
+.account-proposals__back {
+  display: flex;
+  margin-block-end: var(--space-3);
+}
+.account-proposals {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.account-proposal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--color-border) 55%, transparent);
+  border-radius: var(--radius-md);
+  opacity: 0.75;
+}
+.account-proposal[data-selected] {
+  border-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
+  opacity: 1;
+}
+.account-proposal__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.account-proposal__pick {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  min-block-size: 2.5rem;
+  cursor: pointer;
+}
+.account-proposal__pick input {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  flex: none;
+}
+.account-proposal__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.account-proposal__accounts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.account-proposal__accounts li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+.account-proposal__accounts li > .ds-icon {
+  flex: none;
+  color: var(--color-text-muted);
+}
+.account-proposal__account {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.account-proposal__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+  gap: var(--space-2) var(--space-3);
+}
+.account-proposal__fields select {
+  max-inline-size: 100%;
+}

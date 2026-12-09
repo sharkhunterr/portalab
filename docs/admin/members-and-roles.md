@@ -40,6 +40,10 @@ Open a member's **card** for everything about them, in tabs: **Profile & roles**
 
 The portal attributes plays, requests and statistics to members through their accounts on the media services. **Service accounts** lists the accounts of every connected service that lists them (Plex, Jellyfin, Seerr, RomM), the member each one is linked to and its pending, unattributed activity.
 
+The tab opens on **Proposed members**: the unlinked accounts that look like the same person across services, grouped — by **same e-mail** first, then **same user name**, then **same name** (display name, user name or the e-mail's name; accents, case and punctuation ignored). A group never holds two accounts of one service. Each proposal goes either to a **new member** (name, login and e-mail taken from the accounts) or to an **existing member** (an account already linked to them, or the same e-mail, login or name). Before applying, change what is wrong in each one: the member it goes to, the new member's name, login and e-mail, its accounts (**take one out**: it becomes a proposal of its own; **Add an account** moves one from another proposal). Groups and known members are ticked; a lone account is left to you. **Apply the ticked proposals** creates the members (activation links shown once) and links every account, attributing its past activity — through the same endpoints, permissions and audit as the manual screen.
+
+**Advanced: link by hand** opens the manual screen, service by service:
+
 - **Suggestions** match accounts to members by **same e-mail** or **same name**; **Apply the suggestions** links them and attributes their past activity.
 - **Link to** a member by hand, or **Unlink**.
 - **Create a member from this account**, or **Create the missing members** at once: each new member activates their account from a link, sent by e-mail when the portal sends e-mails, or shown once for you to hand over.
