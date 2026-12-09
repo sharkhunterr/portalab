@@ -55,6 +55,56 @@
 
 ---
 
+# v1.16.0
+
+## Portalab v1.16.0 — see how the portal runs, and who is who across services
+
+A media overview and a runtime page for the administrators, alerts when the portal itself goes wrong, and
+members proposed from the accounts that belong to the same person across the services.
+
+### Highlights
+
+- **Media overview** (*Media › Media overview*): titles of each kind and their covers, how well they are
+  identified (TMDB, TheTVDB, IMDb, IGDB, Hardcover, ISBN…), what each service brings, the synchronizations
+  running and their history, the covers still being fetched, the media cards, and the play history of each
+  service — the former « History and metadata » page is part of it.
+- **Runtime** (*Operations › Runtime*): the web server and each worker with their memory, CPU, event loop
+  and database connections, the job queues, the jobs running and failing (their error, their log lines,
+  **Retry**), each kind's last success and next run, the latest warnings and errors of each process. The
+  Control Center shows the workers and the backlog, and asks you to look when no worker answers.
+- **Alerts for the portal itself**: a new error, a job given up on, the worker stopping — in the portal and
+  by e-mail (each administrator chooses), each kind and an hourly limit set in the configuration.
+- **Proposed members**: the service accounts screen opens on the accounts that look like the same person
+  across services, each to create as a new member or to link to an existing one — edit, tick, apply.
+
+### Closed issues
+
+#### Fixed
+- `bug` On a phone, a long member name in the service accounts list pushed every value off the screen —
+  the cards fit the screen now.
+- `bug` Former Plex accounts (friends the server is no longer shared with) were listed and proposed like
+  current ones — they are told apart, left out of the proposals and hidden unless asked for.
+
+#### New
+- `feat` Members proposed from the accounts that look like the same person across services, edited before
+  being applied; the manual screen stays under *Advanced*.
+- `feat` A media overview: kinds, metadata coverage, services, synchronizations and their history, covers,
+  media cards and play history.
+- `feat` A runtime page: processes and their resources, job queues, failed jobs with Retry and their log
+  lines, latest problems; a Control Center panel.
+- `feat` Alerts to the administrators for new errors, jobs given up on and the worker stopping (portal
+  and/or e-mail, configurable).
+
+#### Improved
+- `improvement` An error not seen for 30 days resolves on its own, a job given up on weeks ago no longer
+  degrades the portal's health, and optional notification texts no longer count as missing translations.
+
+### Upgrading
+- `docker compose pull && docker compose up -d` (the migrations run before Portalab restarts). Restart both
+  containers (`portalab` and `worker`) so each process starts telling how it runs.
+
+---
+
 # v1.15.1
 
 ## Portalab v1.15.1 — a reset you can follow, an import that leaves nothing behind
