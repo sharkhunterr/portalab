@@ -3,6 +3,19 @@
 All notable changes to Portalab. The release pages (GitLab, GitHub) show the curated notes of
 [GITHUB_RELEASES.md](GITHUB_RELEASES.md); this file is generated from the commits by `npm run release`.
 
+## [1.16.0](https://github.com/sharkhunterr/portalab/compare/v1.15.1...v1.16.0) (2026-12-09)
+
+
+### Features
+
+* **admin:** media overview, runtime monitoring, operational alerts, former Plex accounts (#579 #580 #581 #582) ([becfe82](https://github.com/sharkhunterr/portalab/commit/becfe82ae3cf60b026073c7454d0dbf3aa1a1485))
+* **admin:** propose members from the accounts that look like the same person across services ([a8bf5bf](https://github.com/sharkhunterr/portalab/commit/a8bf5bfb7a34380b12809b2289dd67d3c43c269a))
+
+
+### Bug Fixes
+
+* **admin:** service accounts fit a phone screen — a long member name no longer pushes the row off ([e948865](https://github.com/sharkhunterr/portalab/commit/e94886507e8ad6fca6470b1a3d0d7df190c2fa82))
+
 ### [1.15.1](https://github.com/sharkhunterr/portalab/compare/v1.15.0...v1.15.1) (2026-12-08)
 
 
