@@ -55,6 +55,31 @@
 
 ---
 
+# v1.16.1
+
+## Portalab v1.16.1 — quieter monitoring, members created your way
+
+Fixes seen on a real installation after v1.16.0: no more false alarms or crashes from lost pictures, readable component names, and members made from service accounts are simply created — or invited, as you choose.
+
+### Highlights
+- **Create or invite** — when making members from service accounts (proposals or the manual screen), choose **Create them directly** (active at once, nothing sent) or **Invite them** (an activation link, e-mailed when the portal sends e-mails).
+- **Activate** — an invited account can be made active at once from Members, without waiting for its e-mail.
+
+### Closed issues
+
+#### Fixed
+- `bug` A profile picture lost on disk (a backup restored without its files) crashed the request; it is now a clean "not found" and the initials show.
+- `bug` Observability reported tiny slowdowns (30 ms instead of 8 ms) and short syncs as problems; slowdowns now need responses over 1 s and long syncs over 5 minutes (both adjustable), and an undecided anomaly not seen for a day resolves itself.
+- `bug` Components were listed as `sync:<id>` and removed services stayed listed; they now go by their names and removed ones leave within the hour.
+- `bug` Modules without a technical check showed "Unknown"; they now read "Not followed".
+- `bug` Anomaly actions, detectors and severities were English-only; they are translated.
+- `bug` Members created from service accounts were left "Invited" (a verification e-mail sent, deleted after 72 h if unused); they are now active at once unless you choose to invite them.
+
+### Upgrading
+- `docker compose pull && docker compose up -d`, then restart `portalab` and `worker`. Members already left "Invited" can be activated from **Members** with **Activate** (before their link expires).
+
+---
+
 # v1.16.0
 
 ## Portalab v1.16.0 — see how the portal runs, and who is who across services
