@@ -55,6 +55,36 @@
 
 ---
 
+# v1.17.0
+
+## Portalab v1.17.0 — communication rules, API tokens, covers back after a restore
+
+Decide what members receive by default on the portal and by e-mail, see and adjust it on each member's card, call the API from a script with a personal token, and get every cover back after a restore without the images.
+
+### Highlights
+- **Communication policy** — under e-mail sending, each kind of notification on the portal and by e-mail: on or off by default, required, forbidden, locked; and the default e-mail digest.
+- **A member's communication** — on their card: what applies to them and why (portal default, their choice, required, locked), adjustable by the administrator, or back to the portal's settings in one click.
+- **API tokens** — administrators create personal tokens (read-only or full, expiring, revocable) for scripts and diagnoses.
+- **Covers after a restore** — the missing ones are found and fetched again, those the portal shows first, with a button to start it.
+
+### Closed issues
+
+#### Security
+- `security` Personal API tokens: only administrators, shown once and kept as a fingerprint, read-only by default, created after confirming it is you, never by another token, masked in the logs.
+
+#### Fixed
+- `bug` After a restore without the images, covers did not come back (or took days, in no order); they are now checked and fetched again, most visible first, and a cover shown while missing heals itself.
+- `bug` The default e-mail digest setting was ignored; the portal's default now applies to members who have not chosen.
+
+#### New
+- `feat` Communication policy for every member (defaults, required, forbidden, locked per kind and channel; default digest) and a member's communication on their admin card, adjustable by the administrator.
+- `feat` Personal API tokens for administrators (Authorization: Bearer).
+
+### Upgrading
+- `docker compose pull && docker compose up -d` (the migrations run before Portalab restarts), then restart `portalab` and `worker`. After a restore without the images, open **Media › Media overview** and use **Check and fetch the missing covers**.
+
+---
+
 # v1.16.1
 
 ## Portalab v1.16.1 — quieter monitoring, members created your way
