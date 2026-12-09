@@ -28,6 +28,7 @@ import {
   type ServiceAccounts,
   useServiceAccounts,
 } from "./accounts";
+import { CreationMode } from "./CreationMode";
 
 /**
  * Service accounts ↔ members (027): every account of every connected service (Plex, Jellyfin, Seerr, RomM…)
@@ -50,10 +51,15 @@ function useLink() {
 const NEW_MEMBER = "__new__";
 
 /** Issue 246: members made from accounts, the results kept to show their activation links. */
-function useCreateMembers(members: AccountMember[], onDone: (created: CreatedMember[]) => void) {
+function useCreateMembers(
+  members: AccountMember[],
+  invite: boolean,
+  onDone: (created: CreatedMember[]) => void,
+) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (items: Array<{ service: string; account: ServiceAccount }>) => createMembers(items, members),
+    mutationFn: (items: Array<{ service: string; account: ServiceAccount }>) =>
+      createMembers(items, members, invite),
     onSuccess: (created) => {
       onDone(created);
       void client.invalidateQueries({ queryKey: ACCOUNTS_KEY });
@@ -72,7 +78,9 @@ function CreatedMembers({ created }: { created: CreatedMember[] }) {
   const origin = globalThis.location?.origin ?? "";
   return (
     <AdminSection title={t("admin:accounts.created.title", { count: made.length })} icon="user-plus" flush>
-      <p className="admin-muted admin-pad">{t("admin:accounts.created.hint")}</p>
+      <p className="admin-muted admin-pad">
+        {t(made.some((c) => c.token) ? "admin:accounts.created.inviteHint" : "admin:accounts.created.hint")}
+      </p>
       <ul className="admin-list" role="status">
         {made.map((c) => (
           <li key={`${c.service}:${c.account.external_id}`}>
@@ -309,6 +317,7 @@ export function ServiceAccountsPanel() {
   const t = useT();
   const overview = useServiceAccounts();
   const [advanced, setAdvanced] = useState(false);
+  const [invite, setInvite] = useState(false); // issue 583: simply created unless the admin invites
   if (overview.isError) return <AdminEmpty icon="lock" title={t("admin:accounts.forbidden")} />;
   if (!overview.data) return null;
   if (!overview.data.services.length) {
@@ -320,7 +329,16 @@ export function ServiceAccountsPanel() {
       />
     );
   }
-  if (!advanced) return <AccountProposals overview={overview.data} onAdvanced={() => setAdvanced(true)} />;
+  if (!advanced) {
+    return (
+      <AccountProposals
+        overview={overview.data}
+        onAdvanced={() => setAdvanced(true)}
+        invite={invite}
+        onInvite={setInvite}
+      />
+    );
+  }
   return (
     <>
       <div className="account-proposals__back">
@@ -329,12 +347,12 @@ export function ServiceAccountsPanel() {
           {t("admin:accounts.proposals.back")}
         </Button>
       </div>
-      <ManualAccounts />
+      <ManualAccounts invite={invite} onInvite={setInvite} />
     </>
   );
 }
 
-function ManualAccounts() {
+function ManualAccounts({ invite, onInvite }: { invite: boolean; onInvite: (invite: boolean) => void }) {
   const t = useT();
   const format = useFormat();
   const client = useQueryClient();
@@ -343,7 +361,9 @@ function ManualAccounts() {
   const [query, setQuery] = useState("");
   const [created, setCreated] = useState<CreatedMember[]>([]);
   const [showFormer, setShowFormer] = useState(false);
-  const create = useCreateMembers(overview.data?.members ?? [], (made) => setCreated((c) => [...made, ...c]));
+  const create = useCreateMembers(overview.data?.members ?? [], invite, (made) =>
+    setCreated((c) => [...made, ...c]),
+  );
   const applyAll = useMutation({
     mutationFn: async () => api.POST("/api/v1/admin/media/accounts/apply-suggestions", { body: {} }),
     onSuccess: () => void client.invalidateQueries({ queryKey: ACCOUNTS_KEY }),
@@ -403,6 +423,7 @@ function ManualAccounts() {
           },
         ]}
       />
+      <CreationMode invite={invite} onChange={onInvite} />
       <div className="config-toolbar">
         <AdminToolbar>
           <SearchBox label={t("admin:accounts.search")} value={query} onChange={setQuery} />

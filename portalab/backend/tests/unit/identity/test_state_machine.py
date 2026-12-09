@@ -22,7 +22,7 @@ ACTORS = ("self", "admin", "system")
 
 # the spec table, written independently of the implementation
 EXPECTED: dict[tuple[AccountState, AccountState], set[str]] = {
-    (S.PENDING_VERIFICATION, S.ACTIVE): {"system"},
+    (S.PENDING_VERIFICATION, S.ACTIVE): {"system", "admin"},
     (S.PENDING_VERIFICATION, S.PENDING_DELETION): {"system", "admin"},
     (S.PENDING_VERIFICATION, S.DELETED): {"system", "admin"},
     (S.ACTIVE, S.INACTIVE): {"system"},

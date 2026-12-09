@@ -47,13 +47,23 @@ class ResolveIn(BaseModel):
 @router.get("/overview")
 async def overview(principal: Reader, request: Request, module: Module) -> dict[str, Any]:
     full = await full_context(request, principal)
+    declared = {c.name: c for c in await module.registry.components()}
+    components = []
+    for row in await module.evaluator.all():
+        component = declared.get(row.component)
+        if component is None and row.component != "portal":
+            continue  # no longer declared (a service removed): purged by the next evaluation
+        out = health_out(row)
+        out["label"] = (component.label if component else None) or row.component
+        # an axis the component has no check for is "not followed", never "unknown" (issue 583)
+        out["unobserved"] = list(row.reason.get("unobserved", []))
+        if not full:
+            out["reason"] = {}
+        components.append(out)
     return {
         "portal": await module.overview.portal_status(),
         "problems": await module.overview.problems(full_context=full),
-        "components": [
-            health_out(row) if full else {**health_out(row), "reason": {}}
-            for row in await module.evaluator.all()
-        ],
+        "components": components,
     }
 
 
@@ -104,7 +114,12 @@ async def anomalies(
     module: Module,
     status: Literal["candidate", "pending_validation", "escalated", "dismissed", "resolved"] | None = None,
 ) -> dict[str, Any]:
-    return {"items": await module.escalation.anomalies(status=status)}
+    declared = {c.name: c for c in await module.registry.components()}
+    items = await module.escalation.anomalies(status=status)
+    for item in items:  # issue 583: « Plex sync », not « sync:01a1… »
+        component = declared.get(item["component"])
+        item["label"] = (component.label if component else None) or item["component"]
+    return {"items": items}
 
 
 @router.post("/anomalies/{anomaly_id}/{decision}")

@@ -106,6 +106,10 @@ async def user_avatar(
     user_id: UUID, module: Module, principal: Principal = require("users.read")
 ) -> StreamingResponse:
     key, content_type = await module.profiles.avatar(user_id)
+    if not await module.ctx.blobs.exists(key):
+        # issue 583: a picture lost (a backup restored without its files) is a 404 — the initials show —
+        # never an exception once the answer has started
+        raise NotFound("This picture is not available.", code="identity.avatar_missing")
     return StreamingResponse(
         module.ctx.blobs.stream(key),
         media_type=content_type,

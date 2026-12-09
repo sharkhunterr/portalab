@@ -150,9 +150,17 @@ class RegistrationService:
         await self.channel.deliver(issued.user_id, issued.token, issued.expires_at)
 
     async def admin_create(
-        self, principal: Principal, *, login: str, display_name: str, email: str | None
-    ) -> IssuedToken:
-        """Account created by the Admin (``invite_only``); the returned token is shown once."""
+        self,
+        principal: Principal,
+        *,
+        login: str,
+        display_name: str,
+        email: str | None,
+        invite: bool = True,
+    ) -> IssuedToken | UUID:
+        """Account created by the Admin (``invite_only``); the returned token is shown once. Issue 583:
+        without ``invite`` the account is simply there — active, no token, nothing sent; the member signs
+        in through the single sign-on (same e-mail) or with a password the Admin sets."""
         now = self.ctx.now()
         try:
             async with self.ctx.database.unit_of_work() as uow:
@@ -161,15 +169,38 @@ class RegistrationService:
                     login=login,
                     display_name=display_name,
                     email=email,
-                    state=AccountState.PENDING_VERIFICATION,
+                    state=AccountState.PENDING_VERIFICATION if invite else AccountState.ACTIVE,
                     actor=admin_actor(principal),
                     reason="admin_created",
                 )
+                if not invite:
+                    await self.onboarding.start(uow.session, user.id, now)
+                    return user.id
                 issued = await self._issue(uow.session, user.id, now)
         except LoginTaken as exc:
             raise LoginAlreadyUsed("This login is already in use.") from exc
         await self.channel.deliver(issued.user_id, issued.token, issued.expires_at)
         return issued
+
+    async def admin_activate(self, principal: Principal, user_id: UUID) -> None:
+        """Issue 583: an invited account the Admin makes active without waiting for its verification (no
+        e-mail needed; its pending tokens are spent)."""
+        now = self.ctx.now()
+        async with self.ctx.database.unit_of_work() as uow:
+            user = await self.accounts.get_for_update(uow.session, user_id)
+            if user.state != AccountState.PENDING_VERIFICATION.value:
+                raise Conflict(
+                    "Only accounts waiting for verification can be activated.", code="user.already_verified"
+                )
+            await uow.session.execute(
+                update(VerificationToken)
+                .where(VerificationToken.user_id == user_id, VerificationToken.consumed_at.is_(None))
+                .values(consumed_at=now)
+            )
+            await self.accounts.transition(
+                uow.session, user, AccountState.ACTIVE, admin_actor(principal), reason="admin_activated"
+            )
+            await self.onboarding.start(uow.session, user.id, now)
 
     async def reissue(self, principal: Principal, user_id: UUID) -> IssuedToken:
         now = self.ctx.now()

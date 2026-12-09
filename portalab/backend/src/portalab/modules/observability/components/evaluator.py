@@ -11,10 +11,10 @@ Transitions are historized per axis and announced once (``observability.health_c
 import asyncio
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any, Literal
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from portalab.capabilities.observability import Check, CheckResult, ObservableRegistry, ObservedComponent
 from portalab.core.db import Database
@@ -26,6 +26,7 @@ from portalab.modules.observability.observability import metric_part, metrics
 Axis = Literal["technical", "functional"]
 _RANK = {"ok": 0, "degraded": 1, "unknown": 2, "down": 3, "failing": 3}
 CHECK_TIMEOUT_SECONDS = 5.0
+STALE_UNDECLARED = timedelta(hours=1)
 
 
 def _axis_state(axis: Axis, state: str) -> str:
@@ -123,11 +124,26 @@ class HealthEvaluator:
 
     async def evaluate_all(self) -> list[Evaluation]:
         evaluations = []
-        for component in await self.registry.components():
+        components = await self.registry.components()
+        for component in components:
             evaluation = await evaluate_component(component)
             await self.store(component, evaluation)
             evaluations.append(evaluation)
+        await self.forget_undeclared({c.name for c in components})
         return evaluations
+
+    async def forget_undeclared(self, declared: set[str]) -> int:
+        """Issue 583: the health of a component no longer declared (a service removed) is dropped once it
+        has not been evaluated for an hour — never the portal's own, nor one only briefly missing."""
+        stale = utc_now(self.clock) - STALE_UNDECLARED
+        async with self.database.unit_of_work() as uow:
+            result = await uow.session.execute(
+                delete(ComponentHealth).where(
+                    ComponentHealth.component.not_in(declared | {"portal"}),
+                    ComponentHealth.evaluated_at < stale,
+                )
+            )
+        return int(getattr(result, "rowcount", 0) or 0)
 
     async def store(self, component: ObservedComponent, evaluation: Evaluation) -> None:
         now = utc_now(self.clock)

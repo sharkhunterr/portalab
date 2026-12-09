@@ -43,3 +43,43 @@ async def test_panel_degrades_alone(ob: ObsHarness) -> None:
     ob.module.overview.problems = broken  # type: ignore[method-assign]
     result = await registration.provider.panel(ob.hl.cn.admin)
     assert result.state == "unavailable"
+
+
+async def test_components_speak_names_and_forget_removed_ones(ob: ObsHarness, clock: FixedClock) -> None:
+    """Issue 583: « <service> sync », not « sync:01a1… »; a removed service's health goes away; an
+    anomaly nobody decided on and not seen for a day settles by itself."""
+    from portalab.modules.observability.models import Anomaly, ComponentHealth
+
+    service_id = await ob.hl.service()
+    await ob.module.cycle()
+    await ob.module.escalation.observe([Finding("long_sync", f"sync:{service_id}", "warning", "long")])
+    problems = await ob.module.overview.problems()
+    [anomaly] = [p for p in problems if p["kind"] == "anomaly"]
+    assert anomaly["label"] != f"sync:{service_id}" and anomaly["label"].endswith("sync")
+    assert anomaly["detector"] == "long_sync"
+
+    async with ob.database.unit_of_work() as uow:  # a component no longer declared (service removed)
+        uow.session.add(
+            ComponentHealth(
+                component="sync:gone",
+                owner="connectors",
+                technical="ok",
+                functional="ok",
+                since=clock.now(),
+                seq=0,
+                reason={},
+                evaluated_at=clock.now(),
+            )
+        )
+    await ob.module.evaluator.evaluate_all()
+    assert await ob.module.evaluator.current("sync:gone") is not None  # only briefly missing: kept
+    clock.advance(timedelta(hours=2))
+    await ob.module.evaluator.evaluate_all()
+    assert await ob.module.evaluator.current("sync:gone") is None
+    assert await ob.module.evaluator.current(f"sync:{service_id}") is not None
+
+    clock.advance(timedelta(days=1, minutes=1))
+    await ob.module.escalation.observe([])
+    async with ob.database.session() as session:
+        row = await session.get(Anomaly, UUID(anomaly["id"]))
+        assert row is not None and row.status == "resolved"

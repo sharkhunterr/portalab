@@ -51,12 +51,33 @@ export const observabilityStrings = {
   resolutionField: "Resolution note",
   anomalies: "Anomalies",
   noAnomalies: "No anomaly.",
-  validate: "Validate (incident)",
+  validate: "Open an incident",
   dismiss: "Dismiss",
   trends: "Trends (failed jobs per day)",
   noTrend: "No data for this period.",
   diagnostics: "Diagnostics",
   logs: "Read the logs",
+  severities: { info: "Information", warning: "Warning", critical: "Critical" } as Record<string, string>,
+  notFollowed: "Not followed",
+  notFollowedHint: "This component has no check on this axis: nothing to watch there.",
+  // issue 583: the actions and the detectors in the administrator's language
+  actions: {
+    validate: "Open an incident",
+    dismiss: "Dismiss",
+    rerun_sync: "Synchronize now",
+    test_connector: "Test the connection",
+    view_sync_history: "Sync history",
+    view_dead_letters: "View dead letters",
+    view_quarantine: "View quarantine",
+  } as Record<string, string>,
+  detectors: {
+    error_spike: "Burst of errors",
+    long_sync: "Unusually long sync",
+    repeated_automation: "Automation running in a loop",
+    stuck_consumer: "Events no longer processed",
+    latency_spike: "Slow responses",
+    repeated_failure: "Same failure again and again",
+  } as Record<string, string>,
   states: {
     pending_validation: "To review",
     validated: "Validated",
@@ -87,6 +108,8 @@ interface Problem {
   kind: string;
   id: string;
   title: string;
+  label?: string;
+  detector?: string;
   action_needed: boolean;
   since: string;
   diagnostics: Diagnostic[];
@@ -94,9 +117,11 @@ interface Problem {
 
 interface ComponentHealth {
   component: string;
+  label?: string;
   technical: string;
   functional: string;
   status: string;
+  unobserved?: string[];
 }
 
 interface ErrorItem {
@@ -113,6 +138,7 @@ interface AnomalyItem {
   id: string;
   detector: string;
   component: string;
+  label?: string;
   severity: string;
   status: string;
 }
@@ -141,6 +167,27 @@ function StatusLabel({ state }: { state: string }) {
   );
 }
 
+/** An axis the component has no check for: "not followed", never a worrying "unknown" (issue 583). */
+function AxisLabel({ health, axis }: { health: ComponentHealth; axis: "technical" | "functional" }) {
+  const s = useObservabilityStrings();
+  if (health.unobserved?.includes(axis) && health[axis] === "unknown") {
+    return (
+      <span className="admin-muted" title={s.notFollowedHint}>
+        {s.notFollowed}
+      </span>
+    );
+  }
+  return <StatusLabel state={health[axis]} />;
+}
+
+function problemTitle(problem: Problem, s: ReturnType<typeof useObservabilityStrings>): string {
+  if (problem.kind === "anomaly" && problem.detector) {
+    const what = s.detectors[problem.detector] ?? problem.detector.replaceAll("_", " ");
+    return `${what} — ${problem.label ?? ""}`;
+  }
+  return problem.title;
+}
+
 const unwrap = async <T,>(promise: Promise<{ data?: unknown }>): Promise<T> => (await promise).data as T;
 
 /** Where a read-only diagnostic is shown in the portal (the API path itself is never shown). */
@@ -161,14 +208,14 @@ function DiagnosticAction({ diagnostic }: { diagnostic: Diagnostic }) {
     const page = DIAGNOSTIC_PAGES.find(([prefix]) => diagnostic.path.startsWith(prefix))?.[1];
     return page ? (
       <Link className="ds-button ds-button--ghost" to={page}>
-        {diagnostic.label}
+        {s.actions[diagnostic.key] ?? diagnostic.label}
       </Link>
     ) : null;
   }
   return (
     <>
       <Button variant="secondary" onClick={() => run.mutate()} disabled={run.isPending || run.isSuccess}>
-        {diagnostic.label}
+        {s.actions[diagnostic.key] ?? diagnostic.label}
       </Button>
       {run.isSuccess ? <span role="status">{s.done}</span> : null}
       {run.isError ? <span role="alert">{s.failedAction}</span> : null}
@@ -207,7 +254,7 @@ function Overview() {
                       {problem.action_needed ? s.actionNeeded : s.info}
                     </StatusBadge>
                     <span className="admin-list__main">
-                      <strong>{problem.title}</strong>
+                      <strong>{problemTitle(problem, s)}</strong>
                       <span className="admin-muted">
                         {new Date(problem.since).toLocaleString(uiLocale())}
                       </span>
@@ -234,17 +281,17 @@ function Overview() {
                   key: "component",
                   header: s.component,
                   primary: true,
-                  render: (c) => c.component,
+                  render: (c) => c.label ?? c.component,
                 },
                 {
                   key: "technical",
                   header: s.technical,
-                  render: (c) => <StatusLabel state={c.technical} />,
+                  render: (c) => <AxisLabel health={c} axis="technical" />,
                 },
                 {
                   key: "functional",
                   header: s.functional,
-                  render: (c) => <StatusLabel state={c.functional} />,
+                  render: (c) => <AxisLabel health={c} axis="functional" />,
                 },
               ]}
             />
@@ -379,12 +426,16 @@ function Anomalies() {
               primary: true,
               render: (item) => (
                 <span className="services-admin__name">
-                  <strong>{item.component}</strong>
-                  <span className="admin-muted">{item.detector}</span>
+                  <strong>{item.label ?? item.component}</strong>
+                  <span className="admin-muted">{s.detectors[item.detector] ?? item.detector}</span>
                 </span>
               ),
             },
-            { key: "severity", header: s.severity, render: (item) => item.severity },
+            {
+              key: "severity",
+              header: s.severity,
+              render: (item) => s.severities[item.severity] ?? item.severity,
+            },
             {
               key: "status",
               header: s.state,

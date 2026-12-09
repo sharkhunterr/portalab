@@ -138,12 +138,22 @@ class AdminCreateUser(Strict):
     login: str = Field(min_length=1, max_length=64)
     display_name: str = Field(min_length=1, max_length=64)
     email: str | None = Field(default=None, max_length=320, pattern=EMAIL_PATTERN)
+    # issue 583: False = the account is simply created (active, nothing sent, no invitation link)
+    invite: bool = True
 
 
 class VerificationTokenOut(BaseModel):
     user_id: UUID
     verification_token: str
     expires_at: datetime
+
+
+class CreatedUserOut(BaseModel):
+    """``verification_token``/``expires_at`` only for an invited account (``invite``)."""
+
+    user_id: UUID
+    verification_token: str | None = None
+    expires_at: datetime | None = None
 
 
 class AdminReason(Strict):

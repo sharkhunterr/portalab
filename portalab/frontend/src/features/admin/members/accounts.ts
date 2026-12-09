@@ -85,6 +85,7 @@ export interface CreatedMember {
 export async function createMembers(
   items: ReadonlyArray<{ service: string; account: ServiceAccount }>,
   members: readonly AccountMember[],
+  invite = false,
 ): Promise<CreatedMember[]> {
   const taken = new Set(members.map((m) => m.login ?? "").filter(Boolean));
   const out: CreatedMember[] = [];
@@ -99,14 +100,17 @@ export async function createMembers(
             login,
             display_name: (account.display_name || account.username || login).slice(0, 64),
             email: account.email || null,
+            invite, // issue 583: simply created (active, nothing sent) unless the admin chose to invite
           },
         });
-        const issued = data as unknown as { user_id: string; verification_token: string };
+        const issued = data as unknown as { user_id: string; verification_token?: string | null };
         await api.PUT("/api/v1/admin/media/accounts/{service_id}", {
           params: { path: { service_id: service } },
           body: { external_user_id: account.external_id, user_id: issued.user_id },
         });
-        created = { account, service, login, token: issued.verification_token };
+        created = issued.verification_token
+          ? { account, service, login, token: issued.verification_token }
+          : { account, service, login };
         break;
       } catch (error) {
         const { status, code } = error as { status?: number; code?: string };

@@ -235,6 +235,7 @@ export async function applyProposal(
   proposal: Proposal,
   members: readonly AccountMember[],
   taken: Set<string>,
+  invite = false,
 ): Promise<ProposalResult> {
   const lead = proposal.accounts[0];
   const name = proposal.display_name.trim() || (lead ? accountLabel(lead.account) : proposal.login);
@@ -245,12 +246,18 @@ export async function applyProposal(
     for (let attempt = 2; attempt < 7 && !user; attempt++) {
       try {
         const { data } = await api.POST("/api/v1/users", {
-          body: { login, display_name: name.slice(0, 64), email: proposal.email.trim() || null },
+          // issue 583: simply created (active, nothing sent) unless the admin chose to invite
+          body: {
+            login,
+            display_name: name.slice(0, 64),
+            email: proposal.email.trim() || null,
+            invite,
+          },
         });
-        const issued = data as unknown as { user_id: string; verification_token: string };
+        const issued = data as unknown as { user_id: string; verification_token?: string | null };
         user = issued.user_id;
         result.login = login;
-        result.token = issued.verification_token;
+        result.token = issued.verification_token ?? undefined;
         taken.add(login);
       } catch (error) {
         const { status, code } = error as { status?: number; code?: string };

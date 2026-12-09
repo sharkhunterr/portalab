@@ -102,6 +102,20 @@ async def test_avatar_replace_and_remove_leave_no_reachable_blob(
     assert (await client.get(f"/api/v1/users/{users['alice']}/avatar")).status_code == 404
 
 
+async def test_a_lost_avatar_file_is_a_404_not_a_crash(
+    app: FastAPI, client: httpx.AsyncClient, users: dict[str, str]
+) -> None:
+    """Issue 583: a backup restored without its files — the picture is a clean 404 (the initials show)."""
+    module = module_of(app)
+    await login(client, "alice")
+    await client.put("/api/v1/me/avatar", content=_png((9, 9, 9)), headers={"Content-Type": "image/png"})
+    async with module.ctx.database.session() as session:
+        key = (await session.get(Profile, users["alice"])).avatar_blob_key  # type: ignore[union-attr]
+    assert key and await module.ctx.blobs.delete(key)
+    served = await client.get(f"/api/v1/users/{users['alice']}/avatar")
+    assert served.status_code == 404 and served.json()["code"] == "identity.avatar_missing"
+
+
 async def test_invalid_avatar_keeps_the_old_one(
     app: FastAPI, client: httpx.AsyncClient, users: dict[str, str]
 ) -> None:

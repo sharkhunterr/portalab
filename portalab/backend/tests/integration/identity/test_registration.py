@@ -180,3 +180,60 @@ async def test_token_expiry_and_lifecycle_job(
         tokens = (await session.execute(select(VerificationToken))).scalars().all()
         assert len(tokens) == 1
     assert await verification_expiry.run(module.ctx, module.deletion) == 0
+
+
+async def test_admin_creates_an_account_without_invitation(
+    app: FastAPI, client: httpx.AsyncClient, channel: CapturingChannel, clock: FixedClock
+) -> None:
+    """Issue 583: an account « simply created » is active at once — no token, nothing sent, never expired."""
+    module = module_of(app)
+    await make_admin(module)
+    await login(client, "admin")
+    created = await client.post(
+        "/api/v1/users",
+        json={"login": "lea", "display_name": "Léa", "email": "lea@example.org", "invite": False},
+    )
+    assert created.status_code == 201
+    body = created.json()
+    assert body["verification_token"] is None and body["expires_at"] is None
+    assert channel.tokens == {}
+    async with module.ctx.database.session() as session:
+        user = await session.get(User, body["user_id"])
+        assert user is not None and user.state == "active" and user.verified_at is not None
+        assert (await session.execute(select(VerificationToken))).scalars().all() == []
+    clock.advance(timedelta(hours=module.ctx.config.verification_ttl_hours, seconds=1))
+    assert await verification_expiry.run(module.ctx, module.deletion) == 0
+
+
+async def test_admin_activates_an_invited_account(
+    app: FastAPI, client: httpx.AsyncClient, channel: CapturingChannel
+) -> None:
+    """Issue 583: an invited account made active by the Admin; its link no longer works; only once."""
+    module = module_of(app)
+    await make_admin(module)
+    await login(client, "admin")
+    created = (await client.post("/api/v1/users", json={"login": "max", "display_name": "Max"})).json()
+    activated = await client.post(f"/api/v1/users/{created['user_id']}/activate")
+    assert activated.status_code == 204
+    async with module.ctx.database.session() as session:
+        user = await session.get(User, created["user_id"])
+        assert user is not None and user.state == "active"
+    again = await client.post(f"/api/v1/users/{created['user_id']}/activate")
+    assert again.status_code == 409 and again.json()["code"] == "user.already_verified"
+    spent = await client.post(
+        "/api/v1/auth/verify", json={"token": created["verification_token"], "password": PASSWORD}
+    )
+    assert spent.status_code == 400
+    assert "user.verified" in await _events(app)
+
+
+async def test_activation_needs_the_members_permission(app: FastAPI, client: httpx.AsyncClient) -> None:
+    module = module_of(app)
+    await make_admin(module)
+    await login(client, "admin")
+    created = await client.post(
+        "/api/v1/users", json={"login": "zoe", "display_name": "Zoé", "invite": False}
+    )
+    await client.post("/api/v1/auth/logout")
+    anonymous = await client.post(f"/api/v1/users/{created.json()['user_id']}/activate")
+    assert anonymous.status_code in (401, 403)

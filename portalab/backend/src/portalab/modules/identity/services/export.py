@@ -99,6 +99,8 @@ class ExportService:
             or (job.expires_at and job.expires_at <= self.ctx.now())
         ):
             raise NotFound("This export is not available.")
+        if not await self.ctx.blobs.exists(job.blob_key):
+            raise NotFound("This export is not available.")
         return self.ctx.blobs.stream(job.blob_key)
 
     async def build(self, export_id: UUID) -> None:

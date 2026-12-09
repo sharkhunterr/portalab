@@ -62,7 +62,23 @@ describe("observability admin", () => {
               ],
             },
           ],
-          components: [{ component: "sync:s1", technical: "ok", functional: "failing", status: "degraded" }],
+          components: [
+            {
+              component: "sync:s1",
+              label: "Plex sync",
+              technical: "ok",
+              functional: "failing",
+              status: "degraded",
+            },
+            {
+              component: "calendar",
+              label: "calendar",
+              technical: "unknown",
+              functional: "ok",
+              status: "ok",
+              unobserved: ["technical"],
+            },
+          ],
         });
       }
       if (url.pathname.endsWith("/errors")) {
@@ -87,6 +103,7 @@ describe("observability admin", () => {
               id: "a1",
               detector: "long_sync",
               component: "sync:s1",
+              label: "Plex sync",
               severity: "warning",
               status: "pending_validation",
             },
@@ -100,10 +117,16 @@ describe("observability admin", () => {
     expect(screen.getAllByText("Action needed").length).toBeGreaterThan(0);
     expect(screen.queryByText(/\/api\/v1\//)).toBeNull(); // API paths are never shown
     expect(screen.getByText("Failing")).toBeInTheDocument();
+    // issue 583: readable names, an axis without checks is « not followed », detectors in words
+    expect(screen.getAllByText("Plex sync").length).toBeGreaterThan(0);
+    expect(screen.queryByText("sync:s1")).toBeNull();
+    expect(screen.getByText("Not followed")).toBeInTheDocument();
+    expect(screen.queryByText("Unknown")).toBeNull();
+    expect(await screen.findByText("Unusually long sync")).toBeInTheDocument();
     fireEvent.click(await screen.findByRole("button", { name: "Acknowledge" }));
     fireEvent.change(screen.getByLabelText("Resolution note"), { target: { value: "fixed" } });
     fireEvent.click(screen.getByRole("button", { name: "Resolve" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Validate (incident)" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Open an incident" }));
     await vi.waitFor(() => expect(posted).toHaveLength(3));
     expect(posted).toEqual([
       "/api/v1/admin/observability/errors/e1/ack",

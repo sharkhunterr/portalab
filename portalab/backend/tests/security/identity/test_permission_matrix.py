@@ -63,6 +63,7 @@ EXPECTED_PERMISSIONS = {
     ("POST", "/api/v1/users"): "users.manage",
     ("PATCH", "/api/v1/users/{user_id}"): "users.manage",
     ("POST", "/api/v1/users/{user_id}/verification"): "users.manage",
+    ("POST", "/api/v1/users/{user_id}/activate"): "users.manage",
     ("POST", "/api/v1/users/{user_id}/password"): "users.manage",
     ("POST", "/api/v1/users/{user_id}/mfa/off"): "users.manage",
     ("POST", "/api/v1/users/{user_id}/suspend"): "users.manage",

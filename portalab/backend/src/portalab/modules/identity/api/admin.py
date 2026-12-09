@@ -16,6 +16,7 @@ from portalab.modules.identity.api.schemas import (
     AdminPasswordSetOut,
     AdminReason,
     AdminTransferRequest,
+    CreatedUserOut,
     DeletionStatus,
     PasswordProof,
     UserList,
@@ -58,16 +59,27 @@ async def list_users(
     )
 
 
-@router.post("/users", status_code=status.HTTP_201_CREATED, response_model=VerificationTokenOut)
+@router.post("/users", status_code=status.HTTP_201_CREATED, response_model=CreatedUserOut)
 async def create_user(
     body: AdminCreateUser, module: Module, principal: Principal = require("users.manage")
-) -> VerificationTokenOut:
+) -> CreatedUserOut:
     issued = await module.registration.admin_create(
-        principal, login=body.login, display_name=body.display_name, email=body.email
+        principal, login=body.login, display_name=body.display_name, email=body.email, invite=body.invite
     )
-    return VerificationTokenOut(
+    if isinstance(issued, UUID):
+        return CreatedUserOut(user_id=issued)
+    return CreatedUserOut(
         user_id=issued.user_id, verification_token=issued.token, expires_at=issued.expires_at
     )
+
+
+@router.post("/users/{user_id}/activate", status_code=status.HTTP_204_NO_CONTENT)
+async def activate_user(
+    user_id: UUID, module: Module, principal: Principal = require("users.manage")
+) -> Response:
+    """Issue 583: an invited account made active at once (no verification e-mail awaited)."""
+    await module.registration.admin_activate(principal, user_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.patch("/users/{user_id}", response_model=UserListItem, responses={409: {"description": "taken"}})

@@ -1023,7 +1023,15 @@
     "advanced": true,
     "group": "services"
   },
+  "observability.detectors.latencySpike.minMs": {
+    "advanced": true,
+    "group": "services"
+  },
   "observability.detectors.longSync.factor": {
+    "advanced": true,
+    "group": "services"
+  },
+  "observability.detectors.longSync.minSeconds": {
     "advanced": true,
     "group": "services"
   },

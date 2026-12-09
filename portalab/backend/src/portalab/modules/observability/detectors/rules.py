@@ -41,10 +41,10 @@ def error_spike(
 
 
 def long_sync(
-    component: str, latest_ms: float, history_ms: Sequence[float], *, factor: float
+    component: str, latest_ms: float, history_ms: Sequence[float], *, factor: float, min_ms: float = 0.0
 ) -> Finding | None:
-    """A synchronization much longer than its median (needs some history)."""
-    if len(history_ms) < 3:
+    """A synchronization much longer than its median (needs some history) — and long in itself."""
+    if len(history_ms) < 3 or latest_ms < min_ms:
         return None
     median = statistics.median(history_ms)
     if median > 0 and latest_ms > factor * median:
@@ -87,9 +87,15 @@ def stuck_consumer(
 
 
 def latency_spike(
-    component: str, current_p95: float | None, baseline_p95: Sequence[float], *, factor: float
+    component: str,
+    current_p95: float | None,
+    baseline_p95: Sequence[float],
+    *,
+    factor: float,
+    min_ms: float = 0.0,
 ) -> Finding | None:
-    if current_p95 is None or len(baseline_p95) < 3:
+    """Responses much slower than usual — and slow in themselves (``min_ms``)."""
+    if current_p95 is None or len(baseline_p95) < 3 or current_p95 < min_ms:
         return None
     median = statistics.median(baseline_p95)
     if median > 0 and current_p95 > factor * median:

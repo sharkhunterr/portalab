@@ -34,3 +34,11 @@ def test_fingerprint_is_stable_per_detector_and_component() -> None:
     a = rules.repeated_automation("automation:r1", 25, threshold=20)
     b = rules.repeated_automation("automation:r1", 40, threshold=20)
     assert a is not None and b is not None and a.fingerprint == b.fingerprint
+
+
+def test_floors_keep_quick_things_quiet() -> None:
+    """Issue 583: far above the usual but quick anyway — no slowdown, no long sync."""
+    assert rules.latency_spike("portal:/healthz", 30, [8, 9, 10], factor=3, min_ms=1_000) is None
+    assert rules.latency_spike("portal:/x", 2_500, [300, 320, 310], factor=3, min_ms=1_000) is not None
+    assert rules.long_sync("sync:s", 40_000, [10_000, 12_000, 11_000], factor=3, min_ms=300_000) is None
+    assert rules.long_sync("sync:s", 900_000, [100_000] * 3, factor=3, min_ms=300_000) is not None

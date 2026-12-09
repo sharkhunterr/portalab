@@ -20,7 +20,7 @@ Each account has a state:
 
 | State | Meaning |
 |---|---|
-| **Invited** | Created, waiting for the member to choose a password. |
+| **Invited** | Created, waiting for the member to choose a password. **Activate** makes the account active at once (no e-mail awaited, the link stops working); an invited account nobody activates is deleted when its link expires. |
 | **Active** | Can sign in. |
 | **Inactive** | Has not signed in for a while (setting *Inactive account delay*). |
 | **Suspended** | Can no longer sign in; its data is kept. |
@@ -40,7 +40,7 @@ Open a member's **card** for everything about them, in tabs: **Profile & roles**
 
 The portal attributes plays, requests and statistics to members through their accounts on the media services. **Service accounts** lists the accounts of every connected service that lists them (Plex, Jellyfin, Seerr, RomM), the member each one is linked to and its pending, unattributed activity.
 
-The tab opens on **Proposed members**: the unlinked accounts that look like the same person across services, grouped — by **same e-mail** first, then **same user name**, then **same name** (display name, user name or the e-mail's name; accents, case and punctuation ignored). A group never holds two accounts of one service. Each proposal goes either to a **new member** (name, login and e-mail taken from the accounts) or to an **existing member** (an account already linked to them, or the same e-mail, login or name). Before applying, change what is wrong in each one: the member it goes to, the new member's name, login and e-mail, its accounts (**take one out**: it becomes a proposal of its own; **Add an account** moves one from another proposal). Groups and known members are ticked; a lone account is left to you. **Apply the ticked proposals** creates the members (activation links shown once) and links every account, attributing its past activity — through the same endpoints, permissions and audit as the manual screen.
+The tab opens on **Proposed members**: the unlinked accounts that look like the same person across services, grouped — by **same e-mail** first, then **same user name**, then **same name** (display name, user name or the e-mail's name; accents, case and punctuation ignored). A group never holds two accounts of one service. Each proposal goes either to a **new member** (name, login and e-mail taken from the accounts) or to an **existing member** (an account already linked to them, or the same e-mail, login or name). Before applying, change what is wrong in each one: the member it goes to, the new member's name, login and e-mail, its accounts (**take one out**: it becomes a proposal of its own; **Add an account** moves one from another proposal). Groups and known members are ticked; a lone account is left to you. Above the proposals (and on the manual screen), **New members** chooses how members are made: **Create them directly** (the default: active at once, nothing sent; each signs in with the single sign-on — same e-mail — or a password you set from their card) or **Invite them** (an activation link each, e-mailed when the portal sends e-mails, shown once). **Apply the ticked proposals** creates the members that way and links every account, attributing its past activity — through the same endpoints, permissions and audit as the manual screen.
 
 **Advanced: link by hand** opens the manual screen, service by service:
 

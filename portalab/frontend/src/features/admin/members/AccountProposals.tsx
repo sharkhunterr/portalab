@@ -12,6 +12,7 @@ import {
   accountLabel,
   memberLabel,
 } from "./accounts";
+import { CreationMode } from "./CreationMode";
 import {
   type AccountRef,
   applyProposal,
@@ -185,8 +186,10 @@ function Results({ results }: { results: ProposalResult[] }) {
   const failed = results.filter((r) => r.error);
   return (
     <AdminSection title={t("admin:accounts.proposals.done", { count: done.length })} icon="check" flush>
-      {done.some((r) => r.token) ? (
-        <p className="admin-muted admin-pad">{t("admin:accounts.created.hint")}</p>
+      {done.some((r) => r.login) ? (
+        <p className="admin-muted admin-pad">
+          {t(done.some((r) => r.token) ? "admin:accounts.created.inviteHint" : "admin:accounts.created.hint")}
+        </p>
       ) : null}
       <ul className="admin-list" role="status">
         {done.map((r) => (
@@ -227,9 +230,14 @@ function Results({ results }: { results: ProposalResult[] }) {
 export function AccountProposals({
   overview,
   onAdvanced,
+  invite = false,
+  onInvite,
 }: {
   overview: AccountsOverview;
   onAdvanced: () => void;
+  /** issue 583: invite the new members instead of simply creating them */
+  invite?: boolean;
+  onInvite?: (invite: boolean) => void;
 }) {
   const t = useT();
   const client = useQueryClient();
@@ -285,7 +293,7 @@ export function AccountProposals({
     mutationFn: async () => {
       const logins = new Set(members.map((m) => m.login ?? "").filter(Boolean));
       const out: ProposalResult[] = [];
-      for (const proposal of chosen) out.push(await applyProposal(proposal, members, logins));
+      for (const proposal of chosen) out.push(await applyProposal(proposal, members, logins, invite));
       return out;
     },
     onSuccess: (out) => {
@@ -316,6 +324,7 @@ export function AccountProposals({
         ) : null}
         {items.length ? (
           <>
+            {onInvite ? <CreationMode invite={invite} onChange={onInvite} /> : null}
             <div className="account-proposals__bar">
               <p className="admin-muted" aria-live="polite">
                 {t("admin:accounts.proposals.summary", {

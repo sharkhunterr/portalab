@@ -158,7 +158,8 @@ Maintenance windows are announcements: they do not lock members out. When the po
 **Administration › Observability** shows how the portal is doing: problems first, then each component (database, jobs, events, services, the assistant…), errors, anomalies and trends (failed jobs per day).
 
 - **Errors** are grouped; you can acknowledge or resolve them with a note.
-- **Anomalies** come from detectors watching for error spikes, slow synchronisations, latency spikes, stuck event consumers, repeated failures and runaway automations. By default an anomaly waits for you to **Validate (incident)** or **Dismiss** it (`observability.escalation.requireValidation`); you can let critical ones escalate on their own.
+- **Anomalies** come from detectors watching for error spikes, slow synchronisations, latency spikes, stuck event consumers, repeated failures and runaway automations. By default an anomaly waits for you to **Open an incident** or **Dismiss** it (`observability.escalation.requireValidation`); you can let critical ones escalate on their own. Something quick is never reported however far above its usual: a slowdown needs responses over `observability.detectors.latencySpike.minMs` (1 s), a long sync over `observability.detectors.longSync.minSeconds` (5 min). An anomaly nobody decided on and not seen again for a day is resolved by itself.
+- **Components** go by their names (« Plex sync »); a removed service leaves the list within the hour. An axis a component has no check for reads **Not followed** (the modules running inside the portal have no technical check of their own).
 - Thresholds, detector parameters and retention are in *Configuration* (Observability). Errors are kept 90 days by default.
 
 ### Runtime

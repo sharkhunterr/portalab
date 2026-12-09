@@ -86,7 +86,7 @@ function InviteForm() {
     mutationFn: async () =>
       (
         await api.POST("/api/v1/users", {
-          body: { login, display_name: name || login, email: email || null },
+          body: { login, display_name: name || login, email: email || null, invite: true },
         })
       ).data as { verification_token: string; expires_at: string },
     onSuccess: () => void client.invalidateQueries({ queryKey: KEY }),
@@ -152,7 +152,7 @@ export function InviteLink({ token }: { token: string }) {
   );
 }
 
-type Action = "suspend" | "reactivate" | "verification" | "deletion" | "cancel-deletion";
+type Action = "suspend" | "reactivate" | "verification" | "activate" | "deletion" | "cancel-deletion";
 
 export function MemberActions({
   member,
@@ -178,6 +178,7 @@ export function MemberActions({
       if (action === "reactivate") return api.POST("/api/v1/users/{user_id}/reactivate", { ...params, body });
       if (action === "deletion") return api.POST("/api/v1/users/{user_id}/deletion", { ...params, body });
       if (action === "cancel-deletion") return api.DELETE("/api/v1/users/{user_id}/deletion", params);
+      if (action === "activate") return api.POST("/api/v1/users/{user_id}/activate", params);
       const issued = (await api.POST("/api/v1/users/{user_id}/verification", params)).data as {
         verification_token: string;
       };
@@ -212,14 +213,25 @@ export function MemberActions({
         </span>
       ) : null}
       {member.state === "pending_verification" && !suspensionOnly ? (
-        <Button
-          variant="secondary"
-          onClick={() => act.mutate("verification")}
-          aria-label={`${t("admin:members.resend")} ${name}`}
-        >
-          <Icon name="link" size={16} />
-          {t("admin:members.resend")}
-        </Button>
+        <>
+          <Button
+            variant="primary"
+            onClick={() => act.mutate("activate")}
+            aria-label={`${t("admin:members.activate")} ${name}`}
+            title={t("admin:members.activateHint")}
+          >
+            <Icon name="check" size={16} />
+            {t("admin:members.activate")}
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={() => act.mutate("verification")}
+            aria-label={`${t("admin:members.resend")} ${name}`}
+          >
+            <Icon name="link" size={16} />
+            {t("admin:members.resend")}
+          </Button>
+        </>
       ) : null}
       {member.state === "active" || member.state === "inactive" ? (
         <Button

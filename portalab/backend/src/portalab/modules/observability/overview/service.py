@@ -31,6 +31,13 @@ def _diag(action: Any) -> dict[str, Any]:
     }
 
 
+def _label(declared: dict[str, Any], name: str) -> str:
+    """A component's readable name: its declared label (``sync:<service id>`` → "Plex sync"), else its own
+    name (a route such as ``portal:/healthz``)."""
+    component = declared.get(name)
+    return str(component.label or name) if component is not None else name
+
+
 class OverviewService:
     def __init__(self, database: Database, registry: ObservableRegistry) -> None:
         self.database = database
@@ -68,6 +75,8 @@ class OverviewService:
             if not (bad_technical or bad_functional) or row.component == "portal":
                 continue
             component = declared.get(row.component)
+            if component is None:
+                continue  # a component no longer declared (a service removed): nothing to look at
             label = component.label if component else row.component
             severe = row.technical == "down" or row.functional == "failing"
             problems.append(
@@ -76,6 +85,7 @@ class OverviewService:
                     "id": row.component,
                     "title": f"{label}: {reported_status(row.technical, row.functional)}",
                     "component": row.component,
+                    "label": label,
                     "technical": row.technical,
                     "functional": row.functional,
                     "action_needed": severe,
@@ -92,8 +102,9 @@ class OverviewService:
                 {
                     "kind": "error",
                     "id": str(error.id),
-                    "title": f"{error.component}: {error.category} x{error.count}",
+                    "title": f"{_label(declared, error.component)}: {error.category} x{error.count}",
                     "component": error.component,
+                    "label": _label(declared, error.component),
                     "action_needed": error.state == "open",
                     "impact": component.impact if component else 1,
                     "criticality": 2 if error.level in ("error", "critical") else 1,
@@ -111,8 +122,10 @@ class OverviewService:
                 {
                     "kind": "anomaly",
                     "id": str(anomaly.id),
-                    "title": f"{anomaly.detector.replace('_', ' ')} on {anomaly.component}",
+                    "title": f"{anomaly.detector.replace('_', ' ')} on {_label(declared, anomaly.component)}",
                     "component": anomaly.component,
+                    "label": _label(declared, anomaly.component),
+                    "detector": anomaly.detector,
                     "action_needed": anomaly.status == "pending_validation",
                     "impact": declared[anomaly.component].impact if anomaly.component in declared else 1,
                     "criticality": _SEVERITY.get(anomaly.severity, 1),

@@ -146,7 +146,7 @@ describe("proposals screen", () => {
       if (request.method === "GET") return json(200, OVERVIEW);
       const body = await request.json();
       calls.push({ method: request.method, path, body });
-      if (path === "/api/v1/users") return json(201, { user_id: "u-new", verification_token: "tok" });
+      if (path === "/api/v1/users") return json(201, { user_id: "u-new", verification_token: null });
       return json(200, { linked: true, attributed_sessions: 0 });
     };
     const { container } = renderPanel();
@@ -164,15 +164,40 @@ describe("proposals screen", () => {
     expect(calls[0]).toEqual({
       method: "POST",
       path: "/api/v1/users",
-      body: { login: "tomtom.4", display_name: "Thomas", email: "tomtom.meunier@gmail.com" },
+      // issue 583: simply created — no invitation
+      body: { login: "tomtom.4", display_name: "Thomas", email: "tomtom.meunier@gmail.com", invite: false },
     });
     expect(calls.slice(1).map((c) => (c.body as { user_id: string }).user_id)).toEqual(
       Array(4).fill("u-new"),
     );
     expect(await screen.findByText("1 proposal applied")).toBeInTheDocument();
-    expect(screen.getByLabelText("Activation link — Thomas")).toHaveValue(
+    expect(screen.queryByLabelText("Activation link — Thomas")).toBeNull();
+    expect(screen.getByText(/The accounts are active right away/)).toBeInTheDocument();
+  });
+
+  it("invites the new members when the admin chooses so (activation links shown)", async () => {
+    const calls: Array<{ path: string; body: unknown }> = [];
+    fake.handler = async (request) => {
+      const path = new URL(request.url).pathname;
+      if (request.method === "GET") return json(200, OVERVIEW);
+      const body = await request.json();
+      calls.push({ path, body });
+      if (path === "/api/v1/users") return json(201, { user_id: "u-new", verification_token: "tok" });
+      return json(200, { linked: true, attributed_sessions: 0 });
+    };
+    renderPanel();
+    expect(await screen.findByRole("group", { name: "New members" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /Create them directly/ })).toBeChecked();
+    fireEvent.click(screen.getByRole("radio", { name: /Invite them/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Untick all" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Thomas Meunier" }));
+    fireEvent.click(screen.getByRole("button", { name: "Apply the ticked proposals" }));
+    await waitFor(() => expect(calls.filter((c) => c.path === "/api/v1/users")).toHaveLength(1));
+    expect(calls[0]?.body).toMatchObject({ invite: true });
+    expect(await screen.findByLabelText("Activation link — Thomas Meunier")).toHaveValue(
       `${globalThis.location.origin}/verify#token=tok`,
     );
+    expect(screen.getByText(/activates their account from their link/)).toBeInTheDocument();
   });
 
   it("refuses a login the portal would not take, moves an account between proposals, opens Advanced", async () => {

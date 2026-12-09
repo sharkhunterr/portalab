@@ -498,6 +498,11 @@
             ],
             "title": "Email"
           },
+          "invite": {
+            "default": true,
+            "title": "Invite",
+            "type": "boolean"
+          },
           "login": {
             "maxLength": 64,
             "minLength": 1,
@@ -6816,6 +6821,44 @@
           "passphrase"
         ],
         "title": "CreateIn",
+        "type": "object"
+      },
+      "CreatedUserOut": {
+        "description": "``verification_token``/``expires_at`` only for an invited account (``invite``).",
+        "properties": {
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          },
+          "verification_token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verification Token"
+          }
+        },
+        "required": [
+          "user_id"
+        ],
+        "title": "CreatedUserOut",
         "type": "object"
       },
       "CredentialsConfirmation": {
@@ -67595,7 +67638,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/VerificationTokenOut"
+                  "$ref": "#/components/schemas/CreatedUserOut"
                 }
               }
             },
@@ -67669,6 +67712,43 @@
           }
         },
         "summary": "Edit User",
+        "tags": [
+          "identity-admin"
+        ]
+      }
+    },
+    "/api/v1/users/{user_id}/activate": {
+      "post": {
+        "description": "Issue 583: an invited account made active at once (no verification e-mail awaited).",
+        "operationId": "activate_user_api_v1_users__user_id__activate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Activate User",
         "tags": [
           "identity-admin"
         ]

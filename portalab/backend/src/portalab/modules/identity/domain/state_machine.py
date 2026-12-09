@@ -26,7 +26,7 @@ S = AccountState
 _RESTORABLE = (S.PENDING_VERIFICATION, S.ACTIVE, S.INACTIVE, S.SUSPENDED)
 
 GUARDS: dict[tuple[AccountState, AccountState], frozenset[ActorKind]] = {
-    (S.PENDING_VERIFICATION, S.ACTIVE): frozenset({"system"}),
+    (S.PENDING_VERIFICATION, S.ACTIVE): frozenset({"system", "admin"}),  # 583: activated by the Admin
     (S.PENDING_VERIFICATION, S.PENDING_DELETION): frozenset({"system", "admin"}),
     (S.PENDING_VERIFICATION, S.DELETED): frozenset({"system", "admin"}),
     (S.ACTIVE, S.INACTIVE): frozenset({"system"}),

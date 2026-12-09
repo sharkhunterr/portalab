@@ -13537,6 +13537,26 @@ export interface paths {
         patch: operations["edit_user_api_v1_users__user_id__patch"];
         trace?: never;
     };
+    "/api/v1/users/{user_id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Activate User
+         * @description Issue 583: an invited account made active at once (no verification e-mail awaited).
+         */
+        post: operations["activate_user_api_v1_users__user_id__activate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users/{user_id}/avatar": {
         parameters: {
             query?: never;
@@ -14445,6 +14465,11 @@ export interface components {
             display_name: string;
             /** Email */
             email?: string | null;
+            /**
+             * Invite
+             * @default true
+             */
+            invite: boolean;
             /** Login */
             login: string;
         };
@@ -16681,6 +16706,21 @@ export interface components {
             media: boolean;
             /** Passphrase */
             passphrase: string;
+        };
+        /**
+         * CreatedUserOut
+         * @description ``verification_token``/``expires_at`` only for an invited account (``invite``).
+         */
+        CreatedUserOut: {
+            /** Expires At */
+            expires_at?: string | null;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Verification Token */
+            verification_token?: string | null;
         };
         /** CredentialsConfirmation */
         CredentialsConfirmation: {
@@ -50020,7 +50060,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["VerificationTokenOut"];
+                    "application/json": components["schemas"]["CreatedUserOut"];
                 };
             };
             /** @description Validation Error */
@@ -50060,6 +50100,35 @@ export interface operations {
             };
             /** @description taken */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    activate_user_api_v1_users__user_id__activate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };

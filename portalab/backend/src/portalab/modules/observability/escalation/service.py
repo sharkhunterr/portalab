@@ -9,10 +9,11 @@ to the incident already open for it. When the port is missing or failing the ano
 """
 
 from collections.abc import Callable
+from datetime import timedelta
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from portalab.capabilities.health import INCIDENTS
 from portalab.capabilities.registry import CapabilityRegistry
@@ -29,6 +30,7 @@ from portalab.modules.observability.settings import ObservabilityConfig
 
 OPEN = ("candidate", "pending_validation", "escalated")
 _RANK = {"info": 0, "warning": 1, "critical": 2}
+QUIET = timedelta(days=1)
 
 
 class AnomalyNotFound(NotFound):
@@ -140,7 +142,20 @@ class EscalationService:
         for row in touched:
             if row.status == "escalated" or (row.status == "pending_validation" and self._auto(row.severity)):
                 await self.escalate(row.id)
+        await self.settle_quiet()
         return touched
+
+    async def settle_quiet(self) -> int:
+        """Issue 583: an anomaly nobody decided on and not seen again for a day went away by itself — it is
+        resolved, no longer a « problem to look at ». An escalated one follows its incident."""
+        quiet = utc_now(self.clock) - QUIET
+        async with self.database.unit_of_work() as uow:
+            result = await uow.session.execute(
+                update(Anomaly)
+                .where(Anomaly.status.in_(("candidate", "pending_validation")), Anomaly.last_seen_at < quiet)
+                .values(status="resolved")
+            )
+        return int(getattr(result, "rowcount", 0) or 0)
 
     async def escalate(self, anomaly_id: UUID) -> Anomaly:
         """Create or extend the incident for this anomaly; idempotent per fingerprint."""

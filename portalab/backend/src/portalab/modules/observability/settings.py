@@ -22,9 +22,11 @@ class ObservabilityConfig:
     error_spike_factor: float = 3.0
     error_spike_min_count: int = 5
     long_sync_factor: float = 3.0
+    long_sync_min_seconds: int = 300  # issue 583: a sync of 40 s instead of 10 s is no problem
     repeated_automation_threshold: int = 20
     stuck_consumer_minutes: int = 15
     latency_spike_factor: float = 3.0
+    latency_spike_min_ms: int = 1_000  # issue 583: 30 ms instead of 8 ms is no slowdown anybody feels
     repeated_failure_count: int = 5
     # thresholds
     sync_stale_hours: int = 24
@@ -54,9 +56,11 @@ SETTINGS: dict[str, str] = {
     "error_spike_factor": "observability.detectors.errorSpike.factor",
     "error_spike_min_count": "observability.detectors.errorSpike.minCount",
     "long_sync_factor": "observability.detectors.longSync.factor",
+    "long_sync_min_seconds": "observability.detectors.longSync.minSeconds",
     "repeated_automation_threshold": "observability.detectors.repeatedAutomation.threshold",
     "stuck_consumer_minutes": "observability.detectors.stuckConsumer.minutes",
     "latency_spike_factor": "observability.detectors.latencySpike.factor",
+    "latency_spike_min_ms": "observability.detectors.latencySpike.minMs",
     "repeated_failure_count": "observability.detectors.repeatedFailure.count",
     "sync_stale_hours": "observability.thresholds.sync.staleHours",
     "events_lag_degraded": "observability.thresholds.events.lagDegraded",

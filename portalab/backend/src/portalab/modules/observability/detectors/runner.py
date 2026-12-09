@@ -99,7 +99,11 @@ class DetectorRunner:
             if now - latest_at > WINDOW:
                 continue
             finding = rules.long_sync(
-                f"sync:{service}", latest, [v for _, v in points[:-1]], factor=cfg.long_sync_factor
+                f"sync:{service}",
+                latest,
+                [v for _, v in points[:-1]],
+                factor=cfg.long_sync_factor,
+                min_ms=cfg.long_sync_min_seconds * 1000,
             )
             if finding:
                 found.append(finding)
@@ -146,7 +150,13 @@ class DetectorRunner:
         found = []
         for key, buckets in series.items():
             baseline = [buckets[h] for h in range(1, 25) if h in buckets]
-            finding = rules.latency_spike(key, buckets.get(0), baseline, factor=cfg.latency_spike_factor)
+            finding = rules.latency_spike(
+                key,
+                buckets.get(0),
+                baseline,
+                factor=cfg.latency_spike_factor,
+                min_ms=cfg.latency_spike_min_ms,
+            )
             if finding:
                 found.append(finding)
         return found
