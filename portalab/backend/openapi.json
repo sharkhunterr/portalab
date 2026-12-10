@@ -12071,6 +12071,108 @@
         "title": "LevelUpOut",
         "type": "object"
       },
+      "LibraryAccessIn": {
+        "properties": {
+          "password": {
+            "format": "password",
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string",
+            "writeOnly": true
+          },
+          "username": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "password"
+        ],
+        "title": "LibraryAccessIn",
+        "type": "object"
+      },
+      "LibraryAccessOut": {
+        "properties": {
+          "linked_account": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Linked Account"
+          },
+          "linked_username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Linked Username"
+          },
+          "required": {
+            "default": false,
+            "title": "Required",
+            "type": "boolean"
+          },
+          "service_account": {
+            "default": false,
+            "title": "Service Account",
+            "type": "boolean"
+          },
+          "service_id": {
+            "format": "uuid",
+            "title": "Service Id",
+            "type": "string"
+          },
+          "service_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service Name"
+          },
+          "state": {
+            "enum": [
+              "none",
+              "linked",
+              "expired"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          }
+        },
+        "required": [
+          "service_id",
+          "state"
+        ],
+        "title": "LibraryAccessOut",
+        "type": "object"
+      },
       "LiftIn": {
         "additionalProperties": false,
         "properties": {
@@ -14616,6 +14718,16 @@
       },
       "MediaLinkOut": {
         "properties": {
+          "confirmation": {
+            "default": "admin",
+            "enum": [
+              "proof",
+              "sign_in",
+              "admin"
+            ],
+            "title": "Confirmation",
+            "type": "string"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -21992,6 +22104,11 @@
               }
             ],
             "title": "Pending Until"
+          },
+          "required": {
+            "default": false,
+            "title": "Required",
+            "type": "boolean"
           },
           "service_id": {
             "format": "uuid",
@@ -61288,6 +61405,120 @@
           }
         },
         "summary": "Media Keywords",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/media/library-access": {
+      "get": {
+        "description": "Whether the member reads and listens as themselves in each library that offers a sign-in.",
+        "operationId": "library_access_api_v1_media_library_access_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LibraryAccessOut"
+                  },
+                  "title": "Response Library Access Api V1 Media Library Access Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Library Access",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/media/library-access/{service_id}": {
+      "delete": {
+        "operationId": "forget_library_access_api_v1_media_library_access__service_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "service_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Service Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Forget Library Access",
+        "tags": [
+          "media"
+        ]
+      },
+      "post": {
+        "description": "The member signs in to the library as themselves: the password is relayed once, never kept.",
+        "operationId": "sign_in_library_api_v1_media_library_access__service_id__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "service_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Service Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LibraryAccessIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryAccessOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sign In Library",
         "tags": [
           "media"
         ]

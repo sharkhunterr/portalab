@@ -40,6 +40,8 @@ class MediaConfig:
     # #20, #21: listening to audiobooks and reading books in the portal
     listening_enabled: bool = True
     reading_enabled: bool = True
+    # issue 586: a member reads and listens in the portal with their own access to the library (Grimmory)
+    books_own_access_required: bool = True
     # issue 184: requests to the radio's DJ — free ones each day, then credits bought in the shop
     radio_free_requests_per_day: int = 3
     # issue 548: the Media Center's apps (the phone app /app, the TV app /tv), in beta — off until the
@@ -67,6 +69,7 @@ SETTINGS: dict[str, str] = {
     "player_cast_base_url": "media.player.castBaseUrl",
     "listening_enabled": "media.listening.enabled",
     "reading_enabled": "media.reading.enabled",
+    "books_own_access_required": "media.books.ownAccessRequired",
     "radio_free_requests_per_day": "media.radio.freeRequestsPerDay",
     "apps_enabled": "media.apps.enabled",
     "livetv_enabled": "media.livetv.enabled",
@@ -96,6 +99,10 @@ _DESCRIPTIONS = {
     "Grimmory), the player carrying on while they browse.",
     "reading_enabled": "Members may read books in the portal: EPUB, PDF and comic book archives (relayed "
     "from the library, Grimmory).",
+    "books_own_access_required": "Members read and listen in the portal only once they signed in to the "
+    "library with their own account (Grimmory): their position and their sessions are then theirs there too. "
+    "Without it they open the book in the library itself. Off: everyone reads through the library's own "
+    "account and their position stays in the portal.",
     "radio_free_requests_per_day": "Requests each member may make to the radio's DJ each day for free; "
     "beyond, a credit bought in the shop is spent per request.",
     "apps_enabled": "Members who may watch can open the Media Center's apps, in beta: the phone app (/app) "

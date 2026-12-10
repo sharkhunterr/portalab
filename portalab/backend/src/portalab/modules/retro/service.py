@@ -23,6 +23,7 @@ from uuid import UUID
 
 from sqlalchemy import select
 
+from portalab.capabilities.config import CAPABILITY as CONFIG
 from portalab.capabilities.media import StreamBody
 from portalab.capabilities.registry import CapabilityRegistry
 from portalab.capabilities.results import (
@@ -51,6 +52,7 @@ from portalab.core.logging import get_logger
 from portalab.core.time import Clock, utc_now
 from portalab.modules.retro.cores import RUFFLE, THREADED, control_scheme, core_for
 from portalab.modules.retro.models import Sitting
+from portalab.modules.retro.settings import OWN_ACCOUNT_REQUIRED
 
 TIMEOUT_S = 20.0
 STREAM_TIMEOUT_S = 90.0
@@ -75,6 +77,13 @@ class LibraryDenied(Forbidden):
 class LibraryFailed(Unavailable):
     default_code = "retro.library_failed"
     default_title = "The library did not answer"
+
+
+class OwnAccountRequired(Forbidden):
+    """586: the administrator requires the member's own authorisation in the library to play here."""
+
+    default_code = "retro.own_account_required"
+    default_title = "Authorise Portalab on your own library account to play here"
 
 
 class SittingNotFound(NotFound):
@@ -222,6 +231,7 @@ class RetroService:
     # --- a sitting ------------------------------------------------------------------------------------------
     async def start(self, viewer: Principal, object_id: UUID, rom: str | None = None) -> Started:
         playable = await self.game(viewer, object_id, rom)
+        await self._allowed(viewer, playable)
         library = self._library(playable.source.service_id)
         try:
             firmware: Sequence[RetroFirmware] = await _call(library.firmware(playable.game.platform_id))
@@ -248,6 +258,27 @@ class RetroService:
             await self._publish(uow.session, "media.playback_started", row, now)
             sitting = row.id
         return Started(sitting=sitting, playable=playable, firmware=firmware)
+
+    async def own_account_required(self) -> bool:
+        """586: whether the administrator requires each member's own authorisation in the library."""
+        try:
+            providers = self.capabilities.system_providers(CONFIG)
+            if providers:
+                return (await providers[0].provider.get(OWN_ACCOUNT_REQUIRED)).value is not False
+        except Exception:  # noqa: S110 — the default stands
+            pass
+        return True
+
+    async def _allowed(self, viewer: Principal, playable: Playable) -> None:
+        """586: without the member's (or their master's) own authorisation, the game plays in the library."""
+        if self.accounts is None or not await self.own_account_required():
+            return
+        service = playable.source.service_id
+        if await self.accounts.account_for(player_of(viewer), service) is None:
+            raise OwnAccountRequired(
+                "Authorise Portalab on your own account in this library to play here, or play there.",
+                extensions={"service_id": str(service), "service_name": playable.service_name},
+            )
 
     async def _sitting(self, viewer: Principal, sitting: UUID, *, open_only: bool = True) -> Sitting:
         async with self.database.session() as session:

@@ -33,6 +33,8 @@ export interface CatalogFilters {
 export type CatalogFacets = components["schemas"]["MediaFacets"];
 
 const KEY = ["media"] as const;
+/** The member's media account links (issue 586: signing in to a library confirms one). */
+export const LINKS_KEY = [...KEY, "links"];
 
 export { ApiError as MediaError } from "../../state/regions";
 

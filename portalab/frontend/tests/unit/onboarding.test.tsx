@@ -49,6 +49,7 @@ interface Backend {
   household?: boolean; // issue 428: profiles turned on
   me?: Record<string, unknown>; // issue 446: a household profile signed in
   permissions?: string[]; // issue 458: what the member may use
+  access?: unknown[]; // issue 586: the libraries the member signs in to with their own account
 }
 
 function backend({
@@ -58,6 +59,7 @@ function backend({
   assistant = false,
   links = [],
   retro = [],
+  access = [],
   household = false,
   me = ME,
   permissions = ["media.request", "retro.play"],
@@ -69,6 +71,7 @@ function backend({
   const posts: string[] = [];
   const visibility: Array<[string, unknown]> = [];
   const resets: string[] = []; // issue 347: the home made to the member's tastes
+  const signIns: Array<{ username: string; password: string }> = []; // issue 586
   fake.handler = async (request) => {
     const path = new URL(request.url).pathname;
     if (request.method === "PUT" && path === "/api/v1/me/preferences") {
@@ -91,6 +94,15 @@ function backend({
     if (request.method === "POST" && path === "/api/v1/household/profiles") {
       made.push(await request.json());
       return json(201, { id: "00000000-0000-0000-0000-0000000000c1" });
+    }
+    if (request.method === "POST" && path.startsWith("/api/v1/media/library-access/")) {
+      const body = (await request.json()) as { username: string; password: string };
+      signIns.push(body); // issue 586
+      return json(200, {
+        ...(access[0] as Record<string, unknown>),
+        state: "linked",
+        username: body.username,
+      });
     }
     if (request.method === "POST") {
       posts.push(path);
@@ -123,6 +135,7 @@ function backend({
     if (path === "/api/v1/me/quests") return json(200, quests);
     if (path === "/api/v1/me/media/links") return json(200, links);
     if (path === "/api/v1/retro/accounts") return json(200, retro);
+    if (path === "/api/v1/media/library-access") return json(200, access);
     if (path === "/api/v1/household/session")
       return household
         ? json(200, {
@@ -162,7 +175,7 @@ function backend({
       });
     return json(404, {});
   };
-  return { puts, posts, visibility, resets, made, householdMade, pins };
+  return { puts, posts, visibility, resets, made, householdMade, pins, signIns };
 }
 
 const mission = (key: string, done = false) => ({
@@ -215,12 +228,40 @@ describe("welcome", () => {
     await screen.findByRole("heading", { name: "Your media accounts" });
     expect(screen.getByText("as jeremie")).toBeInTheDocument(); // the account's name, not its id
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    expect(
-      await screen.findByRole("heading", { name: "Play with your own RomM account" }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Your own library accounts" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Authorise Portalab/ })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     expect(await screen.findByRole("heading", { name: "How far do you want to play?" })).toBeInTheDocument();
+  });
+
+  it("lets the member sign in to their own Grimmory account once (issue 586)", async () => {
+    window.localStorage.clear();
+    const grimmory = "00000000-0000-0000-0000-000000000005";
+    const { signIns } = backend({
+      access: [
+        {
+          service_id: grimmory,
+          service_name: "Grimmory",
+          state: "none",
+          linked_account: "7",
+          linked_username: "alice",
+          service_account: false,
+          required: true,
+        },
+      ],
+    });
+    show(<WelcomeFlow />);
+    fireEvent.click(await screen.findByRole("button", { name: "Let's go" }));
+    await screen.findByRole("heading", { name: "A face and a name" });
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await screen.findByRole("heading", { name: "Your media accounts" });
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await screen.findByRole("heading", { name: "Your own library accounts" });
+    expect(screen.getByLabelText("Username")).toHaveValue("alice"); // the account linked to them
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "secret-pw" } });
+    fireEvent.click(screen.getByRole("button", { name: "Sign in to Grimmory" }));
+    await waitFor(() => expect(signIns).toEqual([{ username: "alice", password: "secret-pw" }]));
+    await waitFor(() => expect(screen.getByLabelText("Password")).toHaveValue("")); // not kept in the page
   });
 
   it("lets the account's holder make the household's profiles (issue 428)", async () => {

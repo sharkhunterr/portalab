@@ -224,6 +224,35 @@ class UserLink(MediaBase):
     username: Mapped[str | None] = mapped_column(String(200), info=pii("identifier"))
 
 
+class LibraryAccess(MediaBase):
+    """Issue 586: a member's own access to a library (Grimmory), given once by signing in there as
+    themselves — the portal keeps only the tokens the library gave back, encrypted (the secret box), never
+    the password. ``linked`` while it holds, ``expired`` once the library refused it (sign in again); a row
+    without tokens (``none``) only counts the wrong passwords (throttled). Household profiles use their
+    master's. The foreign key to ``identity.users`` is the migration's (it goes with the account)."""
+
+    __tablename__ = "library_access"
+    __table_args__ = (CheckConstraint("state IN ('none', 'linked', 'expired')", name="state"),)
+
+    user_id: Mapped[UUID] = mapped_column(primary_key=True)
+    service_id: Mapped[UUID] = mapped_column(primary_key=True)
+    state: Mapped[str] = mapped_column(String(8), nullable=False)
+    account: Mapped[str | None] = mapped_column(String(200), info=pii("identifier", tombstone="erased"))
+    username: Mapped[str | None] = mapped_column(String(128), info=pii("identifier"))
+    access_token: Mapped[str | None] = mapped_column(
+        String(8192), info=not_personal("an encrypted access token")
+    )
+    access_expires_at: Mapped[datetime | None] = mapped_column(TZDateTime)
+    refresh_token: Mapped[str | None] = mapped_column(
+        String(8192), info=not_personal("an encrypted renewal token")
+    )
+    failures: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    blocked_until: Mapped[datetime | None] = mapped_column(TZDateTime)
+    sessions_at: Mapped[datetime | None] = mapped_column(TZDateTime)  # the latest of their sessions read
+    created_at: Mapped[datetime] = mapped_column(TZDateTime, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(TZDateTime, nullable=False)
+
+
 class PlaybackSession(MediaBase):
     __tablename__ = "playback_sessions"
     __table_args__ = (

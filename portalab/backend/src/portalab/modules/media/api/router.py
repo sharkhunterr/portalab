@@ -289,6 +289,8 @@ class MediaLinkOut(BaseModel):
     verified: bool
     created_at: datetime
     username: str | None = None  # the account's name on the service, when it tells it
+    # issue 587: how the member confirms it themselves — proof, sign_in (issue 586) or admin
+    confirmation: Literal["proof", "sign_in", "admin"] = "admin"
 
 
 class MediaMatchCandidateOut(BaseModel):
@@ -1444,20 +1446,20 @@ async def my_requests_soon(principal: Requester, module: Module) -> dict[str, An
 
 @router.get("/me/media/links", response_model=list[MediaLinkOut])
 async def my_links(principal: User, module: Module) -> list[MediaLinkOut]:
-    return [MediaLinkOut(**vars_of(v)) for v in await module.links.mine(_me(principal))]
+    return [_link(module, v) for v in await module.links.mine(_me(principal))]
 
 
 @router.post("/me/media/links", response_model=MediaLinkOut, status_code=status.HTTP_201_CREATED)
 async def add_link(principal: User, body: MediaLinkIn, module: Module) -> MediaLinkOut:
     view = await module.links.claim(_me(principal), body.service_id, body.external_user_id)
-    return MediaLinkOut(**vars_of(view))
+    return _link(module, view)
 
 
 @router.post("/me/media/links/{link_id}/verify", response_model=MediaLinkOut)
 async def verify_link(
     principal: User, link_id: UUID, body: MediaLinkVerifyIn, module: Module
 ) -> MediaLinkOut:
-    return MediaLinkOut(**vars_of(await module.links.verify(_me(principal), link_id, body.proof)))
+    return _link(module, await module.links.verify(_me(principal), link_id, body.proof))
 
 
 @router.delete("/me/media/links/{link_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -1471,6 +1473,11 @@ def vars_of(view: Any) -> dict[str, Any]:
         name: getattr(view, name)
         for name in ("id", "service_id", "external_user_id", "verified", "created_at", "username")
     }
+
+
+def _link(module: MediaModule, view: Any) -> MediaLinkOut:
+    """A member's link, with how they confirm it themselves (issue 587)."""
+    return MediaLinkOut(**vars_of(view), confirmation=module.links.confirmation(view.service_id))
 
 
 # --- administration --------------------------------------------------------------------------------------

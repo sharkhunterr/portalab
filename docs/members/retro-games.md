@@ -32,6 +32,8 @@ By default, the portal writes your play sessions, saves and states to the RomM a
 2. A code shows, with **« Approve in RomM »**: open it (signed in to RomM with your account) and approve the code.
 3. The card says **« Your games go to your account … »**: from then on your sessions, saves and states go there (a household profile's go to its master's account, labelled with the profile).
 
+Your administrator may require it: until you authorised Portalab, **Play here** asks you to, and you can still play in RomM itself.
+
 The portal only asks RomM for what it does (who you are, your play sessions, saves and states, its device) and keeps the authorisation encrypted. **« Remove the authorisation »** revokes it (in RomM too); revoking it in RomM works as well — the portal then goes back to the shared account and asks you to authorise again.
 
 ## What counts

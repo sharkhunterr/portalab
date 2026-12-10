@@ -21,6 +21,8 @@
   "continue": "Continuer",
   "cta.play": "Jouer ici",
   "cta.resume": "Reprendre",
+  "error.account": "Pour jouer ici, autorisez Portalab une fois sur votre propre compte de la ludothèque — ou jouez directement là-bas.",
+  "error.authorise": "Autoriser mon compte",
   "error.disabled": "Le jeu dans le portail est désactivé.",
   "error.hours": "Ce profil ne peut pas jouer à cette heure-ci.",
   "error.nothing": "Ce jeu ne se joue pas dans le portail : aucun émulateur n'y fait tourner sa console, ou la ludothèque n'a plus son fichier.",

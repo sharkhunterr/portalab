@@ -6,10 +6,10 @@
   (``/api/v1/books/{id}/content?bookType=``) or a comic's pages (``/api/v1/cbx/{id}/pages``,
   ``/api/v1/media/book/{id}/cbx/pages/{n}``).
 
-Grimmory reveals and keeps the progress of the signed-in account only — the one configured on the
-service. So a member's position is read from and written back to Grimmory only when the member's linked
-Grimmory account *is* that one; everyone else's position stays in the portal (``POST /api/v1/books/progress``
-with a ``fileProgress``: a percent from 0 to 100, the position as text).
+Grimmory reveals and keeps the progress of the signed-in account only. A member's position is read from and
+written back to Grimmory as them when they gave the portal their own access (issue 586: their token), or when
+their linked Grimmory account *is* the one configured on the service; otherwise it stays in the portal
+(``POST /api/v1/books/progress`` with a ``fileProgress``: a percent from 0 to 100, the position as text).
 """
 
 from collections.abc import AsyncIterator, Mapping
@@ -178,12 +178,23 @@ def audio_item(book: Mapping[str, Any], info: Mapping[str, Any], *, own: bool) -
 
 
 class _Account:
-    """Whether this channel's account is the service's configured one (whose progress Grimmory keeps)."""
+    """Whose position this channel reads and writes: the member's own (issue 586: ``token``, their own access
+    to Grimmory), or the service's configured account's when the member *is* that account. The files always
+    come through the service's account."""
 
-    def __init__(self, connector: "GrimmoryConnector", service: "ServiceHandle", account: str | None) -> None:
-        self.connector, self.service, self.account = connector, service, account
+    def __init__(
+        self,
+        connector: "GrimmoryConnector",
+        service: "ServiceHandle",
+        account: str | None,
+        token: str | None = None,
+    ) -> None:
+        self.connector, self.service, self.account, self.token = connector, service, account, token
+        self.refused = False  # 586: Grimmory refused the member's access (revoked there): sign in again
 
     async def own(self) -> bool:
+        if self.token:
+            return True
         if self.account is None:
             return False
         return self.account == await self.connector.self_id(self.service)
@@ -220,7 +231,17 @@ class _Account:
             )
 
     async def _book(self, external_id: str) -> Mapping[str, Any]:
-        book = await self.connector.get_json(self.service, f"/api/v1/books/{safe_id(external_id)}")
+        path = f"/api/v1/books/{safe_id(external_id)}"
+        book: Any = None
+        if self.token:  # 586: the book as the member sees it — their own progress in it
+            try:
+                book = await self.connector.member_request(self.service, self.token, "GET", path)
+            except ProviderAuthError:
+                self.token, self.refused = None, True  # their access is gone: the service's account
+            except ProviderNotFound:
+                self.token = None  # not theirs to open there: the service's account, no position of theirs
+        if book is None:
+            book = await self.connector.get_json(self.service, path)
         if not isinstance(book, Mapping):
             raise InvalidPayload("not a Grimmory book")
         return book
@@ -228,20 +249,24 @@ class _Account:
     async def _progress(
         self, book_id: str, file_id: str, position: str, href: str | None, share: float
     ) -> None:
-        await self.connector.request(
-            self.service,
-            "POST",
-            "/api/v1/books/progress",
-            json_body={
-                "bookId": int(book_id) if book_id.isdigit() else book_id,
-                "fileProgress": {
-                    "bookFileId": int(file_id) if file_id.isdigit() else file_id,
-                    "positionData": position,
-                    "positionHref": href,
-                    "progressPercent": round(min(100.0, max(0.0, share * 100)), 2),
-                },
+        body = {
+            "bookId": int(book_id) if book_id.isdigit() else book_id,
+            "fileProgress": {
+                "bookFileId": int(file_id) if file_id.isdigit() else file_id,
+                "positionData": position,
+                "positionHref": href,
+                "progressPercent": round(min(100.0, max(0.0, share * 100)), 2),
             },
-        )
+        }
+        if self.token:  # 586: written as the member, into their own account
+            try:
+                await self.connector.member_request(
+                    self.service, self.token, "POST", "/api/v1/books/progress", json_body=body
+                )
+            except ProviderAuthError:
+                self.refused = True  # their access is gone: kept in the portal, they sign in again
+            return
+        await self.connector.request(self.service, "POST", "/api/v1/books/progress", json_body=body)
 
 
 class AudioChannel(_Account):
@@ -324,13 +349,13 @@ class Listening:
     def __init__(self, connector: "GrimmoryConnector", service: "ServiceHandle") -> None:
         self.connector, self.service = connector, service
 
-    def channel(self, external_user_id: str | None) -> AudioChannel:
-        return AudioChannel(self.connector, self.service, external_user_id)
+    def channel(self, external_user_id: str | None, token: str | None = None) -> AudioChannel:
+        return AudioChannel(self.connector, self.service, external_user_id, token)
 
 
 class Reading:
     def __init__(self, connector: "GrimmoryConnector", service: "ServiceHandle") -> None:
         self.connector, self.service = connector, service
 
-    def channel(self, external_user_id: str | None) -> ReadingChannel:
-        return ReadingChannel(self.connector, self.service, external_user_id)
+    def channel(self, external_user_id: str | None, token: str | None = None) -> ReadingChannel:
+        return ReadingChannel(self.connector, self.service, external_user_id, token)

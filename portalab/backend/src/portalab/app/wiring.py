@@ -293,6 +293,7 @@ def wire_platform(
         blobs=context.blobs,
         visibility=privacy.filter,
         player_key=hmac.new(secret_key, b"portalab.media.player", hashlib.sha256).digest(),
+        secret_box=SecretBox(secret_key),  # issue 586: the members' own access to the libraries
     )
     media.register()
     content = ContentModule(database, capabilities, authz.engine, blobs=context.blobs)

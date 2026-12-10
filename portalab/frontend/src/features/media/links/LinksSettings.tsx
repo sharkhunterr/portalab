@@ -10,6 +10,7 @@ import { SettingsCard, SettingsGrid, SettingsPage } from "../../account/Settings
 import { RetroAccounts } from "../../retro/RetroAccounts";
 import { connectorIcon } from "../../services/connectorIcons";
 import { useLinkActions, useLinks } from "../api";
+import { LibraryAccessCard } from "./LibraryAccess";
 import "../media.css";
 
 /**
@@ -80,7 +81,15 @@ export function LinksSettings() {
                     <Icon name={link.verified ? "check" : "clock"} size={12} />
                     {link.verified ? t("media:links.verified") : t("media:links.unverified")}
                   </span>
-                  {link.verified ? null : (
+                  {link.verified ? null : link.confirmation !== "proof" ? (
+                    <p className="settings-muted">
+                      {t(
+                        link.confirmation === "sign_in"
+                          ? "media:links.confirmSignIn"
+                          : "media:links.confirmAdmin",
+                      )}
+                    </p>
+                  ) : (
                     <form
                       className="settings-fields"
                       onSubmit={(event) => {
@@ -113,6 +122,7 @@ export function LinksSettings() {
             })}
           </ul>
         </SettingsCard>
+        <LibraryAccessCard />
         <RetroAccounts />
         <SettingsCard icon="plus" title={t("account:media.add")} hint={t("account:media.addHint")}>
           <form onSubmit={submit}>

@@ -1,5 +1,5 @@
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import { Icon } from "../../../design-system/components/Icon";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
@@ -72,7 +72,9 @@ export function ReaderPage() {
         ? "disabled"
         : code === "media.books_nothing"
           ? "nothing"
-          : "unavailable";
+          : code === "media.own_access_required"
+            ? "access" // 586: their own account on the library first
+            : "unavailable";
     return (
       <div className="reader-page" data-state="error">
         <div className="player-failure reader-failure" role="alert">
@@ -83,6 +85,11 @@ export function ReaderPage() {
               <button type="button" className="player-pill" data-primary onClick={() => info.refetch()}>
                 {t("media:reader.retry")}
               </button>
+            ) : null}
+            {reason === "access" ? (
+              <Link className="player-pill" data-primary to="/settings/media-accounts">
+                {t("media:reader.signIn")}
+              </Link>
             ) : null}
             <button type="button" className="player-pill" onClick={() => leave(objectId)}>
               {t("media:reader.back")}

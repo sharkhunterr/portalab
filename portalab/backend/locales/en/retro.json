@@ -21,6 +21,8 @@
   "continue": "Continue",
   "cta.play": "Play here",
   "cta.resume": "Resume",
+  "error.account": "To play here, authorise Portalab once on your own account in the game library — or play there.",
+  "error.authorise": "Authorise my account",
   "error.disabled": "Playing games in the portal is switched off.",
   "error.hours": "This profile can't play at this hour.",
   "error.nothing": "This game cannot be played in the portal: no emulator here runs its console, or the library no longer has its file.",

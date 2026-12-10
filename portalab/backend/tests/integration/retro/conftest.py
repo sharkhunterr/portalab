@@ -27,6 +27,7 @@ from portalab.capabilities.retro import (
 from portalab.core.secrets import SecretBox
 from portalab.core.time import FixedClock
 from portalab.modules.retro.module import RetroModule
+from portalab.modules.retro.settings import OWN_ACCOUNT_REQUIRED
 from tests.integration.media.conftest import MediaHarness, client, clock, media  # noqa: F401 — fixtures
 
 
@@ -163,7 +164,9 @@ def retro(media: MediaHarness) -> FakeRetro:  # noqa: F811
 
 
 @pytest.fixture
-def retro_module(media: MediaHarness, clock: FixedClock) -> RetroModule:  # noqa: F811
+async def retro_module(media: MediaHarness, clock: FixedClock) -> RetroModule:  # noqa: F811
+    # 586: these tests play through the library's own account unless a test requires the member's
+    await media.configure(OWN_ACCOUNT_REQUIRED, False)
     module = RetroModule(
         media.database,
         media.ev.full.identity.capabilities,

@@ -11206,6 +11206,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/media/library-access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Library Access
+         * @description Whether the member reads and listens as themselves in each library that offers a sign-in.
+         */
+        get: operations["library_access_api_v1_media_library_access_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/media/library-access/{service_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign In Library
+         * @description The member signs in to the library as themselves: the password is relayed once, never kept.
+         */
+        post: operations["sign_in_library_api_v1_media_library_access__service_id__post"];
+        /** Forget Library Access */
+        delete: operations["forget_library_access_api_v1_media_library_access__service_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/media/listen/{ticket}/position": {
         parameters: {
             query?: never;
@@ -18688,6 +18729,47 @@ export interface components {
             /** Level */
             level: number;
         };
+        /** LibraryAccessIn */
+        LibraryAccessIn: {
+            /**
+             * Password
+             * Format: password
+             */
+            password: string;
+            /** Username */
+            username: string;
+        };
+        /** LibraryAccessOut */
+        LibraryAccessOut: {
+            /** Linked Account */
+            linked_account?: string | null;
+            /** Linked Username */
+            linked_username?: string | null;
+            /**
+             * Required
+             * @default false
+             */
+            required: boolean;
+            /**
+             * Service Account
+             * @default false
+             */
+            service_account: boolean;
+            /**
+             * Service Id
+             * Format: uuid
+             */
+            service_id: string;
+            /** Service Name */
+            service_name?: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "none" | "linked" | "expired";
+            /** Username */
+            username?: string | null;
+        };
         /** LiftIn */
         LiftIn: {
             /** Id */
@@ -19606,6 +19688,12 @@ export interface components {
         };
         /** MediaLinkOut */
         MediaLinkOut: {
+            /**
+             * Confirmation
+             * @default admin
+             * @enum {string}
+             */
+            confirmation: "proof" | "sign_in" | "admin";
             /**
              * Created At
              * Format: date-time
@@ -22109,6 +22197,11 @@ export interface components {
             interval: number;
             /** Pending Until */
             pending_until?: string | null;
+            /**
+             * Required
+             * @default false
+             */
+            required: boolean;
             /**
              * Service Id
              * Format: uuid
@@ -46006,6 +46099,90 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["KeywordsOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    library_access_api_v1_media_library_access_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryAccessOut"][];
+                };
+            };
+        };
+    };
+    sign_in_library_api_v1_media_library_access__service_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                service_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LibraryAccessIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryAccessOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    forget_library_access_api_v1_media_library_access__service_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                service_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

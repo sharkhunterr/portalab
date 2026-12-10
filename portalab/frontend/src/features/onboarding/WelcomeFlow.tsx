@@ -29,6 +29,7 @@ import { HouseholdEconomyChoice } from "../household/HouseholdEconomy";
 import { ProfileEditor } from "../household/ProfileEditor";
 import { ProfileFace } from "../household/ProfilePicker";
 import { useLinks } from "../media/api";
+import { LibraryAccessList, toSignIn, useLibraryAccess } from "../media/links/LibraryAccess";
 import { RetroAccountList, useRetroAccounts } from "../retro/RetroAccounts";
 import { completeStep, MISSIONS_KEY, startTour, useWelcome, WELCOME_EVENT } from "./api";
 import { PlayScale } from "./PlayScale";
@@ -51,7 +52,7 @@ const STEPS = [
   "profile",
   "pin",
   "accounts",
-  "retro",
+  "libraries",
   "household",
   "policy",
   "family",
@@ -74,7 +75,7 @@ const ART: Record<Step, string> = {
   profile: "user",
   pin: "lock",
   accounts: "link",
-  retro: "joystick",
+  libraries: "library",
   household: "home",
   policy: "coins",
   family: "users",
@@ -159,6 +160,13 @@ export function WelcomeFlow() {
     .filter((a) => myLinks.some((l) => l.verified && l.service_id === a.service_id))
     .map((a) => a.service_id);
   const toAuthorise = retroAccounts.some((a) => mapped.includes(a.service_id) && a.state !== "linked");
+  // issue 586: the libraries a member signs in to with their own account (Grimmory) — those that concern them
+  const access = useLibraryAccess(open && !profile);
+  const accessItems = Array.isArray(access.data) ? access.data : [];
+  const libraries = accessItems
+    .filter((a) => !a.service_account && (a.required || a.linked_account))
+    .map((a) => a.service_id);
+  const toSign = accessItems.some(toSignIn);
   // issue 428: the account's holder makes its household's profiles here (not a profile itself)
   const session = useHouseholdSession(open && !profile);
   const family = Boolean(session.data?.enabled) && !profile;
@@ -171,7 +179,10 @@ export function WelcomeFlow() {
       (s !== "household" || !made || step === "household") &&
       (!["policy", "family", "rules"].includes(s) || made) &&
       (s !== "presence" || presence.available) &&
-      (s !== "retro" || (!profile && mapped.length > 0 && (toAuthorise || step === "retro"))) &&
+      (s !== "libraries" ||
+        (!profile &&
+          (mapped.length > 0 || libraries.length > 0) &&
+          (toAuthorise || toSign || step === "libraries"))) &&
       !(profile && (s === "accounts" || s === "presence")) &&
       (s !== "pin" || profile), // issue 446: a profile's own PIN, its master's account is its master's
   );
@@ -241,8 +252,13 @@ export function WelcomeFlow() {
                 <Accounts titleId={titleId} nav={<Nav onBack={back} onNext={next} />} />
               ) : null}
 
-              {step === "retro" ? (
-                <RetroStep titleId={titleId} only={mapped} nav={<Nav onBack={back} onNext={next} />} />
+              {step === "libraries" ? (
+                <LibrariesStep
+                  titleId={titleId}
+                  games={mapped}
+                  books={libraries}
+                  nav={<Nav onBack={back} onNext={next} />}
+                />
               ) : null}
               {step === "household" ? (
                 <HouseholdAsk titleId={titleId} onMade={() => setStep("policy")} onNone={afterHousehold} />
@@ -902,13 +918,32 @@ function Ready({
 
 /** Issue 426: play with one's own RomM account — the code approved in RomM, once (the administrator mapped
  * this member to an account there). */
-function RetroStep({ titleId, only, nav }: { titleId: string; only: readonly string[]; nav: ReactNode }) {
+/** Issues 426 and 586: the member's own accounts in the libraries the administrator linked them to — signed
+ * in once (books: Grimmory), or Portalab authorised there (games: RomM) — so that what they read and play in
+ * the portal is theirs there too. */
+function LibrariesStep({
+  titleId,
+  games,
+  books,
+  nav,
+}: {
+  titleId: string;
+  games: readonly string[];
+  books: readonly string[];
+  nav: ReactNode;
+}) {
   const t = useT();
   return (
     <>
-      <DialogPrimitive.Title id={titleId}>{t("onboarding:retro.title")}</DialogPrimitive.Title>
-      <p className="onboarding-welcome__lead">{t("onboarding:retro.lead")}</p>
-      <RetroAccountList only={only} />
+      <DialogPrimitive.Title id={titleId}>{t("onboarding:libraries.title")}</DialogPrimitive.Title>
+      <p className="onboarding-welcome__lead">{t("onboarding:libraries.lead")}</p>
+      {books.length ? <LibraryAccessList only={books} /> : null}
+      {games.length ? (
+        <>
+          <p className="onboarding-welcome__lead">{t("onboarding:retro.lead")}</p>
+          <RetroAccountList only={games} />
+        </>
+      ) : null}
       {nav}
     </>
   );

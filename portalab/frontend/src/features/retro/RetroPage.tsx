@@ -158,6 +158,7 @@ function reasonOf(error: unknown): string {
   const code = error instanceof ApiError ? error.code : undefined;
   if (code === "retro.disabled") return "disabled";
   if (code === "retro.not_playable") return "nothing";
+  if (code === "retro.own_account_required") return "account"; // 586: authorise Portalab there first
   if (code === "household.screen_time_up")
     return error instanceof ApiError && ["hours", "slot"].includes(String(error.extensions.reason))
       ? String(error.extensions.reason) // 432: outside its spans, or the span's time spent
@@ -395,6 +396,11 @@ export function RetroPage() {
               >
                 {t("retro:retry")}
               </button>
+            ) : null}
+            {reason === "account" ? (
+              <a className="player-pill" data-primary href="/settings/media-accounts">
+                {t("retro:error.authorise")}
+              </a>
             ) : null}
             <button type="button" className="player-pill" onClick={() => leave(objectId)}>
               {t("retro:back")}

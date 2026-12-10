@@ -12,7 +12,7 @@ from uuid import UUID
 from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
 
-from portalab.capabilities.media import ACCOUNTS, PLAYBACK, unwrap
+from portalab.capabilities.media import ACCOUNTS, MEMBER_ACCESS, PLAYBACK, unwrap
 from portalab.capabilities.registry import CapabilityRegistry
 from portalab.core.db import Database
 from portalab.core.errors import Conflict, ValidationFailed
@@ -62,6 +62,20 @@ class UserLinkService:
         except Exception:
             return None
         return next((p.provider for p in providers if p.instance_ref == str(service_id)), None)
+
+    def confirmation(self, service_id: UUID) -> str:
+        """Issue 587: how a member confirms a link to this service themselves — ``proof`` (the service checks
+        what the member gives), ``sign_in`` (they sign in to it as themselves, issue 586), or ``admin`` (an
+        administrator confirms it: the service cannot tell)."""
+        if getattr(self._playback(service_id), "verify_user", None) is not None:
+            return "proof"
+        try:
+            providers = self.capabilities.system_providers(MEMBER_ACCESS)
+        except Exception:
+            providers = []
+        if any(p.instance_ref == str(service_id) for p in providers):
+            return "sign_in"
+        return "admin"
 
     async def mine(self, user: UUID) -> list[LinkView]:
         async with self.database.session() as session:
@@ -149,6 +163,56 @@ class UserLinkService:
                     raise LinkUnverified("The service did not confirm this account.")
             row.verified = True
             await attribute(uow.session, row.service_id, row.external_user_id, row.user_id)
+            return _view(row)
+
+    async def confirm(
+        self, user: UUID, service_id: UUID, external_user_id: str, username: str | None = None
+    ) -> LinkView:
+        """Issue 586: the member proved this account is theirs (they signed in to it): their link to it,
+        verified — their own unverified claim of another account replaced, someone else's unverified claim
+        of this one dropped; an account already verified for someone else stays theirs."""
+        external = external_user_id.strip()[:200]
+        async with self.database.unit_of_work() as uow:
+            taken = (
+                await uow.session.execute(
+                    select(UserLink)
+                    .where(UserLink.service_id == service_id, UserLink.external_user_id == external)
+                    .with_for_update()
+                )
+            ).scalar_one_or_none()
+            if taken is not None and taken.user_id != user:
+                if taken.verified:
+                    raise LinkTaken("This account is already linked to another member.")
+                await uow.session.delete(taken)
+                await uow.session.flush()
+                taken = None
+            row = (
+                await uow.session.execute(
+                    select(UserLink)
+                    .where(UserLink.user_id == user, UserLink.service_id == service_id)
+                    .with_for_update()
+                )
+            ).scalar_one_or_none()
+            if row is not None and row.external_user_id != external:
+                if row.verified:
+                    raise LinkTaken("Another account of this service is linked to you.")
+                previous = row.external_user_id
+                row.external_user_id = external
+                await attribute(uow.session, service_id, previous, None)
+            if row is None:
+                row = UserLink(
+                    user_id=user,
+                    service_id=service_id,
+                    external_user_id=external,
+                    verified=True,
+                    created_at=utc_now(self.clock),
+                )
+                uow.session.add(row)
+            row.verified = True
+            if username:
+                row.username = username[:200]
+            await uow.session.flush()
+            await attribute(uow.session, service_id, external, user)
             return _view(row)
 
     async def remove(self, user: UUID, link_id: UUID) -> None:

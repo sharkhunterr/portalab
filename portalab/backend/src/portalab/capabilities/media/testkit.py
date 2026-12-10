@@ -17,7 +17,7 @@ import base64
 from collections.abc import AsyncIterator, Mapping, Sequence
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from portalab.capabilities.connector_sdk import SourceRecord
@@ -30,12 +30,14 @@ from portalab.capabilities.media import (
     LibraryPayload,
     MediaExtras,
     MediaPlayback,
+    MemberGrant,
     PlayableItem,
     ReadableBook,
     ReadingPosition,
     RequestPayload,
     RequestService,
     ResumePoint,
+    SourceActivity,
     SourceHistoryItem,
     SourcePlayback,
     SourceRequest,
@@ -396,6 +398,7 @@ class FakeChannel:
 
 
 # --- #20, #21: listening and reading -------------------------------------------------------------------
+REVOKED = "revoked"  # 586: the fake member token the library refuses
 AUDIO_BYTES = bytes(range(256)) * 4  # a 1 KiB « audio file »
 
 
@@ -406,13 +409,19 @@ class FakeAudio:
 
     calls: list[tuple[str | None, str, Any]] = field(default_factory=list)
 
-    def channel(self, external_user_id: str | None) -> "FakeAudioChannel":
-        return FakeAudioChannel(self, external_user_id)
+    def channel(self, external_user_id: str | None, token: str | None = None) -> "FakeAudioChannel":
+        return FakeAudioChannel(self, external_user_id, token)
 
 
 class FakeAudioChannel:
-    def __init__(self, owner: FakeAudio, account: str | None) -> None:
-        self.owner, self.account = owner, account
+    """586: with a member's ``token`` the channel is theirs (``refused`` when the token is ``revoked``)."""
+
+    def __init__(self, owner: FakeAudio, account: str | None, token: str | None = None) -> None:
+        self.owner, self.account, self.token = owner, account, token
+        self.refused = token == REVOKED
+        if token and not self.refused:
+            self.account = "owner"  # their own access: the service keeps their position
+        self.owner.calls.append((self.account, "channel", token))
 
     async def own(self) -> bool:
         return self.account == "owner"
@@ -466,13 +475,19 @@ class FakeReading:
 
     calls: list[tuple[str | None, str, Any]] = field(default_factory=list)
 
-    def channel(self, external_user_id: str | None) -> "FakeReadingChannel":
-        return FakeReadingChannel(self, external_user_id)
+    def channel(self, external_user_id: str | None, token: str | None = None) -> "FakeReadingChannel":
+        return FakeReadingChannel(self, external_user_id, token)
 
 
 class FakeReadingChannel:
-    def __init__(self, owner: FakeReading, account: str | None) -> None:
-        self.owner, self.account = owner, account
+    """586: as :class:`FakeAudioChannel` for reading."""
+
+    def __init__(self, owner: FakeReading, account: str | None, token: str | None = None) -> None:
+        self.owner, self.account, self.token = owner, account, token
+        self.refused = token == REVOKED
+        if token and not self.refused:
+            self.account = "owner"
+        self.owner.calls.append((self.account, "channel", token))
 
     async def own(self) -> bool:
         return self.account == "owner"
@@ -517,3 +532,55 @@ class FakeReadingChannel:
     async def report(self, book: ReadableBook, position: ReadingPosition) -> None:
         if self.account == "owner":
             self.owner.calls.append((self.account, "report", (position.format, position.position)))
+
+
+# --- issue 586: a member's own access to a library ---------------------------------------------------------
+@dataclass
+class FakeMemberAccess:
+    """``media.member_access``: ``users`` maps a username to ``(password, account id)``; the service's own
+    account is ``service_account``. Access tokens last ``lifetime``; ``refresh`` rotates the refresh token
+    (an old one is refused, like Grimmory's); ``sessions_of`` maps an account to its sessions."""
+
+    users: dict[str, tuple[str, str]] = field(default_factory=dict)
+    service_account: str = "owner"
+    lifetime: timedelta = timedelta(hours=1)
+    sessions_of: dict[str, list[SourceActivity]] = field(default_factory=dict)
+    calls: list[tuple[str, Any]] = field(default_factory=list)
+    _refresh: dict[str, str] = field(default_factory=dict)  # live refresh token -> account
+    _seq: int = 0
+
+    def _grant(self, account: str, username: str | None) -> MemberGrant:
+        self._seq += 1
+        refresh = f"refresh-{account}-{self._seq}"
+        self._refresh = {k: v for k, v in self._refresh.items() if v != account}
+        self._refresh[refresh] = account
+        return MemberGrant(
+            account=account,
+            username=username,
+            access_token=f"access-{account}-{self._seq}",
+            access_expires_at=datetime.now(UTC) + self.lifetime,
+            refresh_token=refresh,
+        )
+
+    async def sign_in(self, username: str, password: str) -> MemberGrant:
+        self.calls.append(("sign_in", username))
+        known = self.users.get(username)
+        if known is None or known[0] != password:
+            raise ProviderAuthError("refused")
+        return self._grant(known[1], username)
+
+    async def refresh(self, refresh_token: str) -> MemberGrant:
+        self.calls.append(("refresh", refresh_token))
+        account = self._refresh.get(refresh_token)
+        if account is None:
+            raise ProviderAuthError("refused")
+        return self._grant(account, None)
+
+    async def is_service_account(self, account: str) -> bool:
+        return account == self.service_account
+
+    async def sessions(self, access_token: str, account: str, since: datetime | None) -> list[SourceActivity]:
+        self.calls.append(("sessions", (account, since)))
+        if not access_token.startswith(f"access-{account}-"):
+            raise ProviderAuthError("not this account's token")
+        return [s for s in self.sessions_of.get(account, []) if since is None or s.started_at >= since]

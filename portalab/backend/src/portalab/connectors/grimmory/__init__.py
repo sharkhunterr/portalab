@@ -10,6 +10,9 @@
 * ``service.accounts``: Grimmory users (administrator account needed; otherwise the configured one).
 * ``service.health_probe``: an authenticated round trip.
 * ``media.audio`` (#20) and ``media.reading`` (#21): listening and reading in the portal (:mod:`.books`).
+* ``media.member_access`` (issue 586): a member signs in once with their own Grimmory account; the portal
+  keeps only the tokens Grimmory gives back (never the password) and reads and writes as them — their
+  position, their own sessions (which Grimmory shows to their account only).
 
 Authentication: a Grimmory username (configuration) and password (secret) exchanged for a short-lived
 bearer token (``POST /api/v1/auth/login``), renewed before it expires or when refused.
@@ -38,14 +41,16 @@ from portalab.capabilities.media import (
     AUDIO,
     ITEM_LINKS,
     LIBRARY,
+    MEMBER_ACCESS,
     PEOPLE,
     READING,
     ActivityPage,
+    MemberGrant,
     PersonRecord,
     ServiceAccount,
     SourceActivity,
 )
-from portalab.capabilities.results import InvalidPayload, ProviderAuthError
+from portalab.capabilities.results import InvalidPayload, ProviderAuthError, ProviderNotFound
 from portalab.connectors.grimmory.books import Listening, Reading
 from portalab.connectors.http_base import (
     LIBRARY_LISTING_BYTES,
@@ -65,6 +70,22 @@ MARGIN_S = 30
 QUIET = timedelta(minutes=10)
 RECENT = timedelta(days=30)  # #386: a sitting this old never earns anything: its book is not read again
 PROGRESS_FORMATS = ("audiobook", "epub", "pdf", "cbx")
+
+
+MEMBER_BOOKS = 50  # 586: a member's books read lately, whose sessions are read in one run
+
+
+def expires_at(body: Any) -> float:
+    """When a Grimmory access token expires (epoch seconds), however its answer tells it."""
+    try:
+        expires = float((body.get("expires") if isinstance(body, Mapping) else None) or 3600)
+    except (TypeError, ValueError):
+        expires = 3600.0
+    if expires > 10**10:  # milliseconds since the epoch
+        return expires / 1000
+    if expires > 10**9:  # seconds since the epoch
+        return expires
+    return time.time() + max(60.0, expires)  # a lifetime in seconds
 
 
 class GrimmoryConfig(BaseConfig):
@@ -283,6 +304,7 @@ class GrimmoryConnector(HttpConnector):
         binding(AUDIO),
         binding(READING),
         binding(PEOPLE),
+        binding(MEMBER_ACCESS),
     )
     status_path = "/api/v1/libraries"
     public_path = "/api/v1/healthcheck"
@@ -310,18 +332,7 @@ class GrimmoryConnector(HttpConnector):
         token = body.get("accessToken") if isinstance(body, Mapping) else None
         if not token:
             raise ProviderAuthError("Grimmory refused the credentials")
-        try:
-            expires = float(body.get("expires") or 3600)
-        except (TypeError, ValueError):
-            expires = 3600.0
-        now = time.time()
-        if expires > 10**10:  # milliseconds since the epoch
-            expires_at = expires / 1000
-        elif expires > 10**9:  # seconds since the epoch
-            expires_at = expires
-        else:  # a lifetime in seconds
-            expires_at = now + max(60.0, expires)
-        self._tokens[service.service_id] = (str(token), expires_at)
+        self._tokens[service.service_id] = (str(token), expires_at(body))
 
     async def _ensure(self, service: ServiceHandle) -> None:
         token = self._tokens.get(service.service_id)
@@ -347,6 +358,29 @@ class GrimmoryConnector(HttpConnector):
             await self._login(service)  # the token may have been revoked: one fresh attempt
             return await super().request(service, method, path, **call)
 
+    async def member_request(
+        self,
+        service: ServiceHandle,
+        token: str,
+        method: str,
+        path: str,
+        *,
+        params: Mapping[str, Any] | None = None,
+        json_body: Any = None,
+        max_bytes: int | None = None,
+    ) -> Any:
+        """586: a call as a member, with their own access token (never the service's account)."""
+        return await HttpConnector.request(
+            self,
+            service,
+            method,
+            path,
+            params=params,
+            json_body=json_body,
+            headers={"Authorization": f"Bearer {token}"},
+            max_bytes=max_bytes,
+        )
+
     async def get_bytes(self, service: ServiceHandle, path: str, **params: Any) -> bytes:
         await self._ensure(service)
         try:
@@ -364,15 +398,20 @@ class GrimmoryConnector(HttpConnector):
         return isinstance(public, Mapping) and ("status" in public or "version" in public)
 
     # --- library --------------------------------------------------------------------------------------
-    async def books(self, service: ServiceHandle) -> list[Mapping[str, Any]]:
+    async def books(self, service: ServiceHandle, token: str | None = None) -> list[Mapping[str, Any]]:
+        """Every book — as the service's account, or as a member (586: ``token``, the books they may open,
+        with their own last reading)."""
+        # #92: the descriptions too (Grimmory leaves them out of its list otherwise)
+        params = {"stripForListView": "false", "withDescription": "true"}
+        if token:
+            return _content(
+                await self.member_request(
+                    service, token, "GET", "/api/v1/books", params=params, max_bytes=LIBRARY_LISTING_BYTES
+                )
+            )
         return _content(
             await self.request(
-                service,
-                "GET",
-                "/api/v1/books",
-                # #92: the descriptions too (Grimmory leaves them out of its list otherwise)
-                params={"stripForListView": "false", "withDescription": "true"},
-                max_bytes=LIBRARY_LISTING_BYTES,
+                service, "GET", "/api/v1/books", params=params, max_bytes=LIBRARY_LISTING_BYTES
             )
         )
 
@@ -440,6 +479,8 @@ class GrimmoryConnector(HttpConnector):
             return _Authors(self, service)
         if capability == READING:
             return Reading(self, service)
+        if capability == MEMBER_ACCESS:
+            return _Members(self, service)
         return None
 
 
@@ -466,19 +507,22 @@ class _Sessions:
     """Sessions are listed per book: the backfill walks every book (a page of books per call); then only
     the books read since the last run when Grimmory tells when a book was last read."""
 
-    def __init__(self, connector: GrimmoryConnector, service: ServiceHandle) -> None:
-        self.connector, self.service = connector, service
+    def __init__(
+        self, connector: GrimmoryConnector, service: ServiceHandle, token: str | None = None
+    ) -> None:
+        self.connector, self.service, self.token = connector, service, token
+
+    async def _get(self, path: str, **params: Any) -> Any:
+        """As the service's account — or as the member whose sessions these are (586)."""
+        if self.token:
+            return await self.connector.member_request(self.service, self.token, "GET", path, params=params)
+        return await self.connector.get_json(self.service, path, **params)
 
     async def _sessions(self, book_id: str) -> list[Mapping[str, Any]]:
         out: list[Mapping[str, Any]] = []
         for page in range(50):
             rows = _content(
-                await self.connector.get_json(
-                    self.service,
-                    f"/api/v1/reading-sessions/book/{book_id}",
-                    page=page,
-                    size=SESSION_PAGE,
-                )
+                await self._get(f"/api/v1/reading-sessions/book/{book_id}", page=page, size=SESSION_PAGE)
             )
             out.extend(rows)
             if len(rows) < SESSION_PAGE:
@@ -496,8 +540,8 @@ class _Sessions:
         if last is None or now - last > RECENT:
             return None
         try:
-            full = await self.connector.get_json(self.service, f"/api/v1/books/{safe_id(book['id'])}")
-        except (ConnectionError, InvalidPayload):
+            full = await self._get(f"/api/v1/books/{safe_id(book['id'])}")
+        except (ConnectionError, InvalidPayload, ProviderNotFound):
             return None
         return book_progress(full) if isinstance(full, Mapping) else None
 
@@ -525,6 +569,76 @@ class _Sessions:
             total=len(books),  # progress counts books: sessions are read book by book
             position=min(end, len(books)),
         )
+
+    async def member(self, account: str, since: datetime | None) -> list[SourceActivity]:
+        """586: a member's own sittings — the books they read (Grimmory tells when each one was last read by
+        them), at most :data:`MEMBER_BOOKS` a run, the most recently read first."""
+        read = [
+            (when, b)
+            for b in await self.connector.books(self.service, self.token)
+            if b.get("id") is not None and (when := parse_time(b.get("lastReadTime"))) is not None
+        ]
+        if since is not None:
+            read = [(when, b) for when, b in read if when >= since]
+        read.sort(key=lambda pair: pair[0], reverse=True)
+        items: list[SourceActivity] = []
+        now = datetime.now(UTC)
+        for _, book in read[:MEMBER_BOOKS]:
+            sessions = await self._sessions(safe_id(book["id"]))
+            for activity in sittings(sessions, book, account, now, await self._progress(book, sessions, now)):
+                if since is None or activity.started_at >= since:
+                    items.append(activity)
+        return items
+
+
+class _Members:
+    """586: a member's own access — signed in once (the password goes to Grimmory, never kept), then the
+    tokens Grimmory gives back (``/api/v1/auth/login``, ``/api/v1/auth/refresh``)."""
+
+    def __init__(self, connector: GrimmoryConnector, service: ServiceHandle) -> None:
+        self.connector, self.service = connector, service
+
+    async def _grant(self, body: Any) -> MemberGrant:
+        token = body.get("accessToken") if isinstance(body, Mapping) else None
+        if not token:
+            raise ProviderAuthError("Grimmory refused this account")
+        me = await self.connector.member_request(self.service, str(token), "GET", "/api/v1/users/me")
+        if not isinstance(me, Mapping) or me.get("id") is None:
+            raise InvalidPayload("Grimmory did not say who this account is")
+        refresh = body.get("refreshToken")
+        return MemberGrant(
+            account=str(me["id"]),
+            username=str(me.get("username") or "")[:128] or None,
+            access_token=str(token),
+            access_expires_at=datetime.fromtimestamp(expires_at(body), UTC),
+            refresh_token=str(refresh) if refresh else None,
+        )
+
+    async def sign_in(self, username: str, password: str) -> MemberGrant:
+        body = await HttpConnector.request(
+            self.connector,
+            self.service,
+            "POST",
+            "/api/v1/auth/login",
+            json_body={"username": username, "password": password},
+        )
+        return await self._grant(body)
+
+    async def refresh(self, refresh_token: str) -> MemberGrant:
+        body = await HttpConnector.request(
+            self.connector,
+            self.service,
+            "POST",
+            "/api/v1/auth/refresh",
+            json_body={"refreshToken": refresh_token},
+        )
+        return await self._grant(body)
+
+    async def is_service_account(self, account: str) -> bool:
+        return account == await self.connector.self_id(self.service)
+
+    async def sessions(self, access_token: str, account: str, since: datetime | None) -> list[SourceActivity]:
+        return await _Sessions(self.connector, self.service, access_token).member(account, since)
 
 
 class _Accounts:

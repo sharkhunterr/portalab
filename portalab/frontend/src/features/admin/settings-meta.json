@@ -639,6 +639,10 @@
     "advanced": false,
     "group": "media"
   },
+  "media.books.ownAccessRequired": {
+    "advanced": false,
+    "group": "media"
+  },
   "media.discovery.newDays": {
     "advanced": false,
     "group": "media"
@@ -1206,6 +1210,10 @@
   "privacy.retention.technical.days": {
     "advanced": true,
     "group": "security"
+  },
+  "retro.ownAccountRequired": {
+    "advanced": false,
+    "group": "media"
   },
   "search.historyEnabled": {
     "advanced": false,

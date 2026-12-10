@@ -549,5 +549,7 @@
   "tours.household.requests.title": "Access requests",
   "tours.household.requests.text": "A profile asks for a title kept from it: allow it for good, for a day, or decline.",
   "tours.household.done.title": "Your household, your rules",
-  "tours.household.done.text": "Everything changes at any time, from My household."
+  "tours.household.done.text": "Everything changes at any time, from My household.",
+  "libraries.title": "Your own library accounts",
+  "libraries.lead": "What you read and play in the portal can be yours in the libraries too: your place, your sessions, your statistics. Sign in once with your own account — your password is never kept by the portal."
 }

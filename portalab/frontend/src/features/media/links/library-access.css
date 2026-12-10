@@ -1,0 +1,15 @@
+/* issue 586 — a member's own access to a library: signed in once, with their own account */
+.library-access {
+  flex-wrap: wrap;
+}
+.library-access__form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  align-items: end;
+  gap: var(--space-2);
+  inline-size: 100%;
+}
+.library-access__note {
+  grid-column: 1 / -1;
+  margin: 0;
+}

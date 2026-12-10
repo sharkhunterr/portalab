@@ -57,6 +57,7 @@ TECHNICAL = "media.technical"  # #354: a title's files and streams in its media 
 STREAMING = "media.streaming"  # 027 (#2): the portal's own player, fed by the service's transcoder
 AUDIO = "media.audio"  # #20: audiobooks (then music) played in the portal, relayed with byte ranges
 READING = "media.reading"  # #21: books read in the portal (EPUB, PDF, comic book archives)
+MEMBER_ACCESS = "media.member_access"  # issue 586: a member's own sign-in to a library (Grimmory)
 RADIO = "media.radio"  # issue 168: a radio station of the homelab — listen, see what plays, ask for a song
 CLEANUP = "media.cleanup"  # #57: titles a cleanup tool will delete, and keeping one (Maintainerr)
 IMAGE_SEARCH = "media.image_search"  # issue 229: images found on the web (a self-hosted SearXNG)
@@ -1475,8 +1476,10 @@ class AudioChannel(Protocol):
 
 @runtime_checkable
 class MediaAudio(Protocol):
-    def channel(self, external_user_id: str | None) -> AudioChannel:
-        """The channel of one account on the service (``None``: the service's own account)."""
+    def channel(self, external_user_id: str | None, token: str | None = None) -> AudioChannel:
+        """The channel of one account on the service (``None``: the service's own account). ``token``
+        (issue 586): the member's own access to the service — their position is then read and written as
+        them; the files still come through the service's account."""
         ...
 
 
@@ -1592,7 +1595,50 @@ class ReadingChannel(Protocol):
 
 @runtime_checkable
 class MediaReading(Protocol):
-    def channel(self, external_user_id: str | None) -> ReadingChannel: ...
+    def channel(self, external_user_id: str | None, token: str | None = None) -> ReadingChannel:
+        """As :meth:`MediaAudio.channel` (``token``: the member's own access, issue 586)."""
+        ...
+
+
+# --- issue 586: a member's own access to a library ----------------------------------------------------------
+@dataclass(frozen=True, slots=True)
+class MemberGrant:
+    """What a library gives the portal once a member signed in there as themselves — never their password:
+    a short-lived access token and, when the library has one, the token that renews it."""
+
+    account: str  # the member's account id in the library (what the account links name)
+    username: str | None
+    access_token: str
+    access_expires_at: datetime
+    refresh_token: str | None = None
+    refresh_expires_at: datetime | None = None
+
+
+@runtime_checkable
+class MemberAccess(Protocol):
+    """Issue 586: a member signs in to the library once; the portal then reads and writes as them (their
+    reading position, their sessions in their statistics)."""
+
+    async def sign_in(self, username: str, password: str) -> MemberGrant:
+        """The password goes to the library and is forgotten; refused: ``ProviderAuthError``."""
+        ...
+
+    async def refresh(self, refresh_token: str) -> MemberGrant:
+        """A new access (and, when the library rotates it, a new refresh token); refused or expired there:
+        ``ProviderAuthError`` — the member signs in again."""
+        ...
+
+    async def is_service_account(self, account: str) -> bool:
+        """Whether ``account`` is the one the service itself is configured with (its holder needs no access
+        of their own: the service's is theirs)."""
+        ...
+
+    async def sessions(
+        self, access_token: str, account: str, since: datetime | None
+    ) -> Sequence[SourceActivity]:
+        """The member's own reading and listening sessions since ``since`` (``None``: all of them), as the
+        library keeps them for their account (``external_user_id``: ``account``)."""
+        ...
 
 
 DIGEST = "media.digest"
@@ -1687,6 +1733,7 @@ SPECS: tuple[CapabilitySpec, ...] = (
     _spec(STREAMING, MediaStreaming, "Play a title in the portal, transcoded by its service (027)"),
     _spec(AUDIO, MediaAudio, "Listen to an audiobook in the portal, relayed with byte ranges (#20)"),
     _spec(READING, MediaReading, "Read a book in the portal: EPUB, PDF, comic book archives (#21)"),
+    _spec(MEMBER_ACCESS, MemberAccess, "A member's own sign-in to a library: their position, sessions (586)"),
     _spec(RADIO, RadioStation, "A radio station of the homelab: listen, what plays, ask for a song (168)"),
     _spec(CLEANUP, MediaCleanup, "Titles a cleanup tool will delete, and keeping one (#57)"),
     _spec(IMAGE_SEARCH, ImageSearch, "Images found on the web for a query, fetched safely (issue 229)"),

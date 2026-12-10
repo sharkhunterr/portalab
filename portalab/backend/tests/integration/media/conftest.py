@@ -22,6 +22,7 @@ from portalab.capabilities.search import SearchRegistry
 from portalab.core.authz_port import Principal
 from portalab.core.blobstore import FileSystemBlobStore
 from portalab.core.db import Database
+from portalab.core.secrets import SecretBox
 from portalab.core.time import FixedClock
 from portalab.modules.administration.config.service import Change
 from portalab.modules.media.module import MediaModule
@@ -118,6 +119,7 @@ async def media(database: Database, tmp_path: Path, clock: FixedClock) -> MediaH
         search=search,
         categories=categories,
         observables=ObservableRegistry(),
+        secret_box=SecretBox(b"media-tests-key-0123456789abcdef"),  # 586: the members' own access
     )
     module.register()
     return MediaHarness(ev, module, types, sinks, widgets, search, blocks, categories)

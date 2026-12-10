@@ -9,17 +9,18 @@ ticket and reports its position.
 
 from collections.abc import AsyncIterator
 from contextlib import AsyncExitStack
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Header, Path, Query, status
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, SecretStr
 
 from portalab.capabilities.media import AudioPosition, ReadingPosition, StreamBody
 from portalab.core.authorization import require
 from portalab.core.authz_port import Principal
 from portalab.modules.media.api.router import Module, _me
+from portalab.modules.media.books.access import AccessState
 from portalab.modules.media.permissions import MEDIA_PLAY
 
 router = APIRouter(prefix="/api/v1", tags=["media"])
@@ -295,3 +296,56 @@ async def read_position(
         seconds=body.seconds,
         seq=body.seq,
     )
+
+
+# --- issue 586: each member's own access to a library -----------------------------------------------------
+class LibraryAccessOut(BaseModel):
+    service_id: UUID
+    service_name: str | None = None
+    state: Literal["none", "linked", "expired"]
+    username: str | None = None  # the account signed in
+    linked_account: str | None = None  # the account the administrator linked to the member
+    linked_username: str | None = None
+    service_account: bool = False  # the member's account is the library's own: nothing to sign in
+    required: bool = False  # the administrator requires it to read and listen in the portal
+
+
+class LibraryAccessIn(BaseModel):
+    username: str = Field(min_length=1, max_length=128)
+    password: SecretStr = Field(min_length=1, max_length=512)
+
+
+def _access(state: AccessState, required: bool) -> LibraryAccessOut:
+    return LibraryAccessOut(
+        service_id=state.service_id,
+        service_name=state.service_name,
+        state=state.state,
+        username=state.username,
+        linked_account=state.linked_account,
+        linked_username=state.linked_username,
+        service_account=state.service_account,
+        required=required,
+    )
+
+
+@router.get("/media/library-access", response_model=list[LibraryAccessOut])
+async def library_access(principal: Reader, module: Module) -> list[LibraryAccessOut]:
+    """Whether the member reads and listens as themselves in each library that offers a sign-in."""
+    required = module.config.books_own_access_required
+    return [_access(state, required) for state in await module.access.states(principal)]
+
+
+@router.post("/media/library-access/{service_id}", response_model=LibraryAccessOut)
+async def sign_in_library(
+    principal: Reader, module: Module, service_id: UUID, body: LibraryAccessIn
+) -> LibraryAccessOut:
+    """The member signs in to the library as themselves: the password is relayed once, never kept."""
+    state = await module.access.sign_in(
+        principal, service_id, body.username, body.password.get_secret_value()
+    )
+    return _access(state, module.config.books_own_access_required)
+
+
+@router.delete("/media/library-access/{service_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def forget_library_access(principal: Reader, module: Module, service_id: UUID) -> None:
+    await module.access.unlink(principal, service_id)

@@ -82,7 +82,13 @@ function MiniPlayer() {
           <small>
             {listen.status === "error"
               ? t(
-                  `media:listen.error.${listen.error === "media.books_disabled" ? "disabled" : "unavailable"}`,
+                  `media:listen.error.${
+                    listen.error === "media.books_disabled"
+                      ? "disabled"
+                      : listen.error === "media.own_access_required"
+                        ? "access"
+                        : "unavailable"
+                  }`,
                 )
               : chapter
                 ? chapter.title

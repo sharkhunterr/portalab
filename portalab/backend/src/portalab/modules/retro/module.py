@@ -15,6 +15,7 @@ from portalab.core.jobs.registry import JobRegistry
 from portalab.core.secrets import SecretBox
 from portalab.core.time import Clock
 from portalab.modules.retro import permissions as _permissions  # noqa: F401 — declares its permissions
+from portalab.modules.retro import settings as _settings  # noqa: F401 — declares its settings
 from portalab.modules.retro.accounts import AccountService
 from portalab.modules.retro.saves import SaveService
 from portalab.modules.retro.service import RetroService

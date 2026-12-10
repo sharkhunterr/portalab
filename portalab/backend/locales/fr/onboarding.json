@@ -549,5 +549,7 @@
   "tours.household.requests.title": "Les demandes d'accès",
   "tours.household.requests.text": "Un profil demande un titre qui lui est fermé : autorise-le pour de bon, pour un jour, ou refuse.",
   "tours.household.done.title": "Ton foyer, tes règles",
-  "tours.household.done.text": "Tout se change à tout moment, depuis Mon foyer."
+  "tours.household.done.text": "Tout se change à tout moment, depuis Mon foyer.",
+  "libraries.title": "Tes comptes de bibliothèque",
+  "libraries.lead": "Ce que tu lis et joues dans le portail peut aussi être à toi dans les bibliothèques : ta progression, tes sessions, tes statistiques. Connecte-toi une fois avec ton propre compte — ton mot de passe n'est jamais conservé par le portail."
 }

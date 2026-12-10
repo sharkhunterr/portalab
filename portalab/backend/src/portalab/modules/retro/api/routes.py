@@ -430,9 +430,10 @@ class RetroAccountOut(BaseModel):
     approve_url: str | None = None
     pending_until: datetime | None = None
     interval: int = 5
+    required: bool = False  # 586: the administrator requires it to play in the portal
 
 
-def _account(state: AccountState) -> RetroAccountOut:
+def _account(state: AccountState, required: bool = False) -> RetroAccountOut:
     return RetroAccountOut(
         service_id=state.service_id,
         service_name=state.service_name,
@@ -443,13 +444,15 @@ def _account(state: AccountState) -> RetroAccountOut:
         approve_url=state.approve_url,
         pending_until=state.pending_until,
         interval=state.interval,
+        required=required,
     )
 
 
 @router.get("/accounts", response_model=list[RetroAccountOut])
 async def retro_accounts(principal: Player, module: Module) -> list[RetroAccountOut]:
     """Whether the member's sessions and saves go to their own account in each library."""
-    return [_account(state) for state in await module.accounts.states(principal)]
+    required = await module.service.own_account_required()
+    return [_account(state, required) for state in await module.accounts.states(principal)]
 
 
 @router.post("/accounts/{service_id}", response_model=RetroAccountOut)

@@ -77,6 +77,7 @@ from portalab.core.event_port import EventPublisher
 from portalab.core.jobs.periodic import register_periodic
 from portalab.core.jobs.queue import enqueue
 from portalab.core.jobs.registry import JobRegistry
+from portalab.core.secrets import SecretBox
 from portalab.core.time import Clock, utc_now
 from portalab.core.visibility_port import VisibilityFilter
 from portalab.modules.media import permissions as _permissions  # noqa: F401 — declares permissions
@@ -84,6 +85,7 @@ from portalab.modules.media import settings as _settings  # noqa: F401 — decla
 from portalab.modules.media.attention import FeedAttention, RequestsAttention
 from portalab.modules.media.availability.service import AvailabilityService
 from portalab.modules.media.backup import CATCH_UP_JOB, MediaLeftOut
+from portalab.modules.media.books.access import LibraryAccessService
 from portalab.modules.media.books.service import BookService
 from portalab.modules.media.cards import MediaCardSources
 from portalab.modules.media.catalog import CatalogPort, CatalogQuery
@@ -242,6 +244,7 @@ class MediaModule:
         observables: ObservableRegistry = default_observables,
         player_key: bytes | None = None,
         assistant_tools: AIToolRegistry = default_ai_tools,
+        secret_box: SecretBox | None = None,
     ) -> None:
         self.assistant_tools = assistant_tools  # issue 171: the assistant's media tools
         self.database = database
@@ -387,6 +390,9 @@ class MediaModule:
             threshold=self.threshold,  # #386: finished where the administrator says, as everywhere
             clock=clock,
         )
+        # issue 586: each member's own access to the libraries (their tokens kept encrypted)
+        self.access = LibraryAccessService(database, capabilities, self.links, secret_box, clock=clock)
+        self.books.access = self.access
 
     # --- configuration ---------------------------------------------------------------------------------
     def _config_reader(self) -> Any | None:
@@ -754,6 +760,10 @@ class MediaModule:
         async def watch_parties() -> None:  # spec 033: reminders, and the parties whose screening came
             await self.watch_parties.tick()
 
+        async def member_sessions() -> None:  # issue 586: what members read in the library as themselves
+            if await self.access.sync_sessions(self.ingestor.store):
+                await self.ingestor.echoes()
+
         return [
             self.start,
             register_periodic(jobs, self.database, POLL_JOB, timedelta(seconds=15), poll, owner=OWNER),
@@ -792,6 +802,15 @@ class MediaModule:
             ),
             register_periodic(
                 jobs, self.database, "media.books_sweep", timedelta(minutes=5), sittings, owner=OWNER
+            ),
+            register_periodic(
+                jobs,
+                self.database,
+                "media.member_sessions",
+                timedelta(minutes=30),
+                member_sessions,
+                owner=OWNER,
+                timeout_seconds=1800,
             ),
             register_periodic(
                 jobs,

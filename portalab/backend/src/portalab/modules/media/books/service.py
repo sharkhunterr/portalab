@@ -6,8 +6,11 @@
   pages go through the portal under a signed ticket (:mod:`.tickets`): no address or token of the service
   reaches the browser.
 * **Where the member stopped.** Kept in the portal for every member (``media.book_positions``, per
-  format), and written back to the service when it keeps this member's progress (Grimmory: the member is
-  linked to the account configured on the service). Opening again resumes from the latest of the two.
+  format), and written back to the service when it keeps this member's progress (Grimmory: the member gave
+  the portal their own access — issue 586, :mod:`.access` — or is linked to the account configured on the
+  service). Opening again resumes from the latest of the two.
+* **Their own access, required.** When the administrator requires it (``media.books.ownAccessRequired``), a
+  member without their own access to a library that offers one opens its books there, not in the portal.
 * **Activity.** Listening and reading publish the same ``media.playback_*`` events as a film watched on
   Plex: the history, « Continue », the statistics and the rewards follow without anything new.
 """
@@ -40,6 +43,7 @@ from portalab.core.db import Database
 from portalab.core.errors import Forbidden, NotFound, PortalError, Unavailable
 from portalab.core.event_port import EventPublisher, SubjectRef
 from portalab.core.time import Clock, utc_now
+from portalab.modules.media.books.access import OwnAccessRequired
 from portalab.modules.media.books.tickets import LIFETIME_S, BookTicket, books_key, read, sign
 from portalab.modules.media.links.household import link_holder
 from portalab.modules.media.models import BookPosition, SourceItem, UserLink
@@ -137,6 +141,7 @@ class BookService:
         self.key = books_key(key)
         self.threshold = threshold
         self.clock = clock
+        self.access: Any = None  # 586: the members' own access to the libraries (:mod:`.access`)
 
     def _ends(self, kind: str, share: float | None) -> bool:
         """#386: read or listened to the end — the administrator's threshold for the kind
@@ -198,11 +203,41 @@ class BookService:
             ).scalar_one_or_none()
         return str(account) if account else None
 
-    def _channel(self, capability: str, service_id: UUID | str, account: str | None) -> Any:
+    def _channel(
+        self, capability: str, service_id: UUID | str, account: str | None, token: str | None = None
+    ) -> Any:
         provider = self._providers(capability).get(str(service_id))
         if provider is None:
             raise BooksFailed("This library is not available.")
-        return provider[0].channel(account)
+        return provider[0].channel(account, token) if token else provider[0].channel(account)
+
+    async def _token(self, user: UUID, service_id: UUID) -> str | None:
+        """586: the member's own access token in the library, when they gave one."""
+        if self.access is None:
+            return None
+        try:
+            token: str | None = await self.access.token_for(user, service_id)
+        except Exception:
+            return None
+        return token
+
+    async def _allowed(self, user: UUID, service_id: UUID, account: str | None, capability: str) -> None:
+        """586: the administrator may require the member's own access to read or listen in the portal."""
+        if self.access is None or not self.config().books_own_access_required:
+            return
+        if await self.access.own_access(user, service_id, account) is False:
+            raise OwnAccessRequired(
+                "Sign in to your own account on this library to read here, or open the book there.",
+                extensions={
+                    "service_id": str(service_id),
+                    "service_name": self._providers(capability).get(str(service_id), (None, None))[1],
+                },
+            )
+
+    async def _refused(self, user: UUID, service_id: UUID, channel: Any) -> None:
+        """586: the library refused the member's own access (revoked there): signed in again from now on."""
+        if self.access is not None and getattr(channel, "refused", False):
+            await self.access.refused(user, service_id)
 
     def _ticket(
         self, user: UUID, source: SourceItem, account: str | None, mode: str, file: str | None = None
@@ -241,8 +276,11 @@ class BookService:
         self._enabled("listen")
         source = await self._source(object_id, "audiobook", AUDIO)
         account = await self._account(user, source.service_id)
-        channel = self._channel(AUDIO, source.service_id, account)
+        await self._allowed(user, source.service_id, account, AUDIO)
+        token = await self._token(user, source.service_id)
+        channel = self._channel(AUDIO, source.service_id, account, token)
         item: AudioItem = await _call(channel.item(source.external_id))
+        await self._refused(user, source.service_id, channel)
         mine = (await self._positions(user, object_id)).get(AUDIO_FORMAT)
         kept = (
             AudioPosition(
@@ -305,7 +343,9 @@ class BookService:
             position_s=position_s,
             duration_s=duration_s,
         )
-        channel = self._channel(AUDIO, ticket.service, ticket.account)
+        channel = self._channel(
+            AUDIO, ticket.service, ticket.account, await self._token(user, ticket.service)
+        )
         item = AudioItem(
             external_id=ticket.item, kind="audiobook", title="", duration_s=duration_s, file_ref=ticket.file
         )
@@ -315,14 +355,19 @@ class BookService:
                 AudioPosition(position_s=position_s, track=track, percent=1.0 if finished else share),
             )
         )
+        await self._refused(user, ticket.service, channel)
 
     # --- reading (#21) ------------------------------------------------------------------------------------
     async def read(self, user: UUID, object_id: UUID) -> Reading:
         self._enabled("read")
         source = await self._source(object_id, "book", READING)
         account = await self._account(user, source.service_id)
-        channel = self._channel(READING, source.service_id, account)
+        await self._allowed(user, source.service_id, account, READING)
+        channel = self._channel(
+            READING, source.service_id, account, await self._token(user, source.service_id)
+        )
         book: ReadableBook = await _call(channel.book(source.external_id))
+        await self._refused(user, source.service_id, channel)
         theirs = {p.format: p for p in book.positions}
         resume: dict[str, ReadingPosition] = {}
         for name, row in (await self._positions(user, object_id)).items():
@@ -410,7 +455,9 @@ class BookService:
             position_s=seconds,  # a book's « position » in the activity: the time spent reading it
             duration_s=None,
         )
-        channel = self._channel(READING, ticket.service, ticket.account)
+        channel = self._channel(
+            READING, ticket.service, ticket.account, await self._token(user, ticket.service)
+        )
         book = ReadableBook(external_id=ticket.item, title="")
         await _call(
             channel.report(
@@ -418,6 +465,7 @@ class BookService:
                 ReadingPosition(format=format, position=position, percent=share, file_ref=file_ref),
             )
         )
+        await self._refused(user, ticket.service, channel)
 
     # --- keeping and publishing ---------------------------------------------------------------------------
     async def _record(

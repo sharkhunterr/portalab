@@ -13,6 +13,7 @@ from sqlalchemy import select
 from portalab.core.authz_port import Principal
 from portalab.core.time import FixedClock
 from portalab.modules.retro.models import LibraryAccount
+from portalab.modules.retro.settings import OWN_ACCOUNT_REQUIRED
 from tests.integration.identity.helpers import login
 from tests.integration.media.conftest import MediaHarness, users
 from tests.integration.retro.conftest import FakeRetro
@@ -122,3 +123,28 @@ async def test_a_refused_authorisation_and_profiles(
     saves = (await _sitting(client, ids["Super Metroid"]))["saves_path"]
     await client.put(f"{saves}states/1", content=b"LEA")
     assert (retro.copies[-1]["account"], retro.copies[-1]["labels"]) == ("member-token", ["Portalab", "Léa"])
+
+
+async def test_the_administrator_may_require_the_members_own_account(
+    app: FastAPI, client: httpx.AsyncClient, media: MediaHarness, retro: FakeRetro
+) -> None:
+    """586: required, a member who did not authorise Portalab plays in the library itself; once they did,
+    here — and a household profile with its master's authorisation."""
+    await media.configure(OWN_ACCOUNT_REQUIRED, True)
+    await users(app, media, "zoe")
+    ids = await _games(media)
+    await login(client, "zoe")
+    assert (await client.get("/api/v1/retro/accounts")).json()[0]["required"] is True
+    refused = await client.post(f"/api/v1/retro/games/{ids['Super Metroid']}/sittings")
+    assert refused.status_code == 403
+    body = refused.json()
+    assert (body["code"], body["service_id"]) == ("retro.own_account_required", SERVICE)
+
+    await _authorise(client, retro)
+    assert (await _sitting(client, ids["Super Metroid"]))["id"]
+
+    # revoked there: required again
+    retro.revoked.add("member-token")
+    await client.delete(f"/api/v1/retro/accounts/{SERVICE}")
+    again = await client.post(f"/api/v1/retro/games/{ids['Super Metroid']}/sittings")
+    assert again.json()["code"] == "retro.own_account_required"

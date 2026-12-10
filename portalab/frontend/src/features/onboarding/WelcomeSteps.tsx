@@ -64,7 +64,15 @@ export function Accounts({ titleId, nav }: { titleId: string; nav: ReactNode }) 
                 <Icon name={link.verified ? "check" : "clock"} size={14} />
                 {link.verified ? t("media:links.verified") : t("media:links.unverified")}
               </span>
-              {link.verified ? null : (
+              {link.verified ? null : link.confirmation !== "proof" ? (
+                <span className="onboarding-accounts__who">
+                  {t(
+                    link.confirmation === "sign_in"
+                      ? "media:links.confirmSignIn"
+                      : "media:links.confirmAdmin",
+                  )}
+                </span>
+              ) : (
                 <form
                   className="onboarding-accounts__proof"
                   onSubmit={(event) => {

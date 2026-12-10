@@ -263,13 +263,19 @@ On a book, **Read** opens the reader full screen; once started, the button becom
 
 **Read on …** also opens the book in your library service.
 
+### Your own library account
+
+The library (Grimmory) keeps a reading position and reading sessions for each of its accounts. To have yours there too, sign in once with **your own** Grimmory account: *Settings › Media accounts*, card **My library accounts**, your username and password, **Sign in to Grimmory** (the welcome offers it too). Your position then follows you between the portal and Grimmory, and what you read in Grimmory itself counts in your statistics. Your password goes to Grimmory and is never kept by the portal; **Sign out** forgets your access.
+
+Your administrator may require it: until you signed in, **Read** and **Listen** then ask you to sign in, and **Read on Grimmory** still opens the book there. If your access ends (your password changed in Grimmory, for instance), the card says so: sign in again. A household profile reads with its master's account.
+
 ## Listening to audiobooks
 
 On an audiobook, **Listen** (or **Resume**) starts playback in a bar at the bottom of the screen. It keeps playing while you move around the portal.
 
 **Expand the player** shows the cover and more controls: skip back and forward, **Chapters** with previous and next chapter, **Speed**, a **Sleep timer** (a number of minutes or **End of the chapter**) and **Bookmarks** (**Add a bookmark**).
 
-> **Note** — Your position is always kept in the portal. If the library service does not know it, the player says so: link your account to keep both in sync.
+> **Note** — Your position is always kept in the portal. If the library service does not know it, the player says so: sign in with your own library account to keep both in sync.
 
 ## The radio
 
