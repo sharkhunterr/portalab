@@ -29,6 +29,8 @@ from portalab.modules.identity.services.oidc import OidcService
 from portalab.modules.identity.services.onboarding import OnboardingService
 from portalab.modules.identity.services.participants import register_participants
 from portalab.modules.identity.services.password import PasswordChangeService
+from portalab.modules.identity.services.password_reset import KIND as PASSWORD_RESET_JOB
+from portalab.modules.identity.services.password_reset import PasswordResetService
 from portalab.modules.identity.services.profile import AVATAR_GC_JOB, ProfileService, collect_avatar_blob
 from portalab.modules.identity.services.profile_accounts import ProfileAccountsService
 from portalab.modules.identity.services.registration import RegistrationService, VerificationChannel
@@ -56,6 +58,10 @@ class IdentityModule:
         self.mfa = MfaService(ctx, self.auth)  # issue 408: the second factor
         self.step_up = StepUpService(ctx, self.auth, self.mfa, self.oidc)  # issue 280: prove it again
         self.passwords = PasswordChangeService(ctx, self.auth, self.hasher, self.sessions)
+        # issue 588: « Forgot password? » by e-mail (off by default)
+        self.password_reset = PasswordResetService(
+            ctx, self.hasher, self.sessions, self.throttle, self.accounts
+        )
         self.registration = RegistrationService(ctx, self.accounts, self.hasher, self.onboarding, channel)
         self.api_tokens = ApiTokenService(ctx)  # issue 585
         self.bootstrap = IdentityBootstrap(ctx, self.accounts, self.hasher, self.onboarding)
@@ -93,6 +99,9 @@ class IdentityModule:
         async def expire_export(payload: dict[str, Any]) -> None:
             await self.exports.expire(UUID(str(payload["export_id"])))
 
+        async def password_reset(payload: dict[str, Any]) -> None:
+            await self.password_reset.deliver(payload)
+
         async def avatar_gc(payload: dict[str, Any]) -> None:
             await collect_avatar_blob(self.ctx, str(payload["blob"]))
 
@@ -117,6 +126,11 @@ class IdentityModule:
             (BUILD_JOB, build_export, "no-op unless the export is still queued"),
             (EXPIRE_JOB, expire_export, "no-op once expired"),
             (AVATAR_GC_JOB, avatar_gc, "deleting an absent or re-referenced blob is a no-op"),
+            (
+                PASSWORD_RESET_JOB,
+                password_reset,
+                "a rerun replaces the account's one link; capped by the account's throttle",
+            ),
             (verification_expiry.KIND, expiry_sweep, "re-selects due accounts; guarded transitions"),
             (dormancy.KIND, dormancy_sweep, "re-checks activity under row lock"),
             (sessions_prune.KIND, prune_sweep, "deletes by cutoff; repeatable"),

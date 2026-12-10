@@ -31,13 +31,16 @@ def sources_consumer(send: Send) -> Consumer:
 
             user = UUID(envelope.subject_id)
             action = envelope.type.split(".", 1)[1]
+            # issue 588: a password reset by e-mail is always confirmed by e-mail too (if it was not them, the
+            # message tells them what to do)
+            recovery = envelope.type == "user.password_changed" and envelope.payload.get("by") == "reset"
             await send(
                 CommunicationRequest(
-                    category="account.security",
+                    category="account.recovery" if recovery else "account.security",
                     template_key=f"notifications:account.{action}",
                     audience=Users((user,)),
                     dedup_key=f"account:{envelope.event_id}",
-                    priority="high",
+                    priority="critical" if recovery else "high",
                     source="event",
                     source_ref=str(envelope.event_id),
                     # issue 407: each security event stands alone (never merged into another one)

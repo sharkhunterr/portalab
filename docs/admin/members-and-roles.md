@@ -30,7 +30,7 @@ Each account has a state:
 - **Invite a member**: a login, a display name and an optional e-mail. The member receives a link to choose a password; share it as you like (message, e-mail…). It works once and expires; **New link** makes another.
 - **Edit** changes the display name, the e-mail and the roles. The User role is implicit; the Admin role is handed over only by transfer.
 - **Suspend** and **Reactivate**.
-- **Password** (on the member's card, **Profile & roles**): set a new password for a member who signs in with a password of their own — forgotten, or to see the portal as they do. Confirm with your own password; every session of the member is signed out and the change is recorded in the audit log (never the password itself). Share the new password with them yourself. It is not offered on your own card (use **Change my password**), and the Admin's password and the accounts of the single sign-on are changed elsewhere (an Admin who forgot their password gets a new one on the server: `docker compose run --rm portalab admin reset-password --login <login>`).
+- **Password** (on the member's card, **Profile & roles**): set a new password for a member who signs in with a password of their own — forgotten, or to see the portal as they do. Confirm with your own password; every session of the member is signed out and the change is recorded in the audit log (never the password itself). Share the new password with them yourself. It is not offered on your own card (use **Change my password**), and the Admin's password and the accounts of the single sign-on are changed elsewhere (an Admin who forgot their password gets a new one on the server: `docker compose run --rm portalab admin reset-password --login <login>`). Members can also reset a forgotten password themselves by e-mail when you turn it on (see [Forgotten passwords](#forgotten-passwords-forgot-password)).
 - **API tokens** (your own account, **Security**, administrators only): for a script or a diagnosis that calls the portal as you with the header `Authorization: Bearer <token>`. Give it a name, **Read only** (it can only look) or **Full**, and a validity (7, 30, 90 or 365 days, or none). Creating one asks you to confirm it is you (unless you just did); the token is shown once — copy it then — and only its fingerprint is kept. Each token shows when it expires and when it was last used; **Revoke** stops it at once. A suspended account's tokens stop working too.
 - **Two-step verification** (on the member's card): when a member lost their phone and their recovery codes, turn their second factor off. Confirm with your own password; the member is told and can turn it back on from their account. It is not offered on your own card, and the Admin's is turned off from their own account only.
 - **Delete** starts the deletion: the account waits for the *Account deletion delay*, during which you can **Cancel deletion**; **Confirm deletion (after the legal delay)** finishes it. The Admin account cannot be deleted: transfer the Admin role first.
@@ -62,6 +62,23 @@ In Configuration, area Accounts:
 | *Password length*, *Password hashing strength* | Local password policy. |
 | *Idle session expiry*, *Maximum session length* | Sessions. |
 | *Verification link validity*, *Data export availability* | Links and exports. |
+
+### Forgotten passwords (« Forgot password? »)
+
+Off by default. In Configuration, area Authentication, section *Forgotten passwords*:
+
+| Setting | What it does |
+|---|---|
+| *« Forgot password? » by e-mail* | Shows **Forgot password?** on the sign-in page: the member gives their login or e-mail address and receives a link to choose a new password. It can only be turned on once the e-mail sending **and** the portal's public address are set (*Communication*): the link is built from that address, never from the address the request came in on. If e-mail stops working later, the link disappears from the sign-in page by itself. |
+| *Validity of a reset link (minutes)* | 30 minutes by default, 5 minutes to 2 hours. |
+
+What it does and does not do:
+
+- **Who can use it**: a local account (a password of its own) with an e-mail address, activated (by its invitation link or by you), active or dormant. Never the **Admin** (the server's command line stays their way: `docker compose run --rm portalab admin reset-password --login <login>`, so that a stolen mailbox cannot take the portal over), never an account linked to the **single sign-on** (its provider's own recovery), a **household profile**, or a suspended, deleted or invited account. Members cannot change their own e-mail address: the address you set on their card is the one the link goes to.
+- **Always the same answer**: whatever is typed, the page says « if an account matches, an e-mail was sent », after the same time. Whether an account matched is only decided afterwards, by the worker (keep the `worker` container running, as for every e-mail).
+- **The link**: works once, for the time set above; asking again replaces the previous link; changing the password by any other way (the member, you, a previous reset) or changing the member's e-mail address makes it worthless. Only a fingerprint of it is kept.
+- **Limits**: five requests per network address, then a growing wait (up to 15 minutes); three e-mails per account, then a growing wait too, so nobody's mailbox gets flooded; wrong links tried from one address are held back as well.
+- **After the reset**: the password policy applies, **every session** of the member is signed out, the reset is recorded in the audit log (`identity.password_reset`, sensitive), and the member is told on the portal **and by e-mail** (*Account recovery* notifications cannot be turned off), with what to do if it was not them. A second factor (two-step verification) stays on: the reset does not bypass it.
 
 ### Household profiles
 

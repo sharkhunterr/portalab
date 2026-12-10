@@ -31,6 +31,25 @@ class VerifyRequest(Strict):
     password: str | None = Field(default=None, max_length=1024)
 
 
+class PasswordResetRequest(Strict):
+    """Issue 588: « Forgot password? » — the login or the e-mail address of the account."""
+
+    identifier: str = Field(min_length=1, max_length=320)
+
+
+class PasswordResetConfirm(Strict):
+    """Issue 588: the link's token (sent in the body, never in an address) and the new password."""
+
+    token: str = Field(min_length=16, max_length=128)
+    password: str = Field(min_length=1, max_length=1024)
+
+
+class PasswordResetStatus(BaseModel):
+    """Issue 588: whether the sign-in page offers « Forgot password? »."""
+
+    enabled: bool
+
+
 class PasswordConfirmation(Strict):
     password: str = Field(min_length=1, max_length=1024)
 

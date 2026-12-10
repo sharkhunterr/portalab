@@ -591,6 +591,14 @@
     "advanced": false,
     "group": "authentication"
   },
+  "identity.passwordReset.enabled": {
+    "advanced": false,
+    "group": "authentication"
+  },
+  "identity.passwordReset.tokenMinutes": {
+    "advanced": false,
+    "group": "authentication"
+  },
   "identity.registrationMode": {
     "advanced": false,
     "group": "members"

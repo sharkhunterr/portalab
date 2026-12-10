@@ -23,6 +23,7 @@ from portalab.modules.identity.models import (
     AccountStateHistory,
     Credential,
     OnboardingProgress,
+    PasswordResetToken,
     Profile,
     ProfileField,
     User,
@@ -42,7 +43,14 @@ class IdentityErasureParticipant:
     async def erase(self, user_id: UUID, mode: ErasureMode) -> None:
         async with self.ctx.database.unit_of_work() as uow:
             session = uow.session
-            for model in (Credential, UserSession, VerificationToken, ProfileField, OnboardingProgress):
+            for model in (
+                Credential,
+                UserSession,
+                VerificationToken,
+                PasswordResetToken,
+                ProfileField,
+                OnboardingProgress,
+            ):
                 await session.execute(delete(model).where(model.user_id == user_id))
             profile = await session.get(Profile, user_id, with_for_update=True)
             avatar_key = profile.avatar_blob_key if profile else None

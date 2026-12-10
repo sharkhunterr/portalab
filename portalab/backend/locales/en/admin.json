@@ -2509,5 +2509,10 @@
   "widgetPacks.shop": "Shop",
   "widgetPacks.sold": "{price} coins · {rarity}",
   "widgetPacks.title": "Widgets",
-  "widgetPacks.what": "What it is"
+  "widgetPacks.what": "What it is",
+  "config.authentication.recovery": "Forgotten passwords",
+  "setting.identity.passwordReset.enabled.label": "« Forgot password? » by e-mail",
+  "setting.identity.passwordReset.enabled.hint": "A member who forgot their password gets a one-time link by e-mail from the sign-in page. Needs the e-mail sending and the portal's public address (Communication). Only local accounts with an address, never the Admin (the command line: portalab admin reset-password) nor the accounts of the single sign-on. Every session is signed out after a reset.",
+  "setting.identity.passwordReset.tokenMinutes.label": "Validity of a reset link (minutes)",
+  "setting.identity.passwordReset.tokenMinutes.hint": "How long the e-mailed link works, from 5 minutes to 2 hours (30 by default). It works once, and a new request replaces it."
 }

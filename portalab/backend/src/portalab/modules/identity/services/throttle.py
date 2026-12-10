@@ -27,11 +27,13 @@ def throttle_key(identifier: str, client_prefix: str | None) -> str:
     return hashlib.sha256(material.encode("utf-8")).hexdigest()
 
 
-def delay_after(failures: int) -> timedelta:
-    if failures < FREE_ATTEMPTS:
+def delay_after(
+    failures: int, *, free_attempts: int = FREE_ATTEMPTS, base_delay: timedelta = BASE_DELAY
+) -> timedelta:
+    if failures < free_attempts:
         return timedelta(0)
-    exponent = min(failures - FREE_ATTEMPTS, 20)  # bounded: no overflow under a sustained attack
-    delay: timedelta = min(BASE_DELAY * (2**exponent), MAX_DELAY)
+    exponent = min(failures - free_attempts, 20)  # bounded: no overflow under a sustained attack
+    delay: timedelta = min(base_delay * (2**exponent), MAX_DELAY)
     return delay
 
 
@@ -42,7 +44,17 @@ class LoginThrottleService:
             return None
         return row.blocked_until
 
-    async def record_failure(self, session: AsyncSession, key: str, now: datetime) -> datetime | None:
+    async def record_failure(
+        self,
+        session: AsyncSession,
+        key: str,
+        now: datetime,
+        *,
+        free_attempts: int = FREE_ATTEMPTS,
+        base_delay: timedelta = BASE_DELAY,
+    ) -> datetime | None:
+        """Count one attempt on ``key``; issue 588: the password reset counts its requests on keys of its own
+        with a stricter allowance (``free_attempts``, ``base_delay``)."""
         row = await session.get(LoginThrottle, key, with_for_update=True)
         if row is None:
             await session.execute(
@@ -56,7 +68,7 @@ class LoginThrottleService:
             row.failures = 0
             row.window_start = now
         row.failures += 1
-        delay = delay_after(row.failures)
+        delay = delay_after(row.failures, free_attempts=free_attempts, base_delay=base_delay)
         row.blocked_until = now + delay if delay else None
         await session.flush()
         return row.blocked_until

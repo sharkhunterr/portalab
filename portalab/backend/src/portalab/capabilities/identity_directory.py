@@ -15,6 +15,7 @@ CAPABILITY = "identity.directory"
 CONTACT = "identity.contact"
 MEMBERS = "identity.members"
 VERIFICATION_CHANNEL = "identity.verification_channel"
+PASSWORD_RESET_MAIL = "identity.password_reset_mail"  # noqa: S105 — a capability name, not a secret
 ACCOUNTS = "identity.accounts"
 
 AccountState = Literal[
@@ -102,6 +103,30 @@ VERIFICATION_SPEC = CapabilitySpec(
     protocol=VerificationChannel,
     multi_provider=False,
     description="Delivers verification and invitation tokens (e-mail by Notifications 010).",
+)
+
+
+@runtime_checkable
+class PasswordResetMail(Protocol):
+    """Issue 588: how a « Forgot password? » link reaches a member (implemented by Notifications' e-mail
+    channel). ``ready``: e-mail sending is on and the portal's public address is set (the link is built
+    from it, never from a request). ``deliver`` sends the link to the account's ``address`` (identity
+    checked it may receive one), naming its ``login``, in the member's language; it returns whether the
+    message left (the token is never stored nor logged on the way)."""
+
+    async def ready(self) -> bool: ...
+
+    async def deliver(
+        self, user_id: UUID, token: str, expires_at: datetime, *, address: str, login: str
+    ) -> bool: ...
+
+
+PASSWORD_RESET_SPEC = CapabilitySpec(
+    name=PASSWORD_RESET_MAIL,
+    version="1.0",
+    protocol=PasswordResetMail,
+    multi_provider=False,
+    description="Delivers password reset links by e-mail (Notifications 010) when e-mail is set up.",
 )
 
 

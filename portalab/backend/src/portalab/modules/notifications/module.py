@@ -15,7 +15,7 @@ from portalab.capabilities.events import (
     default_consumers,
     default_event_types,
 )
-from portalab.capabilities.identity_directory import VERIFICATION_CHANNEL
+from portalab.capabilities.identity_directory import PASSWORD_RESET_MAIL, VERIFICATION_CHANNEL
 from portalab.capabilities.navigation.attention import ATTENTION
 from portalab.capabilities.notifications import (
     EMAIL_IMAGES,
@@ -52,6 +52,7 @@ from portalab.modules.notifications.attention import AnnouncementsAttention
 from portalab.modules.notifications.automation import register_action, register_banner_actions
 from portalab.modules.notifications.channels.email import EMAIL_JOB, EmailChannel, EmailVerificationChannel
 from portalab.modules.notifications.channels.icons import EmailIcons
+from portalab.modules.notifications.channels.recovery import EmailPasswordResetMail
 from portalab.modules.notifications.events import register_event_types
 from portalab.modules.notifications.fanout.service import FanOut
 from portalab.modules.notifications.maintenance.reminders import JOB as REMINDER_JOB
@@ -75,6 +76,15 @@ BUILTIN = (
     # administrator keeps or drops the e-mail
     ("system.operations", "notifications:category.operations", "high", ("portal", "email"), (), True),
     ("account.security", "notifications:category.security", "high", ("portal", "email"), ("portal",), False),
+    # issue 588: a password reset by e-mail is always confirmed on the portal and by e-mail
+    (
+        "account.recovery",
+        "notifications:category.recovery",
+        "critical",
+        ("portal", "email"),
+        ("portal", "email"),
+        False,
+    ),
     ("communications.broadcast", "notifications:category.broadcast", "normal", ("portal",), (), True),
     # 027: an announcement the administrator chose to e-mail (members may still turn it off)
     (
@@ -198,6 +208,7 @@ class NotificationsModule:
             (NOTIFY, self, "notifications"),
             (SEND_ALERT, AlertPort(self), "notifications"),
             (VERIFICATION_CHANNEL, EmailVerificationChannel(self.email), "notifications.email"),
+            (PASSWORD_RESET_MAIL, EmailPasswordResetMail(self.email), "notifications.email"),  # issue 588
         ):
             if not self.capabilities.system_providers(name):
                 self.capabilities.provide(name, provider, instance_ref=ref, owner=OWNER)

@@ -23,6 +23,7 @@ TABLES = {
     "export_jobs",
     "security_blocks",  # 028: the intrusion guard's blocks, kept across restarts
     "api_tokens",  # 585: personal API tokens
+    "password_reset_tokens",  # issue 588: « Forgot password? » links (hashed, one per account)
     "external_identities",  # 027: single sign-on accounts linked to members
     "oidc_logins",  # 027: single sign-ons in progress
     "totp_factors",  # issue 408: the second factor, its recovery codes and the sign-ins waiting on it

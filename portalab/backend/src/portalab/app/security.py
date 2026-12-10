@@ -215,6 +215,9 @@ ANONYMOUS_PATHS = frozenset(
         "/api/v1/auth/oidc/callback",
         "/api/v1/auth/register",
         "/api/v1/auth/verify",
+        # issue 588: « Forgot password? » (whether offered, the request, the link's use)
+        "/api/v1/auth/password-reset",
+        "/api/v1/auth/password-reset/confirm",
         "/api/v1/auth/deletion/cancel",
         "/api/v1/admin/first-run",
         # issue 247: a new portal's arrival wizard brings a backup in (answered only until it is set up)
@@ -239,7 +242,14 @@ SETUP_PATHS = frozenset(p for p in ANONYMOUS_PATHS if p.startswith("/api/v1/admi
 # stays blocked there whatever session cookie it shows
 SIGN_IN_PATHS = (
     frozenset(
-        {"/api/v1/auth/login", "/api/v1/auth/login/mfa", "/api/v1/auth/register", "/api/v1/auth/verify"}
+        {
+            "/api/v1/auth/login",
+            "/api/v1/auth/login/mfa",
+            "/api/v1/auth/register",
+            "/api/v1/auth/verify",
+            "/api/v1/auth/password-reset",  # issue 588
+            "/api/v1/auth/password-reset/confirm",
+        }
     )
     | SETUP_PATHS
 )

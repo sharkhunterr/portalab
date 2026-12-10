@@ -47,6 +47,28 @@ export const authStrings = {
   activate: "Activate",
   activated: "Your account is active. You can sign in now.",
   invalidToken: "This activation code is invalid or has expired. Ask the administrator for a new one.",
+  // issue 588: « Forgot password? » by e-mail (only when the administrators turned it on)
+  forgotLink: "Forgot password?",
+  forgotTitle: "Forgot your password?",
+  forgotHint:
+    "Enter your login or your e-mail address: if an account matches, it gets an e-mail with a link to choose a new password.",
+  forgotField: "Login or e-mail address",
+  forgotSubmit: "Send me a link",
+  forgotSent:
+    "If an account matches, an e-mail with a link to choose a new password is on its way. Check your inbox (and the spam folder): the link works once, for a limited time.",
+  forgotUnavailable: "This portal does not offer password reset by e-mail. Ask its administrator.",
+  forgotNotFor: "The administrator and the accounts of the single sign-on cannot reset their password here.",
+  backToSignIn: "Back to sign-in",
+  resetTitle: "Choose a new password",
+  resetField: "New password",
+  resetConfirmField: "The new password again",
+  resetMismatch: "The two passwords are not the same.",
+  resetSubmit: "Save the new password",
+  resetDone:
+    "Your password was changed and every session of your account was signed out. Sign in with it now.",
+  resetInvalid: "This link is invalid, was already used or has expired. Ask for a new one.",
+  resetMissing: "This page opens from the link of the e-mail. Open it again, or ask for a new one.",
+  resetAgain: "Ask for a new link",
   accountTitle: "My account",
   profileTitle: "Profile",
   displayNameField: "Display name",

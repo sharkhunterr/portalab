@@ -7,6 +7,7 @@ import { useSignInTerms } from "../terms/api";
 import "../content/content.css";
 import { uiLocale } from "../../i18n/format/uiLocale";
 import { FormMessage } from "./FormMessage";
+import { ForgotPasswordLink } from "./PasswordReset";
 import { goesDirect, signedOutHere } from "./ssoDirect";
 import { authStrings, useAuthStrings } from "./strings";
 import { isMfaRequired, useLogin, useLoginMfa } from "./useAuth";
@@ -242,6 +243,7 @@ export function LoginForm() {
       <button type="submit" disabled={mutation.isPending} aria-busy={mutation.isPending}>
         {mutation.isPending ? t.signingIn : t.signIn}
       </button>
+      <ForgotPasswordLink />
       {pendingDeletion ? (
         <button type="button" onClick={() => void cancelDeletion()}>
           {t.cancelDeletion}

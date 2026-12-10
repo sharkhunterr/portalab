@@ -98,6 +98,12 @@
   text-align: center;
 }
 
+/* issue 588: « Forgot password? », under the sign-in button */
+.auth-forgot {
+  margin: 0;
+  text-align: center;
+}
+
 /* 027: the terms of use, readable before signing in */
 .auth-terms {
   margin: 0;

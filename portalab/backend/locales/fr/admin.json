@@ -2509,5 +2509,10 @@
   "widgetPacks.shop": "Boutique",
   "widgetPacks.sold": "{price} pièces · {rarity}",
   "widgetPacks.title": "Widgets",
-  "widgetPacks.what": "Ce que c'est"
+  "widgetPacks.what": "Ce que c'est",
+  "config.authentication.recovery": "Mots de passe oubliés",
+  "setting.identity.passwordReset.enabled.label": "« Mot de passe oublié ? » par e-mail",
+  "setting.identity.passwordReset.enabled.hint": "Un membre qui a oublié son mot de passe reçoit un lien à usage unique par e-mail depuis la page de connexion. Nécessite l’envoi des e-mails et l’adresse publique du portail (Communication). Seulement les comptes locaux avec une adresse, jamais l’Admin (la ligne de commande : portalab admin reset-password) ni les comptes de l’authentification unique. Toutes les sessions sont fermées après une réinitialisation.",
+  "setting.identity.passwordReset.tokenMinutes.label": "Validité d’un lien de réinitialisation (minutes)",
+  "setting.identity.passwordReset.tokenMinutes.hint": "Combien de temps le lien envoyé par e-mail fonctionne, de 5 minutes à 2 heures (30 par défaut). Il ne sert qu’une fois, et une nouvelle demande le remplace."
 }

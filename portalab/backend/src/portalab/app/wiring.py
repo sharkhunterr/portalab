@@ -47,6 +47,7 @@ from portalab.modules.household.module import HouseholdModule
 from portalab.modules.i18n.module import I18nModule
 from portalab.modules.identity.context import IdentityContext
 from portalab.modules.identity.module import IdentityModule
+from portalab.modules.identity.settings import PASSWORD_RESET_ENABLED
 from portalab.modules.marketplace.module import MarketplaceModule
 from portalab.modules.media.module import MediaModule
 from portalab.modules.news.module import NewsModule
@@ -224,6 +225,10 @@ def wire_platform(
     context.visibility = privacy.filter
     context.secret_box = SecretBox(secret_key)  # issue 408
     identity = wire_identity(context, jobs=jobs)
+    # issue 588: « Forgot password? » cannot be turned on before e-mail can carry the link
+    administration.registry.register_validator(
+        PASSWORD_RESET_ENABLED, identity.password_reset.enabled_errors, owner="module:identity"
+    )
     events_module = EventsModule(
         database, authz.audit, capabilities, visibility=privacy.filter, publisher=events
     )

@@ -26,6 +26,9 @@ from portalab.modules.identity.api.schemas import (
     MfaCode,
     MfaRequired,
     OnboardingStep,
+    PasswordResetConfirm,
+    PasswordResetRequest,
+    PasswordResetStatus,
     RegisterRequest,
     SessionInfo,
     VerifyRequest,
@@ -224,6 +227,47 @@ async def register(body: RegisterRequest, module: Module) -> Accepted:
 async def verify(body: VerifyRequest, module: Module) -> Response:
     await module.registration.verify(body.token, body.password)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/auth/password-reset", response_model=PasswordResetStatus)
+@public
+async def password_reset_status(module: Module) -> PasswordResetStatus:
+    """Issue 588: « Forgot password? » is shown when the Admin turned it on and e-mail can carry the link."""
+    return PasswordResetStatus(enabled=await module.password_reset.available())
+
+
+@router.post(
+    "/auth/password-reset",
+    status_code=status.HTTP_202_ACCEPTED,
+    response_model=Accepted,
+    responses={
+        404: {"description": "auth.password_reset_unavailable"},
+        429: {"description": "auth.throttled"},
+    },
+)
+@public
+async def password_reset_request(body: PasswordResetRequest, request: Request, module: Module) -> Accepted:
+    """Issue 588: always the same answer, after the same time, whether an account matches or not."""
+    await module.password_reset.request(body.identifier, client_ip=client_ip(request))
+    return Accepted(detail="If an account matches, an e-mail with a link to choose a new password was sent.")
+
+
+@router.post(
+    "/auth/password-reset/confirm",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={
+        400: {"description": "auth.invalid_token"},
+        422: {"description": "user.password_invalid"},
+        429: {"description": "auth.throttled"},
+    },
+)
+@public
+async def password_reset_confirm(body: PasswordResetConfirm, request: Request, module: Module) -> Response:
+    """Issue 588: a new password from the e-mailed link; every session of the account is signed out."""
+    await module.password_reset.reset(body.token, body.password, client_ip=client_ip(request))
+    response = Response(status_code=status.HTTP_204_NO_CONTENT)
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
 
 
 @router.post("/auth/deletion/cancel", status_code=status.HTTP_204_NO_CONTENT, responses=PROBLEMS)

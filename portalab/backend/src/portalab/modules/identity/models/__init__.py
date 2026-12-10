@@ -197,6 +197,24 @@ class VerificationToken(IdentityBase):
     consumed_at: Mapped[datetime | None] = mapped_column(TZDateTime)
 
 
+class PasswordResetToken(IdentityBase):
+    """Issue 588: the « Forgot password? » link of a member — one per account (a new request replaces it),
+    only its SHA-256 kept, used once, expiring, and bound to the password and address it was sent for (any
+    password change or a new address makes it worthless)."""
+
+    __tablename__ = "password_reset_tokens"
+
+    user_id: Mapped[UUID] = mapped_column(ForeignKey(USERS_FK, ondelete="CASCADE"), primary_key=True)
+    token_hash: Mapped[str] = mapped_column(
+        String(64), nullable=False, unique=True, info=not_personal("SHA-256 of a one-time token")
+    )
+    fingerprint: Mapped[str] = mapped_column(
+        String(64), nullable=False, info=not_personal("SHA-256 of the password version and address")
+    )
+    created_at: Mapped[datetime] = mapped_column(TZDateTime, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(TZDateTime, nullable=False, index=True)
+
+
 class Profile(IdentityBase):
     __tablename__ = "profiles"
 

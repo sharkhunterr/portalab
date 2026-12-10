@@ -23,6 +23,8 @@ PUBLIC_ROUTES = {
     "/api/v1/auth/logout",
     "/api/v1/auth/register",
     "/api/v1/auth/verify",
+    "/api/v1/auth/password-reset",  # issue 588: « Forgot password? » (offered?, request, the link's use)
+    "/api/v1/auth/password-reset/confirm",
     "/api/v1/auth/deletion/cancel",
     "/api/v1/auth/oidc",  # 027: the single sign-on (whether offered, start, the provider's way back)
     "/api/v1/auth/oidc/start",

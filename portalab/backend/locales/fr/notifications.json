@@ -794,6 +794,11 @@
   "email.digest": "Votre résumé",
   "email.account": "Votre compte",
   "email.verificationNote": "Si vous n’êtes pas à l’origine de cette demande, ignorez simplement cet e-mail.",
+  "passwordReset.subject": "Choisissez un nouveau mot de passe — {site}",
+  "passwordReset.body": "Quelqu’un, vous on l’espère, a demandé à choisir un nouveau mot de passe pour le compte « {login} ». Le bouton ci-dessous ouvre la page pour le choisir ; le lien ne sert qu’une fois, jusqu’au {expires}.",
+  "passwordReset.ignore": "Si vous ne l’avez pas demandé, ignorez cet e-mail : votre mot de passe reste le même et le lien expire tout seul.",
+  "passwordReset.action": "Choisir un nouveau mot de passe",
+  "passwordReset.note": "Ne partagez jamais ce lien : l’équipe du portail ne vous le demandera jamais.",
   "email.testKicker": "Test d’envoi",
   "email.testTitle": "Les e-mails de {site} fonctionnent",
   "email.testBody": "Bonne nouvelle : cet e-mail de test est bien arrivé.\n\nLes notifications et les lettres de {site} partiront avec cette allure.",
@@ -819,8 +824,8 @@
   "maintenance.rescheduled.fact.starts_at": "Début",
   "maintenance.rescheduled.fact.ends_at": "Fin prévue",
   "verification.action": "Confirmer mon compte",
-  "account.password_changed": "{by, select, admin {Un administrateur a défini un nouveau mot de passe pour votre compte} other {Votre mot de passe a été changé}}",
-  "account.password_changed.body": "{by, select, admin {Connectez-vous avec le mot de passe qu'il vous a donné. Vos autres sessions ont été fermées.} other {Vos autres sessions ont été fermées. Si ce n'est pas vous, contactez tout de suite l'équipe du portail.}}",
+  "account.password_changed": "{by, select, admin {Un administrateur a défini un nouveau mot de passe pour votre compte} reset {Votre mot de passe a été réinitialisé} other {Votre mot de passe a été changé}}",
+  "account.password_changed.body": "{by, select, admin {Connectez-vous avec le mot de passe qu'il vous a donné. Vos autres sessions ont été fermées.} reset {Un nouveau mot de passe a été choisi avec le lien « Mot de passe oublié ? » envoyé à votre adresse e-mail, et toutes les sessions de votre compte ont été fermées. Si ce n’est pas vous, quelqu’un peut lire vos e-mails : sécurisez votre messagerie (changez son mot de passe), demandez un nouveau lien pour choisir un autre mot de passe et prévenez tout de suite l’équipe du portail.} other {Vos autres sessions ont été fermées. Si ce n'est pas vous, contactez tout de suite l'équipe du portail.}}",
   "account.password_changed.fact.occurred_at": "Quand",
   "account.sso_linked": "Un compte d'authentification unique se connecte désormais en votre nom",
   "account.sso_linked.body": "Vous pouvez maintenant vous connecter avec {provider}. Si ce n'est pas vous, contactez tout de suite l'équipe du portail.",
@@ -839,5 +844,6 @@
   "observability.job": "Une tâche de fond a été abandonnée — {name}",
   "observability.job.body": "{title}. La page Fonctionnement montre son erreur et ses lignes de log, et permet de la relancer.",
   "observability.worker": "Le worker ne répond plus",
-  "observability.worker.body": "Synchros, affiches, e-mails et toutes les tâches de fond sont à l'arrêt tant qu'il ne repart pas. La page Fonctionnement et ses logs disent pourquoi."
+  "observability.worker.body": "Synchros, affiches, e-mails et toutes les tâches de fond sont à l'arrêt tant qu'il ne repart pas. La page Fonctionnement et ses logs disent pourquoi.",
+  "category.recovery": "Récupération du compte"
 }

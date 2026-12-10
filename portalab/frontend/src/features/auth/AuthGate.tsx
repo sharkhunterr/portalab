@@ -10,6 +10,7 @@ import { ArrivalWizard } from "../admin/arrival/ArrivalWizard";
 import { useArrivalHeld } from "../admin/arrival/hold";
 import { Resetting } from "../admin/arrival/Resetting";
 import { LoginForm } from "./LoginForm";
+import { FORGOT_PATH, ForgotPasswordForm, RESET_PATH, ResetPasswordForm, resetToken } from "./PasswordReset";
 import { RememberSignInBackground, SignInBackdrop } from "./SignInBackdrop";
 import { clearSignedOut } from "./ssoDirect";
 import { useAuthStrings } from "./strings";
@@ -50,6 +51,21 @@ export function AuthGate({
     return (
       <AuthLayout {...layout}>
         <VerifyForm initialToken={token} />
+      </AuthLayout>
+    );
+  }
+  // issue 588: « Forgot password? » — the request, then the e-mailed link (its token after « # »)
+  if (location?.pathname === FORGOT_PATH) {
+    return (
+      <AuthLayout {...layout}>
+        <ForgotPasswordForm />
+      </AuthLayout>
+    );
+  }
+  if (location?.pathname === RESET_PATH) {
+    return (
+      <AuthLayout {...layout}>
+        <ResetPasswordForm initialToken={resetToken(location)} />
       </AuthLayout>
     );
   }

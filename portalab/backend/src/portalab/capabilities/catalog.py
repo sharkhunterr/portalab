@@ -45,6 +45,7 @@ KERNEL_SPECS: tuple[CapabilitySpec, ...] = (
     identity_directory.CONTACT_SPEC,
     identity_directory.ACCOUNTS_SPEC,
     identity_directory.VERIFICATION_SPEC,
+    identity_directory.PASSWORD_RESET_SPEC,
     identity_directory.MEMBERS_SPEC,
     household.SPEC,
     household.PROFILE_ACCOUNTS_SPEC,

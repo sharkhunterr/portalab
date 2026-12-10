@@ -6,7 +6,7 @@ Durations are admin policy (CANONICAL_DECISIONS OQ-7 default); they are not prod
 """
 
 from dataclasses import dataclass, field
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -185,6 +185,29 @@ _ONBOARDING: tuple[tuple[str, Any, Any, str], ...] = (
 )
 
 
+# issue 588: a member who forgot their password asks for a link by e-mail — off by default; only usable once
+# the e-mail sending and the portal's public address are set (the link is built from that address)
+PASSWORD_RESET_ENABLED = "identity.passwordReset.enabled"  # noqa: S105 — a setting key, not a secret
+PASSWORD_RESET_MINUTES = "identity.passwordReset.tokenMinutes"  # noqa: S105 — a setting key
+PASSWORD_RESET_DEFAULT_MINUTES = 30
+PASSWORD_RESET_MAX_MINUTES = 120
+_PASSWORD_RESET: tuple[tuple[str, Any, Any, str], ...] = (
+    (
+        PASSWORD_RESET_ENABLED,
+        bool,
+        False,
+        "Offer « Forgot password? » on the sign-in page: a member gets a one-time link by e-mail (needs the "
+        "e-mail sending and the portal's public address). Never for the Admin nor single sign-on accounts.",
+    ),
+    (
+        PASSWORD_RESET_MINUTES,
+        Annotated[int, Field(ge=5, le=PASSWORD_RESET_MAX_MINUTES)],
+        PASSWORD_RESET_DEFAULT_MINUTES,
+        "Minutes a password reset link stays valid (5 to 120).",
+    ),
+)
+
+
 # 028 (FR-041): the intrusion guard's thresholds — points within the window before a session (and its account)
 # or an address is blocked, and for how long
 GUARD_SETTINGS = {
@@ -237,7 +260,7 @@ def declare_identity_settings(catalog: SettingCatalog = default_catalog) -> None
             declare(
                 scope="global", key=key, schema=schema, default=default, owner=OWNER, description=description
             )
-    for key, schema, default, description in _GUARD:
+    for key, schema, default, description in (*_GUARD, *_PASSWORD_RESET):
         if key not in known:
             declare(
                 scope="global", key=key, schema=schema, default=default, owner=OWNER, description=description

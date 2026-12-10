@@ -97,6 +97,8 @@ export const AUTHENTICATION: ReadonlyArray<readonly [section: string, keys: read
     ["identity.sessionIdleMinutes", "identity.adminSessionIdleMinutes", "identity.sessionAbsoluteHours"],
   ],
   ["passwords", ["identity.passwordPolicy", "identity.argon2Params"]],
+  // issue 588: « Forgot password? » by e-mail (off by default; refused while e-mail is not set up)
+  ["recovery", ["identity.passwordReset.enabled", "identity.passwordReset.tokenMinutes"]],
 ];
 const meta = META as Record<string, { group: Group; advanced: boolean }>;
 
