@@ -3,6 +3,15 @@
 All notable changes to Portalab. The release pages (GitLab, GitHub) show the curated notes of
 [GITHUB_RELEASES.md](GITHUB_RELEASES.md); this file is generated from the commits by `npm run release`.
 
+### [1.18.1](https://github.com/sharkhunterr/portalab/compare/v1.18.0...v1.18.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* **grimmory:** a book finished without a sitting of its own updates its latest sitting, « Continue » lets it go ([256ed6c](https://github.com/sharkhunterr/portalab/commit/256ed6c6e02c5c8bfd6aa73803f8148d9d094374))
+* **media:** « Continue » shows the newest first across sources, a server's old paused titles no longer ahead ([26d012b](https://github.com/sharkhunterr/portalab/commit/26d012bec304e61c7f1d1457c18bf36b44bc04fa))
+* **ui:** a tile's hidden title stays one pixel wide in a narrow cell; the pocket d-pad's small label meets contrast ([d026645](https://github.com/sharkhunterr/portalab/commit/d026645bf97bea8e65d23fe7a8d013c6af43520f))
+
 ## [1.18.0](https://github.com/sharkhunterr/portalab/compare/v1.17.0...v1.18.0) (2026-12-10)
 
 
