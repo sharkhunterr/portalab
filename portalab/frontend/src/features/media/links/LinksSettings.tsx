@@ -7,6 +7,8 @@ import { Icon } from "../../../design-system/components/Icon";
 import { FunctionalState } from "../../../design-system/state/FunctionalState";
 import { useT } from "../../../i18n/hooks/useT";
 import { SettingsCard, SettingsGrid, SettingsPage } from "../../account/SettingsKit";
+import { InterestsCard } from "../../onboarding/InterestPicker";
+import { useInterests } from "../../onboarding/interests";
 import { RetroAccounts } from "../../retro/RetroAccounts";
 import { connectorIcon } from "../../services/connectorIcons";
 import { useLinkActions, useLinks } from "../api";
@@ -52,10 +54,13 @@ export function LinksSettings() {
     );
   };
   const items = links.data ?? [];
+  // what the member came for: no game library account without games, no reading one without books
+  const { wants } = useInterests();
   return (
     <SettingsPage icon="link" title={t("media:links.title")} lead={t("media:links.intro")}>
       {add.isError || verify.isError ? <FunctionalState state="error" /> : null}
       <SettingsGrid>
+        <InterestsCard />
         <SettingsCard
           icon="link"
           title={t("account:media.linked")}
@@ -122,8 +127,8 @@ export function LinksSettings() {
             })}
           </ul>
         </SettingsCard>
-        <LibraryAccessCard />
-        <RetroAccounts />
+        {wants("book") ? <LibraryAccessCard /> : null}
+        {wants("game") ? <RetroAccounts /> : null}
         <SettingsCard icon="plus" title={t("account:media.add")} hint={t("account:media.addHint")}>
           <form onSubmit={submit}>
             <div className="settings-fields">

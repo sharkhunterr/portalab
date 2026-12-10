@@ -19,6 +19,7 @@ import {
   useChannels,
 } from "../notifications/preferences/NotificationPreferences";
 import { connectorIcon } from "../services/connectorIcons";
+import { useInterests } from "./interests";
 
 /**
  * Issue 347: two screens of the welcome — the media accounts (so that what the member watches counts), and
@@ -35,8 +36,11 @@ export function Accounts({ titleId, nav }: { titleId: string; nav: ReactNode }) 
   const [service, setService] = useState("");
   const [account, setAccount] = useState("");
   const [proofs, setProofs] = useState<Record<string, string>>({});
-  const items = links.data ?? [];
   const nameOf = (id: string) => services.data?.find((s) => s.id === id);
+  // what the member did not come for: no account of its services to link (no RomM without games…)
+  const { wantsConnector } = useInterests();
+  const items = (links.data ?? []).filter((link) => wantsConnector(nameOf(link.service_id)?.connector));
+  const offered = (services.data ?? []).filter((s) => wantsConnector(s.connector));
   const submit = (event: FormEvent) => {
     event.preventDefault();
     add.mutate(
@@ -97,7 +101,7 @@ export function Accounts({ titleId, nav }: { titleId: string; nav: ReactNode }) 
           <li className="onboarding-accounts__none">{t("onboarding:accounts.none")}</li>
         ) : null}
       </ul>
-      {services.data?.length ? (
+      {offered.length ? (
         <form className="onboarding-accounts__add" onSubmit={submit}>
           <SelectField
             label={t("media:links.service")}
@@ -106,7 +110,7 @@ export function Accounts({ titleId, nav }: { titleId: string; nav: ReactNode }) 
             required
           >
             <option value="">{t("account:media.choose")}</option>
-            {services.data.map((s) => (
+            {offered.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
               </option>

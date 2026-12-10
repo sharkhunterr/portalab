@@ -4,7 +4,7 @@ import { Icon } from "../../../design-system/components/Icon";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
 import { type CatalogFilters, type MediaCard, useCatalogFacets, useCatalogPage } from "../../media/api";
-import { CATEGORIES, CardView } from "../shared";
+import { CardView, useCategories } from "../shared";
 import { AppTop } from "./home";
 import { MediaTabs } from "./mediaTabs";
 import { BottomSheet, Chips, Sentinel, useApp } from "./ui";
@@ -43,6 +43,7 @@ export function toFilters(kind: string, sort: Sort, d: Draft): CatalogFilters {
 
 export function LibraryView({ scrolled }: { scrolled: boolean }) {
   const t = useT();
+  const categories = useCategories();
   const format = useFormat();
   const { open, peek } = useApp();
   const [params, setParams] = useSearchParams();
@@ -86,7 +87,7 @@ export function LibraryView({ scrolled }: { scrolled: boolean }) {
             label={t("media:center.sections")}
             value={kind || "home"}
             onChange={(value) => set({ kind: value === "home" ? "" : value })}
-            options={CATEGORIES.map((c) => ({
+            options={categories.map((c) => ({
               value: c.key,
               label: c.key === "home" ? t("media:center.chip.all") : t(`media:center.tab.${c.key}`),
             }))}

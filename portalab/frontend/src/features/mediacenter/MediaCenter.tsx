@@ -18,7 +18,6 @@ import { FullPlayer, PLAYING } from "./app/players";
 import { useProgress } from "./app/ui";
 import { useMediaAppsOpen } from "./apps";
 import {
-  CATEGORIES,
   CardView,
   type Category,
   Facts,
@@ -28,6 +27,7 @@ import {
   Sheet,
   Track,
   useArtwork,
+  useCategories,
   useSettled,
   type Variant,
 } from "./shared";
@@ -76,6 +76,7 @@ const CHART_KIND: Record<Category, string> = {
 function TvHome() {
   const variant: Variant = "tv";
   const t = useT();
+  const categories = useCategories();
   const navigate = useNavigate();
   const site = useSite();
   const root = useRef<HTMLDivElement>(null);
@@ -146,7 +147,7 @@ function TvHome() {
           <span>{site.name}</span>
         </span>
         <nav className="mc-tabs" aria-label={t("media:center.sections")}>
-          {CATEGORIES.map((c) => (
+          {categories.map((c) => (
             <button
               key={c.key}
               type="button"

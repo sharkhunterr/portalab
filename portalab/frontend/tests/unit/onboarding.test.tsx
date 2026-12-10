@@ -51,6 +51,7 @@ interface Backend {
   permissions?: string[]; // issue 458: what the member may use
   access?: unknown[]; // issue 586: the libraries the member signs in to with their own account
   kinds?: string[]; // the kinds of works the catalog holds (the interests ticked by default)
+  services?: unknown[]; // the services' names and connectors
 }
 
 function backend({
@@ -65,6 +66,7 @@ function backend({
   me = ME,
   permissions = ["media.request", "retro.play"],
   kinds,
+  services,
 }: Backend) {
   const made: unknown[] = [];
   const householdMade: unknown[] = [];
@@ -139,6 +141,7 @@ function backend({
     if (path === "/api/v1/retro/accounts") return json(200, retro);
     if (path === "/api/v1/media/library-access") return json(200, access);
     if (path === "/api/v1/media/kinds" && kinds) return json(200, { kinds });
+    if (path === "/api/v1/services/health" && services) return json(200, { items: services });
     if (path === "/api/v1/household/session")
       return household
         ? json(200, {
@@ -228,6 +231,8 @@ describe("welcome", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Let's go" }));
     await screen.findByRole("heading", { name: "A face and a name" });
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await screen.findByRole("heading", { name: "What are you here for?" });
+    fireEvent.click(screen.getByRole("button", { name: "Next" })); // what they came for
     await screen.findByRole("heading", { name: "Your media accounts" });
     expect(screen.getByText("as jeremie")).toBeInTheDocument(); // the account's name, not its id
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
@@ -257,6 +262,8 @@ describe("welcome", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Let's go" }));
     await screen.findByRole("heading", { name: "A face and a name" });
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await screen.findByRole("heading", { name: "What are you here for?" });
+    fireEvent.click(screen.getByRole("button", { name: "Next" })); // what they came for
     await screen.findByRole("heading", { name: "Your media accounts" });
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     await screen.findByRole("heading", { name: "Your own library accounts" });
@@ -274,6 +281,8 @@ describe("welcome", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Let's go" }));
     await screen.findByRole("heading", { name: "A face and a name" });
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await screen.findByRole("heading", { name: "What are you here for?" });
+    fireEvent.click(screen.getByRole("button", { name: "Next" })); // what they came for
     await screen.findByRole("heading", { name: "Your media accounts" });
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     // issue 445: a household or not first — made with a common pot, then its policy
@@ -318,6 +327,8 @@ describe("welcome", () => {
     await waitFor(() => expect(pins).toEqual([[PROFILE, { pin: "1234" }]]));
     expect(await screen.findByText(/Your PIN is saved/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await screen.findByRole("heading", { name: "What are you here for?" });
+    fireEvent.click(screen.getByRole("button", { name: "Next" })); // what they came for
     // no media accounts, no household: its master's
     expect(await screen.findByRole("heading", { name: "How far do you want to play?" })).toBeInTheDocument();
   });
@@ -340,6 +351,8 @@ describe("welcome", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Let's go" }));
     await screen.findByRole("heading", { name: "A face and a name" });
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await screen.findByRole("heading", { name: "What are you here for?" });
+    fireEvent.click(screen.getByRole("button", { name: "Next" })); // what they came for
     await screen.findByRole("heading", { name: "Your media accounts" });
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     fireEvent.click(await screen.findByRole("button", { name: /No profiles/ }));
@@ -371,24 +384,19 @@ describe("welcome", () => {
     expect(screen.queryByRole("heading", { name: "Welcome, Alice!" })).toBeNull();
   });
 
-  it("keeps what the member came for", async () => {
+  it("asks first what the member came for, and keeps it", async () => {
     window.localStorage.clear();
     const { puts, posts } = backend({});
     show(<WelcomeFlow />);
     fireEvent.click(await screen.findByRole("button", { name: "Let's go" }));
     await screen.findByRole("heading", { name: "A face and a name" });
     fireEvent.click(screen.getByRole("button", { name: "Next" })); // profile unchanged
-    await screen.findByRole("heading", { name: "Your media accounts" }); // issue 347
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    await screen.findByRole("heading", { name: "How far do you want to play?" });
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    await screen.findByRole("heading", { name: "How do you want to appear to the others?" });
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    await screen.findByRole("heading", { name: "Your portal, to your taste" });
+    // before the accounts: what is left unticked asks for no account
+    await screen.findByRole("heading", { name: "What are you here for?" });
     fireEvent.click(screen.getByRole("checkbox", { name: "Films" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Retro video games" }));
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    expect(await screen.findByRole("heading", { name: "How should we tell you?" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Your media accounts" })).toBeInTheDocument();
     await waitFor(() =>
       expect(puts).toContainEqual({ "shell.onboarding.interests": ["movies", "retro_games"] }),
     );
@@ -402,13 +410,7 @@ describe("welcome", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Let's go" }));
     await screen.findByRole("heading", { name: "A face and a name" });
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    await screen.findByRole("heading", { name: "Your media accounts" });
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    await screen.findByRole("heading", { name: "How far do you want to play?" });
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    await screen.findByRole("heading", { name: "How do you want to appear to the others?" });
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    await screen.findByRole("heading", { name: "Your portal, to your taste" });
+    await screen.findByRole("heading", { name: "What are you here for?" });
     // a reading library speaks for books, magazines, manga and comics; no series nor audiobooks here
     await waitFor(() => expect(screen.getByRole("checkbox", { name: "Films" })).toBeChecked());
     for (const name of ["Books", "Magazines", "Manga", "Comics", "Retro video games"])
@@ -424,6 +426,40 @@ describe("welcome", () => {
     );
   });
 
+  it("offers no game library account to a member who did not come for games", async () => {
+    window.localStorage.clear();
+    const romm = "00000000-0000-0000-0000-000000000009";
+    backend({
+      kinds: ["movie", "game"],
+      services: [{ id: romm, name: "RomM", connector: "romm" }],
+      links: [
+        {
+          id: "00000000-0000-0000-0000-0000000000a1",
+          service_id: romm,
+          external_user_id: "1",
+          username: "jeremie",
+          verified: true,
+          created_at: "2026-11-14T10:00:00Z",
+        },
+      ],
+      retro: [{ service_id: romm, service_name: "RomM", state: "none", interval: 5 }],
+    });
+    show(<WelcomeFlow />);
+    fireEvent.click(await screen.findByRole("button", { name: "Let's go" }));
+    await screen.findByRole("heading", { name: "A face and a name" });
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await screen.findByRole("heading", { name: "What are you here for?" });
+    await waitFor(() => expect(screen.getByRole("checkbox", { name: "Retro video games" })).toBeChecked());
+    fireEvent.click(screen.getByRole("checkbox", { name: "Retro video games" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await screen.findByRole("heading", { name: "Your media accounts" });
+    await waitFor(() => expect(screen.queryByText("as jeremie")).toBeNull());
+    expect(screen.queryByRole("option", { name: "RomM" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    // no « authorise Portalab on your game library » screen either
+    expect(await screen.findByRole("heading", { name: "How far do you want to play?" })).toBeInTheDocument();
+  });
+
   // Issue 347: a notch of the play gauge, then — whatever the notch — public or anonymous in the community; the
   // dashboard made for it on a first visit, then how they are told. « Just the media » has no game nor community.
   it.each([
@@ -436,6 +472,8 @@ describe("welcome", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Let's go" }));
     await screen.findByRole("heading", { name: "A face and a name" });
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await screen.findByRole("heading", { name: "What are you here for?" });
+    fireEvent.click(screen.getByRole("button", { name: "Next" })); // what they came for
     await screen.findByRole("heading", { name: "Your media accounts" });
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     fireEvent.click(await screen.findByRole("button", { name: answer }));

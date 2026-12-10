@@ -718,6 +718,14 @@ async def cancel_request(principal: Requester, request_id: UUID, module: Module)
 # --- 027: statistics, upcoming releases, enriched details -------------------------------------------------
 INSIGHT_PERIOD = r"^(7d|30d|90d|365d|ytd|all|\d{4})$"
 INSIGHT_CATEGORY = r"^(all|movies|series|live|music|books|audiobooks|radio|games)$"
+# the statistics' tab each kind the welcome asks about feeds
+TAB_OF_KIND = {
+    "movie": "movies",
+    "series": "series",
+    "book": "books",
+    "audiobook": "audiobooks",
+    "game": "games",
+}
 IMAGE_SIZE = r"^(w92|w154|w185|w300|w342|w500|w780|w1280|h632|original)$"
 
 
@@ -1008,7 +1016,15 @@ async def insight_categories(principal: Reader, module: Module) -> dict[str, lis
     stations = connected(RADIO)
     services = connected(LIBRARY) | connected(ACTIVITY_HISTORY) | stations
     categories = await module.insights.categories(sorted(services), radio=bool(stations))
+    # what the member did not come for has no tab of its own
+    left_out = await _ignored_tabs(module, principal)
+    categories = [c for c in categories if c not in left_out]
     return {"categories": [*categories, *(["requests"] if connected(REQUESTS) else [])]}
+
+
+async def _ignored_tabs(module: Any, principal: Principal) -> frozenset[str]:
+    kinds = await module.gate.ignored_kinds(principal)
+    return frozenset(tab for kind, tab in TAB_OF_KIND.items() if kind in kinds)
 
 
 @router.get("/media/insights")
@@ -1044,6 +1060,8 @@ async def insights(
             row["name"] = names.get(row["user_id"]) if row["user_id"] else None
         for row in data.get("recent") or []:
             row["member"] = names.get(row["user_id"]) if row.get("user_id") else None
+    if scope == "me":  # the titles of what the member did not come for stay out of their lists
+        data = await module.gate.scrub(principal, data)
     works = [UUID(w["id"]) for w in data["top_works"] if w.get("id")]
     if data.get("box_office"):
         works += [UUID(f["id"]) for f in data["box_office"]["top"]]

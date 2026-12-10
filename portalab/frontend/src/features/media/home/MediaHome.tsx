@@ -21,6 +21,7 @@ import { useRecommendations, useTasteList } from "../taste/api";
 import { TasteRail } from "../taste/TasteRail";
 import { WatchPartyTeaser } from "../watchparty/WatchPartyTeaser";
 import "../media.css";
+import { useInterests } from "../../onboarding/interests";
 import { PosterTickets } from "../../support/tickets/MediaTickets";
 
 /** A title from the services' history (027): in the library (``id``) or not (the provider's poster). */
@@ -370,6 +371,7 @@ function LiveRow() {
 
 export function MediaHome() {
   const t = useT();
+  const { wants } = useInterests(); // what the member came for: no row nor link for the rest
   const journal = useJournal();
   const going = journal.data?.continue ?? [];
   const lately = (journal.data?.recent ?? []).filter(
@@ -404,7 +406,7 @@ export function MediaHome() {
       <WatchPartyTeaser headingId="media-watchparty" />
       <TasteRows />
       {/* issue 435: each kind the library holds its own row of what arrived last */}
-      {SHELF_KINDS.map((kind) => (
+      {SHELF_KINDS.filter(wants).map((kind) => (
         <Shelf key={kind} name="new" icon={KIND_ICONS[kind] ?? "sparkles"} kind={kind} />
       ))}
       {/* issue 475: what the members asked for last */}
@@ -413,7 +415,7 @@ export function MediaHome() {
       <DiscoverShelves />
       <Row icon="list" title={t("media:home.byKind")}>
         <ul className="media-kinds">
-          {KINDS.map((kind) => (
+          {KINDS.filter(wants).map((kind) => (
             <li key={kind}>
               <Link to={`/media/browse?kind=${kind}`} data-kind={kind}>
                 <Icon name={KIND_ICONS[kind] ?? "film"} size={22} />

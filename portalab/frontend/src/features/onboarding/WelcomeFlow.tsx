@@ -32,6 +32,8 @@ import { useLinks } from "../media/api";
 import { LibraryAccessList, toSignIn, useLibraryAccess } from "../media/links/LibraryAccess";
 import { RetroAccountList, useRetroAccounts } from "../retro/RetroAccounts";
 import { completeStep, MISSIONS_KEY, startTour, useWelcome, WELCOME_EVENT } from "./api";
+import { InterestChips, useInterestDraft } from "./InterestPicker";
+import { useInterests } from "./interests";
 import { PlayScale } from "./PlayScale";
 import { type Play, TASTES, tasteOff, tastesFor, usePlay, useProfileDashboard } from "./play";
 import { Accounts, Notify } from "./WelcomeSteps";
@@ -51,6 +53,7 @@ const STEPS = [
   "hello",
   "profile",
   "pin",
+  "interests",
   "accounts",
   "libraries",
   "household",
@@ -74,6 +77,7 @@ const ART: Record<Step, string> = {
   hello: "sparkles",
   profile: "user",
   pin: "lock",
+  interests: "star",
   accounts: "link",
   libraries: "library",
   household: "home",
@@ -88,46 +92,6 @@ const ART: Record<Step, string> = {
   discover: "compass",
   ready: "rocket",
 };
-
-/** What the member came for: kept (``shell.onboarding.interests``) for the portal to use later. */
-export const INTERESTS = [
-  { key: "movies", icon: "film" },
-  { key: "series", icon: "tv" },
-  { key: "books", icon: "book" },
-  { key: "audiobooks", icon: "headphones" },
-  { key: "magazines", icon: "newspaper" },
-  { key: "manga", icon: "book-open" },
-  { key: "comics", icon: "message-square" },
-  { key: "retro_games", icon: "joystick" },
-] as const;
-
-/** The interests each kind of work in the catalog speaks for (reading libraries keep magazines, manga and
- *  comics among their books). */
-const KIND_INTERESTS: Record<string, string[]> = {
-  movie: ["movies"],
-  series: ["series"],
-  book: ["books", "magazines", "manga", "comics"],
-  magazine: ["magazines"],
-  manga: ["manga"],
-  comic: ["comics"],
-  audiobook: ["audiobooks"],
-  game: ["retro_games"],
-};
-
-/** What the services the administrator connected bring: the interests ticked until the member chooses. */
-export function interestsFor(kinds: readonly string[]): string[] {
-  const wanted = new Set(kinds.flatMap((kind) => KIND_INTERESTS[kind] ?? []));
-  return INTERESTS.filter((interest) => wanted.has(interest.key)).map((interest) => interest.key);
-}
-
-function useCatalogKinds() {
-  return useQuery({
-    queryKey: ["media", "kinds"],
-    retry: false,
-    staleTime: 5 * 60_000,
-    queryFn: async () => (await api.GET("/api/v1/media/kinds")).data?.kinds ?? [],
-  });
-}
 
 export function WelcomeFlow() {
   const t = useT();
@@ -184,17 +148,19 @@ export function WelcomeFlow() {
   // never a crash of the whole portal on an unexpected answer: lists only
   const retroAccounts = Array.isArray(retro.data) ? retro.data : [];
   const myLinks = Array.isArray(links.data) ? links.data : [];
-  const mapped = retroAccounts
+  // what the member came for: no game library to authorise without games, no reading one without books
+  const interests = useInterests();
+  const mapped = (interests.wants("game") ? retroAccounts : [])
     .filter((a) => myLinks.some((l) => l.verified && l.service_id === a.service_id))
     .map((a) => a.service_id);
   const toAuthorise = retroAccounts.some((a) => mapped.includes(a.service_id) && a.state !== "linked");
   // issue 586: the libraries a member signs in to with their own account (Grimmory) — those that concern them
   const access = useLibraryAccess(open && !profile);
   const accessItems = Array.isArray(access.data) ? access.data : [];
-  const libraries = accessItems
+  const libraries = (interests.wants("book") ? accessItems : [])
     .filter((a) => !a.service_account && (a.required || a.linked_account))
     .map((a) => a.service_id);
-  const toSign = accessItems.some(toSignIn);
+  const toSign = accessItems.some((a) => libraries.includes(a.service_id) && toSignIn(a));
   // issue 428: the account's holder makes its household's profiles here (not a profile itself)
   const session = useHouseholdSession(open && !profile);
   const family = Boolean(session.data?.enabled) && !profile;
@@ -276,6 +242,7 @@ export function WelcomeFlow() {
               {step === "pin" && me.data ? (
                 <PinStep titleId={titleId} me={me.data.id} nav={<Nav onBack={back} onNext={next} />} />
               ) : null}
+              {step === "interests" ? <InterestsStep titleId={titleId} onBack={back} onNext={next} /> : null}
               {step === "accounts" ? (
                 <Accounts titleId={titleId} nav={<Nav onBack={back} onNext={next} />} />
               ) : null}
@@ -660,11 +627,42 @@ function Style({ titleId, onBack, onNext }: { titleId: string; onBack: () => voi
 }
 
 /**
- * Issue 347: « your portal to your taste » — what the member watches and reads (kept for the portal to use
- * later), what they want on their home (each taste brings its widgets), and their home made with it: the
- * dashboard the administrator prepared for their play profile, to these tastes (at once on a first visit,
- * nothing to lose; asked otherwise, it replaces their arrangement — ticked when the play gauge just moved).
- * « Just the media » leaves the game and the community out.
+ * What the member came for — asked first, before their accounts: what they leave unticked stays out of
+ * their media, their statistics and their lists, and no account of such a service is offered to link. What
+ * the portal holds is ticked until they choose; one at least stays ticked.
+ */
+function InterestsStep({
+  titleId,
+  onBack,
+  onNext,
+}: {
+  titleId: string;
+  onBack: () => void;
+  onNext: () => void;
+}) {
+  const t = useT();
+  const draft = useInterestDraft();
+  const go = () => {
+    draft.keep();
+    if (draft.chosen.length) void completeStep("interests").catch(() => undefined);
+    onNext();
+  };
+  return (
+    <>
+      <DialogPrimitive.Title id={titleId}>{t("onboarding:interests.title")}</DialogPrimitive.Title>
+      <p className="onboarding-welcome__lead">{t("onboarding:interests.lead")}</p>
+      <InterestChips label={t("onboarding:interests.title")} chosen={draft.chosen} onToggle={draft.toggle} />
+      <p className="onboarding-welcome__hint">{t("onboarding:interests.later")}</p>
+      <Nav onBack={onBack} onNext={go} />
+    </>
+  );
+}
+
+/**
+ * Issue 347: « your portal to your taste » — what they want on their home (each taste brings its widgets),
+ * and their home made with it: the dashboard the administrator prepared for their play profile, to these
+ * tastes (at once on a first visit, nothing to lose; asked otherwise, it replaces their arrangement — ticked
+ * when the play gauge just moved). « Just the media » leaves the game and the community out.
  */
 function Home({
   titleId,
@@ -681,34 +679,18 @@ function Home({
 }) {
   const t = useT();
   const { saved: play } = usePlay();
-  const [saved, setSaved] = useShellPreference<string[]>("shell.onboarding.interests", []);
   const [savedTastes, setTastes] = useShellPreference<string[] | null>("shell.onboarding.tastes", null);
-  const [chosen, setChosen] = useState<string[]>(() =>
-    saved.filter((key) => INTERESTS.some((interest) => interest.key === key)),
-  );
-  // nothing chosen yet: what the portal holds is ticked, until the member says otherwise
-  const kinds = useCatalogKinds();
-  const touched = useRef(saved.length > 0);
-  useEffect(() => {
-    if (!touched.current && kinds.data) setChosen(interestsFor(kinds.data));
-  }, [kinds.data]);
   const level = play ?? "full";
   const [tastes, setTastesChosen] = useState<string[]>(() =>
     (savedTastes ?? tastesFor(level)).filter((key) => !tasteOff(level, key)),
   );
   const [arrange, setArrange] = useState(first || remake);
   const dashboard = useProfileDashboard();
-  const toggle = (key: string) => {
-    touched.current = true;
-    setChosen((current) => (current.includes(key) ? current.filter((k) => k !== key) : [...current, key]));
-  };
   const flip = (key: string) =>
     setTastesChosen((current) =>
       current.includes(key) ? current.filter((k) => k !== key) : [...current, key],
     );
   const go = async () => {
-    if (chosen.join() !== saved.join()) setSaved(chosen);
-    if (chosen.length) void completeStep("interests").catch(() => undefined);
     if (tastes.join() !== (savedTastes ?? []).join()) setTastes(tastes);
     if (arrange) await dashboard.mutateAsync(tastes);
     onNext();
@@ -717,25 +699,6 @@ function Home({
     <>
       <DialogPrimitive.Title id={titleId}>{t("onboarding:home.title")}</DialogPrimitive.Title>
       <p className="onboarding-welcome__lead">{t("onboarding:home.lead")}</p>
-      <h3 className="onboarding-welcome__part">{t("onboarding:interests.title")}</h3>
-      <fieldset className="onboarding-chips">
-        <legend className="visually-hidden">{t("onboarding:interests.title")}</legend>
-        {INTERESTS.map((interest) => (
-          <label
-            key={interest.key}
-            className="onboarding-chip"
-            data-on={chosen.includes(interest.key) || undefined}
-          >
-            <input
-              type="checkbox"
-              checked={chosen.includes(interest.key)}
-              onChange={() => toggle(interest.key)}
-            />
-            <Icon name={interest.icon} size={18} />
-            <span>{t(`onboarding:interests.${interest.key}`)}</span>
-          </label>
-        ))}
-      </fieldset>
       <h3 className="onboarding-welcome__part">{t("onboarding:home.tastes")}</h3>
       <fieldset className="onboarding-chips">
         <legend className="visually-hidden">{t("onboarding:home.tastes")}</legend>

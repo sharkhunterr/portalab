@@ -36,6 +36,7 @@ from portalab.capabilities.registry import CapabilityRegistry
 from portalab.core.authz_port import Principal
 from portalab.core.db import Database
 from portalab.core.errors import Forbidden
+from portalab.modules.media.interests import INTERESTS_KEY, ignored_kinds
 from portalab.modules.media.models import (
     Activity,
     MediaObject,
@@ -50,6 +51,7 @@ from portalab.modules.media.region import country_of, system_language
 # keeps their unrated ones out as well); music has no rating system
 RATED = ("movie", "series", "book", "comic", "manga", "magazine", "audiobook", "game")
 CACHE_S = 30.0
+INTERESTS_CACHE_S = 5.0  # what the member came for, read again this often (it lives in their preferences)
 AGES_CACHE_S = 300.0  # issue 437: every title's age, for the catalog's filter
 COUNTRY_CACHE_S = 60.0  # issue 438: the system language's country
 BEATS_KEPT = timedelta(days=8)  # issue 439: a profile's minutes on the portal, kept a week
@@ -299,6 +301,9 @@ class TitleGate:
         self.database = database
         self.capabilities = capabilities
         self._cache: dict[UUID, tuple[float, frozenset[UUID]]] = {}
+        # what the member came for: their unticked kinds, and the titles of a set of kinds (shared)
+        self._kinds: dict[UUID, tuple[float, frozenset[str]]] = {}
+        self._of_kinds: dict[frozenset[str], tuple[float, frozenset[UUID]]] = {}
         self._ages: tuple[float, str | None, dict[UUID, int | None]] | None = None
         self._country: tuple[float, str | None] | None = None
         self.cnc: Any = None  # issue 478: the CNC's visas (``CncVisas``), set by the module
@@ -478,11 +483,53 @@ class TitleGate:
 
     async def hidden(self, viewer: Principal | UUID | None) -> frozenset[UUID]:
         """The titles left out of the lists — those kept from the viewer, unless its master chose to show
-        them locked."""
+        them locked; and those of the kinds the viewer did not come for (still opened by their link)."""
         restrictions = await self.restrictions(viewer)
-        if restrictions is None or restrictions.mode in ("lock", "show"):  # 432: shown, a padlock
+        kept = (
+            frozenset()
+            if restrictions is None or restrictions.mode in ("lock", "show")  # 432: shown, a padlock
+            else await self.blocked(viewer)
+        )
+        skipped = await self.uninterested(viewer)
+        return kept | skipped if kept and skipped else kept or skipped
+
+    async def ignored_kinds(self, viewer: Principal | UUID | None) -> frozenset[str]:
+        """The catalog kinds the viewer left out of what they came for — none while nothing is chosen."""
+        user = viewer_of(viewer)
+        if user is None:
             return frozenset()
-        return await self.blocked(viewer)
+        cached = self._kinds.get(user)  # a few seconds: a change of mind shows on the next page
+        if cached is not None and time.monotonic() - cached[0] < INTERESTS_CACHE_S:
+            return cached[1]
+        interests: Any = []
+        providers = self.capabilities.system_providers(CONFIG)
+        if providers:
+            try:
+                interests = (await providers[0].provider.get(INTERESTS_KEY, user_id=user)).value
+            except Exception:  # an unknown preference keeps everything shown
+                interests = []
+        found = ignored_kinds(interests if isinstance(interests, list) else [])
+        if len(self._kinds) > 500:
+            self._kinds.clear()
+        self._kinds[user] = (time.monotonic(), found)
+        return found
+
+    async def uninterested(self, viewer: Principal | UUID | None) -> frozenset[UUID]:
+        """The titles (and their seasons and episodes) of the kinds the viewer did not come for."""
+        kinds = await self.ignored_kinds(viewer)
+        if not kinds:
+            return frozenset()
+        cached = self._of_kinds.get(kinds)
+        if cached is not None and time.monotonic() - cached[0] < CACHE_S:
+            return cached[1]
+        async with self.database.session() as session:
+            found = frozenset(
+                await session.scalars(select(MediaObject.id).where(MediaObject.kind.in_(sorted(kinds))))
+            )
+        if len(self._of_kinds) > 50:
+            self._of_kinds.clear()
+        self._of_kinds[kinds] = (time.monotonic(), found)
+        return found
 
     async def mark(self, viewer: Principal | UUID | None, cards: list[Any]) -> list[Any]:
         """Cards (pydantic models with ``id`` and ``locked``) of titles kept from the viewer, shown locked —
@@ -864,6 +911,8 @@ class TitleGate:
 
     def forget(self) -> None:
         self._cache.clear()
+        self._kinds.clear()
+        self._of_kinds.clear()
         # issue 478: the administrator's choices and the CNC's warnings read again too
         self._order = self._also = self._warned = None
 

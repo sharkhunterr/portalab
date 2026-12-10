@@ -5,7 +5,7 @@ import { useT } from "../../../i18n/hooks/useT";
 import { type MediaCard, useCatalogFacets, useCatalogPage, useShelf } from "../../media/api";
 import { useDiscoverSearch } from "../../media/discover/api";
 import { kindKey, useSearch } from "../../search/api";
-import { CATEGORIES, CardView } from "../shared";
+import { CardView, useCategories } from "../shared";
 import { AppTop } from "./home";
 import { Empty, Ghosts, Item, useAllowed, useBack, useGo } from "./kit";
 import { Chips, hueOf, Sentinel, useApp } from "./ui";
@@ -38,6 +38,7 @@ function remember(q: string) {
 
 export function SearchView({ scrolled }: { scrolled: boolean }) {
   const t = useT();
+  const categories = useCategories();
   const [params, setParams] = useSearchParams();
   const words = params.get("q") ?? "";
   const kind = params.get("kind") ?? "";
@@ -116,7 +117,7 @@ export function SearchView({ scrolled }: { scrolled: boolean }) {
               )
             }
             options={[
-              ...CATEGORIES.map((c) => ({
+              ...categories.map((c) => ({
                 value: c.key as string,
                 label: c.key === "home" ? t("media:center.chip.all") : t(`media:center.tab.${c.key}`),
               })),

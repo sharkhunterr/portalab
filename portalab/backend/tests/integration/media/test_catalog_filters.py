@@ -116,6 +116,21 @@ async def test_catalog_filters_and_facets(
     kinds = (await client.get("/api/v1/media/kinds")).json()
     assert kinds == {"kinds": ["audiobook", "book", "game", "movie", "series"]}
 
+    # what the member came for: the other kinds leave their lists, the statistics' tabs included — a title
+    # still opens by its own link
+    put = await client.put("/api/v1/me/preferences", json={"shell.onboarding.interests": ["manga"]})
+    assert put.status_code == 200, put.text
+    media.module.gate.forget()
+    assert sorted(await _titles(client)) == ["Dune", "Fondation"]  # a reading interest keeps the books
+    assert await _titles(client, kind="game") == []
+    tabs = (await client.get("/api/v1/media/insights/categories")).json()["categories"]
+    assert "games" not in tabs and "movies" not in tabs
+    assert (await client.get(f"/api/v1/media/{ids['Tetris']}")).status_code == 200
+    # nothing chosen: everything again
+    await client.put("/api/v1/me/preferences", json={"shell.onboarding.interests": []})
+    media.module.gate.forget()
+    assert "Tetris" in await _titles(client)
+
 
 async def test_an_episode_is_told_with_its_series_and_season(
     app: FastAPI, client: httpx.AsyncClient, media: MediaHarness

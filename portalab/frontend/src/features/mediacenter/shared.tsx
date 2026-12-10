@@ -14,6 +14,7 @@ import { useT } from "../../i18n/hooks/useT";
 import { imageUrl, type MediaCard, type ShelfName, useCatalogPage, useSection, useShelf } from "../media/api";
 import { type Metadata, metadataImage, normalize } from "../media/detail/Enrichment";
 import { coverOf, openBook, toggle, useListen, useListenValue } from "../media/listen/store";
+import { useInterests } from "../onboarding/interests";
 import { useSpatialNav } from "./spatial";
 
 /**
@@ -37,6 +38,11 @@ export const CATEGORIES: { key: Category; icon: string }[] = [
   { key: "book", icon: "book-open" },
   { key: "game", icon: "gamepad" },
 ];
+/** The sections the member came for (« home » always; the other kinds are left out of their lists). */
+export function useCategories() {
+  const { wants } = useInterests();
+  return CATEGORIES.filter((c) => c.key === "home" || wants(c.key));
+}
 export const kindRows = (kind: string): Row[] => [
   { key: "new", shelf: "new", kind },
   { key: "released", shelf: "released", kind },

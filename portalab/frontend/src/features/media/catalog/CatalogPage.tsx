@@ -12,6 +12,7 @@ import { type CatalogFacets, type CatalogFilters, useCatalogFacets, useCatalogPa
 import { KIND_ICONS, MediaGrid } from "../MediaGrid";
 import "../media.css";
 import "./catalog.css";
+import { useInterests } from "../../onboarding/interests";
 
 /**
  * Catalog (spec 024 T014; issue 111): every title of the library, filtered as one browses — a search, the
@@ -126,6 +127,7 @@ function TypedField({
 
 export function CatalogPage() {
   const t = useT();
+  const { wants } = useInterests(); // what the member came for: the other kinds have no chip
   const format = useFormat();
   const headingId = useId();
   const panelId = useId();
@@ -270,7 +272,7 @@ export function CatalogPage() {
             <Icon name="list" size={16} />
             {t("media:catalog.kinds.all")}
           </button>
-          {KINDS.map((kind) => (
+          {KINDS.filter(wants).map((kind) => (
             <button
               key={kind}
               type="button"
