@@ -848,6 +848,15 @@ async def test_a_play_the_portal_recorded_is_not_its_accounts_too(
     assert going == ["Golden Sun"] and lately == ["Golden Sun"]
     theirs = [item["title"] for item in await in_progress(media.database, people["arthur"], now)]
     assert theirs == ["Flight of the Falcon"]
+    # a server's own « Continue » card paused long ago comes after tonight's sitting; an undated one last
+    paused = {"id": None, "kind": "movie", "title": "Aliens", "at": (now - timedelta(days=100)).isoformat()}
+    undated = {"id": None, "kind": "movie", "title": "Mutiny", "at": None}
+    merged = await in_progress(media.database, people["master"], now, live=[undated, paused])
+    assert [item["title"] for item in merged] == ["Golden Sun", "Aliens", "Mutiny"]
+    assert [
+        item["title"]
+        for item in await in_progress(media.database, people["master"], now, limit=1, live=[paused])
+    ] == ["Golden Sun"]
 
 
 class _Episodes:

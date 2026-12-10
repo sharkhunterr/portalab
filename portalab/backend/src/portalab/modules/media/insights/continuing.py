@@ -2,7 +2,7 @@
 (Plex/Tautulli, Grimmory…) when it was started but not finished — films, episodes, books and audiobooks,
 newest first — and (#190) the games played in RomM. Live TV and finished titles are left out."""
 
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
@@ -116,12 +116,14 @@ async def in_progress(
     live: list[dict[str, Any]] | None = None,
     skip_families: set[str] | frozenset[str] = frozenset(),
 ) -> list[dict[str, Any]]:
-    """``live``: the servers' own « Continue watching » first (#23); their history families are then left
-    out, so a title finished or set back to zero there leaves the shelf too."""
+    """``live``: the servers' own « Continue watching » (#23); their history families are then left out, so a
+    title finished or set back to zero there leaves the shelf too. The newest first, whatever the source: a
+    book read in the library tonight comes before a film paused on the server in August."""
     out: list[dict[str, Any]] = list(live or [])[:limit]
     keys = {_key(item) for item in out}
+    found = 0
     for row in await _latest(database, user, now):
-        if len(out) >= limit:
+        if found >= limit:
             break
         if row.family and row.family in skip_families:
             continue
@@ -133,7 +135,18 @@ async def in_progress(
             continue
         keys.add(_key(item))
         out.append(item)
-    return out
+        found += 1
+    out.sort(key=_newest, reverse=True)  # stable: a server's own order holds among its undated cards
+    return out[:limit]
+
+
+def _newest(item: dict[str, Any]) -> datetime:
+    """When the card was last opened, for the order; undated last."""
+    try:
+        at = datetime.fromisoformat(str(item.get("at")))
+    except ValueError:
+        return datetime.min.replace(tzinfo=UTC)
+    return at if at.tzinfo else at.replace(tzinfo=UTC)
 
 
 async def recently(database: Database, user: UUID, now: datetime, *, limit: int = 12) -> list[dict[str, Any]]:
