@@ -287,6 +287,20 @@ def sittings(
     return out
 
 
+def window(
+    found: Sequence[SourceActivity], since: datetime | None, progress: float | None
+) -> list[SourceActivity]:
+    """The sittings since the last run. A book moved on without a sitting of its own (finished in another
+    portal, marked read in Grimmory) gives its progress to its latest sitting, older than the run: that one is
+    sent again (same ref, its progress updated) — else the portal's « Continue » keeps a book already read."""
+    if since is None:
+        return list(found)
+    out = [a for a in found if a.started_at >= since]
+    if progress is not None and found and found[-1].started_at < since and found[-1].progress == progress:
+        out.insert(0, found[-1])
+    return out
+
+
 class GrimmoryConnector(HttpConnector):
     key = "grimmory"
     name = "Grimmory"
@@ -559,9 +573,8 @@ class _Sessions:
             if book.get("id") is None:
                 continue
             sessions = await self._sessions(safe_id(book["id"]))
-            for activity in sittings(sessions, book, user, now, await self._progress(book, sessions, now)):
-                if since is None or activity.started_at >= since:
-                    items.append(activity)
+            progress = await self._progress(book, sessions, now)
+            items.extend(window(sittings(sessions, book, user, now, progress), since, progress))
         end = start + BOOKS_PER_PAGE
         return ActivityPage(
             items=items,
@@ -585,9 +598,8 @@ class _Sessions:
         now = datetime.now(UTC)
         for _, book in read[:MEMBER_BOOKS]:
             sessions = await self._sessions(safe_id(book["id"]))
-            for activity in sittings(sessions, book, account, now, await self._progress(book, sessions, now)):
-                if since is None or activity.started_at >= since:
-                    items.append(activity)
+            progress = await self._progress(book, sessions, now)
+            items.extend(window(sittings(sessions, book, account, now, progress), since, progress))
         return items
 
 

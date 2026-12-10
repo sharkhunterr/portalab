@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from portalab.connectors.grimmory import book_progress, knows_progress, sittings
+from portalab.connectors.grimmory import book_progress, knows_progress, sittings, window
 
 START = "2026-11-09T05:47:14Z"
 BOOK = {
@@ -79,3 +79,21 @@ def test_the_books_progress():
     assert book_progress({"epubProgress": {"percentage": 30}, "pdfProgress": {"percentage": 45}}) == 0.45
     assert book_progress({"readStatus": "READING"}) is None
     assert knows_progress({"readStatus": "READING"}) and not knows_progress(BOOK)
+
+
+def test_a_book_finished_without_a_sitting_of_its_own_updates_its_latest_sitting():
+    """Finished in another portal (or marked read in Grimmory): no new sitting, the book's own progress is
+    100 % — its latest sitting, older than the run, is sent again with it; « Continue » lets the book go."""
+    since = NOW + timedelta(days=3)
+    found = sittings(MORNING, BOOK, "9", NOW + timedelta(days=3), 1.0)
+    (again,) = window(found, since, 1.0)
+    assert again.ref == "76" and again.progress == 1.0
+
+
+def test_old_sittings_stay_out_when_the_book_did_not_move():
+    since = NOW + timedelta(days=3)
+    assert window(sittings(MORNING, BOOK, "9", since), since, None) == []
+    newer = piece(90, "2026-11-12T13:10:00Z", 600, start="2026-11-12T13:00:00Z")
+    found = sittings([newer, *MORNING], BOOK, "9", since + timedelta(hours=2), 0.4)
+    assert [a.ref for a in window(found, since, 0.4)] == ["90"]  # the new sitting carries it
+    assert [a.ref for a in window(found, None, 0.4)] == ["76", "90"]  # a first run: all of them
