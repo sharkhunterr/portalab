@@ -1830,6 +1830,12 @@ button.dash-lock {
   position: absolute;
   inline-size: 1px;
   block-size: 1px;
+  /* issue 592: for screen readers only — a narrow cell's « room for the title » (issue 573) must not widen it */
+  min-inline-size: 0;
+  flex: none;
+  margin: -1px;
+  padding: 0;
+  border: 0;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;

@@ -3236,7 +3236,8 @@ li[data-active] > .shell-player-library__row strong {
   font-weight: var(--font-weight-bold);
 }
 .shell-dpad__screen small {
-  color: var(--color-text-muted);
+  /* issue 593: on the accent-tinted screen the muted ink fell under 4.5:1 — closer to the text, still quieter */
+  color: color-mix(in srgb, var(--color-text) 72%, var(--color-text-muted));
 }
 .shell-dpad__buttons {
   display: flex;
