@@ -20,6 +20,8 @@ test("a master makes a household in the welcome", async ({ page }) => {
   await expect(dialog.getByRole("heading", { name: "A face and a name" })).toBeVisible();
   await expect(dialog.getByRole("radio", { name: /Français/ })).toBeVisible(); // the languages by their flags
   await next(page, "a face and a name");
+  await expect(dialog.getByRole("heading", { name: "What are you here for?" })).toBeVisible();
+  await next(page, "what they came for");
   await expect(dialog.getByRole("heading", { name: "Your media accounts" })).toBeVisible();
   await next(page, "the media accounts");
   await expect(dialog.getByRole("heading", { name: "A household?" })).toBeVisible();
@@ -55,6 +57,8 @@ test("a household profile chooses its PIN, and no e-mail", async ({ page }) => {
   await dialog.getByRole("button", { name: "Save my PIN" }).click();
   await expect.poll(() => state.pins).toEqual([{ pin: "1234" }]);
   await next(page, "the PIN");
+  await expect(dialog.getByRole("heading", { name: "What are you here for?" })).toBeVisible();
+  await next(page, "what they came for");
   await expect(dialog.getByRole("heading", { name: "How far do you want to play?" })).toBeVisible();
   await next(page, "how far to play");
   await expect(dialog.getByRole("heading", { name: "Your portal, to your taste" })).toBeVisible();

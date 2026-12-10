@@ -279,6 +279,7 @@ export async function expectNoOverflow(page: Page, where: string) {
     // ...nor what cannot be seen (a toast leaving, faded out before it is taken away)
     const contained = (el: Element) => {
       for (let up: Element | null = el; up && up !== document.body; up = up.parentElement) {
+        if (up.hasAttribute("data-leaving")) return true; // a toast sliding out, on its way to opacity 0
         const style = getComputedStyle(up);
         if (style.opacity === "0" || style.visibility === "hidden") return true;
         if (up !== el && style.overflowX !== "visible") return true;

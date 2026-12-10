@@ -14,6 +14,9 @@ const ALLOWED = new Set([
   "/api/v1/auth/oidc/callback",
   "/api/v1/auth/register",
   "/api/v1/auth/verify",
+  // issue 588: whether « Forgot password? » is offered (refused here: the page leaves the link out)
+  "/api/v1/auth/password-reset",
+  "/api/v1/auth/password-reset/confirm",
   "/api/v1/auth/deletion/cancel",
   "/api/v1/admin/first-run",
   // issue 159: the site's name, slogan, images and manifest — the sign-in page shows them
