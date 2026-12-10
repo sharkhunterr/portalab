@@ -9,8 +9,8 @@ from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request, Response, status
-from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import and_, delete, func, select, update
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
+from sqlalchemy import ColumnElement, and_, delete, func, select, update
 
 from portalab.capabilities.administration import CONFIG_WRITER_CAPABILITY
 from portalab.capabilities.config import CAPABILITY as CONFIG
@@ -90,6 +90,10 @@ class NotificationPage(BaseModel):
     items: list[NotificationOut]
     next_cursor: str | None
     unread: int
+    # « select all » of a tab: how many the view holds in all (not only this page), and the server's moment
+    # of the listing — sent back as the bulk action's ``before`` so what arrives meanwhile is left alone
+    total: int = 0
+    as_of: datetime | None = None
 
 
 class ChannelStateOut(BaseModel):
@@ -296,6 +300,37 @@ async def _unread(module: NotificationsModule, user: UUID) -> int:
         )
 
 
+def _inbox(
+    user: UUID,
+    *,
+    archived: bool = False,
+    unread: bool = False,
+    kind: str | None = None,
+    category: str | None = None,
+) -> list[ColumnElement[bool]]:
+    """Which notifications a view of the center holds — always the member's own alone."""
+    where: list[ColumnElement[bool]] = [
+        Notification.user_id == user,
+        Notification.archived_at.is_not(None) if archived else Notification.archived_at.is_(None),
+    ]
+    if category:
+        where.append(Notification.category == category)
+    if kind:
+        where.append(Notification.kind == kind)
+    if unread:
+        where.append(Notification.read_at.is_(None))
+    return where
+
+
+# the panel's tabs (« All », « Unread », « Alerts », « Archived ») as the list's filters
+TABS: dict[str, dict[str, Any]] = {
+    "all": {},
+    "unread": {"unread": True},
+    "alerts": {"kind": "alert"},
+    "archived": {"archived": True},
+}
+
+
 @router.get("/me/notifications", response_model=NotificationPage)
 async def my_notifications(
     principal: User,
@@ -310,18 +345,12 @@ async def my_notifications(
     assert principal.user_id is not None
     user = principal.user_id
     offset = decode_cursor(cursor)
-    stmt = select(Notification).where(
-        Notification.user_id == user,
-        Notification.archived_at.is_not(None) if archived else Notification.archived_at.is_(None),
-    )
-    if category:
-        stmt = stmt.where(Notification.category == category)
-    if kind:
-        stmt = stmt.where(Notification.kind == kind)
-    if unread:
-        stmt = stmt.where(Notification.read_at.is_(None))
+    as_of = utc_now(module.clock)
+    where = _inbox(user, archived=archived, unread=unread, kind=kind, category=category)
     stmt = (
-        stmt.order_by(
+        select(Notification)
+        .where(*where)
+        .order_by(
             (Notification.read_at.is_(None)).desc(),
             Notification.priority_rank.desc(),
             Notification.updated_at.desc(),
@@ -331,6 +360,7 @@ async def my_notifications(
     )
     async with module.database.session() as session:
         rows = (await session.execute(stmt)).scalars().all()
+        total = int(await session.scalar(select(func.count()).select_from(Notification).where(*where)) or 0)
         sources = {r.communication_id for r in rows[:PAGE]}
         found: list[tuple[UUID, str, Any]] = []
         if sources:
@@ -357,6 +387,8 @@ async def my_notifications(
         items=[_out(r, params.get(r.id), texts.get(r.id)) for r in rows[:PAGE]],
         next_cursor=encode_cursor(offset + PAGE) if len(rows) > PAGE else None,
         unread=await _unread(module, user),
+        total=total,
+        as_of=as_of,
     )
 
 
@@ -381,36 +413,56 @@ async def read_all(principal: User, module: Module) -> dict[str, int]:
 
 
 class BulkIn(BaseModel):
-    """#112: one action on several of my notifications at once (the panel's selection)."""
+    """#112: one action on several of my notifications at once (the panel's selection) — the ones ticked
+    (``ids``), or every one of a tab (``all`` with its ``filter``, as the list reads it), up to ``before``
+    (the listing's ``as_of``) so what arrived since is left alone."""
 
     model_config = ConfigDict(extra="forbid")
-    ids: list[UUID] = Field(min_length=1, max_length=500)
+    ids: list[UUID] | None = Field(default=None, min_length=1, max_length=500)
+    all: bool = False
+    filter: Literal["all", "unread", "alerts", "archived"] = "all"
+    before: AwareDatetime | None = None
     action: Literal["read", "archive", "unarchive", "delete"]
+
+    @model_validator(mode="after")
+    def _one_target(self) -> "BulkIn":
+        if self.all == (self.ids is not None):
+            raise ValueError("Give either the ids or all, not both.")
+        return self
 
 
 @router.post("/me/notifications/bulk")
 async def bulk(principal: User, body: BulkIn, module: Module) -> dict[str, int]:
     """#112: mark read, archive, bring back from the archive or delete several notifications — mine only
-    (another member's ids are ignored); how many changed."""
+    (another member's ids are ignored), the ones given or a whole tab; how many changed."""
     assert principal.user_id is not None
     user = principal.user_id
-    if body.action == "read":
-        return {"done": await module.fanout.mark_read(user, body.ids)}
-    mine = and_(Notification.user_id == user, Notification.id.in_(body.ids))
+    if body.ids is not None:
+        if body.action == "read":
+            return {"done": await module.fanout.mark_read(user, body.ids)}
+        mine = [Notification.user_id == user, Notification.id.in_(body.ids)]
+    else:  # a whole tab, set-based — still the member's own alone (``_inbox`` scopes to them)
+        mine = _inbox(user, **TABS[body.filter])
+        if body.before is not None:
+            mine.append(Notification.updated_at <= body.before)
     now = utc_now(module.clock)
     async with module.database.unit_of_work() as uow:
         if body.action == "delete":
-            result = await uow.session.execute(delete(Notification).where(mine))
+            result = await uow.session.execute(delete(Notification).where(*mine))
+        elif body.action == "read":
+            result = await uow.session.execute(
+                update(Notification).where(*mine, Notification.read_at.is_(None)).values(read_at=now)
+            )
         elif body.action == "archive":
             result = await uow.session.execute(
                 update(Notification)
-                .where(mine, Notification.archived_at.is_(None))
+                .where(*mine, Notification.archived_at.is_(None))
                 .values(archived_at=now, read_at=func.coalesce(Notification.read_at, now))
             )
         else:
             result = await uow.session.execute(
                 update(Notification)
-                .where(mine, Notification.archived_at.is_not(None))
+                .where(*mine, Notification.archived_at.is_not(None))
                 .values(archived_at=None)
             )
     return {"done": int(getattr(result, "rowcount", 0) or 0)}

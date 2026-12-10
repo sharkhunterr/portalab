@@ -9760,7 +9760,7 @@ export interface paths {
         /**
          * Bulk
          * @description #112: mark read, archive, bring back from the archive or delete several notifications — mine only
-         *     (another member's ids are ignored); how many changed.
+         *     (another member's ids are ignored), the ones given or a whole tab; how many changed.
          */
         post: operations["bulk_api_v1_me_notifications_bulk_post"];
         delete?: never;
@@ -15992,7 +15992,9 @@ export interface components {
         };
         /**
          * BulkIn
-         * @description #112: one action on several of my notifications at once (the panel's selection).
+         * @description #112: one action on several of my notifications at once (the panel's selection) — the ones ticked
+         *     (``ids``), or every one of a tab (``all`` with its ``filter``, as the list reads it), up to ``before``
+         *     (the listing's ``as_of``) so what arrived since is left alone.
          */
         BulkIn: {
             /**
@@ -16000,8 +16002,21 @@ export interface components {
              * @enum {string}
              */
             action: "read" | "archive" | "unarchive" | "delete";
+            /**
+             * All
+             * @default false
+             */
+            all: boolean;
+            /** Before */
+            before?: string | null;
+            /**
+             * Filter
+             * @default all
+             * @enum {string}
+             */
+            filter: "all" | "unread" | "alerts" | "archived";
             /** Ids */
-            ids: string[];
+            ids?: string[] | null;
         };
         /** CalendarItemOut */
         CalendarItemOut: {
@@ -20892,10 +20907,17 @@ export interface components {
         };
         /** NotificationPage */
         NotificationPage: {
+            /** As Of */
+            as_of?: string | null;
             /** Items */
             items: components["schemas"]["NotificationOut"][];
             /** Next Cursor */
             next_cursor: string | null;
+            /**
+             * Total
+             * @default 0
+             */
+            total: number;
             /** Unread */
             unread: number;
         };

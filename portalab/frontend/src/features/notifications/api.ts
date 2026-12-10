@@ -17,6 +17,9 @@ export interface CenterFilter {
 
 const KEY = ["notifications"] as const;
 export type BulkAction = "read" | "archive" | "unarchive" | "delete";
+export type CenterTab = "all" | "unread" | "alerts" | "archived";
+/** The ticked notifications, or every one of a tab up to the listing's moment (« select all N »). */
+export type BulkTarget = { ids: string[] } | { all: true; filter: CenterTab; before?: string };
 
 export function useNotifications(filter: CenterFilter, enabled = true) {
   const { language } = useLocaleContext(); // issue 242: the texts in the interface's language
@@ -87,10 +90,11 @@ export function useNotificationActions() {
     mutationFn: () => api.POST("/api/v1/me/notifications/read-all"),
     onSettled: settle,
   });
-  /** issue 112: one action on several notifications at once (the panel's selection) */
+  /** issue 112: one action on several notifications at once (the panel's selection), or on a whole tab */
   const bulk = useMutation({
-    mutationFn: (body: { ids: string[]; action: BulkAction }) =>
-      api.POST("/api/v1/me/notifications/bulk", { body }),
+    mutationFn: (body: BulkTarget & { action: BulkAction }) =>
+      // the generated type makes the server-defaulted `all` / `filter` required; they are optional
+      api.POST("/api/v1/me/notifications/bulk", { body: body as components["schemas"]["BulkIn"] }),
     onSettled: settle,
   });
   return { read, archive, remove, readAll, bulk };

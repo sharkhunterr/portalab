@@ -50,7 +50,7 @@ On each notification, small buttons let you:
 At the top of the panel:
 
 - « Mark all as read » marks everything at once;
-- « Select » lets you pick several, then mark them as read, archive them or delete them together. « Select all » ticks everything; « Done » leaves the selection. To delete, the portal asks you to confirm.
+- « Select » lets you pick several, then mark them as read, archive them or delete them together. « Select all » ticks the ones shown; when the tab holds more, a link « Select all … notifications in “Unread” » (depending on the tab) takes every one of them, even those not loaded yet, and « Clear selection » undoes it. The ones that arrived after the list was opened are left alone. « Done » leaves the selection. To delete, the portal asks you to confirm.
 
 > [!TIP]
 > Archiving a notification takes it off the list without losing it: you find it again in « Archived ».

@@ -336,6 +336,22 @@
   margin-inline-end: auto;
   font-weight: var(--font-weight-semibold, 600);
 }
+/* « select all N »: the offer to reach the whole tab, then what is selected — a live region kept in place
+   (empty, it takes no room: its grid gap is taken back) */
+.notif-panel__bulk-scope {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+.notif-panel__bulk-scope:empty {
+  margin-block-end: calc(-1 * var(--space-2));
+}
+.notif-panel__bulk-scope .ds-link {
+  display: inline-block;
+  margin-inline-start: var(--space-2);
+  padding-block: var(--space-1); /* a finger's reach on a phone */
+  text-align: start;
+}
 .notif-panel__bulk-actions {
   display: flex;
   flex-wrap: wrap;

@@ -50,7 +50,7 @@ Sur chaque notification, de petits boutons permettent de :
 En haut du panneau :
 
 - « Tout marquer comme lu » marque tout d'un coup ;
-- « Sélectionner » permet d'en choisir plusieurs, puis de les marquer lues, de les archiver ou de les supprimer ensemble. « Tout sélectionner » coche tout ; « Terminé » sort de la sélection. Pour supprimer, le portail vous demande de confirmer.
+- « Sélectionner » permet d'en choisir plusieurs, puis de les marquer lues, de les archiver ou de les supprimer ensemble. « Tout sélectionner » coche celles qui sont affichées ; si l'onglet en compte davantage, un lien « Sélectionner les … notifications de « Non lues » » (selon l'onglet) les prend toutes, même celles qui ne sont pas encore chargées, et « Effacer la sélection » revient en arrière. Celles arrivées après l'ouverture de la liste ne sont pas touchées. « Terminé » sort de la sélection. Pour supprimer, le portail vous demande de confirmer.
 
 > [!TIP]
 > Archiver une notification la retire de la liste sans la perdre : vous la retrouvez dans « Archivées ».

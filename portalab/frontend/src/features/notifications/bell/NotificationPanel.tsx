@@ -9,7 +9,9 @@ import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
 import {
   type BulkAction,
+  type BulkTarget,
   type CenterFilter,
+  type CenterTab,
   type NotificationItem,
   useNotificationActions,
   useNotifications,
@@ -22,9 +24,11 @@ import "../notifications.css";
  * screens, the whole screen on a phone — instead of leaving it. Newest first, grouped by day, unread ones
  * marked; a tap opens what the notification is about (and marks it read); all can be marked read at once;
  * the preferences are one link away. Issue 112: it is the only place notifications are managed — each one
- * read, archived (and brought back from the archive) or deleted, and several at once once « select » is on.
+ * read, archived (and brought back from the archive) or deleted, and several at once once « select » is on —
+ * once the loaded ones are all ticked, every notification of the tab can be (« select all N »), acted on by
+ * the server up to the moment of the listing.
  */
-const TABS: Array<{ key: string; filter: CenterFilter }> = [
+const TABS: Array<{ key: CenterTab; filter: CenterFilter }> = [
   { key: "all", filter: {} },
   { key: "unread", filter: { unread: true } },
   { key: "alerts", filter: { kind: "alert" } },
@@ -50,9 +54,11 @@ export function NotificationPanel({
   onOpenChange: (open: boolean) => void;
 }) {
   const t = useT();
-  const [tab, setTab] = useState("all");
+  const [tab, setTab] = useState<CenterTab>("all");
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  // every notification of the tab, not only the loaded ones (« select all N »)
+  const [everything, setEverything] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const filter = TABS.find((x) => x.key === tab)?.filter ?? {};
   const archivedTab = tab === "archived";
@@ -61,15 +67,29 @@ export function NotificationPanel({
   const pages = query.data?.pages ?? [];
   const items = pages.flatMap((page) => page.items);
   const unread = pages[0]?.unread ?? 0;
+  const total = Math.max(pages[0]?.total ?? 0, items.length); // the tab's, in all
   const shown = new Set(items.map((item) => item.id));
   const chosen = [...selected].filter((id) => shown.has(id));
+  const pageAll = items.length > 0 && chosen.length === items.length;
+  const count = everything ? total : chosen.length;
+  const tabName = t(`notifications:center.filter.${tab}`);
+  const clear = () => {
+    setSelected(new Set());
+    setEverything(false);
+    setConfirming(false);
+  };
   const stopSelecting = () => {
     setSelecting(false);
-    setSelected(new Set());
-    setConfirming(false);
+    clear();
   };
   const toggle = (id: string) => {
     setConfirming(false);
+    if (everything) {
+      // unticking one leaves the whole tab: what stays ticked is the rest of what is loaded
+      setEverything(false);
+      setSelected(new Set(items.map((item) => item.id).filter((x) => x !== id)));
+      return;
+    }
     setSelected((current) => {
       const next = new Set(current);
       if (next.has(id)) next.delete(id);
@@ -78,8 +98,12 @@ export function NotificationPanel({
     });
   };
   const apply = (action: BulkAction) => {
-    if (!chosen.length) return;
-    actions.bulk.mutate({ ids: chosen, action }, { onSuccess: () => setSelected(new Set()) });
+    if (!count) return;
+    const asOf = pages[0]?.as_of;
+    const target: BulkTarget = everything
+      ? { all: true, filter: tab, ...(asOf ? { before: asOf } : {}) }
+      : { ids: chosen };
+    actions.bulk.mutate({ ...target, action }, { onSuccess: clear });
     setConfirming(false);
   };
   const groups = (["today", "yesterday", "week", "earlier"] as const)
@@ -144,8 +168,7 @@ export function NotificationPanel({
                 className="notif-panel__tab"
                 onClick={() => {
                   setTab(x.key);
-                  setSelected(new Set());
-                  setConfirming(false);
+                  clear();
                 }}
               >
                 {t(`notifications:center.filter.${x.key}`)}
@@ -182,7 +205,7 @@ export function NotificationPanel({
                       item={item}
                       onDone={() => onOpenChange(false)}
                       selecting={selecting}
-                      checked={selected.has(item.id)}
+                      checked={everything || selected.has(item.id)}
                       onToggle={() => toggle(item.id)}
                     />
                   ))}
@@ -202,15 +225,19 @@ export function NotificationPanel({
           {selecting ? (
             <section className="notif-panel__bulk" aria-label={t("notifications:panel.selection")}>
               <div className="notif-panel__bulk-head">
-                <span aria-live="polite">{t("notifications:panel.selected", { count: chosen.length })}</span>
+                <span aria-live="polite">{t("notifications:panel.selected", { count })}</span>
                 <button
                   type="button"
                   className="ds-link"
-                  onClick={() =>
-                    setSelected(chosen.length === items.length ? new Set() : new Set(items.map((i) => i.id)))
-                  }
+                  onClick={() => {
+                    if (everything || pageAll) clear();
+                    else {
+                      setConfirming(false);
+                      setSelected(new Set(items.map((i) => i.id)));
+                    }
+                  }}
                 >
-                  {chosen.length === items.length && items.length
+                  {everything || pageAll
                     ? t("notifications:panel.selectNone")
                     : t("notifications:panel.selectAll")}
                 </button>
@@ -218,19 +245,55 @@ export function NotificationPanel({
                   {t("notifications:panel.done")}
                 </button>
               </div>
+              <p className="notif-panel__bulk-scope" aria-live="polite">
+                {everything ? (
+                  <>
+                    {t("notifications:panel.everySelected", { count: total, tab: tabName })}
+                    <button type="button" className="ds-link" onClick={clear}>
+                      {t("notifications:panel.clearSelection")}
+                    </button>
+                  </>
+                ) : pageAll && total > items.length ? (
+                  <>
+                    {t("notifications:panel.pageSelected", { count: items.length })}
+                    <button
+                      type="button"
+                      className="ds-link"
+                      onClick={() => {
+                        setConfirming(false);
+                        setEverything(true);
+                      }}
+                    >
+                      {t("notifications:panel.selectEvery", { count: total, tab: tabName })}
+                    </button>
+                  </>
+                ) : null}
+              </p>
               <div className="notif-panel__bulk-actions">
                 {archivedTab ? (
-                  <Button variant="secondary" disabled={!chosen.length} onClick={() => apply("unarchive")}>
+                  <Button
+                    variant="secondary"
+                    disabled={!count || actions.bulk.isPending}
+                    onClick={() => apply("unarchive")}
+                  >
                     <Icon name="undo" size={16} />
                     {t("notifications:panel.unarchive")}
                   </Button>
                 ) : (
                   <>
-                    <Button variant="secondary" disabled={!chosen.length} onClick={() => apply("read")}>
+                    <Button
+                      variant="secondary"
+                      disabled={!count || actions.bulk.isPending}
+                      onClick={() => apply("read")}
+                    >
                       <Icon name="check" size={16} />
                       {t("notifications:panel.read")}
                     </Button>
-                    <Button variant="secondary" disabled={!chosen.length} onClick={() => apply("archive")}>
+                    <Button
+                      variant="secondary"
+                      disabled={!count || actions.bulk.isPending}
+                      onClick={() => apply("archive")}
+                    >
                       <Icon name="inbox" size={16} />
                       {t("notifications:center.archive")}
                     </Button>
@@ -238,12 +301,12 @@ export function NotificationPanel({
                 )}
                 <Button
                   variant={confirming ? "danger" : "secondary"}
-                  disabled={!chosen.length || actions.bulk.isPending}
+                  disabled={!count || actions.bulk.isPending}
                   onClick={() => (confirming ? apply("delete") : setConfirming(true))}
                 >
                   <Icon name="trash" size={16} />
                   {confirming
-                    ? t("notifications:panel.confirmDelete", { count: chosen.length })
+                    ? t("notifications:panel.confirmDelete", { count })
                     : t("notifications:center.delete")}
                 </Button>
               </div>

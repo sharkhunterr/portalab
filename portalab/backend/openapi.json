@@ -4260,7 +4260,7 @@
       },
       "BulkIn": {
         "additionalProperties": false,
-        "description": "#112: one action on several of my notifications at once (the panel's selection).",
+        "description": "#112: one action on several of my notifications at once (the panel's selection) \u2014 the ones ticked\n(``ids``), or every one of a tab (``all`` with its ``filter``, as the list reads it), up to ``before``\n(the listing's ``as_of``) so what arrived since is left alone.",
         "properties": {
           "action": {
             "enum": [
@@ -4272,19 +4272,53 @@
             "title": "Action",
             "type": "string"
           },
+          "all": {
+            "default": false,
+            "title": "All",
+            "type": "boolean"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before"
+          },
+          "filter": {
+            "default": "all",
+            "enum": [
+              "all",
+              "unread",
+              "alerts",
+              "archived"
+            ],
+            "title": "Filter",
+            "type": "string"
+          },
           "ids": {
-            "items": {
-              "format": "uuid",
-              "type": "string"
-            },
-            "maxItems": 500,
-            "minItems": 1,
-            "title": "Ids",
-            "type": "array"
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "maxItems": 500,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ids"
           }
         },
         "required": [
-          "ids",
           "action"
         ],
         "title": "BulkIn",
@@ -17856,6 +17890,18 @@
       },
       "NotificationPage": {
         "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/NotificationOut"
@@ -17873,6 +17919,11 @@
               }
             ],
             "title": "Next Cursor"
+          },
+          "total": {
+            "default": 0,
+            "title": "Total",
+            "type": "integer"
           },
           "unread": {
             "title": "Unread",
@@ -57654,7 +57705,7 @@
     },
     "/api/v1/me/notifications/bulk": {
       "post": {
-        "description": "#112: mark read, archive, bring back from the archive or delete several notifications \u2014 mine only\n(another member's ids are ignored); how many changed.",
+        "description": "#112: mark read, archive, bring back from the archive or delete several notifications \u2014 mine only\n(another member's ids are ignored), the ones given or a whole tab; how many changed.",
         "operationId": "bulk_api_v1_me_notifications_bulk_post",
         "requestBody": {
           "content": {

@@ -127,6 +127,69 @@ describe("notification panel", () => {
     fireEvent.click(within(old).getByRole("button", { name: "Unarchive: Old one" }));
     await waitFor(() => expect(bulk.at(-1)).toEqual({ ids: ["z"], action: "unarchive" }));
   });
+
+  it("selects every notification of the tab, not only the loaded page, and acts on them all", async () => {
+    const bulk: unknown[] = [];
+    fake.handler = async (request) => {
+      const url = new URL(request.url);
+      if (request.method === "POST") {
+        bulk.push(await request.json());
+        return json(200, { done: 45 });
+      }
+      const unread = url.searchParams.get("unread") === "true";
+      return json(200, {
+        items: Array.from({ length: 30 }, (_, n) => item(`n${n}`)),
+        next_cursor: "c1",
+        unread: 45,
+        total: unread ? 45 : 50,
+        as_of: "2026-10-03T10:05:00Z",
+      });
+    };
+    wrap(<NotificationPanel open onOpenChange={() => {}} />);
+    await screen.findByText("Item n0");
+    fireEvent.click(screen.getByRole("tab", { name: /^Unread/ }));
+    await screen.findByText("Item n0");
+    fireEvent.click(screen.getByRole("button", { name: "Select" }));
+    // ticking some offers nothing more; ticking all the loaded ones offers the whole tab
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select: Item n0" }));
+    expect(screen.queryByRole("button", { name: /Select all 45/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Select all" }));
+    expect(screen.getByText("30 selected")).toBeTruthy();
+    expect(screen.getByText("All 30 notifications shown are selected.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Select all 45 notifications in “Unread”" }));
+    expect(screen.getByText("45 selected")).toBeTruthy();
+    const line = screen.getByText(/All 45 notifications in “Unread” are selected\./);
+    expect(line.getAttribute("aria-live")).toBe("polite");
+    // unticking one leaves the whole tab: the rest of the loaded ones stay ticked
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select: Item n1" }));
+    expect(screen.getByText("29 selected")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Select all" }));
+    fireEvent.click(screen.getByRole("button", { name: "Select all 45 notifications in “Unread”" }));
+    // clear, then again: mark them all read, up to the listing's moment
+    fireEvent.click(screen.getByRole("button", { name: "Clear selection" }));
+    expect(screen.getByText("None selected")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Select all" }));
+    fireEvent.click(screen.getByRole("button", { name: "Select all 45 notifications in “Unread”" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mark read" }));
+    await waitFor(() =>
+      expect(bulk).toEqual([{ all: true, filter: "unread", before: "2026-10-03T10:05:00Z", action: "read" }]),
+    );
+    await waitFor(() => expect(screen.getByText("None selected")).toBeTruthy());
+    // deleting the whole tab still asks to confirm, with how many
+    fireEvent.click(screen.getByRole("button", { name: "Select all" }));
+    fireEvent.click(screen.getByRole("button", { name: "Select all 45 notifications in “Unread”" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect(bulk).toHaveLength(1);
+    fireEvent.click(await screen.findByRole("button", { name: "Delete 45 notifications?" }));
+    await waitFor(() =>
+      expect(bulk.at(-1)).toEqual({
+        all: true,
+        filter: "unread",
+        before: "2026-10-03T10:05:00Z",
+        action: "delete",
+      }),
+    );
+  });
 });
 
 describe("notification preferences", () => {
