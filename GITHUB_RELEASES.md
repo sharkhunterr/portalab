@@ -55,6 +55,25 @@
 
 ---
 
+# v1.18.1
+
+## Portalab v1.18.1 — « Continue » in the right order, books finished elsewhere let go
+
+The media home's « Continue » now shows what you opened last first, and a book finished outside the portal leaves it. Two small display fixes found by the nightly checks.
+
+### Closed issues
+
+#### Fixed
+- `bug` « Continue » put a media server's old paused titles first, whatever their date: a book read tonight came after a film paused months ago. The shelf is now ordered newest first, all sources together.
+- `bug` A book finished without a reading session in Grimmory (finished in another portal, or marked read there) stayed in « Continue » at its old progress; its latest session now takes the book's progress.
+- `bug` On a narrow home tile, the title kept for screen readers was widened and read as cut off; it stays hidden at one pixel.
+- `bug` In the pocket interface, the small label of the d-pad screen did not have enough contrast; it is now readable (WCAG AA).
+
+### Upgrading
+- `docker compose pull && docker compose up -d`, then restart `portalab` and `worker`. Books already stuck in « Continue » after being finished elsewhere: open **Administration › Media › Media overview** and use **Start over** on the Grimmory source, or open the book again.
+
+---
+
 # v1.18.0
 
 ## Portalab v1.18.0 — members' own library accounts, password reset, a portal shaped by their interests
