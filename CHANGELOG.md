@@ -3,6 +3,17 @@
 All notable changes to Portalab. The release pages (GitLab, GitHub) show the curated notes of
 [GITHUB_RELEASES.md](GITHUB_RELEASES.md); this file is generated from the commits by `npm run release`.
 
+## [1.18.0](https://github.com/sharkhunterr/portalab/compare/v1.17.0...v1.18.0) (2026-12-10)
+
+
+### Features
+
+* **identity:** self-service password reset by e-mail, off by default ([c1cd449](https://github.com/sharkhunterr/portalab/commit/c1cd44961c1a9d7ecd7a28d7e234d0fdfa6a623f))
+* **media,retro:** members' own library access, required to read and play in the portal ([a29dc11](https://github.com/sharkhunterr/portalab/commit/a29dc119ab5a1f8586b948ce677dcc3b0a54d9ff))
+* **notifications:** select and act on every notification of a tab, not just the loaded page ([c7cd9cb](https://github.com/sharkhunterr/portalab/commit/c7cd9cb96dc58deba052433f6c19f109312b7783))
+* **onboarding,media:** interests asked first and filter the member's portal ([c34dd78](https://github.com/sharkhunterr/portalab/commit/c34dd78d5569e53688a7892011a6d32c30809b42))
+* **onboarding,notifications:** interests ticked from the catalog, clearer e-mail frequency card ([9650ed3](https://github.com/sharkhunterr/portalab/commit/9650ed37fd021c1d1042e0fbe8f35d6a5e7aa651))
+
 ## [1.17.0](https://github.com/sharkhunterr/portalab/compare/v1.16.1...v1.17.0) (2026-12-09)
 
 
