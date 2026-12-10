@@ -30,7 +30,7 @@ It is the control center. The heart means everything is fine; the other icons po
 Open the control center: current announcements stay there, even closed ones. Some announcements cannot be closed, by your administrator's choice.
 
 **How do I get fewer e-mails?**
-In your notification preferences, turn off « By e-mail » on the lines you want, or choose « Daily digest » or « Weekly digest ». You unsubscribe from newsletters one by one in « Newsletters by e-mail », or with « Unsubscribe from this newsletter » at the bottom of the e-mail. See [Notifications](portalab://wiki/guide-notifications).
+In your notification preferences, turn off « By e-mail » on the lines you want, or choose « One summary a day » or « One summary a week ». You unsubscribe from newsletters one by one in « Newsletters by e-mail », or with « Unsubscribe from this newsletter » at the bottom of the e-mail. See [Notifications](portalab://wiki/guide-notifications).
 
 ## Media and requests
 

@@ -87,13 +87,13 @@ The « My feed: what arrives for what I follow » line sets up the new items in 
 
 ### The e-mail digest
 
-In the « E-mail digest » card, choose how you receive your e-mails:
+In the « E-mail frequency » card, choose how the notifications you get by e-mail arrive (important alerts and newsletters always go out at once):
 
-- « Send each e-mail »: one e-mail per notification;
-- « Daily digest »: a single e-mail a day that gathers everything;
-- « Weekly digest »: a single e-mail a week.
+- « One e-mail per notification »: an e-mail each time;
+- « One summary a day »: a single e-mail a day that gathers everything;
+- « One summary a week »: a single e-mail a week.
 
-![The « E-mail digest » card and its choice](shot:notifications-resume)
+![The « E-mail frequency » card and its choice](shot:notifications-resume)
 
 ## Newsletters
 
@@ -116,6 +116,6 @@ At the bottom of each newsletter e-mail, « Unsubscribe from this newsletter » 
 
 ## Common questions
 
-- **I don't get any e-mails.** Check that the « By e-mail » switch is on for the notifications you want, and check your « E-mail digest » choice.
+- **I don't get any e-mails.** Check that the « By e-mail » switch is on for the notifications you want, and check your « E-mail frequency » choice.
 - **A notification no longer interests me.** Turn its line off in the preferences, unless it is set by the administrator.
 - **I want to be told about a calendar event.** Use « Remind me » in the [calendar](/calendar): the reminder arrives as a notification. See [News, calendar and wiki](portalab://wiki/guide-actualites).

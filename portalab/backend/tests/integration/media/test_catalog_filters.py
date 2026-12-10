@@ -112,6 +112,9 @@ async def test_catalog_filters_and_facets(
     assert books["years"] == {"min": 1951, "max": 1965}
     games = (await client.get("/api/v1/media/facets", params={"kind": "game"})).json()
     assert set(games["platforms"]) == {"Sega Mega Drive/Genesis", "Game Boy"} and games["authors"] == []
+    # the kinds of works held, top-level only (no episode): the welcome ticks the interests from them
+    kinds = (await client.get("/api/v1/media/kinds")).json()
+    assert kinds == {"kinds": ["audiobook", "book", "game", "movie", "series"]}
 
 
 async def test_an_episode_is_told_with_its_series_and_season(

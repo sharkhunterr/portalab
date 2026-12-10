@@ -101,6 +101,34 @@ export const INTERESTS = [
   { key: "retro_games", icon: "joystick" },
 ] as const;
 
+/** The interests each kind of work in the catalog speaks for (reading libraries keep magazines, manga and
+ *  comics among their books). */
+const KIND_INTERESTS: Record<string, string[]> = {
+  movie: ["movies"],
+  series: ["series"],
+  book: ["books", "magazines", "manga", "comics"],
+  magazine: ["magazines"],
+  manga: ["manga"],
+  comic: ["comics"],
+  audiobook: ["audiobooks"],
+  game: ["retro_games"],
+};
+
+/** What the services the administrator connected bring: the interests ticked until the member chooses. */
+export function interestsFor(kinds: readonly string[]): string[] {
+  const wanted = new Set(kinds.flatMap((kind) => KIND_INTERESTS[kind] ?? []));
+  return INTERESTS.filter((interest) => wanted.has(interest.key)).map((interest) => interest.key);
+}
+
+function useCatalogKinds() {
+  return useQuery({
+    queryKey: ["media", "kinds"],
+    retry: false,
+    staleTime: 5 * 60_000,
+    queryFn: async () => (await api.GET("/api/v1/media/kinds")).data?.kinds ?? [],
+  });
+}
+
 export function WelcomeFlow() {
   const t = useT();
   const me = useMe();
@@ -658,14 +686,22 @@ function Home({
   const [chosen, setChosen] = useState<string[]>(() =>
     saved.filter((key) => INTERESTS.some((interest) => interest.key === key)),
   );
+  // nothing chosen yet: what the portal holds is ticked, until the member says otherwise
+  const kinds = useCatalogKinds();
+  const touched = useRef(saved.length > 0);
+  useEffect(() => {
+    if (!touched.current && kinds.data) setChosen(interestsFor(kinds.data));
+  }, [kinds.data]);
   const level = play ?? "full";
   const [tastes, setTastesChosen] = useState<string[]>(() =>
     (savedTastes ?? tastesFor(level)).filter((key) => !tasteOff(level, key)),
   );
   const [arrange, setArrange] = useState(first || remake);
   const dashboard = useProfileDashboard();
-  const toggle = (key: string) =>
+  const toggle = (key: string) => {
+    touched.current = true;
     setChosen((current) => (current.includes(key) ? current.filter((k) => k !== key) : [...current, key]));
+  };
   const flip = (key: string) =>
     setTastesChosen((current) =>
       current.includes(key) ? current.filter((k) => k !== key) : [...current, key],

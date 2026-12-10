@@ -297,6 +297,7 @@ export function Notify({
       {data && !profile ? (
         <SelectField
           label={t("notifications:preferences.digest")}
+          hint={t("account:notifications.digestHint")}
           value={data.digest}
           onChange={(event) => save.mutate({ digest: event.currentTarget.value as Preferences["digest"] })}
         >

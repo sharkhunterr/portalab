@@ -87,13 +87,13 @@ La ligne « Mon fil : ce qui arrive pour ce que je suis » règle les nouveauté
 
 ### Le résumé par e-mail
 
-Dans la carte « Résumé par e-mail », choisissez comment recevoir vos e-mails :
+Dans la carte « Fréquence des e-mails », choisissez comment arrivent les notifications reçues par e-mail (les alertes importantes et les newsletters partent toujours tout de suite) :
 
-- « Envoyer chaque e-mail » : un e-mail par notification ;
-- « Résumé quotidien » : un seul e-mail par jour qui regroupe tout ;
-- « Résumé hebdomadaire » : un seul e-mail par semaine.
+- « Un e-mail par notification » : un e-mail à chaque fois ;
+- « Un résumé par jour » : un seul e-mail par jour qui regroupe tout ;
+- « Un résumé par semaine » : un seul e-mail par semaine.
 
-![La carte « Résumé par e-mail » et son choix](shot:notifications-resume)
+![La carte « Fréquence des e-mails » et son choix](shot:notifications-resume)
 
 ## Les newsletters
 
@@ -116,6 +116,6 @@ En bas de chaque e-mail de newsletter, « Se désabonner de cette lettre » mèn
 
 ## Questions courantes
 
-- **Je ne reçois aucun e-mail.** Vérifiez que l'interrupteur « Par e-mail » est allumé pour les notifications voulues, et le choix du « Résumé par e-mail ».
+- **Je ne reçois aucun e-mail.** Vérifiez que l'interrupteur « Par e-mail » est allumé pour les notifications voulues, et le choix de la « Fréquence des e-mails ».
 - **Une notification ne m'intéresse plus.** Éteignez sa ligne dans les préférences, sauf si elle est fixée par l'administrateur.
 - **Je veux être prévenu d'un événement du calendrier.** Utilisez « Me le rappeler » dans le [calendrier](/calendar) : le rappel arrive comme une notification. Voir [Actualités, calendrier et wiki](portalab://wiki/guide-actualites).

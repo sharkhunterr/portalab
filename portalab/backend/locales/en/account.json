@@ -431,7 +431,7 @@
   "media.linked": "Linked accounts",
   "media.linkedHint": "{count, plural, =0 {No account linked yet.} one {# account linked.} other {# accounts linked.}}",
   "media.service": "A service",
-  "notifications.digestHint": "Your e-mails one by one, or gathered once a day or a week.",
+  "notifications.digestHint": "For the notifications you get by e-mail: one e-mail each time, or a single one gathering them every day or every week. Important alerts and newsletters always go out at once.",
   "notifications.group.account": "Account & security",
   "notifications.group.admin": "Administration",
   "notifications.group.community": "Community",

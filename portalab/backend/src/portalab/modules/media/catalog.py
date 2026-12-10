@@ -277,6 +277,17 @@ class CatalogQuery:
         page = [(row, images.get(row.id)) for row in rows[:limit]]
         return page, encode_cursor(offset + limit) if len(rows) > limit else None, total
 
+    async def kinds(self) -> list[str]:
+        """The kinds of works the catalog holds (top-level, active): what the services the administrator
+        connected bring — the welcome ticks the member's interests from it."""
+        async with self.database.session() as session:
+            rows = await session.scalars(
+                select(MediaObject.kind)
+                .where(MediaObject.status == "active", MediaObject.parent_id.is_(None))
+                .distinct()
+            )
+            return sorted(rows.all())
+
     async def facets(self, principal: Principal, kind: str | None) -> dict[str, Any]:
         """#111: what the catalog's filters can offer for a kind — its genres, its years, and the people,
         platforms, publishers, series or languages its titles name, the most common first."""

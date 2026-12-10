@@ -14694,6 +14694,22 @@
         "title": "MediaHistoryOut",
         "type": "object"
       },
+      "MediaKinds": {
+        "properties": {
+          "kinds": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Kinds",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kinds"
+        ],
+        "title": "MediaKinds",
+        "type": "object"
+      },
       "MediaLinkIn": {
         "additionalProperties": false,
         "properties": {
@@ -61562,6 +61578,28 @@
           }
         },
         "summary": "Media Keywords",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/media/kinds": {
+      "get": {
+        "description": "The kinds of works the catalog holds \u2014 films, series, books, games\u2026 (the welcome's interests).",
+        "operationId": "kinds_api_v1_media_kinds_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaKinds"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Kinds",
         "tags": [
           "media"
         ]

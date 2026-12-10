@@ -30,7 +30,7 @@ C'est le centre de contrôle. Le cœur veut dire que tout va bien ; les autres i
 Ouvrez le centre de contrôle : les annonces en cours y restent, même fermées. Certaines annonces ne peuvent pas être fermées, par choix de l'administrateur.
 
 **Comment recevoir moins d'e-mails ?**
-Dans les préférences de notification, éteignez « Par e-mail » sur les lignes voulues, ou choisissez « Résumé quotidien » ou « Résumé hebdomadaire ». Les newsletters se désabonnent une par une dans « Newsletters par e-mail », ou avec « Se désabonner de cette lettre » en bas de l'e-mail. Voir [Notifications](portalab://wiki/guide-notifications).
+Dans les préférences de notification, éteignez « Par e-mail » sur les lignes voulues, ou choisissez « Un résumé par jour » ou « Un résumé par semaine ». Les newsletters se désabonnent une par une dans « Newsletters par e-mail », ou avec « Se désabonner de cette lettre » en bas de l'e-mail. Voir [Notifications](portalab://wiki/guide-notifications).
 
 ## Médias et demandes
 

@@ -464,6 +464,16 @@ async def facets(
     return MediaFacets.model_validate(await module.catalog.facets(principal, kind))
 
 
+class MediaKinds(BaseModel):
+    kinds: list[str]
+
+
+@router.get("/media/kinds", response_model=MediaKinds)
+async def kinds(principal: Reader, module: Module) -> MediaKinds:
+    """The kinds of works the catalog holds — films, series, books, games… (the welcome's interests)."""
+    return MediaKinds(kinds=await module.catalog.kinds())
+
+
 @router.get("/media/discovery/{shelf}", response_model=MediaShelf)
 async def discovery(
     principal: Reader,

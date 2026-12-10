@@ -50,6 +50,7 @@ interface Backend {
   me?: Record<string, unknown>; // issue 446: a household profile signed in
   permissions?: string[]; // issue 458: what the member may use
   access?: unknown[]; // issue 586: the libraries the member signs in to with their own account
+  kinds?: string[]; // the kinds of works the catalog holds (the interests ticked by default)
 }
 
 function backend({
@@ -63,6 +64,7 @@ function backend({
   household = false,
   me = ME,
   permissions = ["media.request", "retro.play"],
+  kinds,
 }: Backend) {
   const made: unknown[] = [];
   const householdMade: unknown[] = [];
@@ -136,6 +138,7 @@ function backend({
     if (path === "/api/v1/me/media/links") return json(200, links);
     if (path === "/api/v1/retro/accounts") return json(200, retro);
     if (path === "/api/v1/media/library-access") return json(200, access);
+    if (path === "/api/v1/media/kinds" && kinds) return json(200, { kinds });
     if (path === "/api/v1/household/session")
       return household
         ? json(200, {
@@ -390,6 +393,35 @@ describe("welcome", () => {
       expect(puts).toContainEqual({ "shell.onboarding.interests": ["movies", "retro_games"] }),
     );
     expect(posts).toContain("/api/v1/me/onboarding/interests/complete");
+  });
+
+  it("ticks what the portal holds until the member chooses", async () => {
+    window.localStorage.clear();
+    const { puts } = backend({ kinds: ["book", "game", "movie"] });
+    show(<WelcomeFlow />);
+    fireEvent.click(await screen.findByRole("button", { name: "Let's go" }));
+    await screen.findByRole("heading", { name: "A face and a name" });
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await screen.findByRole("heading", { name: "Your media accounts" });
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await screen.findByRole("heading", { name: "How far do you want to play?" });
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await screen.findByRole("heading", { name: "How do you want to appear to the others?" });
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await screen.findByRole("heading", { name: "Your portal, to your taste" });
+    // a reading library speaks for books, magazines, manga and comics; no series nor audiobooks here
+    await waitFor(() => expect(screen.getByRole("checkbox", { name: "Films" })).toBeChecked());
+    for (const name of ["Books", "Magazines", "Manga", "Comics", "Retro video games"])
+      expect(screen.getByRole("checkbox", { name })).toBeChecked();
+    for (const name of ["Series", "Audiobooks"])
+      expect(screen.getByRole("checkbox", { name })).not.toBeChecked();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Magazines" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await waitFor(() =>
+      expect(puts).toContainEqual({
+        "shell.onboarding.interests": ["movies", "books", "manga", "comics", "retro_games"],
+      }),
+    );
   });
 
   // Issue 347: a notch of the play gauge, then — whatever the notch — public or anonymous in the community; the

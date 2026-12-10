@@ -7,6 +7,7 @@ A = "/api/v1"
 LABELS = (
     read(f"{A}/media", "Browse the library", "Parcourir la médiathèque"),
     read(f"{A}/media/facets", "The library's filters", "Les filtres de la médiathèque"),
+    read(f"{A}/media/kinds", "The kinds of works in the library", "Les types d'œuvres de la médiathèque"),
     read(f"{A}/media/{{object_id}}", "A title's details", "Le détail d'un titre"),
     read(f"{A}/media/{{object_id}}/metadata", "A title's information", "Les informations d'un titre"),
     read(f"{A}/media/{{object_id}}/sections/{{name}}", "A title's sections", "Les sections d'un titre"),

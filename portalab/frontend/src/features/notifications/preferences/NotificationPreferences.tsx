@@ -183,7 +183,7 @@ export function NotificationPreferences() {
             hint={t("account:notifications.digestHint")}
           >
             <SelectField
-              label={t("notifications:preferences.digest")}
+              label={t("notifications:preferences.digest.field")}
               value={data.digest}
               onChange={(event) => submit({ digest: event.currentTarget.value as Preferences["digest"] })}
             >
