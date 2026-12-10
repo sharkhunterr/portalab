@@ -55,6 +55,39 @@
 
 ---
 
+# v1.18.0
+
+## Portalab v1.18.0 — members' own library accounts, password reset, a portal shaped by their interests
+
+Members sign in to Grimmory and RomM with their own accounts, can reset a forgotten password by e-mail when you allow it, and see only the kinds of media they came for. Notifications can be cleared a whole tab at once.
+
+### Highlights
+- **Your own library accounts** — members sign in once to Grimmory (and link RomM) with their own account: their reading position and sessions are their own. By default, reading and playing in the portal require it.
+- **Password reset by e-mail** — off by default; once e-mail sending is set up, administrators can let members reset a forgotten password with a single-use link.
+- **What are you here for?** — the welcome asks it right after the profile, with what the portal holds ticked. The kinds a member leaves out disappear from their library, search, widgets and statistics, and no RomM or Grimmory account is offered when they are not needed.
+- **Clear every notification** — after « Select all », one line selects every notification of the tab, not just the loaded page, to mark read, archive or delete.
+
+### Closed issues
+
+#### Security
+- `security` Self-service password reset by e-mail: off by default, the same answer whether the account exists or not, a single-use expiring link kept only as a fingerprint, rate-limited, never for the administrator, single sign-on accounts or household profiles; every session is signed out and the member is told by e-mail.
+
+#### Fixed
+- `bug` Confirming one's own account link always failed in the welcome; the link now says how it is confirmed (proof, sign-in or administrator), and the proof field only shows where the service can check it.
+
+#### New
+- `feat` Members' own Grimmory and RomM accounts, in the welcome and in their settings, with an administrator setting to require them for reading and playing in the portal.
+- `feat` The welcome ticks the interests that match what the portal holds, and the e-mail frequency card says plainly what it concerns.
+- `feat` Interests are asked before the accounts and filter the member's portal (library, shelves, search, widgets, statistics); they can be changed in Settings › Media accounts.
+- `feat` Notifications: select every notification of a tab, not just the loaded page, and act on all of them.
+
+### Upgrading
+- `docker compose pull && docker compose up -d` (the migrations run before Portalab restarts), then restart `portalab` and `worker`.
+- **Reading and playing in the portal now require the member's own library account by default.** Members without one are pointed to the library itself. To keep the previous behaviour, turn off **Own library account required to read** and **Own library account required to play** in the administration settings.
+- Password reset stays off until you enable **« Forgot password? » by e-mail**, once e-mail sending and the portal's public address are set.
+
+---
+
 # v1.17.0
 
 ## Portalab v1.17.0 — communication rules, API tokens, covers back after a restore
