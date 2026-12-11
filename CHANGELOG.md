@@ -3,6 +3,22 @@
 All notable changes to Portalab. The release pages (GitLab, GitHub) show the curated notes of
 [GITHUB_RELEASES.md](GITHUB_RELEASES.md); this file is generated from the commits by `npm run release`.
 
+## [1.20.0](https://github.com/sharkhunterr/portalab/compare/v1.19.0...v1.20.0) (2026-12-11)
+
+
+### Features
+
+* **admin:** a bulk action may ask one reason for the whole selection, and confirm a decision without the danger tone ([09e25d4](https://github.com/sharkhunterr/portalab/commit/09e25d4e58f1ff6a0a91ad16402137a7ca3c47f6))
+* **admin:** bulk bar — clear beside the count, a page's own action, a reason's minimum length, a fade on the phone strip; tables keep hidden labels inside their scroller ([63832fa](https://github.com/sharkhunterr/portalab/commit/63832fa09e776d19edeb434c09b8e4d00e8d0853))
+* **admin:** one selection and bulk-action kit for lists — AdminTable ticks rows and goes dense, BulkBar, cards/list switch; the news desk uses it ([519aa0b](https://github.com/sharkhunterr/portalab/commit/519aa0bf11f406da6dae65c2e7b657c6638b8852))
+* **lists:** selection and bulk actions on every list acted on — members, observability, failed jobs, quarantine, backups, security blocks, quotas, media requests, community moderation, abuse, catalogue, wiki, news sources, support queue, feedback, my requests; cards/list switch where cards exist ([8544fa7](https://github.com/sharkhunterr/portalab/commit/8544fa7ca38021c99a0af995619c88ca8537a2b4))
+* **news:** the compact list ticks articles and publishes, features, archives, restores or deletes them together ([c6a99a4](https://github.com/sharkhunterr/portalab/commit/c6a99a44b30808384de2ea7121b02dbbf25d519c))
+
+
+### Bug Fixes
+
+* **logs:** stop the warning flood from rate-limited and not-found providers ([e9d772d](https://github.com/sharkhunterr/portalab/commit/e9d772de02ee0621f603c1a87f3148036864c510))
+
 ## [1.19.0](https://github.com/sharkhunterr/portalab/compare/v1.18.1...v1.19.0) (2026-12-11)
 
 
