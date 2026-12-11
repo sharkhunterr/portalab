@@ -22768,7 +22768,7 @@ export interface components {
              * @default grid
              * @enum {string}
              */
-            layout: "grid" | "list" | "hero" | "compact";
+            layout: "grid" | "list" | "hero" | "compact" | "cards" | "cinema" | "screen";
             /**
              * Limit
              * @default 8

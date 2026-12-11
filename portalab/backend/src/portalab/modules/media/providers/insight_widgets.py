@@ -285,12 +285,20 @@ async def details(database: Database, object_ids: Iterable[UUID]) -> dict[UUID, 
         objects = found.scalars().all()
         series = await _series_of(session, objects)
         known = wanted | {s.id for s in series.values()}
-        rated = await session.execute(
-            select(ObjectMetadata.object_id, ObjectMetadata.data["vote_average"].astext).where(
-                ObjectMetadata.object_id.in_(known), ObjectMetadata.status == "found"
+        rated = (
+            await session.execute(
+                select(
+                    ObjectMetadata.object_id,
+                    ObjectMetadata.data["vote_average"].astext,
+                    ObjectMetadata.data["backdrop"].astext,
+                ).where(ObjectMetadata.object_id.in_(known), ObjectMetadata.status == "found")
             )
-        )
-        ratings: dict[UUID, str | None] = {row[0]: row[1] for row in rated.all()}
+        ).all()
+        ratings: dict[UUID, str | None] = {row[0]: row[1] for row in rated}
+        # issue 610: the metadata provider's backdrop (« /abc.jpg »), an episode's or a season's its series'
+        backdrops: dict[UUID, str] = {
+            row[0]: row[2] for row in rated if row[2] and str(row[2]).startswith("/")
+        }
 
     def rating_of(item: MediaObject) -> float | None:
         for value in (ratings.get(item.id), item.effective.get("rating")):
@@ -313,6 +321,7 @@ async def details(database: Database, object_ids: Iterable[UUID]) -> dict[UUID, 
             "author": str(author) if author else None,
             "duration_s": _number(item.effective.get("duration_s")),
             "pages": _number(item.effective.get("pages")),
+            "backdrop": backdrops.get(item.id) or (backdrops.get(whole.id) if whole else None),
         }
     return out
 

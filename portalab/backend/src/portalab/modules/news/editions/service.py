@@ -257,6 +257,7 @@ class Editions:
             elif section.kind == "articles":
                 items = await self._articles(now - timedelta(days=days), section.limit, language)
             pictures |= {str(i["picture"]) for i in items if i.get("picture")}
+            pictures |= {str(i["backdrop"]) for i in items if i.get("backdrop")}  # issue 610
             sections.append({"kind": section.kind, "title": self._title(section, language), "items": items})
         totals = period.get("totals") or {}
         stats = (

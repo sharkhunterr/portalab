@@ -486,5 +486,15 @@
   "edition.admin.remove.plain": "The letter is deleted: the « view in your browser » link of the e-mails already sent no longer shows it. This cannot be undone.",
   "edition.admin.remove.announced": "The letter is deleted, and so is the article announcing it in the news. The link of the e-mails already sent no longer shows it. This cannot be undone.",
   "edition.admin.remove.confirm": "Delete for good",
-  "edition.admin.remove.failed": "The letter could not be deleted."
+  "edition.admin.remove.failed": "The letter could not be deleted.",
+  "edition.template.cards.name": "Cards",
+  "edition.template.cards.description": "A card per title: its poster framed in its kind's colour, everything worth knowing beside it.",
+  "edition.template.cinema.name": "Cinema",
+  "edition.template.cinema.description": "Every film and series on its own backdrop, its poster and details on top.",
+  "edition.template.screen.name": "Screen",
+  "edition.template.screen.description": "The first of each kind as a headline on its backdrop, the others in short lines.",
+  "edition.layout.cards": "Cards (poster + details)",
+  "edition.layout.cinema": "Cards on a backdrop",
+  "edition.layout.screen": "Headline on a backdrop + lines",
+  "edition.onTop": "Headline"
 }

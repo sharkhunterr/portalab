@@ -1670,6 +1670,8 @@ class DigestItem:
     genres: tuple[str, ...] = ()
     overview: str | None = None
     rating: float | None = None
+    # issue 610: its backdrop (« w-<file> », the metadata provider's wide picture) — films and series only
+    backdrop: str | None = None
 
 
 @runtime_checkable

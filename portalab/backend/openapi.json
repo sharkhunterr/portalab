@@ -23483,7 +23483,10 @@
               "grid",
               "list",
               "hero",
-              "compact"
+              "compact",
+              "cards",
+              "cinema",
+              "screen"
             ],
             "title": "Layout",
             "type": "string"

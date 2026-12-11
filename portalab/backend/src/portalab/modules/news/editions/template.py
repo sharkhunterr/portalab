@@ -11,7 +11,9 @@ Color = Field(pattern=r"^#[0-9a-fA-F]{6}$")
 SectionKind = Literal[
     "notice", "stats", "top", "additions", "requests", "releases", "tv", "upcoming", "articles"
 ]  # #323: « requests » (the period's requests) and « tv » (the series' episodes airing)
-Layout = Literal["grid", "list", "hero", "compact"]
+# issue 610: « cards » (a poster framed in its kind's colour, sides alternating), « cinema » (on the title's
+# backdrop), « screen » (the first on a backdrop banner, the others in short lines)
+Layout = Literal["grid", "list", "hero", "compact", "cards", "cinema", "screen"]
 MediaGroup = Literal["movie", "series", "book", "audiobook", "game", "album"]  # #323: audiobooks apart
 Font = Literal["brand", "sans", "serif", "rounded", "mono"]  # #320: « brand », Plus Jakarta Sans
 Header = Literal["brand", "banner", "centered", "minimal"]  # #320: « brand », as the portal's e-mails
@@ -158,6 +160,68 @@ BUILTIN: dict[str, TemplateDefinition] = {
             Section(kind="releases", layout="compact", limit=12),
             Section(kind="upcoming", layout="compact", limit=12),
             Section(kind="articles", layout="compact", limit=6),
+        ],
+    ),
+    # issue 610: three looks on the portal's night — cards, cards on backdrops, a banner then lines
+    "cards": TemplateDefinition(
+        name="Fiches",
+        description=(
+            "Une fiche par titre : son affiche encadrée de la couleur de son type, tout ce qu'il faut à côté."
+        ),
+        palette=PORTALAB,
+        font="brand",
+        radius=14,
+        header="brand",
+        sections=[
+            Section(kind="notice"),
+            Section(kind="stats"),
+            Section(kind="top", layout="cards", limit=4),
+            Section(kind="additions", media=["movie"], layout="cards", limit=6),
+            Section(kind="additions", media=["series"], layout="cards", limit=6),
+            Section(kind="additions", media=["book", "audiobook", "game", "album"], layout="cards", limit=6),
+            Section(kind="requests", layout="cards", limit=6),
+            Section(kind="upcoming", layout="compact", limit=8),
+            Section(kind="articles", layout="list", limit=3),
+        ],
+    ),
+    "cinema": TemplateDefinition(
+        name="Cinéma",
+        description="Chaque film, chaque série sur son image de fond, son affiche et ses infos par-dessus.",
+        palette=PORTALAB,
+        font="brand",
+        radius=16,
+        header="brand",
+        sections=[
+            Section(kind="notice"),
+            Section(kind="top", layout="cinema", limit=3),
+            Section(kind="stats"),
+            Section(kind="additions", media=["movie"], layout="cinema", limit=6),
+            Section(kind="additions", media=["series"], layout="cinema", limit=6),
+            Section(kind="additions", media=["book", "audiobook", "game", "album"], layout="cards", limit=6),
+            Section(kind="requests", layout="cinema", limit=6),
+            Section(kind="upcoming", layout="compact", limit=8),
+            Section(kind="articles", layout="list", limit=3),
+        ],
+    ),
+    "screen": TemplateDefinition(
+        name="Écran",
+        description=(
+            "Le premier de chaque type à la une sur son image de fond, les suivants en lignes courtes."
+        ),
+        palette=PORTALAB,
+        font="brand",
+        radius=16,
+        header="brand",
+        sections=[
+            Section(kind="notice"),
+            Section(kind="stats"),
+            Section(kind="top", layout="screen", limit=5),
+            Section(kind="additions", media=["movie"], layout="screen", limit=8),
+            Section(kind="additions", media=["series"], layout="screen", limit=8),
+            Section(kind="additions", media=["book", "audiobook", "game", "album"], layout="screen", limit=8),
+            Section(kind="requests", layout="screen", limit=6),
+            Section(kind="upcoming", layout="compact", limit=8),
+            Section(kind="articles", layout="list", limit=3),
         ],
     ),
 }

@@ -35,7 +35,15 @@ const KINDS: Section["kind"][] = [
   "upcoming",
   "articles",
 ];
-const LAYOUTS: NonNullable<Section["layout"]>[] = ["grid", "list", "hero", "compact"];
+const LAYOUTS: NonNullable<Section["layout"]>[] = [
+  "grid",
+  "list",
+  "hero",
+  "compact",
+  "cards",
+  "cinema",
+  "screen",
+];
 const MEDIA: NonNullable<Section["media"]>[number][] = [
   "movie",
   "series",

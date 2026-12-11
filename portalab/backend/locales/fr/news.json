@@ -486,5 +486,15 @@
   "edition.admin.remove.plain": "La lettre est supprimée : le lien « voir dans le navigateur » des e-mails déjà envoyés ne l'affiche plus. C'est définitif.",
   "edition.admin.remove.announced": "La lettre est supprimée, et l'actualité qui l'annonce aussi. Le lien des e-mails déjà envoyés ne l'affiche plus. C'est définitif.",
   "edition.admin.remove.confirm": "Supprimer définitivement",
-  "edition.admin.remove.failed": "La lettre n'a pas pu être supprimée."
+  "edition.admin.remove.failed": "La lettre n'a pas pu être supprimée.",
+  "edition.template.cards.name": "Fiches",
+  "edition.template.cards.description": "Une fiche par titre : son affiche encadrée de la couleur de son type, tout ce qu’il faut à côté.",
+  "edition.template.cinema.name": "Cinéma",
+  "edition.template.cinema.description": "Chaque film, chaque série sur sa propre image de fond, son affiche et ses infos par-dessus.",
+  "edition.template.screen.name": "Écran",
+  "edition.template.screen.description": "Le premier de chaque type à la une sur son image de fond, les suivants en lignes courtes.",
+  "edition.layout.cards": "Fiches (affiche + infos)",
+  "edition.layout.cinema": "Fiches sur image de fond",
+  "edition.layout.screen": "À la une sur image de fond + lignes",
+  "edition.onTop": "À la une"
 }

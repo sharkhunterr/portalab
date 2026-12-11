@@ -79,6 +79,7 @@ async def described(database: Database, items: list[DigestItem]) -> list[DigestI
                 genres=tuple(fact.get("genres") or ()),
                 overview=fact.get("overview"),
                 rating=fact.get("rating"),
+                backdrop=f"w-{str(fact['backdrop']).lstrip('/')}" if fact.get("backdrop") else None,
             )
         )
     return out
@@ -259,12 +260,14 @@ class LibraryEdition:
 
     async def picture(self, image_id: str) -> bytes | None:
         """A portal image by its id — #323: or, « t-<file> », a title's poster from the metadata provider (a
-        request not in the library yet); « b-… » (#387), a requested book's cover from its database."""
+        request not in the library yet); « w-<file> » (issue 610), a title's backdrop; « b-… » (#387), a
+        requested book's cover from its database."""
         try:
-            if image_id.startswith("t-"):
+            if image_id.startswith(("t-", "w-")):  # issue 610: « w- », a backdrop, wide
                 if self.enricher is None:
                     return None
-                return await self.enricher.image(f"/{image_id[2:]}", "w342")
+                size = "w780" if image_id.startswith("w-") else "w342"
+                return await self.enricher.image(f"/{image_id[2:]}", size)
             if image_id.startswith("b-"):
                 cover = _cover_of(image_id)
                 provider = self._books(cover[0]) if cover else None

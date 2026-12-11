@@ -7,7 +7,7 @@ from uuid import UUID
 from portalab.modules.news.editions.service import Editions
 
 TOKEN = re.compile(r"[A-Za-z0-9_-]{20,64}")
-PICTURE = re.compile(r"[0-9a-fA-F-]{36}|t-[A-Za-z0-9_.-]{1,120}|b-[A-Za-z0-9_-]{1,380}")
+PICTURE = re.compile(r"[0-9a-fA-F-]{36}|[tw]-[A-Za-z0-9_.-]{1,120}|b-[A-Za-z0-9_-]{1,380}")
 
 
 class EditionPictures:

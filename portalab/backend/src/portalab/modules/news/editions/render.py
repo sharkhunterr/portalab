@@ -33,6 +33,22 @@ FONTS = {
     "rounded": "'Trebuchet MS', 'Segoe UI', Verdana, sans-serif",
     "mono": "'Courier New', Courier, monospace",
 }
+# issue 610: a colour per kind of title (its card's frame, its chip), the same in every palette
+KIND_COLORS = {
+    "movie": "#7f9cff",
+    "series": "#c08bff",
+    "book": "#4cc38a",
+    "audiobook": "#2bb5a8",
+    "game": "#ff8a4c",
+    "album": "#f06bb0",
+}
+KIND_FAMILY = {"episode": "series", "season": "series", "track": "album", "music": "album"}
+CHIP_TEXT = "#0b0e17"  # dark on every kind's colour
+SHADE = "rgba(8,10,18,0.78)"  # over a backdrop: its text stays readable
+SHADE_SOLID = "#0b0e17"  # where a mail client draws no picture behind
+ON_PICTURE = "#ffffff"
+ON_PICTURE_MUTED = "#d5dae6"
+BACKDROP_LAYOUTS = ("cinema", "screen")
 
 
 def _cut(text: str | None, length: int) -> str:
@@ -478,6 +494,200 @@ class Drawing:
             )
         return "".join(lines)
 
+    # --- issue 610: cards framed in their kind's colour, on a backdrop, a headline on a banner ---------
+    def kind_color(self, item: Mapping[str, Any]) -> str:
+        kind = str(item.get("kind") or "")
+        return KIND_COLORS.get(KIND_FAMILY.get(kind, kind), self.p.accent)
+
+    def chip(self, item: Mapping[str, Any]) -> str:
+        return (
+            f'<span style="display:inline-block;background:{self.kind_color(item)};color:{CHIP_TEXT};'
+            f"border-radius:999px;padding:1px 9px;font-family:{self.font};font-size:11px;font-weight:800;"
+            f'letter-spacing:0.3px;text-transform:uppercase">{escape(self.kind(item.get("kind")))}</span>'
+        )
+
+    def poster(self, item: Mapping[str, Any], width: int, *, framed: bool = True) -> str:
+        """A small poster, framed in its kind's colour."""
+        source = self.picture(item.get("picture"))
+        if not source:
+            return self.cover(item, width)
+        frame = f"border:2px solid {self.kind_color(item)};" if framed else "border:0;"
+        image = (
+            f'<img src="{escape(source)}" alt="{escape(str(item.get("title") or ""))}" width="{width}" '
+            f'style="display:block;width:{width}px;max-width:{width}px;height:auto;{frame}'
+            f'border-radius:{max(min(self.r, 10), 4)}px;background:{self.p.border}">'
+        )
+        href = self.link(item.get("route"))
+        return f'<a href="{escape(href)}" style="text-decoration:none">{image}</a>' if href else image
+
+    def facts(
+        self,
+        item: Mapping[str, Any],
+        section: Section,
+        *,
+        color: str,
+        muted: str,
+        size: int = 17,
+        cut: int = 140,
+    ) -> str:
+        """Its chip, title, year · genres, rating and a few words of it."""
+        title = escape(str(item.get("title") or ""))
+        href = self.link(item.get("route"))
+        name = (
+            f'<a href="{escape(href)}" style="color:{color};text-decoration:none">{title}</a>'
+            if href
+            else title
+        )
+        meta = self.meta(item)
+        rating = (
+            f'<p style="{self.text_style(13, weight=700, color=self.kind_color(item))};margin-top:3px">'
+            f"★ {float(item['rating']):.1f}</p>"
+            if item.get("rating")
+            else ""
+        )
+        words = item.get("overview") or item.get("summary")
+        overview = (
+            f'<p style="{self.text_style(13, color=muted, line=1.5)};margin-top:6px">'
+            f"{escape(_cut(words, cut))}</p>"
+            if section.overview and words
+            else ""
+        )
+        return (
+            f"{self.chip(item)}"
+            f'<p style="{self.text_style(size, weight=800, color=color, line=1.25)};margin-top:6px">'
+            f"{name}</p>"
+            + (f'<p style="{self.text_style(12, color=muted)};margin-top:2px">{meta}</p>' if meta else "")
+            + rating
+            + overview
+        )
+
+    def card(self, item: Mapping[str, Any], section: Section, *, flip: bool = False) -> str:
+        """« Fiches »: the poster on one side (the other, every second title), the facts beside it."""
+        color = self.kind_color(item)
+        poster = (
+            f'<td width="104" valign="top" style="padding:{"0 0 0 14px" if flip else "0 14px 0 0"}">'
+            f"{self.poster(item, 104)}</td>"
+        )
+        facts = (
+            f'<td valign="top" style="text-align:{"right" if flip else "left"}">'
+            f"{self.facts(item, section, color=self.p.text, muted=self.p.muted)}</td>"
+        )
+        side = "right" if flip else "left"
+        return (
+            f'<tr><td style="padding:0 0 12px"><table role="presentation" width="100%" cellpadding="0" '
+            f'cellspacing="0" style="border-collapse:separate;background:{self.p.surface};'
+            f'border:1px solid {self.p.border};border-{side}:5px solid {color};border-radius:{self.r}px">'
+            f'<tr><td style="padding:14px"><table role="presentation" width="100%" cellpadding="0" '
+            f'cellspacing="0"><tr>{facts + poster if flip else poster + facts}</tr></table></td></tr></table>'
+            "</td></tr>"
+        )
+
+    def backdrop(self, item: Mapping[str, Any]) -> str | None:
+        return self.picture(item.get("backdrop"))
+
+    def on_picture(self, source: str, inner: str, *, height: int | None = None, radius: str = "") -> str:
+        """``inner`` over a picture, darkened — a plain dark ground where the mail client draws none."""
+        url = escape(source)
+        tall = f' height="{height}"' if height else ""
+        return (
+            f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="'
+            f"border-collapse:separate;border-radius:{radius or f'{self.r}px'};overflow:hidden;"
+            f"background-color:{SHADE_SOLID};background-image:url('{url}');background-position:center;"
+            f'background-size:cover;background-repeat:no-repeat"><tr><td background="{url}" bgcolor="'
+            f'{SHADE_SOLID}" valign="bottom" style="padding:0"><table role="presentation" width="100%" '
+            f'cellpadding="0" cellspacing="0"><tr><td{tall} valign="bottom" style="background:{SHADE};'
+            f'padding:16px">{inner}</td></tr></table></td></tr></table>'
+        )
+
+    def cinema_card(self, item: Mapping[str, Any], section: Section) -> str:
+        """« Cinéma »: the card on the title's backdrop; a title without one, as a plain card."""
+        source = self.backdrop(item)
+        if not source:
+            return self.card(item, section)
+        inner = (
+            f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>'
+            f'<td width="92" valign="top" style="padding:0 14px 0 0">'
+            f"{self.poster(item, 92, framed=False)}</td>"
+            f'<td valign="top">'
+            f"{self.facts(item, section, color=ON_PICTURE, muted=ON_PICTURE_MUTED, size=18, cut=130)}</td>"
+            "</tr></table>"
+        )
+        return f'<tr><td style="padding:0 0 14px">{self.on_picture(source, inner)}</td></tr>'
+
+    def screen(self, items: Sequence[Mapping[str, Any]], section: Section) -> str:
+        """« Écran »: the first title on a banner (its backdrop), the others in short lines."""
+        first, rest = items[0], items[1:]
+        color = self.kind_color(first)
+        top = escape(self.t("edition.onTop", None))
+        title = escape(str(first.get("title") or ""))
+        href = self.link(first.get("route"))
+        source = self.backdrop(first)
+        text, muted = (ON_PICTURE, ON_PICTURE_MUTED) if source else (self.p.text, self.p.muted)
+        name = (
+            f'<a href="{escape(href)}" style="color:{text};text-decoration:none">{title}</a>'
+            if href
+            else title
+        )
+        meta = self.meta(first)
+        rating = (
+            f' · <span style="color:{color};font-weight:700">★ {float(first["rating"]):.1f}</span>'
+            if first.get("rating")
+            else ""
+        )
+        lead = (
+            f'<table role="presentation" cellpadding="0" cellspacing="0"><tr>'
+            f'<td valign="bottom" style="padding:0 12px 0 0">{self.poster(first, 78)}</td>'
+            f'<td valign="bottom">{self.chip(first)}&nbsp; '
+            f'<span style="{self.text_style(11, weight=700, color=muted)}'
+            f';letter-spacing:1px;text-transform:uppercase">{top}</span>'
+            f'<p style="{self.text_style(21, weight=800, color=text, line=1.2)};margin-top:5px">{name}</p>'
+            f'<p style="{self.text_style(12, color=muted)};margin-top:2px">{meta}{rating}</p>'
+            "</td></tr></table>"
+        )
+        radius = f"{self.r}px {self.r}px 0 0" if rest else f"{self.r}px"
+        banner = (
+            self.on_picture(source, lead, height=200, radius=radius)
+            if source
+            else f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="'
+            f'padding:16px">{lead}</td></tr></table>'
+        )
+        lines = []
+        for index, item in enumerate(rest):
+            border = f"border-top:1px solid {self.p.border};" if index or not source else ""
+            stars = (
+                f'<td width="52" align="right" valign="middle" style="'
+                f'{self.text_style(13, weight=700, color=self.kind_color(item))}">'
+                f"★ {float(item['rating']):.1f}</td>"
+                if item.get("rating")
+                else ""
+            )
+            meta = self.meta(item)
+            lines.append(
+                f'<tr><td style="{border}padding:10px 14px"><table role="presentation" width="100%" '
+                f'cellpadding="0" cellspacing="0"><tr><td width="52" valign="top">'
+                f"{self.poster(item, 52, framed=False)}</td>"
+                f'<td valign="middle" style="padding:0 0 0 12px">{self.title_link(item, 15)}'
+                + (
+                    f'<p style="{self.text_style(12, color=self.p.muted)};margin-top:2px">{meta}</p>'
+                    if meta
+                    else ""
+                )
+                + f"</td>{stars}</tr></table></td></tr>"
+            )
+        return (
+            f'<tr><td style="padding:0 0 16px"><table role="presentation" width="100%" cellpadding="0" '
+            f'cellspacing="0" style="border-collapse:separate;background:{self.p.surface};'
+            f'border:1px solid {self.p.border};border-top:4px solid {color};border-radius:{self.r}px">'
+            f'<tr><td style="padding:0">{banner}</td></tr>'
+            + (
+                f'<tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0">'
+                f"{''.join(lines)}</table></td></tr>"
+                if lines
+                else ""
+            )
+            + "</table></td></tr>"
+        )
+
     def section(self, section: Section, data: Mapping[str, Any]) -> str:
         if section.kind == "notice":
             return self.notice()
@@ -487,8 +697,20 @@ class Drawing:
         if not items:
             return ""
         layout = section.layout
-        if section.kind == "articles" and layout in ("grid", "hero"):
+        if section.kind == "articles" and layout in ("grid", "hero", "cards", "cinema", "screen"):
             layout = "list"  # the news desk's articles have no posters
+        if layout in ("cards", "cinema", "screen"):
+            # issue 610: the cards stand on the page, under the section's heading (no card around them)
+            heading = (
+                f'<tr><td style="padding:6px 0 2px">{self.heading(str(data.get("title") or ""))}</td></tr>'
+            )
+            if layout == "screen":
+                return heading + self.screen(items, section)
+            if layout == "cinema":
+                return heading + "".join(self.cinema_card(item, section) for item in items)
+            return heading + "".join(
+                self.card(item, section, flip=index % 2 == 1) for index, item in enumerate(items)
+            )
         if layout == "grid":
             body = self.grid(items, section)
         elif layout == "hero":

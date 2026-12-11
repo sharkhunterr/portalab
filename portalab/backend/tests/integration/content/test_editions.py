@@ -23,6 +23,7 @@ POSTER = "0190aaaa-0000-7000-8000-000000000001"
 OTHER = "0190aaaa-0000-7000-8000-000000000002"
 TMDB = "t-kqjL17yufvn9OVLyX.jpg"  # a requested title's poster, its name as the metadata provider writes it
 COVER = "b-MDE5MHxfL2EuanBn"  # a requested book's cover
+BACKDROP = "w-9xjZS2rlVxm8SFx8kPC3aIGCOYQ.jpg"  # issue 610: a title's backdrop, wide
 
 
 class _Library:
@@ -39,6 +40,7 @@ class _Library:
                 genres=("Science-fiction",),
                 overview="Le désert, encore.",
                 rating=8.1,
+                backdrop=BACKDROP,
             ),
             DigestItem("Andor", "series", (today - timedelta(days=1)).isoformat(), "/media/b", "S02E05"),
         ]
@@ -79,7 +81,7 @@ class _Library:
         }
 
     async def picture(self, image_id: str) -> bytes | None:
-        return b"\xff\xd8poster" if image_id in (POSTER, OTHER, TMDB, COVER) else None
+        return b"\xff\xd8poster" if image_id in (POSTER, OTHER, TMDB, COVER, BACKDROP) else None
 
 
 async def test_editions(
@@ -101,7 +103,15 @@ async def test_editions(
     # the built-in templates, then one of the news desk's own (the built-in ones cannot change)
     listed = (await client.get("/api/v1/admin/news/newsletter-templates")).json()
     # #320: Portalab first
-    assert [t["key"] for t in listed] == ["portalab", "classic", "midnight", "gazette"]
+    assert [t["key"] for t in listed] == [
+        "portalab",
+        "classic",
+        "midnight",
+        "gazette",
+        "cards",
+        "cinema",
+        "screen",
+    ]
     classic = listed[1]["definition"]
     assert (
         await client.put("/api/v1/admin/news/newsletter-templates/classic", json=classic)
@@ -264,6 +274,30 @@ async def test_an_edition_tells_the_contents_switched_on(
         start = page.index(f"/{picture}")
         address = page[page.rindex('"', 0, start) + 1 : start + len(picture) + 1]
         assert (await client.get(address)).content.startswith(b"\xff\xd8"), address
+
+
+async def test_the_cinema_template_lays_titles_on_their_backdrops(
+    client: httpx.AsyncClient, ct: ContentHarness, people: dict[str, UUID], clock: FixedClock
+) -> None:
+    """Issue 610: « Cinéma » lays a title on its backdrop — a picture of the edition, answering by its token
+    like its posters —, a title without one as a plain card framed in its kind's colour."""
+    library = _Library(clock.now().date())
+    capabilities = ct.ev.full.identity.capabilities
+    capabilities.provide(DIGEST, library, instance_ref="test-cinema", owner="test")
+    capabilities.provide(EDITION, library, instance_ref="test-cinema", owner="test")
+    await login(client, "boss")
+    draft = await client.post(
+        "/api/v1/admin/news/newsletter-editions",
+        json={"template_key": "cinema", "contents": ["movies", "series"]},
+    )
+    assert draft.status_code == 201
+    page = (await client.get(f"/api/v1/admin/news/newsletter-editions/{draft.json()['id']}/page")).text
+    assert "Dune &lt;3&gt;" in page and "background-image:url(" in page
+    assert "border-left:5px solid #c08bff" in page  # Andor, a series without a backdrop: a plain card
+    start = page.index(f"/{BACKDROP}")
+    address = page[page.rindex("(", 0, start) + 2 : start + len(BACKDROP) + 1]
+    assert (await client.get(address)).content.startswith(b"\xff\xd8"), address
+    assert (await client.get(address.replace(BACKDROP, "w-other.jpg"))).status_code == 404  # its own only
 
 
 async def test_the_statistics_draw_the_charts_switched_on(
