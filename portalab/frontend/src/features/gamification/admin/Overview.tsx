@@ -22,6 +22,11 @@ function shortDay(day: string): string {
   return day.slice(5);
 }
 
+/** Members who gained over the period, the most first (issue 608: not their all-time balance's order). */
+export function byGains<T extends { gained: number }>(members: readonly T[]): T[] {
+  return members.filter((m) => m.gained > 0).sort((a, b) => b.gained - a.gained);
+}
+
 /**
  * Overview (027): how members progress — with the key figures of the economy (rules in force, streak,
  * rewards). Issue 104: for every member or one of them (a filter over all the charts): what made them gain day
@@ -76,13 +81,12 @@ export function Overview() {
     }
     return row;
   });
-  // every member side by side, their gains stacked by kind
-  const perMember = all
-    .filter((m) => m.gained > 0)
-    .map((m) => ({
-      name: nameOf(m),
-      ...Object.fromEntries(m.sources.map((s) => [s.source, s.amount])),
-    }));
+  // every member side by side, their gains stacked by kind — ranked by what they gained over the period (the
+  // list comes ranked by all-time balance, which would put a long-time member above a better month)
+  const perMember = byGains(all).map((m) => ({
+    name: nameOf(m),
+    ...Object.fromEntries(m.sources.map((s) => [s.source, s.amount])),
+  }));
   const memberKeys = [...new Set(all.flatMap((m) => m.sources.map((s) => s.source)))];
   const active = (rules.data ?? []).filter((r) => r.status === "active").length;
   const unit = t(`gamification:value.${value}`);
