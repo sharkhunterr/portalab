@@ -475,5 +475,16 @@
   "sources.bulk.deleteHint": "The selected sources are no longer read and their items leave « Headlines » and the titles' pages. This cannot be undone.",
   "sources.bulk.deleteConfirm": "Remove for good",
   "sources.bulk.done.refresh": "{count, plural, =0 {Nothing read} one {# source read} other {# sources read}}",
-  "sources.bulk.done.delete": "{count, plural, =0 {Nothing removed} one {# source removed} other {# sources removed}}"
+  "sources.bulk.done.delete": "{count, plural, =0 {Nothing removed} one {# source removed} other {# sources removed}}",
+  "admin.letter": "Newsletter",
+  "admin.letterHint": "This article announces a newsletter: the letter itself is in Newsletters & e-mails.",
+  "admin.delete.withLetter": "Delete its newsletter too",
+  "admin.delete.withLetterHint": "Unticked, the letter stays in Newsletters & e-mails; the link in the e-mails already sent keeps showing it.",
+  "admin.bulk.withLetter": "Delete these articles' newsletters too",
+  "edition.admin.announced": "In the news",
+  "edition.admin.remove.title": "Delete « {title} »?",
+  "edition.admin.remove.plain": "The letter is deleted: the « view in your browser » link of the e-mails already sent no longer shows it. This cannot be undone.",
+  "edition.admin.remove.announced": "The letter is deleted, and so is the article announcing it in the news. The link of the e-mails already sent no longer shows it. This cannot be undone.",
+  "edition.admin.remove.confirm": "Delete for good",
+  "edition.admin.remove.failed": "The letter could not be deleted."
 }

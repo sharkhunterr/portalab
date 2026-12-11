@@ -475,5 +475,16 @@
   "sources.bulk.deleteHint": "Les sources sélectionnées ne sont plus lues et leurs articles quittent « À la une » et les pages des titres. C'est définitif.",
   "sources.bulk.deleteConfirm": "Supprimer définitivement",
   "sources.bulk.done.refresh": "{count, plural, =0 {Rien n'a été lu} one {# source lue} other {# sources lues}}",
-  "sources.bulk.done.delete": "{count, plural, =0 {Rien n'a été supprimé} one {# source supprimée} other {# sources supprimées}}"
+  "sources.bulk.done.delete": "{count, plural, =0 {Rien n'a été supprimé} one {# source supprimée} other {# sources supprimées}}",
+  "admin.letter": "Newsletter",
+  "admin.letterHint": "Cette actualité annonce une lettre d'information : la lettre elle-même est dans Newsletters & e-mails.",
+  "admin.delete.withLetter": "Supprimer aussi la lettre d'information",
+  "admin.delete.withLetterHint": "Sans cette case, la lettre reste dans Newsletters & e-mails ; le lien des e-mails déjà envoyés continue de l'afficher.",
+  "admin.bulk.withLetter": "Supprimer aussi les lettres d'information de ces actualités",
+  "edition.admin.announced": "Dans les actualités",
+  "edition.admin.remove.title": "Supprimer « {title} » ?",
+  "edition.admin.remove.plain": "La lettre est supprimée : le lien « voir dans le navigateur » des e-mails déjà envoyés ne l'affiche plus. C'est définitif.",
+  "edition.admin.remove.announced": "La lettre est supprimée, et l'actualité qui l'annonce aussi. Le lien des e-mails déjà envoyés ne l'affiche plus. C'est définitif.",
+  "edition.admin.remove.confirm": "Supprimer définitivement",
+  "edition.admin.remove.failed": "La lettre n'a pas pu être supprimée."
 }

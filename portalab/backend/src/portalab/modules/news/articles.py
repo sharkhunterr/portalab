@@ -397,6 +397,38 @@ class ArticleService:
             await self._event(uow.session, row, "deleted")
             return row
 
+    async def delete_of_edition(self, edition_id: UUID) -> int:
+        """Issue 605: a newsletter's letter deleted takes the article announcing it in the news along (its
+        « read the letter » link would lead nowhere) — whatever its status, as the letter's own part."""
+        async with self.database.unit_of_work() as uow:
+            rows = list(
+                (
+                    await uow.session.execute(
+                        select(Article)
+                        .where(Article.edition_id == edition_id, Article.status != "deleted")
+                        .with_for_update()
+                    )
+                ).scalars()
+            )
+            now = utc_now(self.clock)
+            for row in rows:
+                row.status, row.updated_at = "deleted", now
+                row.featured_from = row.featured_until = None
+                await self._event(uow.session, row, "deleted")
+            return len(rows)
+
+    async def announced(self, edition_ids: Sequence[UUID]) -> set[UUID]:
+        """Issue 605: which of these letters have an article in the news."""
+        if not edition_ids:
+            return set()
+        async with self.database.session() as session:
+            found = await session.execute(
+                select(Article.edition_id).where(
+                    Article.edition_id.in_(edition_ids), Article.status != "deleted"
+                )
+            )
+            return {row for row in found.scalars() if row is not None}
+
     async def translate(
         self, actor: Principal, article_id: UUID, language: str, title: str, summary: str, body: str
     ) -> Article:

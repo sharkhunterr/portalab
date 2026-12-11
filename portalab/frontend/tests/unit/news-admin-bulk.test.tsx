@@ -19,8 +19,9 @@ vi.mock("../../src/api/client", async (importOriginal) => {
 import { NewsAdmin } from "../../src/features/news/NewsAdmin";
 import { json } from "../support/fake-api";
 
-function article(id: string, title: string, status: string, featured = false) {
+function article(id: string, title: string, status: string, featured = false, edition: string | null = null) {
   return {
+    edition_id: edition,
     id,
     slug: id,
     title,
@@ -52,7 +53,7 @@ function show(articles: ReturnType<typeof article>[], failing: string[] = []) {
         return json(409, { title: "No", status: 409, code: "news.conflict" });
       }
       if (what === "delete") {
-        const body = (await request.json()) as { confirmation: string | null };
+        const body = (await request.json()) as { confirmation: string | null; with_letter?: boolean };
         const target = articles.find((a) => a.id === id);
         if (target?.status === "archived" && !body.confirmation) {
           calls.push(`asked ${id}`);
@@ -63,7 +64,7 @@ function show(articles: ReturnType<typeof article>[], failing: string[] = []) {
             confirmation: "c-1",
           });
         }
-        calls.push(`delete ${id} ${body.confirmation ?? "-"}`);
+        calls.push(`delete ${id} ${body.confirmation ?? "-"}${body.with_letter ? " +letter" : ""}`);
         return new Response(null, { status: 204 });
       }
       calls.push(`${what} ${id}`);
@@ -131,6 +132,26 @@ describe("the compact list's bulk actions", () => {
       "asked a1",
       "delete a1 c-1",
     ]);
+  });
+
+  it("offers to delete a newsletter article's letter too, only when one is ticked (issue 605)", async () => {
+    const calls = show([
+      article("d1", "Brouillon", "draft"),
+      article("n1", "Lettre de la semaine", "draft", false, "e1"),
+    ]);
+    await tick("Brouillon");
+    fireEvent.click(screen.getByRole("button", { name: "Delete · 1" }));
+    let dialog = await screen.findByRole("dialog");
+    expect(within(dialog).queryByRole("checkbox")).toBeNull(); // no newsletter in the selection
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await tick("Lettre de la semaine");
+    fireEvent.click(screen.getByRole("button", { name: "Delete · 2" }));
+    dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("checkbox", { name: "Delete these articles' newsletters too" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete for good" }));
+    await screen.findByText("2 articles deleted");
+    expect(calls).toEqual(["delete d1 -", "delete n1 - +letter"]); // only an article with a letter asks it
   });
 
   it("changes nothing when the deletion is cancelled", async () => {

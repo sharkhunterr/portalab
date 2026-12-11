@@ -13,7 +13,7 @@ import {
 import { Avatar } from "../../design-system/components/Avatar";
 import { Button } from "../../design-system/components/Button";
 import { Card } from "../../design-system/components/Content";
-import { SelectField, TextField } from "../../design-system/components/Field";
+import { CheckboxField, SelectField, TextField } from "../../design-system/components/Field";
 import { Icon } from "../../design-system/components/Icon";
 import { Dialog, DialogActions, Popover } from "../../design-system/components/Overlays";
 import { EmptyState } from "../../design-system/components/Placeholders";
@@ -382,6 +382,7 @@ function DeleteButton({ article }: { article: NewsEditor }) {
   const t = useT();
   const { remove } = useNewsActions();
   const [open, setOpen] = useState(false);
+  const [withLetter, setWithLetter] = useState(false);
   const why =
     article.status === "published"
       ? "news:admin.delete.published"
@@ -393,7 +394,10 @@ function DeleteButton({ article }: { article: NewsEditor }) {
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
-        if (!next) remove.reset();
+        if (!next) {
+          remove.reset();
+          setWithLetter(false);
+        }
       }}
       trigger={
         <Button variant="ghost">
@@ -406,6 +410,14 @@ function DeleteButton({ article }: { article: NewsEditor }) {
       description={t(why)}
       closeLabel={t("core:cancel")}
     >
+      {article.edition_id ? (
+        <CheckboxField
+          label={t("news:admin.delete.withLetter")}
+          hint={t("news:admin.delete.withLetterHint")}
+          checked={withLetter}
+          onChange={(event) => setWithLetter(event.target.checked)}
+        />
+      ) : null}
       {remove.isError ? (
         <p role="alert" className="ds-field__error">
           {t("news:admin.delete.failed")}
@@ -416,7 +428,10 @@ function DeleteButton({ article }: { article: NewsEditor }) {
           variant="danger"
           disabled={remove.isPending}
           onClick={() =>
-            remove.mutate({ id: article.id, status: article.status }, { onSuccess: () => setOpen(false) })
+            remove.mutate(
+              { id: article.id, status: article.status, withLetter },
+              { onSuccess: () => setOpen(false) },
+            )
           }
         >
           {t("news:admin.delete.confirm")}
@@ -430,6 +445,12 @@ function ArticleBadges({ article }: { article: NewsEditor }) {
   const t = useT();
   return (
     <>
+      {article.edition_id ? (
+        <span className="ds-badge" title={t("news:admin.letterHint")}>
+          <Icon name="newspaper" size={12} />
+          {t("news:admin.letter")}
+        </span>
+      ) : null}
       {article.emailed_at ? (
         <span className="ds-badge" title={t("news:field.emailed")}>
           <Icon name="mail" size={12} />
@@ -551,7 +572,14 @@ function ArticleTable({ articles, onEdit }: { articles: NewsEditor[]; onEdit: (a
         title: (count) => t("news:admin.bulk.deleteTitle", { count }),
         description: t("news:admin.bulk.deleteHint"),
         action: t("news:admin.delete.confirm"),
+        // issue 605: a newsletter's article — its letter deleted too, when asked
+        option: {
+          label: t("news:admin.bulk.withLetter"),
+          hint: t("news:admin.delete.withLetterHint"),
+          shown: (rows) => rows.some((a) => Boolean(a.edition_id)),
+        },
       },
+      run: (a, _reason, withLetter) => runNewsAction("delete", a, withLetter),
     },
   ];
   return (
@@ -579,6 +607,7 @@ function ArticleTable({ articles, onEdit }: { articles: NewsEditor[]; onEdit: (a
                 <span>{a.title}</span>
                 {a.featured_from ? <Icon name="star" size={14} label={t("news:isFeatured")} /> : null}
                 {a.emailed_at ? <Icon name="mail" size={14} label={t("news:admin.emailed")} /> : null}
+                {a.edition_id ? <Icon name="newspaper" size={14} label={t("news:admin.letter")} /> : null}
               </span>
             ),
           },

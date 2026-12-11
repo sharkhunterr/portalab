@@ -152,13 +152,15 @@ export function useEditionActions() {
         return Boolean((data as { sent?: boolean } | undefined)?.sent);
       },
     }),
+    // issue 605: the letter and the article announcing it in the news go together
     remove: useMutation({
       mutationFn: async (id: string) => {
-        await api.DELETE("/api/v1/admin/news/newsletter-editions/{edition_id}", {
+        const { error } = await api.DELETE("/api/v1/admin/news/newsletter-editions/{edition_id}", {
           params: { path: { edition_id: id } },
         });
+        if (error) throw error;
       },
-      onSuccess: done,
+      onSuccess: () => void client.invalidateQueries({ queryKey: ["news"] }),
     }),
   };
 }

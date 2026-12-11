@@ -17345,6 +17345,11 @@ export interface components {
         };
         /** EditionOut */
         EditionOut: {
+            /**
+             * Announced
+             * @default false
+             */
+            announced: boolean;
             /** Category Id */
             category_id: string | null;
             /**
@@ -20519,6 +20524,11 @@ export interface components {
         NewsDeleteIn: {
             /** Confirmation */
             confirmation?: string | null;
+            /**
+             * With Letter
+             * @default false
+             */
+            with_letter: boolean;
         };
         /** NewsEditorOut */
         NewsEditorOut: {
@@ -20531,6 +20541,8 @@ export interface components {
             /** Category Id */
             category_id: string | null;
             cover?: components["schemas"]["NewsCoverOut"] | null;
+            /** Edition Id */
+            edition_id?: string | null;
             /**
              * Email On Publish
              * @default false

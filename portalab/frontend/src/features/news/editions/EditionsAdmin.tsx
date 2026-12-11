@@ -510,6 +510,13 @@ function History() {
                 >
                   {t(`news:edition.status.${edition.status}`)}
                 </StatusBadge>
+                {edition.announced ? (
+                  // issue 605: an article in the news announces it — deleted along with the letter
+                  <StatusBadge tone="neutral">
+                    <Icon name="newspaper" size={12} />
+                    {t("news:edition.admin.announced")}
+                  </StatusBadge>
+                ) : null}
                 <span className="edition-history__actions">
                   <Button
                     variant="ghost"
@@ -530,14 +537,7 @@ function History() {
                       {t("news:edition.admin.publishEmail")}
                     </Button>
                   ) : null}
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={t("news:edition.admin.remove")}
-                    onClick={() => remove.mutate(edition.id)}
-                  >
-                    <Icon name="trash" size={16} />
-                  </Button>
+                  <RemoveEdition edition={edition} remove={remove} />
                 </span>
               </div>
               {open === edition.id ? <Preview id={edition.id} title={edition.title} /> : null}
@@ -548,6 +548,56 @@ function History() {
         <p className="admin-muted">{t("news:edition.admin.none")}</p>
       )}
     </AdminSection>
+  );
+}
+
+/** Issue 605: deleting a letter is confirmed — and says that the article announcing it goes too. */
+function RemoveEdition({
+  edition,
+  remove,
+}: {
+  edition: { id: string; title: string; announced?: boolean };
+  remove: ReturnType<typeof useEditionActions>["remove"];
+}) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (!next) remove.reset();
+      }}
+      trigger={
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={`${t("news:edition.admin.remove")} : ${edition.title}`}
+        >
+          <Icon name="trash" size={16} />
+        </Button>
+      }
+      title={t("news:edition.admin.remove.title", { title: edition.title })}
+      description={t(
+        edition.announced ? "news:edition.admin.remove.announced" : "news:edition.admin.remove.plain",
+      )}
+      closeLabel={t("core:cancel")}
+    >
+      {remove.isError ? (
+        <p role="alert" className="ds-field__error">
+          {t("news:edition.admin.remove.failed")}
+        </p>
+      ) : null}
+      <DialogActions>
+        <Button
+          variant="danger"
+          disabled={remove.isPending}
+          onClick={() => remove.mutate(edition.id, { onSuccess: () => setOpen(false) })}
+        >
+          {t("news:edition.admin.remove.confirm")}
+        </Button>
+      </DialogActions>
+    </Dialog>
   );
 }
 

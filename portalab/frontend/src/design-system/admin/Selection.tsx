@@ -2,7 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { type ReactNode, useMemo, useState } from "react";
 import { useT } from "../../i18n/hooks/useT";
 import { Button } from "../components/Button";
-import { TextAreaField } from "../components/Field";
+import { CheckboxField, TextAreaField } from "../components/Field";
 import { Icon } from "../components/Icon";
 import { Dialog, DialogActions } from "../components/Overlays";
 
@@ -60,8 +60,9 @@ export interface BulkAction<T> {
   icon?: string | undefined;
   /** Which ticked items it applies to (all of them when omitted). */
   applies?: ((row: T) => boolean) | undefined;
-  /** One item's part, through its own route (``reason``: what the confirmation asked, when it asks). */
-  run: (row: T, reason?: string) => Promise<unknown>;
+  /** One item's part, through its own route (``reason``: what the confirmation asked, when it asks;
+   * ``option``: whether its box was ticked). */
+  run: (row: T, reason?: string, option?: boolean) => Promise<unknown>;
   /** Asked once for the whole selection before anything is done. */
   confirm?:
     | {
@@ -78,6 +79,15 @@ export interface BulkAction<T> {
               required?: boolean;
               minLength?: number | undefined;
               maxLength?: number;
+            }
+          | undefined;
+        /** A box to tick for the whole selection (« delete its letter too »), shown when some ticked item
+         * concerns it; unticked by default. */
+        option?:
+          | {
+              label: string;
+              hint?: string | undefined;
+              shown?: ((rows: T[]) => boolean) | undefined;
             }
           | undefined;
       }
@@ -111,20 +121,23 @@ export function BulkBar<T>({
   const t = useT();
   const [confirming, setConfirming] = useState<string | null>(null);
   const [reason, setReason] = useState("");
+  const [option, setOption] = useState(false);
   const chosen = selection.chosen;
   const run = useMutation({
     mutationFn: async ({
       action,
       why,
+      ticked,
     }: {
       action: BulkAction<T>;
       why?: string | undefined;
+      ticked?: boolean | undefined;
     }): Promise<Outcome & { left: string[] }> => {
       const left: string[] = [];
       let done = 0;
       for (const row of chosen.filter((r) => action.applies?.(r) ?? true)) {
         try {
-          await action.run(row, why);
+          await action.run(row, why, ticked);
           done += 1;
         } catch {
           left.push(selection.key(row));
@@ -135,6 +148,7 @@ export function BulkBar<T>({
     onSuccess: (outcome) => {
       setConfirming(null);
       setReason("");
+      setOption(false);
       selection.keep(outcome.left); // what failed stays ticked, to try again
     },
     onSettled: () => onSettled?.(),
@@ -193,7 +207,10 @@ export function BulkBar<T>({
                 open={confirming === action.key}
                 onOpenChange={(open) => {
                   setConfirming(open ? action.key : null);
-                  if (!open) setReason("");
+                  if (!open) {
+                    setReason("");
+                    setOption(false);
+                  }
                 }}
                 trigger={button}
                 title={action.confirm.title(count)}
@@ -212,6 +229,15 @@ export function BulkBar<T>({
                     onChange={(event) => setReason(event.target.value)}
                   />
                 ) : null}
+                {action.confirm.option &&
+                (action.confirm.option.shown?.(chosen.filter((r) => action.applies?.(r) ?? true)) ?? true) ? (
+                  <CheckboxField
+                    label={action.confirm.option.label}
+                    hint={action.confirm.option.hint}
+                    checked={option}
+                    onChange={(event) => setOption(event.target.checked)}
+                  />
+                ) : null}
                 <DialogActions>
                   <Button
                     variant={action.confirm.tone === "primary" ? "primary" : "danger"}
@@ -220,7 +246,7 @@ export function BulkBar<T>({
                       Boolean(action.confirm.reason?.required && !reason.trim()) ||
                       Boolean(reason.trim() && reason.trim().length < (action.confirm.reason?.minLength ?? 0))
                     }
-                    onClick={() => run.mutate({ action, why: reason.trim() || undefined })}
+                    onClick={() => run.mutate({ action, why: reason.trim() || undefined, ticked: option })}
                   >
                     {action.confirm.action}
                   </Button>

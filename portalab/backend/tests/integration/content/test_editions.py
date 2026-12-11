@@ -469,6 +469,41 @@ async def test_an_automatic_newsletter_is_published_in_the_news_e_mailed_or_both
     after = (await client.get("/api/v1/admin/news/newsletters")).json()
     assert [s["next_run_at"] for s in after] == [s["next_run_at"] for s in before]  # its next run stays
 
+    # issue 605: the letter and the article announcing it are deleted together
+    letters = {e["id"]: e for e in (await client.get("/api/v1/admin/news/newsletter-editions")).json()}
+    assert letters[tested["edition"]]["announced"] is True
+    assert letters[run["edition"]]["announced"] is False  # e-mailed only: no article
+    [first, second] = [n for n in news if n["title"] == letter["title"]]
+    editor = (await client.get(f"/api/v1/admin/news/articles/{first['id']}")).json()
+    assert editor["edition_id"] is not None
+    gone = await client.delete(f"/api/v1/admin/news/newsletter-editions/{editor['edition_id']}")
+    assert gone.status_code == 204  # the letter deleted: its article leaves the news, no dead link
+    titles = [
+        n["id"] for n in (await client.get("/api/v1/news", params={"category": "gazette"})).json()["items"]
+    ]
+    assert first["id"] not in titles
+    # the article deleted « with its letter »: archived first, confirmed, the letter goes too
+    await client.post(f"/api/v1/admin/news/articles/{second['id']}/lifecycle/archive")
+    letter_of = (await client.get(f"/api/v1/admin/news/articles/{second['id']}")).json()["edition_id"]
+    asked = await client.post(
+        f"/api/v1/admin/news/articles/{second['id']}/delete", json={"with_letter": True}
+    )
+    token = asked.json()["confirmation"]
+    wrong = await client.post(
+        f"/api/v1/admin/news/articles/{second['id']}/delete", json={"confirmation": token}
+    )
+    assert wrong.status_code == 403  # confirmed for « with its letter »: not for the article alone
+    asked = await client.post(
+        f"/api/v1/admin/news/articles/{second['id']}/delete", json={"with_letter": True}
+    )
+    done = await client.post(
+        f"/api/v1/admin/news/articles/{second['id']}/delete",
+        json={"confirmation": asked.json()["confirmation"], "with_letter": True},
+    )
+    assert done.status_code == 204
+    letters = {e["id"] for e in (await client.get("/api/v1/admin/news/newsletter-editions")).json()}
+    assert letter_of not in letters and run["edition"] in letters
+
     # e-mailed only, the test stays out of the portal
     tested = (await client.post(f"/api/v1/admin/news/newsletters/{mailed['id']}/test")).json()
     assert tested["sent"] is True and tested["article"] is None

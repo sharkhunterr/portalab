@@ -84,6 +84,7 @@ class EditionOut(BaseModel):
     published_at: datetime | None
     emailed_at: datetime | None
     recipients: int
+    announced: bool = False  # issue 605: an article in the news announces it (deleted along with it)
 
 
 # a portal image, a requested title's poster from the metadata provider, a requested book's cover
@@ -102,7 +103,7 @@ def _framed(row: NewsletterEdition) -> Response:
     return Response(html, media_type="text/html; charset=utf-8", headers=PAGE_HEADERS)
 
 
-def _edition(row: NewsletterEdition) -> EditionOut:
+def _edition(row: NewsletterEdition, announced: bool = False) -> EditionOut:
     return EditionOut(
         id=row.id,
         title=row.title,
@@ -117,6 +118,7 @@ def _edition(row: NewsletterEdition) -> EditionOut:
         published_at=row.published_at,
         emailed_at=row.emailed_at,
         recipients=row.recipients,
+        announced=announced,
     )
 
 
@@ -211,7 +213,9 @@ async def create_edition(principal: Publisher, body: EditionIn, module: Module) 
 
 @router.get("/admin/news/newsletter-editions", response_model=list[EditionOut], dependencies=NewslettersOn)
 async def all_editions(principal: Publisher, module: Module) -> list[EditionOut]:
-    return [_edition(row) for row in await module.editions.listing(published_only=False)]
+    rows = await module.editions.listing(published_only=False)
+    announced = await module.articles.announced([row.id for row in rows])
+    return [_edition(row, row.id in announced) for row in rows]
 
 
 @router.post(
@@ -231,6 +235,8 @@ async def publish_edition(
     dependencies=NewslettersOn,
 )
 async def delete_edition(principal: Publisher, edition_id: UUID, module: Module) -> Response:
+    await module.editions.get(edition_id)  # « no such edition » before anything is touched
+    await module.articles.delete_of_edition(edition_id)  # issue 605: its article in the news goes with it
     await module.editions.delete(edition_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 

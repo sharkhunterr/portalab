@@ -7971,6 +7971,11 @@
       },
       "EditionOut": {
         "properties": {
+          "announced": {
+            "default": false,
+            "title": "Announced",
+            "type": "boolean"
+          },
           "category_id": {
             "anyOf": [
               {
@@ -16730,6 +16735,11 @@
               }
             ],
             "title": "Confirmation"
+          },
+          "with_letter": {
+            "default": false,
+            "title": "With Letter",
+            "type": "boolean"
           }
         },
         "title": "NewsDeleteIn",
@@ -16767,6 +16777,18 @@
                 "type": "null"
               }
             ]
+          },
+          "edition_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edition Id"
           },
           "email_on_publish": {
             "default": false,

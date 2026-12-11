@@ -116,7 +116,7 @@ export function useNewsActions() {
   // a published article leaves the news first (the server deletes only what members no longer see); an
   // archived one asks for the server's confirmation — given here once the editor confirmed in the dialog
   const remove = useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: string }) => {
+    mutationFn: async ({ id, status, withLetter }: { id: string; status: string; withLetter?: boolean }) => {
       if (status === "published")
         await api.POST("/api/v1/admin/news/articles/{article_id}/lifecycle/{action}", {
           params: { path: { article_id: id, action: "archive" } },
@@ -125,7 +125,7 @@ export function useNewsActions() {
         (confirmation) =>
           api.POST("/api/v1/admin/news/articles/{article_id}/delete", {
             params: { path: { article_id: id } },
-            body: { confirmation: confirmation ?? null },
+            body: { confirmation: confirmation ?? null, with_letter: Boolean(withLetter) },
           }),
         () => true,
       );
@@ -156,7 +156,12 @@ export function bulkApplies(action: BulkActionKey, article: Pick<NewsEditor, "st
 }
 
 /** Issue 600: one article's part of a bulk action, through its own route. */
-export async function runNewsAction(action: BulkActionKey, article: NewsEditor): Promise<void> {
+export async function runNewsAction(
+  action: BulkActionKey,
+  article: NewsEditor,
+  /** issue 605: deleting a newsletter's article deletes its letter too */
+  withLetter = false,
+): Promise<void> {
   const path = { article_id: article.id };
   switch (action) {
     case "publish":
@@ -189,7 +194,10 @@ export async function runNewsAction(action: BulkActionKey, article: NewsEditor):
         (confirmation) =>
           api.POST("/api/v1/admin/news/articles/{article_id}/delete", {
             params: { path },
-            body: { confirmation: confirmation ?? null },
+            body: {
+              confirmation: confirmation ?? null,
+              with_letter: withLetter && Boolean(article.edition_id),
+            },
           }),
         () => true,
       );

@@ -2,6 +2,7 @@
 editorial back office (drafts, publish/schedule, feature, archive/restore, delete, translations,
 categories). Sensitive actions are audited; deleting an archived article needs a confirmation."""
 
+import contextlib
 from datetime import datetime
 from typing import Annotated, Any, Literal
 from uuid import UUID
@@ -19,6 +20,7 @@ from portalab.core.authz_port import Principal, ResourceRef
 from portalab.core.errors import Conflict, Forbidden, NotFound, Unavailable
 from portalab.modules.news.articles import ArticleInput, ArticleNotFound
 from portalab.modules.news.editions.cover import article_picture, edition_covers
+from portalab.modules.news.editions.service import EditionNotFound
 from portalab.modules.news.editions.template import Chart, Content
 from portalab.modules.news.models import Article, Category
 from portalab.modules.news.module import NewsModule
@@ -109,6 +111,7 @@ class NewsEditorOut(NewsCard):
     version: int
     publish_seq: int
     reads: int = 0  # #48: members who opened it
+    edition_id: UUID | None = None  # issue 605: the newsletter letter this article announces
 
 
 class NewsReaderOut(BaseModel):
@@ -156,6 +159,7 @@ class NewsFeatureIn(BaseModel):
 class NewsDeleteIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     confirmation: str | None = None
+    with_letter: bool = False  # issue 605: a newsletter's article — its letter deleted with it
 
 
 class NewsTranslationIn(BaseModel):
@@ -288,6 +292,7 @@ def _editor(row: Article) -> NewsEditorOut:
         emailed_at=row.emailed_at,
         version=row.version,
         publish_seq=row.publish_seq,
+        edition_id=row.edition_id,
     )
 
 
@@ -467,12 +472,16 @@ async def unfeature(principal: Publisher, article_id: UUID, module: Module) -> N
 @router.post("/admin/news/articles/{article_id}/delete", status_code=status.HTTP_204_NO_CONTENT)
 async def delete(principal: Author, article_id: UUID, body: NewsDeleteIn, module: Module) -> Response:
     row = await module.articles.by_key(str(article_id))
+    letter = row.edition_id if row is not None and body.with_letter else None
+    if letter is not None and not await module.articles.allowed(principal, NEWS_PUBLISH):
+        raise Forbidden("You cannot delete this newsletter.")
     if row is not None and row.status == "archived":  # irreversible on published history: confirm
         providers = module.capabilities.system_providers(CONFIRMATIONS)
         if not providers:
             raise Unavailable("Confirmations are not available.", code="authz.unavailable")
         confirmations = providers[0].provider
-        resource, payload = ResourceRef("news_article", str(article_id)), {"delete": str(article_id)}
+        resource = ResourceRef("news_article", str(article_id))
+        payload = {"delete": str(article_id), "letter": str(letter or "")}
         if body.confirmation is None:
             issued = await confirmations.issue(principal, NEWS_DELETE, resource, payload)
             raise ConfirmationRequired(
@@ -481,7 +490,11 @@ async def delete(principal: Author, article_id: UUID, body: NewsDeleteIn, module
         if not await confirmations.consume(body.confirmation, principal, NEWS_DELETE, resource, payload):
             raise Forbidden("The confirmation is invalid or expired.", code="authz.confirmation_invalid")
     await module.articles.delete(principal, article_id)
-    await _audit(module, principal, "news.delete", article_id, {})
+    await _audit(module, principal, "news.delete", article_id, {"letter": str(letter)} if letter else {})
+    if letter is not None:  # issue 605: the letter too, as asked — and any other article announcing it
+        with contextlib.suppress(EditionNotFound):
+            await module.articles.delete_of_edition(letter)
+            await module.editions.delete(letter)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
