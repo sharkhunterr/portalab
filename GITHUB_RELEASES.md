@@ -55,6 +55,27 @@
 
 ---
 
+# v1.21.0
+
+## Portalab v1.21.0 — a newsletter and its article go together, the web app over plain HTTP
+
+A published newsletter and the article announcing it in the news are now shown as linked, and deleted together when asked. A title opens again in the web app on a portal reached over plain HTTP, and the dashboard's latest news shows the article's own picture.
+
+### Highlights
+- **A newsletter and its article, linked** — in **Administration › Communication**, an article announcing a newsletter carries a **Newsletter** badge and the letter an **In the news** badge. Deleting the letter deletes its article too, after a confirmation that says so; deleting the article, alone or with others, offers to delete its letter as well.
+
+### Closed issues
+
+#### Fixed
+- `bug` In the web app, opening a title on a portal reached over plain HTTP on the local network showed « This page could not be loaded ». It opens again; the marketplace's product sheet and project funding had the same fault and are fixed too.
+- `bug` The dashboard's « Latest news » showed a generated backdrop instead of the article's own picture, and on a phone its icon ran over the date. It now shows the article's picture, as the news page does.
+- `bug` A newsletter appeared twice — the letter and the article announcing it — with nothing saying they were linked; deleting the letter left an article whose « read the letter » link led nowhere. They are now shown as linked and deleted together when asked.
+
+### Upgrading
+- `docker compose pull && docker compose up -d`, then restart `portalab` and `worker`.
+
+---
+
 # v1.20.0
 
 ## Portalab v1.20.0 — act on many items at once, quieter logs
