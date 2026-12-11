@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { requestKey as newKey } from "../../../api/requestKey";
 import { Button } from "../../../design-system/components/Button";
 import { CheckboxField, TextField } from "../../../design-system/components/Field";
 import { Icon } from "../../../design-system/components/Icon";
@@ -88,7 +89,7 @@ export function FundingPanel({ project, mine }: { project: Project; mine: number
   const fund = useFund(project.id);
   const [amount, setAmount] = useState("");
   const [acknowledged, setAcknowledged] = useState(false);
-  const [requestKey, setRequestKey] = useState(() => crypto.randomUUID());
+  const [requestKey, setRequestKey] = useState(() => newKey());
   const noticeId = useId();
   const rules = (project.funding_rules ?? {}) as Rules;
   const min = rules.min_funding ?? 1;
@@ -111,7 +112,7 @@ export function FundingPanel({ project, mine }: { project: Project; mine: number
                 onSuccess: () => {
                   setAmount("");
                   setAcknowledged(false);
-                  setRequestKey(crypto.randomUUID());
+                  setRequestKey(newKey());
                 },
               },
             );

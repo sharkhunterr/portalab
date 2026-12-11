@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useId, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { api } from "../../../api/client";
+import { requestKey } from "../../../api/requestKey";
 import { Icon } from "../../../design-system/components/Icon";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
@@ -337,7 +338,7 @@ function PrimaryAction({
 }) {
   const t = useT();
   const { submit } = useRequestActions();
-  const [key] = useState(() => crypto.randomUUID());
+  const [key] = useState(() => requestKey());
   if (!available) {
     const asked = requested || submit.isSuccess;
     return (

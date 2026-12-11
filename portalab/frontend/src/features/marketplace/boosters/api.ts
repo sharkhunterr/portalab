@@ -207,6 +207,4 @@ export function localized(map: Record<string, string>, locale: string): string {
 }
 
 /** A fresh key for one request (a replay of the same request is answered without charging twice). */
-export function requestKey(): string {
-  return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-}
+export { requestKey } from "../../../api/requestKey";

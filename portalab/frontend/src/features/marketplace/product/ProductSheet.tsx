@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
+import { requestKey as newKey } from "../../../api/requestKey";
 import { usePreferences } from "../../../design-system/a11y/PreferencesProvider";
 import type { UiPreferences } from "../../../design-system/a11y/preferences";
 import { CoinBadge } from "../../../design-system/components/Badges";
@@ -344,7 +345,7 @@ function BuyBar({ product }: { product: Product }) {
   const acquire = useAcquire(product.key);
   const gear = useEquipment();
   const [confirming, setConfirming] = useState(false);
-  const [requestKey, setRequestKey] = useState(() => crypto.randomUUID());
+  const [requestKey, setRequestKey] = useState(() => newKey());
   const policy = product.refund_policy as { refundable?: boolean; window_days?: number; percent?: number };
   const error = acquire.error instanceof ApiError ? acquire.error.code : null;
   if (!canBuy || product.state !== "available") return null;
@@ -429,7 +430,7 @@ function BuyBar({ product }: { product: Product }) {
         variant="ghost"
         onClick={() => {
           setConfirming(false);
-          setRequestKey(crypto.randomUUID());
+          setRequestKey(newKey());
           acquire.reset();
         }}
       >

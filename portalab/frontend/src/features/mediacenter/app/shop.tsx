@@ -38,6 +38,7 @@ import { productTypeLabel } from "../../marketplace/typeLabel";
 import { Empty, Ghosts, Group, Item, Pill, Screen, Section, Tile, Tiles, useAgo, useGo } from "./kit";
 import { BottomSheet, Chips, Progress, Sentinel } from "./ui";
 import "./play.css";
+import { requestKey as newRequestKey } from "../../../api/requestKey";
 
 /**
  * The shop and the community's projects in the phone app (issue 548): my coins at the top, the departments as
@@ -47,12 +48,6 @@ import "./play.css";
  * after purchase is set on the portal's page. My purchases; the projects with how far their funding got, each
  * one funded right there.
  */
-
-/** A new key for one purchase or one contribution (the server counts it once, however many times it is sent). */
-function newRequestKey(): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
-  return `req-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
-}
 
 function useProductName() {
   const { language } = useLocaleContext();
