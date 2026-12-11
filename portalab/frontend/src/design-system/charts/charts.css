@@ -93,6 +93,21 @@
 .recharts-legend-item-text {
   color: var(--color-text-muted) !important;
 }
+/* issue 609: on a phone a long legend (a pill per kind) stays compact — smaller pills, closer together */
+@media (max-width: 40rem) {
+  .recharts-default-legend {
+    gap: 0.25rem 0.3rem;
+  }
+  .recharts-default-legend .recharts-legend-item {
+    padding: 0 0.4rem 0 0.3rem;
+    font-size: 0.6875rem;
+    line-height: 1.6;
+  }
+  .recharts-legend-item .recharts-surface {
+    inline-size: 0.5rem;
+    block-size: 0.5rem;
+  }
+}
 
 /* the kit's own shapes (issue 117) --------------------------------------------------------------------- */
 /* donut: the ring with its total in the middle, the parts named beside it */

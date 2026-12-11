@@ -441,12 +441,23 @@
 .gam-charts {
   display: grid;
   gap: var(--space-4);
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  /* two charts side by side at most (issue 609: a third column stayed empty on wide screens) */
+  grid-template-columns: repeat(
+      auto-fit,
+      minmax(min(100%, max(22rem, calc((100% - var(--space-4)) / 2))), 1fr)
+    );
+  align-items: start;
 }
 
 .gam-chart {
   margin: 0;
   min-inline-size: 0;
+}
+
+/* issue 609: the members side by side take a row of their own — beside the daily charts, their many rows
+   stretched the whole row and left empty room under the others */
+.gam-chart--wide {
+  grid-column: 1 / -1;
 }
 
 .gam-chart figcaption {

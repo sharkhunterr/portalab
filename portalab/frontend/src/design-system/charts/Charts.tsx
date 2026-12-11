@@ -1,4 +1,12 @@
-import { type CSSProperties, type ReactNode, useId, useState } from "react";
+import {
+  type CSSProperties,
+  type ReactNode,
+  type RefObject,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   Area,
   AreaChart,
@@ -56,14 +64,9 @@ const FADED = 0.15;
 export const fades = (active: string | null, key: string) => active !== null && active !== key;
 
 /** A legend whose entries single a series out (rendered in place: the chart finds its ``Legend``). */
-function focusLegend(
-  active: string | null,
-  pick: (key: string) => void,
-  onBox?: (box: { height: number } | null) => void,
-) {
+function focusLegend(active: string | null, pick: (key: string) => void) {
   return (
     <Legend
-      {...(onBox ? { onBBoxUpdate: onBox } : {})}
       onClick={(entry) => {
         const key = (entry as { dataKey?: unknown }).dataKey;
         if (key !== undefined && key !== null) pick(String(key));
@@ -78,6 +81,44 @@ function focusLegend(
       )}
     />
   );
+}
+
+/**
+ * Issue 609: a chart given a height in pixels keeps it for its drawing; its legend, wrapping on many lines on a
+ * narrow screen, adds to it instead of squeezing the bars and lines into a strip. A chart filling a block
+ * (``"100%"``, a widget) shares that block as before. The legend is measured in the page (recharts 3 no longer
+ * reports its size): once it appears, then each time its size changes.
+ */
+function useLegendRoom(
+  height: number | "100%",
+  legend: boolean,
+): [number | "100%", RefObject<HTMLDivElement | null>] {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [room, setRoom] = useState(0);
+  const counts = legend && typeof height === "number";
+  useLayoutEffect(() => {
+    const host = ref.current;
+    if (!counts || !host) return;
+    let watched: Element | null = null;
+    const sized = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => measure());
+    const appears = new MutationObserver(() => measure());
+    function measure() {
+      const box = host?.querySelector(".recharts-legend-wrapper") ?? null;
+      if (box && box !== watched) {
+        watched = box;
+        sized?.observe(box);
+      }
+      const next = box ? Math.ceil(box.getBoundingClientRect().height) : 0;
+      setRoom((current) => (Math.abs(current - next) > 1 ? next : current));
+    }
+    measure();
+    appears.observe(host, { childList: true, subtree: true });
+    return () => {
+      sized?.disconnect();
+      appears.disconnect();
+    };
+  }, [counts]);
+  return [counts ? (height as number) + room : height, ref];
 }
 
 export type Datum = Record<string, string | number | null | undefined>;
@@ -134,16 +175,8 @@ export function BarsChart({
   grid = true,
 }: Common & { data: Datum[]; x: string; series: ChartSeries[]; stacked?: boolean; horizontal?: boolean }) {
   const [active, pick] = useFocus();
-  // Lying bars get their height from their row count: a legend wrapping on a narrow screen must add to it, not
-  // eat the rows' room (else the axis drops every other name to keep them apart).
-  const [legendHeight, setLegendHeight] = useState(0);
-  const keepRows = horizontal && legend && typeof height === "number";
-  const onLegendBox = keepRows
-    ? (box: { height: number } | null) => {
-        const next = Math.ceil(box?.height ?? 0);
-        setLegendHeight((current) => (Math.abs(current - next) > 1 ? next : current));
-      }
-    : undefined;
+  // issue 607: lying bars get their height from their row count — the legend must not eat the rows' room
+  const [outer, room] = useLegendRoom(height, legend);
   const round: [number, number, number, number] = horizontal ? [0, 6, 6, 0] : [6, 6, 0, 0];
   const bars = series.map((s, index) => (
     <Bar
@@ -158,7 +191,7 @@ export function BarsChart({
     />
   ));
   return (
-    <ResponsiveContainer width="100%" height={keepRows ? (height as number) + legendHeight : height}>
+    <ResponsiveContainer ref={room} width="100%" height={outer}>
       <BarChart
         data={data}
         layout={horizontal ? "vertical" : "horizontal"}
@@ -190,7 +223,7 @@ export function BarsChart({
           </>
         )}
         {tooltip(format, xFormat)}
-        {legend ? focusLegend(active, pick, onLegendBox) : null}
+        {legend ? focusLegend(active, pick) : null}
         {stacked ? (
           // issue 125: the whole stack's end is round, however thin its last part
           <BarStack radius={round}>{bars}</BarStack>
@@ -230,8 +263,9 @@ export function LinesChart({
   const id = useId().replace(/:/g, "");
   const Chart = area ? AreaChart : LineChart;
   const [active, pick] = useFocus();
+  const [outer, room] = useLegendRoom(height, legend);
   return (
-    <ResponsiveContainer width="100%" height={height}>
+    <ResponsiveContainer ref={room} width="100%" height={outer}>
       <Chart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
         {area ? (
           <defs>
@@ -550,8 +584,9 @@ export function RadarProfile({
     ...Object.fromEntries(series.map((s) => [s.label, s.values[index] ?? 0])),
   }));
   const [active, pick] = useFocus();
+  const [outer, room] = useLegendRoom(height, series.length > 1);
   return (
-    <ResponsiveContainer width="100%" height={height}>
+    <ResponsiveContainer ref={room} width="100%" height={outer}>
       <RadarChart data={data} outerRadius="72%">
         <PolarGrid />
         <PolarAngleAxis dataKey="axis" />
