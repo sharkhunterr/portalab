@@ -55,7 +55,7 @@ for (const width of [360, 1280]) {
     await expect(table.getByText("Soirée jeux de société samedi", { exact: true })).toBeVisible();
     await page.getByRole("checkbox", { name: /Portalab sur ton téléphone/ }).check();
     await page.getByRole("checkbox", { name: /Soirée jeux/ }).check();
-    await expect(page.getByText(/2 articles selected|2 actualités sélectionnées/)).toBeVisible();
+    await expect(page.getByText(/2 selected|2 sélectionnés/)).toBeVisible();
     await expectNoOverflow(page, "/admin/news");
     const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
     expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual([]);

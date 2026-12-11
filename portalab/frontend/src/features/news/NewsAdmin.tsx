@@ -1,7 +1,15 @@
 import * as PopoverPrimitive from "@radix-ui/react-popover";
+import { useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router";
-import { AdminPage, AdminTabs } from "../../design-system/admin/AdminKit";
+import { AdminPage, AdminTable, AdminTabs } from "../../design-system/admin/AdminKit";
+import {
+  type BulkAction,
+  BulkBar,
+  LayoutSwitch,
+  useLayoutPreference,
+  useSelection,
+} from "../../design-system/admin/Selection";
 import { Avatar } from "../../design-system/components/Avatar";
 import { Button } from "../../design-system/components/Button";
 import { Card } from "../../design-system/components/Content";
@@ -15,11 +23,11 @@ import { useT } from "../../i18n/hooks/useT";
 import { Switch } from "../account/SettingsKit";
 import { MarkdownEditor } from "../content/MarkdownEditor";
 import {
-  BULK_ACTIONS,
-  type BulkAction,
+  type BulkActionKey,
   bulkApplies,
+  EDITORIAL_KEY,
   type NewsEditor,
-  useBulkNews,
+  runNewsAction,
   useEditorial,
   useNewsActions,
   useReaders,
@@ -517,206 +525,111 @@ function ArticleActions({ article, onEdit }: { article: NewsEditor; onEdit: () =
   );
 }
 
-const LAYOUTS = ["cards", "list"] as const;
-type Layout = (typeof LAYOUTS)[number];
-const LAYOUT_KEY = "portalab.news.admin.layout";
-
-/** Issue 597: the articles as cards (the cover, the actions beside) or as a compact list — kept per browser. */
-function useLayout(): [Layout, (next: Layout) => void] {
-  const [layout, setLayout] = useState<Layout>(() => {
-    try {
-      return window.localStorage.getItem(LAYOUT_KEY) === "list" ? "list" : "cards";
-    } catch {
-      return "cards";
-    }
-  });
-  const choose = (next: Layout) => {
-    setLayout(next);
-    try {
-      window.localStorage.setItem(LAYOUT_KEY, next);
-    } catch {
-      // private browsing: the choice lasts the visit
-    }
-  };
-  return [layout, choose];
-}
-
-/** Issue 600: the compact list — one line per article, a box to tick on each, and actions on the ticked ones. */
+/** Issue 600/601: the compact list — one line per article, a box to tick on each, actions on the ticked ones. */
 function ArticleTable({ articles, onEdit }: { articles: NewsEditor[]; onEdit: (a: NewsEditor) => void }) {
   const t = useT();
-  const [ticked, setTicked] = useState<ReadonlySet<string>>(() => new Set());
-  const chosen = articles.filter((a) => ticked.has(a.id)); // a filter change keeps only what is still shown
-  const all = chosen.length === articles.length;
-  const toggle = (id: string, on: boolean) =>
-    setTicked((current) => {
-      const next = new Set(current);
-      if (on) next.add(id);
-      else next.delete(id);
-      return next;
-    });
-  return (
-    <div className="news-admin__table">
-      <BulkBar chosen={chosen} onDone={(left) => setTicked(new Set(left))} />
-      <div className="admin-table-wrap">
-        <table className="admin-table news-table" aria-label={t("news:admin.title")}>
-          <thead>
-            <tr>
-              <th scope="col" className="news-table__pick">
-                <input
-                  type="checkbox"
-                  aria-label={t("news:admin.bulk.all")}
-                  checked={all}
-                  ref={(box) => {
-                    if (box) box.indeterminate = chosen.length > 0 && !all;
-                  }}
-                  onChange={(event) =>
-                    setTicked(event.target.checked ? new Set(articles.map((a) => a.id)) : new Set())
-                  }
-                />
-              </th>
-              <th scope="col">{t("news:admin.column.title")}</th>
-              <th scope="col">{t("news:admin.column.status")}</th>
-              <th scope="col">{t("news:admin.column.date")}</th>
-              <th scope="col" data-align="end">
-                {t("news:admin.column.reads")}
-              </th>
-              <th scope="col" data-align="end">
-                <span className="visually-hidden">{t("news:admin.column.actions")}</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {articles.map((a) => (
-              <tr key={a.id} data-status={a.status} data-ticked={ticked.has(a.id) || undefined}>
-                <td className="news-table__pick">
-                  <input
-                    type="checkbox"
-                    aria-label={t("news:admin.bulk.pick", { title: a.title })}
-                    checked={ticked.has(a.id)}
-                    onChange={(event) => toggle(a.id, event.target.checked)}
-                  />
-                </td>
-                <td data-primary="" data-label={t("news:admin.column.title")}>
-                  <span className="news-table__title">
-                    <span>{a.title}</span>
-                    {a.featured_from ? <Icon name="star" size={14} label={t("news:isFeatured")} /> : null}
-                    {a.emailed_at ? <Icon name="mail" size={14} label={t("news:admin.emailed")} /> : null}
-                  </span>
-                </td>
-                <td data-label={t("news:admin.column.status")}>
-                  <span className="ds-badge news-admin__status">{t(`news:status.${a.status}`)}</span>
-                </td>
-                <td data-label={t("news:admin.column.date")}>
-                  <ShortDate article={a} />
-                </td>
-                <td data-label={t("news:admin.column.reads")} data-align="end">
-                  {a.status === "published" || a.status === "archived" ? (a.reads ?? 0) : "—"}
-                </td>
-                <td data-align="end" className="admin-table__actions">
-                  <Button variant="ghost" onClick={() => onEdit(a)}>
-                    <Icon name="settings" size={16} />
-                    <span className="visually-hidden">
-                      {t("news:edit")}: {a.title}
-                    </span>
-                  </Button>
-                  {a.status === "published" ? (
-                    <Link className="ds-button ds-button--ghost" to={`/news/${a.slug}`}>
-                      <Icon name="external" size={16} />
-                      <span className="visually-hidden">
-                        {t("news:admin.view")}: {a.title}
-                      </span>
-                    </Link>
-                  ) : null}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
-}
-
-const BULK_ICONS: Record<BulkAction, string> = {
-  publish: "send",
-  feature: "star",
-  unfeature: "star",
-  archive: "inbox",
-  restore: "undo",
-  delete: "trash",
-};
-
-/** Issue 600: the ticked articles' actions — each button says to how many of them it applies. */
-function BulkBar({ chosen, onDone }: { chosen: NewsEditor[]; onDone: (left: string[]) => void }) {
-  const t = useT();
-  const bulk = useBulkNews();
-  const [confirming, setConfirming] = useState(false);
-  const run = (action: BulkAction) =>
-    bulk.mutate(
-      { action, articles: chosen },
-      {
-        onSuccess: (result) => {
-          setConfirming(false);
-          onDone(result.failed); // what failed stays ticked, to try again
-        },
+  const client = useQueryClient();
+  const selection = useSelection(articles, articleKey);
+  const action = (key: BulkActionKey, icon: string): BulkAction<NewsEditor> => ({
+    key,
+    icon,
+    label: t(`news:admin.bulk.${key}`),
+    applies: (a) => bulkApplies(key, a),
+    run: (a) => runNewsAction(key, a),
+    done: (count) => t(`news:admin.bulk.done.${key}`, { count }),
+  });
+  const actions: BulkAction<NewsEditor>[] = [
+    action("publish", "send"),
+    action("feature", "star"),
+    action("unfeature", "star"),
+    action("archive", "inbox"),
+    action("restore", "undo"),
+    {
+      ...action("delete", "trash"),
+      label: t("news:delete"),
+      confirm: {
+        title: (count) => t("news:admin.bulk.deleteTitle", { count }),
+        description: t("news:admin.bulk.deleteHint"),
+        action: t("news:admin.delete.confirm"),
       },
-    );
-  const result = bulk.data;
+    },
+  ];
   return (
-    <div className="news-bulk" data-active={chosen.length > 0 || undefined}>
-      <p className="news-bulk__count" aria-live="polite">
-        {chosen.length ? t("news:admin.bulk.selected", { count: chosen.length }) : t("news:admin.bulk.none")}
-      </p>
-      {chosen.length ? (
-        <div className="news-bulk__actions">
-          {BULK_ACTIONS.filter((a) => a !== "delete").map((action) => {
-            const count = chosen.filter((a) => bulkApplies(action, a)).length;
-            return (
-              <Button
-                key={action}
-                variant="ghost"
-                disabled={count === 0 || bulk.isPending}
-                onClick={() => run(action)}
-              >
-                <Icon name={BULK_ICONS[action]} size={16} />
-                {t(`news:admin.bulk.${action}`)} · {count}
-              </Button>
-            );
-          })}
-          <Dialog
-            open={confirming}
-            onOpenChange={setConfirming}
-            trigger={
-              <Button variant="ghost" disabled={bulk.isPending}>
-                <Icon name="trash" size={16} />
-                {t("news:delete")} · {chosen.length}
-              </Button>
-            }
-            title={t("news:admin.bulk.deleteTitle", { count: chosen.length })}
-            description={t("news:admin.bulk.deleteHint")}
-            closeLabel={t("core:cancel")}
-          >
-            <DialogActions>
-              <Button variant="danger" disabled={bulk.isPending} onClick={() => run("delete")}>
-                {t("news:admin.delete.confirm")}
-              </Button>
-            </DialogActions>
-          </Dialog>
-        </div>
-      ) : null}
-      <p className="news-bulk__result" role="status">
-        {result && !bulk.isPending
-          ? [
-              t(`news:admin.bulk.done.${result.action}`, { count: result.done.length }),
-              result.failed.length ? t("news:admin.bulk.failed", { count: result.failed.length }) : "",
-            ]
-              .filter(Boolean)
-              .join(" · ")
-          : ""}
-      </p>
+    <div className="admin-list">
+      <BulkBar
+        selection={selection}
+        actions={actions}
+        hint={t("news:admin.bulk.none")}
+        onSettled={() => client.invalidateQueries({ queryKey: EDITORIAL_KEY })}
+      />
+      <AdminTable
+        label={t("news:admin.title")}
+        rows={articles}
+        rowKey={articleKey}
+        selection={selection}
+        pickLabel={(a) => t("news:admin.bulk.pick", { title: a.title })}
+        dense
+        columns={[
+          {
+            key: "title",
+            header: t("news:admin.column.title"),
+            primary: true,
+            render: (a) => (
+              <span className="news-table__title">
+                <span>{a.title}</span>
+                {a.featured_from ? <Icon name="star" size={14} label={t("news:isFeatured")} /> : null}
+                {a.emailed_at ? <Icon name="mail" size={14} label={t("news:admin.emailed")} /> : null}
+              </span>
+            ),
+          },
+          {
+            key: "status",
+            header: t("news:admin.column.status"),
+            meta: true,
+            render: (a) => (
+              <span className="ds-badge news-admin__status" data-status={a.status}>
+                {t(`news:status.${a.status}`)}
+              </span>
+            ),
+          },
+          {
+            key: "date",
+            header: t("news:admin.column.date"),
+            meta: true,
+            render: (a) => <ShortDate article={a} />,
+          },
+          {
+            key: "reads",
+            header: t("news:admin.column.reads"),
+            align: "end",
+            phone: "hide",
+            render: (a) => (a.status === "published" || a.status === "archived" ? (a.reads ?? 0) : "—"),
+          },
+        ]}
+        actions={(a) => (
+          <>
+            {a.status === "published" ? (
+              <Link className="ds-button ds-button--ghost" to={`/news/${a.slug}`}>
+                <Icon name="external" size={16} />
+                <span className="visually-hidden">
+                  {t("news:admin.view")}: {a.title}
+                </span>
+              </Link>
+            ) : null}
+            <Button variant="ghost" onClick={() => onEdit(a)}>
+              <Icon name="settings" size={16} />
+              <span className="visually-hidden">
+                {t("news:edit")}: {a.title}
+              </span>
+            </Button>
+          </>
+        )}
+      />
     </div>
   );
 }
+
+const articleKey = (a: NewsEditor) => a.id;
 
 /** The compact list's date: the day only (the time in its tooltip); a scheduled one says so. */
 function ShortDate({ article }: { article: NewsEditor }) {
@@ -742,7 +655,7 @@ export function NewsAdmin() {
   const editorial = useEditorial();
   const [editing, setEditing] = useState<NewsEditor | "new" | null>(null);
   const [status, setStatus] = useState<string>("");
-  const [layout, setLayout] = useLayout();
+  const [layout, setLayout] = useLayoutPreference("news.admin");
   const articles = editorial.data ?? [];
   const shown = articles.filter((a) => !status || a.status === status);
   const count = (s: string) => articles.filter((a) => a.status === s).length;
@@ -794,16 +707,7 @@ export function NewsAdmin() {
               ))}
             </fieldset>
           ) : null}
-          {editorial.data ? (
-            <fieldset className="ds-subnav news-admin__layout" aria-label={t("news:admin.layout.label")}>
-              {LAYOUTS.map((key) => (
-                <button key={key} type="button" aria-pressed={layout === key} onClick={() => setLayout(key)}>
-                  <Icon name={key === "list" ? "list" : "apps"} size={16} />
-                  {t(`news:admin.layout.${key}`)}
-                </button>
-              ))}
-            </fieldset>
-          ) : null}
+          {editorial.data ? <LayoutSwitch value={layout} onChange={setLayout} /> : null}
           {editorial.data && shown.length === 0 ? (
             <EmptyState
               icon="newspaper"

@@ -337,6 +337,169 @@
   }
 }
 
+/* issue 601: a box on each row, tight rows, and the ticked rows' actions */
+.admin-table .admin-table__pick {
+  inline-size: 2.75rem;
+  padding-inline-end: 0;
+}
+.admin-table__pick input {
+  display: block;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  margin: 0;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+.admin-table tr[data-ticked] td {
+  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+}
+.admin-table[data-dense] th,
+.admin-table[data-dense] td {
+  padding-block: var(--space-1);
+}
+.admin-table[data-dense] .admin-table__actions .ds-button {
+  min-block-size: 2.25rem;
+  padding-inline: var(--space-2);
+}
+.admin-table__meta {
+  display: none;
+}
+.bulk-bar {
+  position: sticky;
+  inset-block-start: calc(var(--header-height, 0px) + var(--space-2));
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md, 0.75rem);
+  background: var(--color-surface-raised);
+}
+.bulk-bar[data-active] {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 45%, transparent);
+}
+.bulk-bar__count {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+.bulk-bar[data-active] .bulk-bar__count {
+  color: var(--color-text);
+  font-weight: var(--font-weight-semibold);
+}
+.bulk-bar__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.bulk-bar__result {
+  margin: 0;
+  font-size: var(--font-size-sm);
+}
+.bulk-bar__result:empty {
+  display: none;
+}
+.admin-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.admin-list__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+@media (max-width: 720px) {
+  .admin-table[data-selectable] tr {
+    position: relative;
+    padding-inline-start: 2.75rem;
+  }
+  .admin-table[data-selectable] td.admin-table__pick {
+    position: absolute;
+    inset-block-start: var(--space-3);
+    inset-inline-start: var(--space-3);
+    inline-size: auto;
+    padding: 0;
+  }
+  .admin-table td.admin-table__pick::before {
+    content: none;
+  }
+  .admin-table tr[data-ticked] {
+    background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+  }
+  .admin-table tr[data-ticked] td {
+    background: none;
+  }
+  .admin-table td[data-phone="hide"] {
+    display: none;
+  }
+  /* phones: the actions on one strip that scrolls sideways, the bar stays one or two lines high */
+  .bulk-bar__actions {
+    flex-wrap: nowrap;
+    gap: 0;
+    inline-size: 100%;
+    margin-inline: calc(-1 * var(--space-1));
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .bulk-bar__actions > * {
+    flex: none;
+  }
+  .bulk-bar__actions .ds-button {
+    padding-inline: var(--space-2);
+    white-space: nowrap;
+  }
+  /* dense: the title and its actions, then the details on one line */
+  .admin-table[data-dense] tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--space-2);
+    padding-block: var(--space-2);
+  }
+  .admin-table[data-dense] td {
+    grid-column: 1;
+    padding: 0;
+  }
+  .admin-table[data-dense] td[data-primary] {
+    grid-row: 1;
+    font-size: var(--font-size-sm);
+  }
+  .admin-table[data-dense] td[data-meta] {
+    display: none;
+  }
+  .admin-table[data-dense] td.admin-table__meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+    padding-block-start: var(--space-1);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+    text-align: start;
+  }
+  .admin-table[data-dense] td.admin-table__meta::before {
+    content: none;
+  }
+  .admin-table[data-dense] td.admin-table__pick {
+    grid-column: auto;
+    grid-row: auto;
+    inset-block-start: var(--space-2);
+  }
+  .admin-table[data-dense] td.admin-table__actions {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    padding: 0;
+  }
+}
+
 /* toolbar, search, forms */
 .admin-toolbar {
   display: flex;

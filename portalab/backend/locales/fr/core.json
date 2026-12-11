@@ -27,5 +27,17 @@
   "state.unauthorized": "Non autorisé",
   "state.no-data": "Pas encore de données",
   "state.syncing": "Synchronisation",
-  "goHome": "Revenir à l'accueil"
+  "goHome": "Revenir à l'accueil",
+  "bulk.selected": "{count, plural, one {# sélectionné} other {# sélectionnés}}",
+  "bulk.none": "Coche des éléments pour agir sur plusieurs à la fois.",
+  "bulk.all": "Sélectionner tous les éléments affichés",
+  "bulk.pickRow": "Sélectionner cette ligne",
+  "bulk.pick": "Sélectionner « {name} »",
+  "bulk.actions": "Actions",
+  "bulk.clear": "Tout décocher",
+  "bulk.done": "{action} : {count, plural, =0 {rien n'a été fait} one {# élément} other {# éléments}}",
+  "bulk.failed": "{count, plural, one {# échec (toujours sélectionné)} other {# échecs (toujours sélectionnés)}}",
+  "layout.label": "Affichage",
+  "layout.cards": "Cartes",
+  "layout.list": "Liste"
 }

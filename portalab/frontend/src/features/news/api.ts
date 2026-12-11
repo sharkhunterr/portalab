@@ -9,7 +9,8 @@ export type NewsArticle = components["schemas"]["NewsArticleOut"];
 export type NewsEditor = components["schemas"]["NewsEditorOut"];
 export type NewsArticleIn = components["schemas"]["NewsArticleIn"];
 
-const KEY = ["news"] as const;
+export const EDITORIAL_KEY = ["news"] as const;
+const KEY = EDITORIAL_KEY;
 
 export function useNewsList(category?: string) {
   return useQuery({
@@ -135,10 +136,9 @@ export function useNewsActions() {
 }
 
 /** Issue 600: what a bulk action does, and to which articles of the selection it applies. */
-export const BULK_ACTIONS = ["publish", "feature", "unfeature", "archive", "restore", "delete"] as const;
-export type BulkAction = (typeof BULK_ACTIONS)[number];
+export type BulkActionKey = "publish" | "feature" | "unfeature" | "archive" | "restore" | "delete";
 
-export function bulkApplies(action: BulkAction, article: Pick<NewsEditor, "status" | "featured_from">) {
+export function bulkApplies(action: BulkActionKey, article: Pick<NewsEditor, "status" | "featured_from">) {
   switch (action) {
     case "publish":
       return article.status === "draft" || article.status === "scheduled";
@@ -155,7 +155,8 @@ export function bulkApplies(action: BulkAction, article: Pick<NewsEditor, "statu
   }
 }
 
-async function runOne(action: BulkAction, article: NewsEditor): Promise<void> {
+/** Issue 600: one article's part of a bulk action, through its own route. */
+export async function runNewsAction(action: BulkActionKey, article: NewsEditor): Promise<void> {
   const path = { article_id: article.id };
   switch (action) {
     case "publish":
@@ -193,28 +194,6 @@ async function runOne(action: BulkAction, article: NewsEditor): Promise<void> {
         () => true,
       );
   }
-}
-
-/** Issue 600: one action on several articles — each through its own route (its rights, its audit line), one
- * after the other; the ones it does not apply to are left alone. Says how many were done and which failed. */
-export function useBulkNews() {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ action, articles }: { action: BulkAction; articles: NewsEditor[] }) => {
-      const done: string[] = [];
-      const failed: string[] = [];
-      for (const article of articles.filter((a) => bulkApplies(action, a))) {
-        try {
-          await runOne(action, article);
-          done.push(article.id);
-        } catch {
-          failed.push(article.id);
-        }
-      }
-      return { action, done, failed };
-    },
-    onSettled: () => client.invalidateQueries({ queryKey: KEY }),
-  });
 }
 
 /** #48: the member opened an article — remembered once; the unread dots (and issue 336's badge) go away. */

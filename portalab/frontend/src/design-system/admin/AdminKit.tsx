@@ -1,10 +1,12 @@
 import { type ReactNode, useId } from "react";
 import { Link } from "react-router";
+import { useT } from "../../i18n/hooks/useT";
 import { Progress } from "../components/Content";
 import { Icon } from "../components/Icon";
 import { DialogActions, useInDialog } from "../components/Overlays";
 import { PageHeader } from "../components/PageHeader";
 import { EmptyState } from "../components/Placeholders";
+import type { Selection } from "./Selection";
 import "./admin-kit.css";
 
 /**
@@ -204,6 +206,10 @@ export interface Column<T> {
   /** Shown as the card title on phones. */
   primary?: boolean | undefined;
   width?: string | undefined;
+  /** Issue 601 (``dense`` tables): on phones, shown in the one line of details under the title. */
+  meta?: boolean | undefined;
+  /** Issue 601: left out on phones (a detail the wide list keeps). */
+  phone?: "hide" | undefined;
 }
 
 export function AdminTable<T>({
@@ -213,6 +219,9 @@ export function AdminTable<T>({
   label,
   empty,
   actions,
+  selection,
+  pickLabel,
+  dense = false,
 }: {
   columns: Column<T>[];
   rows: readonly T[];
@@ -220,14 +229,40 @@ export function AdminTable<T>({
   label: string;
   empty?: ReactNode | undefined;
   /** Buttons at the end of each row. */
-  actions?: (row: T) => ReactNode | undefined;
+  actions?: ((row: T) => ReactNode | undefined) | undefined;
+  /** Issue 601: a box on each row (and one for all in the header), for ``BulkBar``. */
+  selection?: Selection<T> | undefined;
+  /** The accessible name of a row's box (« Select « title » »). */
+  pickLabel?: ((row: T) => string) | undefined;
+  /** Issue 601: tight rows; on phones two lines per row — the title and its actions, then its details. */
+  dense?: boolean | undefined;
 }) {
+  const t = useT();
   if (rows.length === 0) return <>{empty ?? null}</>;
+  const meta = columns.filter((c) => c.meta);
   return (
     <div className="admin-table-wrap">
-      <table className="admin-table" aria-label={label}>
+      <table
+        className="admin-table"
+        aria-label={label}
+        data-dense={dense || undefined}
+        data-selectable={selection ? "" : undefined}
+      >
         <thead>
           <tr>
+            {selection ? (
+              <th scope="col" className="admin-table__pick">
+                <input
+                  type="checkbox"
+                  aria-label={t("core:bulk.all")}
+                  checked={selection.all}
+                  ref={(box) => {
+                    if (box) box.indeterminate = selection.some;
+                  }}
+                  onChange={(event) => selection.setAll(event.target.checked)}
+                />
+              </th>
+            ) : null}
             {columns.map((column) => (
               <th
                 key={column.key}
@@ -240,31 +275,54 @@ export function AdminTable<T>({
             ))}
             {actions ? (
               <th scope="col" data-align="end">
-                <span className="visually-hidden">{label}</span>
+                <span className="visually-hidden">{t("core:bulk.actions")}</span>
               </th>
             ) : null}
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => (
-            <tr key={rowKey(row)}>
-              {columns.map((column) => (
-                <td
-                  key={column.key}
-                  data-label={column.header}
-                  data-align={column.align}
-                  data-primary={column.primary || undefined}
-                >
-                  {column.render(row)}
-                </td>
-              ))}
-              {actions ? (
-                <td data-align="end" className="admin-table__actions">
-                  {actions(row)}
-                </td>
-              ) : null}
-            </tr>
-          ))}
+          {rows.map((row) => {
+            const ticked = selection?.isTicked(row) ?? false;
+            return (
+              <tr key={rowKey(row)} data-ticked={ticked || undefined}>
+                {selection ? (
+                  <td className="admin-table__pick">
+                    <input
+                      type="checkbox"
+                      aria-label={pickLabel ? pickLabel(row) : t("core:bulk.pickRow")}
+                      checked={ticked}
+                      onChange={(event) => selection.toggle(row, event.target.checked)}
+                    />
+                  </td>
+                ) : null}
+                {columns.map((column) => (
+                  <td
+                    key={column.key}
+                    data-label={column.header}
+                    data-align={column.align}
+                    data-primary={column.primary || undefined}
+                    data-meta={(dense && column.meta) || undefined}
+                    data-phone={column.phone}
+                  >
+                    {column.render(row)}
+                  </td>
+                ))}
+                {dense && meta.length ? (
+                  // phones only: the details on one line under the title (the wide table has their columns)
+                  <td className="admin-table__meta" aria-hidden="true">
+                    {meta.map((column) => (
+                      <span key={column.key}>{column.render(row)}</span>
+                    ))}
+                  </td>
+                ) : null}
+                {actions ? (
+                  <td data-align="end" className="admin-table__actions">
+                    {actions(row)}
+                  </td>
+                ) : null}
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>

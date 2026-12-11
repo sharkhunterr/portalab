@@ -97,7 +97,7 @@ describe("the compact list's bulk actions", () => {
     ]);
     await tick("En ligne");
     await tick("Brouillon");
-    expect(screen.getByText("2 articles selected")).toBeTruthy();
+    expect(screen.getByText("2 selected")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Archive · 1" }));
     await screen.findByText("1 article archived");
     expect(calls).toEqual(["lifecycle/archive p1"]);
@@ -105,7 +105,7 @@ describe("the compact list's bulk actions", () => {
 
   it("publishes, features and unfeatures what fits", async () => {
     const calls = show([article("d1", "Brouillon", "draft"), article("p1", "Une", "published", true)]);
-    fireEvent.click(await screen.findByRole("checkbox", { name: "Select all the articles shown" }));
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Select all the items shown" }));
     expect((screen.getByRole("button", { name: "Publish · 1" }) as HTMLButtonElement).disabled).toBe(false);
     expect((screen.getByRole("button", { name: "Restore · 0" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Unfeature · 1" }));
@@ -119,7 +119,7 @@ describe("the compact list's bulk actions", () => {
       article("p1", "En ligne", "published"),
       article("a1", "Ancienne", "archived"),
     ]);
-    fireEvent.click(await screen.findByRole("checkbox", { name: "Select all the articles shown" }));
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Select all the items shown" }));
     fireEvent.click(screen.getByRole("button", { name: "Delete · 3" }));
     const dialog = await screen.findByRole("dialog", { name: "Delete 3 articles?" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Delete for good" }));
@@ -144,7 +144,7 @@ describe("the compact list's bulk actions", () => {
 
   it("says what failed and keeps it ticked", async () => {
     const calls = show([article("p1", "Bloquée", "published"), article("p2", "Passe", "published")], ["p1"]);
-    fireEvent.click(await screen.findByRole("checkbox", { name: "Select all the articles shown" }));
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Select all the items shown" }));
     fireEvent.click(screen.getByRole("button", { name: "Archive · 2" }));
     await screen.findByText("1 article archived · 1 failed (still selected)");
     expect(calls).toEqual(["failed lifecycle/archive p1", "lifecycle/archive p2"]);
