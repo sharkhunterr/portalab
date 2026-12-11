@@ -12,7 +12,7 @@ from typing import Any
 
 from sqlalchemy import case, func, select, update
 
-from portalab.capabilities.media import VIDEO_FRAMES, unwrap
+from portalab.capabilities.media import VIDEO_FRAMES, failure_reason, not_found, unwrap
 from portalab.capabilities.media_core import CARD_SOURCES
 from portalab.capabilities.registry import CapabilityRegistry
 from portalab.core.blobstore import BlobStore
@@ -159,8 +159,12 @@ class FilmFrames:
                 continue
             try:
                 given += await self._film(sources[0].provider, key, object_id, wanted)
-            except Exception:  # the server or a portrait fails: taken again next time
-                log.warning("film's images not taken", exc_info=True)
+            except Exception as exc:
+                if not_found(exc):  # issue 602: the file or a portrait is gone: not asked again and again
+                    log.debug("film's images not found for %s", key)
+                    await self._mark(key, wanted)
+                else:  # the server or a portrait fails: taken again next time
+                    log.warning("film's images not taken: %s", failure_reason(exc))
         return given
 
     async def _film(self, sources: Any, key: str, object_id: Any, wanted: tuple[Any, ...]) -> int:

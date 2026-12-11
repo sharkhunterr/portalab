@@ -554,6 +554,61 @@ async def test_an_actors_character_taken_from_the_film_itself(database: Database
     assert web.queries == ["Jennifer Connelly as Jennifer Connelly Top Gun: Maverick"]  # only her, on the web
 
 
+class GoneSources(FilmSources):
+    """Issue 602: an actor the service no longer knows, one it cannot tell right now; the film's file gone."""
+
+    async def role_images(self, person_ref: str) -> list[CardImage]:
+        from portalab.capabilities.media import SourceUnavailable
+
+        self.asked.append(person_ref)
+        raise SourceUnavailable("not_found" if person_ref == "tmdb:Tom Cruise" else "unavailable")
+
+    async def frames(self, object_id: UUID, at: list[float]) -> list[bytes] | None:
+        from portalab.capabilities.results import ProviderNotFound
+
+        self.taken += 1
+        raise ProviderNotFound("the media server no longer has the file")
+
+
+async def test_a_role_or_a_film_the_service_no_longer_has_is_not_asked_again(
+    database: Database, caplog: Any
+) -> None:
+    """Issue 602: « not found » is an answer: the card is checked (no art) and not asked for again at every
+    run; a service that cannot answer is asked again later, with one short warning and no traceback."""
+    from portalab.capabilities.media import VIDEO_FRAMES
+    from portalab.modules.cards.frames import FilmFrames
+
+    capabilities = new_registry()
+    film = work("Top Gun: Maverick", 11000, "US", ["Tom Cruise", "Miles Teller"])
+    sources = GoneSources([film], [])
+    capabilities.provide(CARD_SOURCES, sources, instance_ref="t", owner="test")
+    await CardForge(database, capabilities).sync()
+    roles = RoleArt(database, capabilities)
+    with caplog.at_level("DEBUG"):
+        assert await roles.run() == 0
+    assert all(r.exc_info is None for r in caplog.records)
+    warned = [r.getMessage() for r in caplog.records if r.levelname == "WARNING"]
+    assert warned == ["characters' images not found: unavailable"]
+    async with database.session() as session:
+        rows = (await session.execute(Card.__table__.select().where(Card.kind == "cast"))).all()
+    checked = {r.name: r.role_checked_at is not None for r in rows}
+    assert checked == {"Tom Cruise": True, "Miles Teller": False}
+    sources.asked.clear()
+    await roles.run()
+    assert sources.asked == ["tmdb:Miles Teller"]  # only the one that could not be told
+    # the film's file gone from the media server: marked, never taken again
+    async with database.unit_of_work() as uow:
+        await uow.session.execute(
+            Card.__table__.update().where(Card.kind == "cast").values(role_checked_at=NOW, art="/face.jpg")
+        )
+    capabilities.provide(VIDEO_FRAMES, Plex(), instance_ref="plex", owner="test")
+    frames = FilmFrames(database, capabilities, FilmMatcher(), Blobs())  # type: ignore[arg-type]
+    caplog.clear()
+    assert await frames.run() == 0 and sources.taken == 1
+    assert not [r for r in caplog.records if r.levelname == "WARNING"]
+    assert await frames.run() == 0 and sources.taken == 1
+
+
 class Tvdb:
     """TheTVDB's roles: by actor's name (accents and « (voice) » aside), else by character."""
 

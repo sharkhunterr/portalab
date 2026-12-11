@@ -16,6 +16,7 @@ from portalab.capabilities.results import (
     Available,
     InvalidResponse,
     ProviderAuthError,
+    ProviderRateLimited,
     Stale,
     Timeout,
     Unavailable,
@@ -195,3 +196,43 @@ async def test_health_is_separate_and_isolated() -> None:
 
     assert (await guard.health(Healthy())).state == "available"
     assert (await guard.health(object())).state == "unknown"
+
+
+async def test_a_service_asking_to_slow_down_is_not_asked_again(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Issue 602: an HTTP 429 (or a spent request budget) is no failure to retry: one call, an info line (no
+    warning), the last known data served if there is some."""
+    guard, recorder, _ = _guard()
+    calls = 0
+
+    async def busy() -> int:
+        nonlocal calls
+        calls += 1
+        raise ProviderRateLimited("slow down", 30)
+
+    with caplog.at_level("INFO"):
+        result = await guard.call(busy)
+    assert isinstance(result, Unavailable) and calls == 1 and recorder.sleeps == []
+    assert [r.levelname for r in caplog.records if "slow down" in r.getMessage()] == ["INFO"]
+    assert not [r for r in caplog.records if r.levelname == "WARNING"]
+
+
+async def test_a_failure_warning_says_which_service_and_why(caplog: pytest.LogCaptureFixture) -> None:
+    """Issue 602: « provider call failed » names the service and the error (secrets redacted)."""
+    guard = ProviderGuard(
+        source_system="hardcover:1234",
+        policy=IsolationPolicy(timeout_seconds=0.05, max_retries=0, base_backoff_seconds=0.1),
+        clock=FixedClock(NOW),
+        sleep=Recorder().sleep,
+        jitter=lambda: 0.5,
+    )
+
+    async def broken() -> int:
+        raise ConnectionError("refused, token=abcdef123456")
+
+    with caplog.at_level("WARNING"):
+        await guard.call(broken)
+    [warning] = [r.getMessage() for r in caplog.records if r.levelname == "WARNING"]
+    assert warning.startswith("provider call failed on hardcover: refused")
+    assert "abcdef123456" not in warning

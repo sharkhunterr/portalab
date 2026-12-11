@@ -7,6 +7,7 @@ shows first (its character's, else the person's portrait), the cards members own
 setting turns it off (``cards.cutouts``)."""
 
 import asyncio
+import contextlib
 import hashlib
 from collections.abc import Callable
 from pathlib import Path
@@ -75,6 +76,10 @@ class Cutter:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(response.content)
         self._cv = cv2
+        # issue 602: OpenCV writes its own WARN lines to the console when it loads the model (harmless
+        # notes on the graph's layers); only its errors are worth reading
+        with contextlib.suppress(Exception):
+            cv2.utils.logging.setLogLevel(cv2.utils.logging.LOG_LEVEL_ERROR)
         self._net = cv2.dnn.readNetFromONNX(str(path))
         return True
 

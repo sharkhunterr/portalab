@@ -33,7 +33,12 @@ from portalab.capabilities.health import HEALTH_PROBE, ProbeResult
 from portalab.capabilities.health import SPECS as HEALTH_SPECS
 from portalab.capabilities.identity_provider import SPECS as IDENTITY_SPECS
 from portalab.capabilities.media import SPECS as MEDIA_SPECS
-from portalab.capabilities.results import InvalidPayload, ProviderAuthError, ProviderNotFound
+from portalab.capabilities.results import (
+    InvalidPayload,
+    ProviderAuthError,
+    ProviderNotFound,
+    ProviderRateLimited,
+)
 from portalab.capabilities.retro import SPECS as RETRO_SPECS
 
 EPOCH = datetime(2000, 1, 1, tzinfo=UTC)
@@ -179,6 +184,10 @@ class HttpConnector:
             raise ProviderAuthError("the service rejected the credentials")
         if response.status_code in (404, 410):
             raise ProviderNotFound(f"the service has no such item (HTTP {response.status_code})")
+        if response.status_code == 429:
+            raise ProviderRateLimited(
+                "the service asks to slow down (HTTP 429)", _retry_after(response.headers.get("retry-after"))
+            )
         if response.status_code >= 400:
             raise ConnectionError(f"the service answered HTTP {response.status_code}")
         if not response.content:
@@ -208,6 +217,10 @@ class HttpConnector:
             raise ProviderAuthError("the service rejected the credentials")
         if response.status_code in (404, 410):
             raise ProviderNotFound(f"the service has no such item (HTTP {response.status_code})")
+        if response.status_code == 429:
+            raise ProviderRateLimited(
+                "the service asks to slow down (HTTP 429)", _retry_after(response.headers.get("retry-after"))
+            )
         if response.status_code >= 400:
             raise ConnectionError(f"the service answered HTTP {response.status_code}")
         return response.content
@@ -290,8 +303,19 @@ class _Probe:
             )
         except InvalidPayload:
             return ProbeResult(reachable=True, error_code="invalid_response", detail="Unexpected answer.")
+        except ProviderRateLimited:  # issue 602: it answers, only asks to slow down
+            return ProbeResult(reachable=True, latency_ms=round((time.monotonic() - started) * 1000, 1))
         except (ConnectionError, OSError):
             return ProbeResult(
                 reachable=False, error_code="unreachable", detail="The service cannot be reached."
             )
         return ProbeResult(reachable=True, latency_ms=round((time.monotonic() - started) * 1000, 1))
+
+
+def _retry_after(value: str | None) -> float | None:
+    """Issue 602: a ``Retry-After`` in seconds (a date is not worth parsing: the caller waits its own way)."""
+    try:
+        seconds = float(value) if value else None
+    except ValueError:
+        return None
+    return seconds if seconds is not None and 0 <= seconds <= 3600 else None

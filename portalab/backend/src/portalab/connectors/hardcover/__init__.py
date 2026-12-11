@@ -45,11 +45,18 @@ from portalab.capabilities.media import (
     PersonCredit,
     PersonRecord,
 )
-from portalab.capabilities.results import InvalidPayload, ProviderAuthError
+from portalab.capabilities.results import InvalidPayload, ProviderAuthError, ProviderRateLimited
 from portalab.connectors.hardcover.charts import HardcoverCharts
 from portalab.connectors.http_base import BaseConfig, HttpConnector, _Probe, binding
 
 GRAPHQL = "/v1/graphql"
+# Hardcover answers 60 requests a minute per token (issue 602): a page asking for a dozen people at once
+# spends a burst, then the budget refills at that pace; a call waits a little for its turn (a sync job
+# simply runs at that pace), but past PATIENCE it is refused at once (the caller falls back to its cache)
+# instead of queueing behind the others or earning a 429 from the service.
+BURST = 20
+PER_SECOND = 1.0
+PATIENCE = 5.0
 IMAGE_HOSTS = ("https://assets.hardcover.app",)  # where its covers and photos are served
 IMAGE_PATH = re.compile(r"^/(?!.*\.\.)[A-Za-z0-9_./-]{1,110}$")
 ISBN = re.compile(r"^[0-9]{9}[0-9X]$|^[0-9]{13}$")
@@ -438,6 +445,28 @@ def hits(answer: Any) -> list[tuple[str, Mapping[str, Any]]]:
     return out
 
 
+class _Budget:
+    """A token bucket: ``capacity`` requests at once, refilled at ``rate`` per second. A request beyond it
+    books the next free slot and waits for it, unless that slot is more than ``patience`` seconds away:
+    then it is refused at once (``None``), so a burst never piles up behind itself."""
+
+    def __init__(self, capacity: int, rate: float, patience: float) -> None:
+        self.capacity, self.rate, self.patience = capacity, rate, patience
+        self.tokens = float(capacity)
+        self.at = time.monotonic()
+
+    def book(self) -> float | None:
+        """The seconds to wait before sending, or None when the queue is already too long."""
+        now = time.monotonic()
+        self.tokens = min(self.capacity, self.tokens + (now - self.at) * self.rate)
+        self.at = now
+        wait = max(0.0, 1 - self.tokens) / self.rate
+        if wait > self.patience:
+            return None
+        self.tokens -= 1
+        return wait
+
+
 class HardcoverConnector(HttpConnector):
     key = "hardcover"
     name = "Hardcover"
@@ -455,14 +484,33 @@ class HardcoverConnector(HttpConnector):
     status_path = GRAPHQL
     public_path = None
 
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self._budgets: dict[Any, _Budget] = {}
+
+    async def _spend(self, service: ServiceHandle) -> None:
+        budget = self._budgets.setdefault(service.service_id, _Budget(BURST, PER_SECOND, PATIENCE))
+        wait = budget.book()
+        if wait is None:
+            raise ProviderRateLimited("the request budget for Hardcover is spent", PATIENCE)
+        if wait > 0:
+            await asyncio.sleep(wait)
+
     def auth_headers(self, service: ServiceHandle) -> dict[str, str]:
         token = service.secrets.get("api_key", "").strip()
         token = token[7:].strip() if token.lower().startswith("bearer ") else token  # pasted with its prefix
         return {"Authorization": f"Bearer {token}", "User-Agent": USER_AGENT}
 
     async def graphql(
-        self, service: ServiceHandle, document: str, variables: Mapping[str, Any] | None = None
+        self,
+        service: ServiceHandle,
+        document: str,
+        variables: Mapping[str, Any] | None = None,
+        *,
+        paced: bool = True,
     ) -> Mapping[str, Any]:
+        if paced:
+            await self._spend(service)
         answer = await self.request(
             service, "POST", GRAPHQL, json_body={"query": document, "variables": dict(variables or {})}
         )
@@ -481,7 +529,7 @@ class HardcoverConnector(HttpConnector):
 
     async def get_json(self, service: ServiceHandle, path: str, **params: Any) -> Any:
         """The status (the connection test, the health probe): a one-row read of the catalog."""
-        return await self.graphql(service, STATUS)
+        return await self.graphql(service, STATUS, paced=False)  # the health check is never refused
 
     def describe(self, status: Any) -> str:
         if not isinstance(status, Mapping) or "authors" not in status:

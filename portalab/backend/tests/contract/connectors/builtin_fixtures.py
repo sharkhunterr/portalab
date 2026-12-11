@@ -1045,6 +1045,8 @@ def transport(
             await asyncio.sleep(5)
         if scenario == "auth_error":
             return httpx.Response(401, json={"error": "unauthorized"})
+        if scenario == "rate_limited":  # issue 602: « too many requests », come back in 30 s
+            return httpx.Response(429, json={"error": "slow down"}, headers={"retry-after": "30"})
         if scenario == "garbage":
             return httpx.Response(
                 200, content=b"<html>login page</html>", headers={"content-type": "text/html"}

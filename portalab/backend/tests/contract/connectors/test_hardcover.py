@@ -7,8 +7,12 @@ own volumes; the token pasted with or without its prefix."""
 import json
 
 import httpx
+import pytest
 
+import portalab.connectors.hardcover as hardcover
+from portalab.capabilities.health import HEALTH_PROBE
 from portalab.capabilities.media import BOOK_SERIES, PEOPLE, OwnedBook
+from portalab.capabilities.results import ProviderRateLimited
 from portalab.connectors.hardcover import HardcoverConnector, author_names, fold, image_ref, languages
 from tests.contract.connectors.builtin_fixtures import handle_for
 
@@ -148,3 +152,40 @@ def test_names_and_images() -> None:
     assert image_ref("https://assets.hardcover.app/../etc/passwd") is None
     assert image_ref("https://assets.hardcover.app.evil.example/a.jpg") is None
     assert image_ref(None) is None
+
+
+async def test_a_service_asking_to_slow_down_is_told_apart() -> None:
+    """Issue 602: an HTTP 429 is « asked to slow down », with the delay the service asked for."""
+    connector = HardcoverConnector()
+    with pytest.raises(ProviderRateLimited) as raised:
+        await connector.graphql(handle_for("hardcover", "rate_limited"), hardcover.STATUS)
+    assert raised.value.retry_after == 30
+    probe = connector.provider(HEALTH_PROBE, handle_for("hardcover", "rate_limited"))
+    assert (await probe.probe()).reachable  # it answers: up, only busy
+
+
+async def test_a_burst_is_paced_and_its_excess_refused_at_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Issue 602: Hardcover allows 60 requests a minute: a burst is spent, a request then waits its turn
+    (at most PATIENCE), past that it is refused at once; the health check is never refused."""
+    monkeypatch.setattr(hardcover, "BURST", 2)
+    monkeypatch.setattr(hardcover, "PATIENCE", 0.0)
+    seen: list[httpx.Request] = []
+    connector = HardcoverConnector()
+    service = handle_for("hardcover", seen=seen)
+    await connector.graphql(service, hardcover.STATUS)
+    await connector.graphql(service, hardcover.STATUS)
+    with pytest.raises(ProviderRateLimited):
+        await connector.graphql(service, hardcover.STATUS)
+    assert len(seen) == 2  # refused before anything was sent
+    await connector.get_json(service, hardcover.GRAPHQL)  # the probe: never refused
+    assert len(seen) == 3
+    other = handle_for("hardcover")  # another service (another token): a budget of its own
+    await connector.graphql(other, hardcover.STATUS)
+
+
+def test_the_budget_books_the_next_slot_within_its_patience() -> None:
+    budget = hardcover._Budget(1, 1.0, 1.5)
+    assert budget.book() == 0  # the burst
+    wait = budget.book()
+    assert wait is not None and 0.9 < wait <= 1.0  # the next slot, a second later
+    assert budget.book() is None  # two seconds away: refused

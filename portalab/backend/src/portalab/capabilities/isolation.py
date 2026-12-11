@@ -26,6 +26,7 @@ from portalab.capabilities.results import (
     Provenance,
     ProviderAuthError,
     ProviderNotFound,
+    ProviderRateLimited,
     Stale,
     Timeout,
     Unavailable,
@@ -67,6 +68,10 @@ class ProviderGuard:
         self._jitter = jitter
         self._last_known: dict[str, tuple[Any, datetime, Provenance | None]] = {}
 
+    def _source(self) -> str:
+        """The kind of service (``hardcover``), without its instance id."""
+        return self.source_system.split(":", 1)[0]
+
     def _backoff(self, attempt: int) -> float:
         delay = min(self.policy.base_backoff_seconds * float(2**attempt), self.policy.max_backoff_seconds)
         return delay * (0.5 + self._jitter())
@@ -101,10 +106,28 @@ class ProviderGuard:
                 return NotFound(detail=redact_text(str(exc)) or None)
             except InvalidPayload as exc:
                 return self._fallback(cache_key, InvalidResponse(detail=redact_text(str(exc))))
+            except ProviderRateLimited as exc:
+                # issue 602: the service is up and asks to slow down — asking again at once only prolongs it
+                log.info(
+                    "provider asks to slow down: %s",
+                    self._source(),
+                    extra={"fields": {"source_system": self.source_system, "retry_after": exc.retry_after}},
+                )
+                return self._fallback(cache_key, Unavailable(detail="provider rate limited"))
             except Exception as exc:
+                # issue 602: which service, and what it answered (« HTTP 502 », « connection refused »)
+                detail = redact_text(str(exc))[:200] or type(exc).__name__
                 log.warning(
-                    "provider call failed",
-                    extra={"fields": {"source_system": self.source_system, "error": type(exc).__name__}},
+                    "provider call failed on %s: %s",
+                    self._source(),
+                    detail,
+                    extra={
+                        "fields": {
+                            "source_system": self.source_system,
+                            "error": type(exc).__name__,
+                            "attempt": attempt + 1,
+                        }
+                    },
                 )
                 failure = Unavailable(detail="provider call failed")
             else:

@@ -11,6 +11,7 @@ from typing import Any
 
 from sqlalchemy import case, func, select
 
+from portalab.capabilities.media import failure_reason, not_found
 from portalab.capabilities.media_core import CARD_SOURCES, CardImage
 from portalab.capabilities.registry import CapabilityRegistry
 from portalab.core.db import Database
@@ -78,9 +79,13 @@ class RoleArt:
                 images = await sources.role_images(person)
                 if images is None:
                     break  # no provider can tell: nothing is marked, looked for again later
-            except Exception:  # the provider does not answer: looked for again next time
-                log.warning("characters' images not found", exc_info=True)
-                continue
+            except Exception as exc:
+                if not_found(exc):  # issue 602: the service does not know them: checked, with no art
+                    log.debug("no character images for %s", person)
+                    images = []
+                else:  # the provider does not answer: looked for again next time
+                    log.warning("characters' images not found: %s", failure_reason(exc))
+                    continue
             found += await self._apply(person, images)
         return found
 

@@ -14,7 +14,7 @@ from uuid import UUID
 from sqlalchemy import and_, case, distinct, func, select
 from sqlalchemy.orm import aliased
 
-from portalab.capabilities.media import PEOPLE, PersonRecord, unwrap
+from portalab.capabilities.media import PEOPLE, PersonRecord, SourceUnavailable, unwrap
 from portalab.capabilities.registry import CapabilityRegistry
 from portalab.core.db import Database
 from portalab.modules.media.matching import escaped, found, whole
@@ -161,7 +161,11 @@ log = logging.getLogger(__name__)
 PREFERENCE = ("tmdb", "seerr", "jellyfin", "emby", "plex", "grimmory", "hardcover")
 BOOKS_FIRST = ("grimmory", "hardcover")  # an author or a narrator: the book services know them best
 PROFILE_TTL = 6 * 3600
+SHORT_TTL = 10 * 60  # issue 602: a profile some service could not give right now is asked again sooner
 TIMEOUT = 15
+
+
+_FAILED = object()  # a service that could not answer (as opposed to one that does not know the person)
 
 
 @dataclass(frozen=True, slots=True)
@@ -188,7 +192,7 @@ class Profiles:
 
     def __init__(self, capabilities: CapabilityRegistry) -> None:
         self.capabilities = capabilities
-        self._kept: dict[tuple[str, str, str, str], tuple[float, Profile | None]] = {}
+        self._kept: dict[tuple[str, str, str, str], tuple[float, Profile | None]] = {}  # (until, profile)
 
     def _providers(self, books: bool = False) -> list[tuple[Source, Any]]:
         try:
@@ -208,11 +212,18 @@ class Profiles:
         return sorted(found, key=lambda pair: rank.get(pair[0].connector, len(rank)))
 
     async def _ask(self, source: Source, provider: Any, name: str, ids: Any, language: str) -> Any:
+        """The service's record, None when it does not know them, ``_FAILED`` when it could not answer (the
+        provider guard already logged why: here only a debug line, not one more per person)."""
         try:
             return unwrap(await asyncio.wait_for(provider.person(name, ids, language), timeout=TIMEOUT))
+        except SourceUnavailable as exc:
+            if exc.state == "not_found":
+                return None
+            log.debug("person lookup failed on %s: %s", source.connector, exc.state)
+            return _FAILED
         except Exception as exc:
             log.info("person lookup failed on %s: %s", source.connector, type(exc).__name__)
-            return None
+            return _FAILED
 
     async def profile(
         self, name: str, ids: dict[str, str], language: str, *, books: bool = False
@@ -221,7 +232,7 @@ class Profiles:
         key = (name.casefold(), ids.get("tmdb", ""), language, str(books))
         kept = self._kept.get(key)
         now = time.monotonic()
-        if kept is not None and now - kept[0] < PROFILE_TTL:
+        if kept is not None and now < kept[0]:
             return kept[1]
         providers = self._providers(books)
         if not providers:
@@ -235,7 +246,8 @@ class Profiles:
         merged = _merge(name, found, books) if found else None
         if len(self._kept) > 500:
             self._kept.clear()
-        self._kept[key] = (now, merged)
+        ttl = SHORT_TTL if any(answer is _FAILED for answer in answers) else PROFILE_TTL
+        self._kept[key] = (now + ttl, merged)
         return merged
 
     async def portrait(self, service_id: str, ref: str, size: str) -> bytes:

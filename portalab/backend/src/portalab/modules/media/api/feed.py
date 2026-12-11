@@ -22,6 +22,7 @@ from portalab.modules.media.providers.insight_widgets import posters
 router = APIRouter(prefix="/api/v1", tags=["media"])
 UPCOMING_PEOPLE = 12  # the people whose coming titles are asked for (the most recently followed)
 UPCOMING = 30
+AT_ONCE = 4  # issue 602: the people looked up at the same time (every one asks each people service)
 
 
 class FollowIn(BaseModel):
@@ -100,8 +101,13 @@ async def unfollow(
 async def _upcoming(module: Module, people: list[str], language: str) -> list[FeedUpcomingOut]:
     """What is announced for the people I follow — this year's and later titles the library has not got."""
     this_year = utc_now().year
+    turns = asyncio.Semaphore(AT_ONCE)
 
     async def of(name: str) -> list[FeedUpcomingOut]:
+        async with turns:
+            return await _upcoming_of(name)
+
+    async def _upcoming_of(name: str) -> list[FeedUpcomingOut]:
         page = await module.people.page(name)
         if page is None:
             return []

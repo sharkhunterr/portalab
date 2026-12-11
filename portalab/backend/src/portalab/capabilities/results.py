@@ -36,6 +36,15 @@ class ProviderNotFound(ConnectionError):
     that treat any unanswered call alike."""
 
 
+class ProviderRateLimited(ConnectionError):
+    """Raised by connectors when the service answered « too many requests » (HTTP 429): it is up, asking
+    again at once only prolongs the refusal (issue 602). ``retry_after``: the seconds it asked to wait."""
+
+    def __init__(self, message: str, retry_after: float | None = None) -> None:
+        super().__init__(message)
+        self.retry_after = retry_after
+
+
 @dataclass(frozen=True, slots=True)
 class Provenance:
     source_system: str

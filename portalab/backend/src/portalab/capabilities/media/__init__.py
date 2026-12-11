@@ -38,7 +38,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 
 from portalab.capabilities.registry import CapabilitySpec
-from portalab.capabilities.results import CapabilityResult
+from portalab.capabilities.results import CapabilityResult, ProviderNotFound
 
 LIBRARY = "media.library"
 PLAYBACK = "media.playback"
@@ -137,6 +137,16 @@ def unwrap(value: Any) -> Any:
             raise SourceUnavailable(value.state)
         return value.value  # type: ignore[attr-defined]
     return value
+
+
+def not_found(exc: BaseException) -> bool:
+    """Issue 602: a definite « nothing there » (as opposed to a service that could not answer)."""
+    return isinstance(exc, ProviderNotFound) or getattr(exc, "state", None) == "not_found"
+
+
+def failure_reason(exc: BaseException) -> str:
+    """A short, secret-free word for a provider failure (its result state, else the error's type)."""
+    return str(getattr(exc, "state", "") or type(exc).__name__)
 
 
 class PlayTime(BaseModel):
