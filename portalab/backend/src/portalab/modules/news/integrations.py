@@ -26,7 +26,7 @@ from portalab.capabilities.search.fts import snippet
 from portalab.core.authz_port import Principal
 from portalab.core.time import Clock, utc_now
 from portalab.modules.news.articles import ArticleService
-from portalab.modules.news.editions.cover import edition_covers
+from portalab.modules.news.editions.cover import article_picture, edition_covers
 from portalab.modules.news.models import Article
 from portalab.modules.news.permissions import NEWS_PUBLISH, NEWS_READ
 from portalab.modules.news.sources.kinds import source_kind
@@ -240,6 +240,7 @@ class NewsWidget:
                 "summary": r.summary,
                 "cover": str(r.category_id or r.slug),  # 027: the seed of its generated cover
                 "art": covers.get(r.edition_id) if r.edition_id else None,
+                "picture": None if r.edition_id else article_picture(r.rendered_html),  # issue 548
                 "unread": principal.user_id is not None and r.id not in read,
             }
             for r in rows

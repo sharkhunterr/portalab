@@ -1752,6 +1752,11 @@
   .skin-news__card .news-cover__art {
     display: none;
   }
+  /* a generated cover's icon in the top corner: the date and the title below never run over it */
+  .skin-news__card .news-cover:not([data-art]) {
+    place-items: start end;
+    padding: var(--space-3);
+  }
   .skin-news__text {
     position: relative;
     display: grid;

@@ -2,7 +2,6 @@
 editorial back office (drafts, publish/schedule, feature, archive/restore, delete, translations,
 categories). Sensitive actions are audited; deleting an archived article needs a confirmation."""
 
-import re
 from datetime import datetime
 from typing import Annotated, Any, Literal
 from uuid import UUID
@@ -19,7 +18,7 @@ from portalab.core.authorization import require
 from portalab.core.authz_port import Principal, ResourceRef
 from portalab.core.errors import Conflict, Forbidden, NotFound, Unavailable
 from portalab.modules.news.articles import ArticleInput, ArticleNotFound
-from portalab.modules.news.editions.cover import edition_covers
+from portalab.modules.news.editions.cover import article_picture, edition_covers
 from portalab.modules.news.editions.template import Chart, Content
 from portalab.modules.news.models import Article, Category
 from portalab.modules.news.module import NewsModule
@@ -262,11 +261,7 @@ def _schedule_out(row: Any) -> NewsletterScheduleOut:
     )
 
 
-FIRST_IMAGE = re.compile(r'<img src="(/api/v1/content/assets/[0-9a-fA-F-]{36})"')
-
-
 def _card(row: Article) -> NewsCard:
-    picture = FIRST_IMAGE.search(row.rendered_html or "")
     return NewsCard(
         id=row.id,
         slug=row.slug,
@@ -275,7 +270,7 @@ def _card(row: Article) -> NewsCard:
         category_id=row.category_id,
         published_at=row.published_at,
         status=row.status,
-        picture=picture.group(1) if picture else None,
+        picture=article_picture(row.rendered_html),
     )
 
 

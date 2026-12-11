@@ -36,6 +36,7 @@ type Card = {
   summary?: string | null;
   cover?: string | null;
   art?: CoverArt | null; // Issue 528: a newsletter's article, drawn from its letter
+  picture?: string | null; // issue 548: an article's own first image
   year?: number | null;
   genres?: string[] | null;
   rating?: number | null;
@@ -374,7 +375,7 @@ function Carousel({ Original, ...props }: SkinProps) {
         </span>
       ) : null}
       <Link key={at} to={item.route ?? "/news"} className="skin-carousel__slide" aria-live="polite">
-        <Cover seed={item.cover ?? item.title ?? ""} art={item.art} />
+        <Cover seed={item.cover ?? item.title ?? ""} art={item.art} picture={item.picture} />
         <span className="skin-carousel__text">
           {date ? <small>{date}</small> : null}
           <strong>
@@ -494,7 +495,7 @@ function NewsLatest({ Original, ...props }: SkinProps) {
         <Original {...props} />
       </div>
       <Link to={first.route ?? "/news"} className="skin-news__card">
-        <Cover seed={first.cover ?? first.title ?? ""} art={first.art} />
+        <Cover seed={first.cover ?? first.title ?? ""} art={first.art} picture={first.picture} />
         <span className="skin-news__text">
           {date ? <small>{date}</small> : null}
           <strong>

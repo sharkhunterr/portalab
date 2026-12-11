@@ -3,6 +3,7 @@ news desk wrote, its period) over the posters it shows, in their order — read 
 so every letter already published gets one too. Its pictures are reached as the e-mail reaches them (the
 edition's token, only the pictures it shows), which every reader of the letter already holds."""
 
+import re
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 from uuid import UUID
@@ -13,6 +14,15 @@ from portalab.core.db import Database
 from portalab.modules.news.models import NewsletterEdition
 
 PICTURES = 6  # a mosaic of three by two at most
+FIRST_IMAGE = re.compile(r'<img src="(/api/v1/content/assets/[0-9a-fA-F-]{36})"')
+
+
+def article_picture(rendered_html: str | None) -> str | None:
+    """Issue 548: an article's own first image — its cover wherever it is listed (the dashboard too)."""
+    found = FIRST_IMAGE.search(rendered_html or "")
+    return found.group(1) if found else None
+
+
 SEPARATORS = (" — ", " \u2013 ", " - ", " : ", ": ", " | ")
 
 

@@ -135,6 +135,22 @@ describe("widget looks", () => {
     expect(screen.queryByText("Server upgraded")).toBeNull();
   });
 
+  it("shows an article's own image on its card, as the news page does", () => {
+    const items = [
+      {
+        title: "Beta open",
+        route: "/news/1",
+        meta: "2026-12-06",
+        cover: "c1",
+        picture: "/api/v1/content/assets/a",
+      },
+    ];
+    show("news.latest", { items });
+    expect(document.querySelector(".skin-news__card .news-cover__picture")?.getAttribute("src")).toBe(
+      "/api/v1/content/assets/a",
+    );
+  });
+
   it("counts a figure up with its separators in place", () => {
     expect(partOf("1,234", 1)).toBe("1,234");
     expect(partOf("1,234", 0.5)).toBe("617");
