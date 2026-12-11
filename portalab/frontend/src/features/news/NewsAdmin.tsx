@@ -1,7 +1,7 @@
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { type FormEvent, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router";
-import { AdminPage, AdminTable, AdminTabs } from "../../design-system/admin/AdminKit";
+import { AdminPage, AdminTabs } from "../../design-system/admin/AdminKit";
 import { Avatar } from "../../design-system/components/Avatar";
 import { Button } from "../../design-system/components/Button";
 import { Card } from "../../design-system/components/Content";
@@ -14,7 +14,16 @@ import { useFormat } from "../../i18n/format/useFormat";
 import { useT } from "../../i18n/hooks/useT";
 import { Switch } from "../account/SettingsKit";
 import { MarkdownEditor } from "../content/MarkdownEditor";
-import { type NewsEditor, useEditorial, useNewsActions, useReaders } from "./api";
+import {
+  BULK_ACTIONS,
+  type BulkAction,
+  bulkApplies,
+  type NewsEditor,
+  useBulkNews,
+  useEditorial,
+  useNewsActions,
+  useReaders,
+} from "./api";
 import { Cover } from "./cover";
 import { ChannelsPanel, useChannels } from "./NewsChannels";
 import { SourcesPanel } from "./NewsSources";
@@ -532,44 +541,195 @@ function useLayout(): [Layout, (next: Layout) => void] {
   return [layout, choose];
 }
 
+/** Issue 600: the compact list — one line per article, a box to tick on each, and actions on the ticked ones. */
 function ArticleTable({ articles, onEdit }: { articles: NewsEditor[]; onEdit: (a: NewsEditor) => void }) {
   const t = useT();
+  const [ticked, setTicked] = useState<ReadonlySet<string>>(() => new Set());
+  const chosen = articles.filter((a) => ticked.has(a.id)); // a filter change keeps only what is still shown
+  const all = chosen.length === articles.length;
+  const toggle = (id: string, on: boolean) =>
+    setTicked((current) => {
+      const next = new Set(current);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
   return (
-    <AdminTable
-      label={t("news:admin.title")}
-      rows={articles}
-      rowKey={(a) => a.id}
-      columns={[
-        {
-          key: "title",
-          header: t("news:admin.column.title"),
-          primary: true,
-          render: (a) => (
-            <span className="news-admin__title">
-              <strong>{a.title}</strong>
-              <ArticleBadges article={a} />
-            </span>
-          ),
-        },
-        {
-          key: "status",
-          header: t("news:admin.column.status"),
-          render: (a) => <span className="ds-badge news-admin__status">{t(`news:status.${a.status}`)}</span>,
-        },
-        { key: "date", header: t("news:admin.column.date"), render: (a) => <DatesCell article={a} /> },
-      ]}
-      actions={(a) => (
-        <span className="news-admin__actions">
-          <ArticleActions article={a} onEdit={() => onEdit(a)} />
-        </span>
-      )}
-    />
+    <div className="news-admin__table">
+      <BulkBar chosen={chosen} onDone={(left) => setTicked(new Set(left))} />
+      <div className="admin-table-wrap">
+        <table className="admin-table news-table" aria-label={t("news:admin.title")}>
+          <thead>
+            <tr>
+              <th scope="col" className="news-table__pick">
+                <input
+                  type="checkbox"
+                  aria-label={t("news:admin.bulk.all")}
+                  checked={all}
+                  ref={(box) => {
+                    if (box) box.indeterminate = chosen.length > 0 && !all;
+                  }}
+                  onChange={(event) =>
+                    setTicked(event.target.checked ? new Set(articles.map((a) => a.id)) : new Set())
+                  }
+                />
+              </th>
+              <th scope="col">{t("news:admin.column.title")}</th>
+              <th scope="col">{t("news:admin.column.status")}</th>
+              <th scope="col">{t("news:admin.column.date")}</th>
+              <th scope="col" data-align="end">
+                {t("news:admin.column.reads")}
+              </th>
+              <th scope="col" data-align="end">
+                <span className="visually-hidden">{t("news:admin.column.actions")}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {articles.map((a) => (
+              <tr key={a.id} data-status={a.status} data-ticked={ticked.has(a.id) || undefined}>
+                <td className="news-table__pick">
+                  <input
+                    type="checkbox"
+                    aria-label={t("news:admin.bulk.pick", { title: a.title })}
+                    checked={ticked.has(a.id)}
+                    onChange={(event) => toggle(a.id, event.target.checked)}
+                  />
+                </td>
+                <td data-primary="" data-label={t("news:admin.column.title")}>
+                  <span className="news-table__title">
+                    <span>{a.title}</span>
+                    {a.featured_from ? <Icon name="star" size={14} label={t("news:isFeatured")} /> : null}
+                    {a.emailed_at ? <Icon name="mail" size={14} label={t("news:admin.emailed")} /> : null}
+                  </span>
+                </td>
+                <td data-label={t("news:admin.column.status")}>
+                  <span className="ds-badge news-admin__status">{t(`news:status.${a.status}`)}</span>
+                </td>
+                <td data-label={t("news:admin.column.date")}>
+                  <ShortDate article={a} />
+                </td>
+                <td data-label={t("news:admin.column.reads")} data-align="end">
+                  {a.status === "published" || a.status === "archived" ? (a.reads ?? 0) : "—"}
+                </td>
+                <td data-align="end" className="admin-table__actions">
+                  <Button variant="ghost" onClick={() => onEdit(a)}>
+                    <Icon name="settings" size={16} />
+                    <span className="visually-hidden">
+                      {t("news:edit")}: {a.title}
+                    </span>
+                  </Button>
+                  {a.status === "published" ? (
+                    <Link className="ds-button ds-button--ghost" to={`/news/${a.slug}`}>
+                      <Icon name="external" size={16} />
+                      <span className="visually-hidden">
+                        {t("news:admin.view")}: {a.title}
+                      </span>
+                    </Link>
+                  ) : null}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
   );
 }
 
-function DatesCell({ article }: { article: NewsEditor }) {
-  const dates = useDates(article);
-  return <span className="news-meta">{dates.join(" · ")}</span>;
+const BULK_ICONS: Record<BulkAction, string> = {
+  publish: "send",
+  feature: "star",
+  unfeature: "star",
+  archive: "inbox",
+  restore: "undo",
+  delete: "trash",
+};
+
+/** Issue 600: the ticked articles' actions — each button says to how many of them it applies. */
+function BulkBar({ chosen, onDone }: { chosen: NewsEditor[]; onDone: (left: string[]) => void }) {
+  const t = useT();
+  const bulk = useBulkNews();
+  const [confirming, setConfirming] = useState(false);
+  const run = (action: BulkAction) =>
+    bulk.mutate(
+      { action, articles: chosen },
+      {
+        onSuccess: (result) => {
+          setConfirming(false);
+          onDone(result.failed); // what failed stays ticked, to try again
+        },
+      },
+    );
+  const result = bulk.data;
+  return (
+    <div className="news-bulk" data-active={chosen.length > 0 || undefined}>
+      <p className="news-bulk__count" aria-live="polite">
+        {chosen.length ? t("news:admin.bulk.selected", { count: chosen.length }) : t("news:admin.bulk.none")}
+      </p>
+      {chosen.length ? (
+        <div className="news-bulk__actions">
+          {BULK_ACTIONS.filter((a) => a !== "delete").map((action) => {
+            const count = chosen.filter((a) => bulkApplies(action, a)).length;
+            return (
+              <Button
+                key={action}
+                variant="ghost"
+                disabled={count === 0 || bulk.isPending}
+                onClick={() => run(action)}
+              >
+                <Icon name={BULK_ICONS[action]} size={16} />
+                {t(`news:admin.bulk.${action}`)} · {count}
+              </Button>
+            );
+          })}
+          <Dialog
+            open={confirming}
+            onOpenChange={setConfirming}
+            trigger={
+              <Button variant="ghost" disabled={bulk.isPending}>
+                <Icon name="trash" size={16} />
+                {t("news:delete")} · {chosen.length}
+              </Button>
+            }
+            title={t("news:admin.bulk.deleteTitle", { count: chosen.length })}
+            description={t("news:admin.bulk.deleteHint")}
+            closeLabel={t("core:cancel")}
+          >
+            <DialogActions>
+              <Button variant="danger" disabled={bulk.isPending} onClick={() => run("delete")}>
+                {t("news:admin.delete.confirm")}
+              </Button>
+            </DialogActions>
+          </Dialog>
+        </div>
+      ) : null}
+      <p className="news-bulk__result" role="status">
+        {result && !bulk.isPending
+          ? [
+              t(`news:admin.bulk.done.${result.action}`, { count: result.done.length }),
+              result.failed.length ? t("news:admin.bulk.failed", { count: result.failed.length }) : "",
+            ]
+              .filter(Boolean)
+              .join(" · ")
+          : ""}
+      </p>
+    </div>
+  );
+}
+
+/** The compact list's date: the day only (the time in its tooltip); a scheduled one says so. */
+function ShortDate({ article }: { article: NewsEditor }) {
+  const t = useT();
+  const format = useFormat();
+  const when = article.published_at ?? article.publish_at;
+  if (!when) return null;
+  const day = format.date(when, "medium");
+  return (
+    <time className="news-table__date" dateTime={when} title={format.dateTime(when)}>
+      {article.published_at ? day : t("news:scheduledFor", { when: day })}
+    </time>
+  );
 }
 
 // the newsletters moved to « Newsletters & e-mail » (admin reorganisation, trial)

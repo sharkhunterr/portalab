@@ -134,6 +134,89 @@ export function useNewsActions() {
   return { save, publish, schedule, lifecycle, feature, remove };
 }
 
+/** Issue 600: what a bulk action does, and to which articles of the selection it applies. */
+export const BULK_ACTIONS = ["publish", "feature", "unfeature", "archive", "restore", "delete"] as const;
+export type BulkAction = (typeof BULK_ACTIONS)[number];
+
+export function bulkApplies(action: BulkAction, article: Pick<NewsEditor, "status" | "featured_from">) {
+  switch (action) {
+    case "publish":
+      return article.status === "draft" || article.status === "scheduled";
+    case "feature":
+      return !article.featured_from && article.status !== "archived";
+    case "unfeature":
+      return Boolean(article.featured_from);
+    case "archive":
+      return article.status === "published";
+    case "restore":
+      return article.status === "archived";
+    case "delete":
+      return true;
+  }
+}
+
+async function runOne(action: BulkAction, article: NewsEditor): Promise<void> {
+  const path = { article_id: article.id };
+  switch (action) {
+    case "publish":
+      await api.POST("/api/v1/admin/news/articles/{article_id}/{action}", {
+        params: { path: { ...path, action: "publish" } },
+      });
+      return;
+    case "feature":
+      await api.POST("/api/v1/admin/news/articles/{article_id}/feature", {
+        params: { path },
+        body: { priority: 0 },
+      });
+      return;
+    case "unfeature":
+      await api.POST("/api/v1/admin/news/articles/{article_id}/unfeature", { params: { path } });
+      return;
+    case "archive":
+    case "restore":
+      await api.POST("/api/v1/admin/news/articles/{article_id}/lifecycle/{action}", {
+        params: { path: { ...path, action } },
+      });
+      return;
+    case "delete":
+      if (article.status === "published")
+        await api.POST("/api/v1/admin/news/articles/{article_id}/lifecycle/{action}", {
+          params: { path: { ...path, action: "archive" } },
+        });
+      // the editor confirmed the whole selection in the dialog: the server's confirmation is given here
+      await withConfirmation(
+        (confirmation) =>
+          api.POST("/api/v1/admin/news/articles/{article_id}/delete", {
+            params: { path },
+            body: { confirmation: confirmation ?? null },
+          }),
+        () => true,
+      );
+  }
+}
+
+/** Issue 600: one action on several articles — each through its own route (its rights, its audit line), one
+ * after the other; the ones it does not apply to are left alone. Says how many were done and which failed. */
+export function useBulkNews() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ action, articles }: { action: BulkAction; articles: NewsEditor[] }) => {
+      const done: string[] = [];
+      const failed: string[] = [];
+      for (const article of articles.filter((a) => bulkApplies(action, a))) {
+        try {
+          await runOne(action, article);
+          done.push(article.id);
+        } catch {
+          failed.push(article.id);
+        }
+      }
+      return { action, done, failed };
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: KEY }),
+  });
+}
+
 /** #48: the member opened an article — remembered once; the unread dots (and issue 336's badge) go away. */
 export function useMarkRead() {
   const client = useQueryClient();
