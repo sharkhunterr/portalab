@@ -5815,7 +5815,8 @@ export interface paths {
         /**
          * Oidc Callback
          * @description 027: back from the provider — the session opens and the member lands where they were going; a refusal
-         *     lands on the sign-in page saying so.
+         *     lands on the sign-in page saying so. Issue 598: back from a silent try (``prompt=none``) with nobody
+         *     signed in there, the sign-in page shows its button, without an error and without trying again.
          */
         get: operations["oidc_callback_api_v1_auth_oidc_callback_get"];
         put?: never;
@@ -36759,6 +36760,7 @@ export interface operations {
             query?: {
                 code?: string | null;
                 state?: string | null;
+                error?: string | null;
             };
             header?: never;
             path?: never;
@@ -36789,6 +36791,7 @@ export interface operations {
             query?: {
                 next?: string | null;
                 confirm?: boolean;
+                silent?: boolean;
             };
             header?: never;
             path?: never;
