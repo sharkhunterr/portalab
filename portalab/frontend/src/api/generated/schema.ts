@@ -23863,6 +23863,12 @@ export interface components {
             /** Sections */
             sections: components["schemas"]["Section"][];
             /**
+             * Style
+             * @default standard
+             * @enum {string}
+             */
+            style: "standard" | "comic" | "neon" | "pastel" | "ticket" | "polaroid" | "magazine";
+            /**
              * Tagline
              * @default
              */

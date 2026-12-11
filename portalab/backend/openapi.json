@@ -26567,6 +26567,20 @@
             "title": "Sections",
             "type": "array"
           },
+          "style": {
+            "default": "standard",
+            "enum": [
+              "standard",
+              "comic",
+              "neon",
+              "pastel",
+              "ticket",
+              "polaroid",
+              "magazine"
+            ],
+            "title": "Style",
+            "type": "string"
+          },
           "tagline": {
             "default": "",
             "maxLength": 160,

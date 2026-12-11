@@ -111,6 +111,12 @@ async def test_editions(
         "cards",
         "cinema",
         "screen",
+        "comic",
+        "neon",
+        "pastel",
+        "ticket",
+        "polaroid",
+        "magazine",
     ]
     classic = listed[1]["definition"]
     assert (

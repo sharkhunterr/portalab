@@ -299,6 +299,19 @@ function TemplateEditor({
             ))}
           </SelectField>
           <SelectField
+            label={t("news:edition.admin.style")}
+            value={definition.style ?? "standard"}
+            onChange={(e) => set("style", e.target.value as Definition["style"])}
+          >
+            {(["standard", "comic", "neon", "pastel", "ticket", "polaroid", "magazine"] as const).map(
+              (style) => (
+                <option key={style} value={style}>
+                  {t(`news:edition.style.${style}`)}
+                </option>
+              ),
+            )}
+          </SelectField>
+          <SelectField
             label={t("news:edition.admin.font")}
             value={definition.font ?? "sans"}
             onChange={(e) => set("font", e.target.value as Definition["font"])}

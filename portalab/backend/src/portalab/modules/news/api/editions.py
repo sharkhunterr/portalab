@@ -87,10 +87,9 @@ class EditionOut(BaseModel):
     announced: bool = False  # issue 605: an article in the news announces it (deleted along with it)
 
 
-# a portal image, a requested title's poster from the metadata provider, a requested book's cover
-PICTURE = (
-    r"^(?:[0-9a-fA-F-]{36}|[tw]-[A-Za-z0-9_.-]{1,120}|b-[A-Za-z0-9_-]{1,380})$"  # same as editions/pictures.py
-)
+# a portal image, a requested title's poster from the metadata provider, a requested book's cover, a title's
+# backdrop (« w-… », issue 610) — the same as editions/pictures.py
+PICTURE = r"^(?:[0-9a-fA-F-]{36}|[tw]-[A-Za-z0-9_.-]{1,120}|b-[A-Za-z0-9_-]{1,380})$"
 
 
 def _framed(row: NewsletterEdition) -> Response:

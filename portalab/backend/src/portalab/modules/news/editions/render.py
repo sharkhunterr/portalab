@@ -21,6 +21,7 @@ from portalab.capabilities.notifications.layout import (
     rarities,
     ring_line,
 )
+from portalab.modules.news.editions.styles import LOOKS, Styled
 from portalab.modules.news.editions.template import Section, TemplateDefinition
 
 Words = Callable[[str, Mapping[str, Any] | None], str]
@@ -56,7 +57,7 @@ def _cut(text: str | None, length: int) -> str:
     return text if len(text) <= length else text[: length - 1].rstrip() + "…"
 
 
-class Drawing:
+class Drawing(Styled):
     def __init__(self, template: TemplateDefinition, snapshot: Mapping[str, Any], t: Words) -> None:
         self.tpl = template
         self.snap = snapshot
@@ -136,7 +137,7 @@ class Drawing:
         return (
             f'<tr><td style="padding:0 0 16px"><table role="presentation" width="100%" cellpadding="0" '
             f'cellspacing="0" style="border-collapse:separate;background:{self.p.surface};'
-            f'border:1px solid {self.p.border};border-radius:{self.r}px"><tr><td style="padding:{padding}">'
+            f'{self.card_border()}border-radius:{self.r}px"><tr><td style="padding:{padding}">'
             f"{inner}</td></tr></table></td></tr>"
         )
 
@@ -149,6 +150,8 @@ class Drawing:
 
     # --- the page -------------------------------------------------------------------------------------
     def header(self) -> str:
+        if self.styled():
+            return self.styled_header()  # issue 611
         site = escape(str(self.snap.get("site") or "Portalab"))
         # the name is over it: the headline alone (the e-mail's subject keeps both)
         title = escape(str(self.snap.get("headline") or self.snap.get("title") or ""))
@@ -309,7 +312,7 @@ class Drawing:
             if not then:
                 return ""
             change = round((now - then) / then * 100)
-            dark = self.p.background.lower() < "#808080"  # readable on the template's own cards
+            dark = self.p.surface.lower() < "#808080"  # readable on the template's own cards
             color = ("#8fe0b0" if dark else "#1f7a4d") if change >= 0 else ("#ffadb3" if dark else "#b42335")
             arrow = "▲" if change >= 0 else "▼"
             return (
@@ -699,6 +702,22 @@ class Drawing:
         layout = section.layout
         if section.kind == "articles" and layout in ("grid", "hero", "cards", "cinema", "screen"):
             layout = "list"  # the news desk's articles have no posters
+        styled = section.kind != "articles" and layout in (
+            "cards",
+            "cinema",
+            "screen",
+            "grid",
+            "hero",
+            "list",
+        )
+        if self.styled() and styled:
+            # issue 611: a styled edition lays every title its own way (a magazine: a front page, then briefs)
+            heading = self.styled_heading(str(data.get("title") or ""), items)
+            if self.style == "magazine" and layout in ("screen", "hero"):
+                return heading + self.front_page(items, section)
+            return heading + "".join(
+                self.styled_card(item, section, rank) for rank, item in enumerate(items, start=1)
+            )
         if layout in ("cards", "cinema", "screen"):
             # issue 610: the cards stand on the page, under the section's heading (no card around them)
             heading = (
@@ -763,7 +782,8 @@ class Drawing:
             f'<meta name="color-scheme" content="{scheme}"><meta name="supported-color-schemes" '
             f'content="{scheme}"><title>{escape(str(self.snap.get("title") or ""))}</title>'
             '<base target="_top">'
-            f"{FONT_LINK if self.tpl.font == 'brand' else ''}</head>"
+            f"{FONT_LINK if self.tpl.font == 'brand' else ''}"
+            f"{LOOKS[self.style].link if self.style in LOOKS else ''}</head>"
             f'<body style="margin:0;padding:0;background:{self.p.background};-webkit-text-size-adjust:100%">'
             '<div style="display:none;max-height:0;overflow:hidden">'
             f"{escape(str(self.snap.get('preheader') or ''))}"

@@ -52,6 +52,9 @@ class TemplateDefinition(BaseModel):
     header: Header = "banner"
     brand: str = Field(default="", max_length=60)  # the name over the title; else the channel's
     tagline: str = Field(default="", max_length=160)
+    # issue 611: how its parts are drawn — the portal's cards, or a comic strip, a neon screen, a pastel
+    # picture book, cinema tickets, instant photos, a magazine (e-mail safe, every one)
+    style: Literal["standard", "comic", "neon", "pastel", "ticket", "polaroid", "magazine"] = "standard"
     sections: list[Section] = Field(min_length=1, max_length=12)
 
 
@@ -92,6 +95,40 @@ PAPER = Palette(
     accent_text="#fffdf8",
     border="#e4dccb",
 )
+
+
+def _styled(
+    name: str,
+    description: str,
+    style: Literal["comic", "neon", "pastel", "ticket", "polaroid", "magazine"],
+    palette: Palette,
+    *,
+    font: Font,
+    radius: int,
+    lead: Layout = "cards",
+) -> TemplateDefinition:
+    """Issue 611: a styled template — the same contents as the portal's, each title drawn the style's way."""
+    return TemplateDefinition(
+        name=name,
+        description=description,
+        palette=palette,
+        font=font,
+        radius=radius,
+        header="brand",
+        style=style,
+        sections=[
+            Section(kind="notice"),
+            Section(kind="stats"),
+            Section(kind="top", layout=lead, limit=4),
+            Section(kind="additions", media=["movie"], layout=lead, limit=6),
+            Section(kind="additions", media=["series"], layout=lead, limit=6),
+            Section(kind="additions", media=["book", "audiobook", "game", "album"], layout=lead, limit=6),
+            Section(kind="requests", layout=lead, limit=6),
+            Section(kind="upcoming", layout="compact", limit=8),
+            Section(kind="articles", layout="list", limit=3),
+        ],
+    )
+
 
 # the built-in templates: Ghostarr's newsletter (posters in a grid), a night magazine, a newspaper of lines
 BUILTIN: dict[str, TemplateDefinition] = {
@@ -223,6 +260,104 @@ BUILTIN: dict[str, TemplateDefinition] = {
             Section(kind="upcoming", layout="compact", limit=8),
             Section(kind="articles", layout="list", limit=3),
         ],
+    ),
+    # issue 611: six styles, e-mail safe — each its palette, its font, its own way of drawing a title
+    "comic": _styled(
+        "BD",
+        "Une planche de BD : gros contours noirs, couleurs vives, pastilles « FILM ! » et bulles.",
+        "comic",
+        Palette(
+            background="#ffe8a3",
+            surface="#ffffff",
+            text="#111111",
+            muted="#555555",
+            accent="#ee4266",
+            accent_text="#ffffff",
+            border="#111111",
+        ),
+        font="rounded",
+        radius=16,
+    ),
+    "neon": _styled(
+        "Néon",
+        "Un écran rétro de nuit : rose et cyan lumineux, étoiles et bandes VHS.",
+        "neon",
+        Palette(
+            background="#0d0221",
+            surface="#1a0b2e",
+            text="#ffffff",
+            muted="#b8a9d9",
+            accent="#ff2a6d",
+            accent_text="#0d0221",
+            border="#3b1f66",
+        ),
+        font="rounded",
+        radius=6,
+    ),
+    "pastel": _styled(
+        "Pastel",
+        "Doux et rond, pour les plus jeunes : une couleur tendre par type, des émojis.",
+        "pastel",
+        Palette(
+            background="#f3efff",
+            surface="#ffffff",
+            text="#3e3560",
+            muted="#6d6390",
+            accent="#7a5cd6",
+            accent_text="#ffffff",
+            border="#e4dcff",
+        ),
+        font="rounded",
+        radius=24,
+    ),
+    "ticket": _styled(
+        "Ticket",
+        "Une soirée au cinéma : chaque titre est un billet, sa note sur le talon.",
+        "ticket",
+        Palette(
+            background="#1b1210",
+            surface="#f4ecd8",
+            text="#1d1a16",
+            muted="#5a5046",
+            accent="#b23a48",
+            accent_text="#ffffff",
+            border="#e8c872",
+        ),
+        font="sans",
+        radius=10,
+    ),
+    "polaroid": _styled(
+        "Polaroid",
+        "Un album photo : des polaroids scotchés sur du kraft, les titres écrits à la main.",
+        "polaroid",
+        Palette(
+            background="#d9b88f",
+            surface="#ffffff",
+            text="#2b211a",
+            muted="#7a5c44",
+            accent="#c0392b",
+            accent_text="#ffffff",
+            border="#c9a678",
+        ),
+        font="sans",
+        radius=0,
+    ),
+    "magazine": _styled(
+        "Magazine",
+        "Un hebdo clair : chaque type à la une en grande image, puis les brèves.",
+        "magazine",
+        Palette(
+            background="#faf7f2",
+            surface="#faf7f2",
+            text="#111111",
+            muted="#777777",
+            accent="#e4572e",
+            accent_text="#ffffff",
+            border="#dddddd",
+        ),
+        font="sans",
+        radius=0,
+        lead="screen",
     ),
 }
 
