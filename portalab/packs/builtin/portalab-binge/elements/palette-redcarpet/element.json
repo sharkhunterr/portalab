@@ -21,9 +21,9 @@
   "look": "redcarpet",
   "palette": {
     "dark": {
-      "accent": "#e50914",
+      "accent": "#ff3b47",
       "accentAlt": "#f5c518",
-      "contrast": "#ffffff"
+      "contrast": "#1a0306"
     },
     "light": {
       "accent": "#b20710",

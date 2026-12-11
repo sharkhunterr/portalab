@@ -51,15 +51,32 @@ export function judge(
   late: number,
   calm: number,
   frames: number = WINDOW.frames,
+  slow = false,
 ): { level: number; calm: number } {
-  if (late * 3 > frames && level < STEPS.length - 1) return { level: level + 1, calm: 0 };
-  if (late * 30 > frames || level === 0) return { level, calm: 0 };
+  if ((slow || late * 3 > frames) && level < STEPS.length - 1) return { level: level + 1, calm: 0 };
+  if (slow || late * 30 > frames || level === 0) return { level, calm: 0 };
   return calm + 1 >= RECOVER_AFTER ? { level: level - 1, calm: 0 } : { level, calm: calm + 1 };
 }
 
-/** At its fewest pixels and still over half its frames late: an imported pack's shader is given up. */
-export function givenUp(level: number, late: number, frames: number): boolean {
-  return level === STEPS.length - 1 && late * 2 > frames;
+/**
+ * Issue 594 — a window short of its step's frames a second: no frame « late » (past 1.6 intervals), yet each a
+ * little late — a device without a graphics card drawing 10 a second against the 15 or 12 asked never stepped
+ * down, nor gave up, and the whole page stayed held below them. The rate asked is what the display can give
+ * at its step: ``interval`` rounded up to whole refreshes of ``refresh`` (the shortest gap seen between two
+ * animation frames: 16.7 ms at 60 Hz, 6.9 at 144) — a 75 or 144 Hz screen is not slow for missing 30 exactly.
+ * ``elapsed``: from the window's first frame to its last (``frames - 1`` intervals); 5 % for the clock.
+ */
+export function slowWindow(frames: number, elapsed: number, interval: number, refresh: number): boolean {
+  if (frames < 2 || elapsed <= 0) return false;
+  const asked =
+    Number.isFinite(refresh) && refresh > 0 ? Math.ceil((interval - 2) / refresh) * refresh : interval;
+  return elapsed / (frames - 1) > asked * 1.05;
+}
+
+/** At its fewest pixels and still behind (over half its frames late, or a slow window): an imported pack's
+ * shader is given up. */
+export function givenUp(level: number, late: number, frames: number, slow = false): boolean {
+  return level === STEPS.length - 1 && (slow || late * 2 > frames);
 }
 const DENSITY = Math.min(typeof window === "undefined" ? 1 : window.devicePixelRatio || 1, 1.5);
 
@@ -124,6 +141,8 @@ export function runShader(
   let frame = 0;
   let last = 0;
   let opened = 0; // when the window being counted began
+  let previous = 0; // the last animation frame, drawn or not
+  let refresh = Number.POSITIVE_INFINITY; // the display's refresh: the shortest gap between two of them
   const started = performance.now();
   const size = () => {
     const scale = (STEPS[level] ?? LAST).scale * DENSITY;
@@ -138,6 +157,9 @@ export function runShader(
   let held = false;
   const draw = (now: number) => {
     frame = requestAnimationFrame(draw);
+    const tick = now - previous;
+    previous = now;
+    if (tick > 4 && tick < 1000) refresh = Math.min(refresh, tick);
     if (document.hidden) {
       opened = 0; // a hidden tab is not a slow device: its window starts again when it shows
       frames = 0;
@@ -145,7 +167,12 @@ export function runShader(
       return;
     }
     // #29: half the frames when saving, one still frame when motion is « none »
-    if (held && stillFor(canvas)) return;
+    if (held && stillFor(canvas)) {
+      opened = 0; // a still frame is not a slow device either: the window starts again once it moves
+      frames = 0;
+      late = 0;
+      return;
+    }
     const interval = Math.max(frameInterval(), 1000 / (STEPS[level] ?? LAST).fps);
     const gap = now - last;
     if (gap < interval - 2) return; // its step's frames a second at most (30 at best)
@@ -156,13 +183,14 @@ export function runShader(
     if (gap > interval * 1.6 && gap < 1000) late += 1;
     if (!opened) opened = now;
     if (frames >= WINDOW.frames || now - opened >= WINDOW.ms) {
-      if (guarded && givenUp(level, late, frames)) {
+      const slow = slowWindow(frames, now - opened, interval, refresh);
+      if (guarded && givenUp(level, late, frames, slow)) {
         // already at its fewest pixels and still far behind: it is given up, the page breathes again
         cancelAnimationFrame(frame);
         canvas.dispatchEvent(new Event("webglcontextlost", { bubbles: true, cancelable: true }));
         return;
       }
-      ({ level, calm } = judge(level, late, calm, frames));
+      ({ level, calm } = judge(level, late, calm, frames, slow));
       frames = 0;
       late = 0;
       opened = now;

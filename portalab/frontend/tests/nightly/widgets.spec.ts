@@ -27,6 +27,10 @@ for (const widget of MATRIX.widgets.filter((w) => !w.locked)) {
     test.skip(info.project.name === "tablet", "the phone's and the desktop's layouts cover it");
     test.setTimeout(60_000 + variantsOf(widget).length * 30_000);
     let still: number | undefined;
+    // the matrix lists what the desktop's account (the administrator) may place: a widget behind a staff
+    // permission (the support queue) is not offered to the phone's member — nothing to try there
+    const offered = await api<Array<{ key: string }>>(request, "GET", "/api/v1/dashboard/catalog");
+    test.skip(!offered.some((w) => w.key === widget.key), `${widget.key} is not offered to this account`);
     const dashboard = await api<{ instances: Instance[] }>(request, "GET", "/api/v1/dashboard");
     const had = dashboard.instances.find((i) => i.widget_key === widget.key);
     // one the administrator pinned and locked keeps its settings: it is seen as it is

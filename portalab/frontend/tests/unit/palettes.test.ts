@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { contrast, LARGE_OR_UI_MIN, TEXT_MIN } from "../../src/design-system/themes/contrast";
+import { contrast, TEXT_MIN } from "../../src/design-system/themes/contrast";
 
 // 027 — every palette offered has accent colours in both schemes, no two palettes share an accent, and
 // each stays readable: the accent on a plain light or dark page, its contrast colour on the accent.
@@ -39,9 +39,8 @@ describe("palettes", () => {
       const page = { dark: "#0f1117", light: "#ffffff" } as const;
       for (const scheme of ["dark", "light"] as const) {
         const palette = schemes[scheme];
-        expect(contrast(palette.accent, page[scheme]), `${key}/${scheme}`).toBeGreaterThanOrEqual(
-          LARGE_OR_UI_MIN,
-        );
+        // the accent is text too (the current page's label in the phone's bottom bar): the text minimum
+        expect(contrast(palette.accent, page[scheme]), `${key}/${scheme}`).toBeGreaterThanOrEqual(TEXT_MIN);
         expect(
           contrast(palette.contrast, palette.accent),
           `${key}/${scheme} on accent`,

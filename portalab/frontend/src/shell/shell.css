@@ -2636,11 +2636,20 @@ div.shell-status__item {
 .shell[data-device="phone"] .shell-taskbar__task {
   padding-inline: var(--space-2);
 }
-.shell[data-device="phone"] .shell-taskbar__task-label,
-.shell[data-device="phone"] .shell-taskbar__start span {
+.shell[data-device="phone"] .shell-taskbar__task-label {
   display: none;
 }
+/* the start button shows its icon only, its name kept for assistive technologies (it has no other) */
+.shell[data-device="phone"] .shell-taskbar__start span {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .shell[data-device="phone"] .shell-taskbar__start {
+  position: relative;
   padding-inline: var(--space-3);
 }
 

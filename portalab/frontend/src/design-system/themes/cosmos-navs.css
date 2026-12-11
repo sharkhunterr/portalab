@@ -929,7 +929,14 @@
     inline-size: 0.2rem;
   }
   .deck__hud {
-    padding-inline: 0.35rem;
+    padding: 0.2rem 0.35rem;
+  }
+  /* the gauge and the radio, stacked in a low hull: each keeps a 24 px target (WCAG 2.2 target size) */
+  .deck__gauge,
+  .deck__comms {
+    min-block-size: 1.5rem;
+    min-inline-size: 1.5rem;
+    justify-content: center;
   }
   .deck__room {
     min-inline-size: 3.9rem;

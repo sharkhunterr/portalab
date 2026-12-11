@@ -4,6 +4,7 @@ import {
   judge,
   RECOVER_AFTER,
   STEPS,
+  slowWindow,
   WINDOW,
 } from "../../../src/design-system/themes/premium/shaderRunner";
 
@@ -76,5 +77,36 @@ describe("an ambience's windows on a slow device", () => {
     expect(givenUp(last, 6, 10)).toBe(true);
     expect(givenUp(last, 5, 10)).toBe(false);
     expect(givenUp(last - 1, 10, 10)).toBe(false);
+  });
+
+  // Issue 594 — the nightly runner (no graphics card) drew pack ambiences at 10–11 frames a second: no frame
+  // late against the 15 or 12 asked (a frame is late past 1.6 intervals), so they never stepped down nor gave
+  // up, and the whole page stayed below the floor
+  it("finds a window slow when its frames fall short of its step's rate on this display", () => {
+    const sixty = 1000 / 60;
+    // 15 asked on a 60 Hz screen (every 4 refreshes): 10 drawn a second — slow
+    expect(slowWindow(21, 2000, 1000 / 15, sixty)).toBe(true);
+    // 15 drawn — on time
+    expect(slowWindow(31, 2000, 1000 / 15, sixty)).toBe(false);
+    // 12 asked: 11 a second — slow; 12 — on time
+    expect(slowWindow(23, 2000, 1000 / 12, sixty)).toBe(true);
+    expect(slowWindow(25, 2000, 1000 / 12, sixty)).toBe(false);
+    // a 144 Hz screen gives 30 asked every 5 refreshes (28.8 a second) and 15 every 10 (14.4): on time
+    const fast = 1000 / 144;
+    expect(slowWindow(30, 29 * 5 * fast, 1000 / 30, fast)).toBe(false);
+    expect(slowWindow(15, 14 * 10 * fast, 1000 / 15, fast)).toBe(false);
+    // a 75 Hz screen gives 30 asked every 3 refreshes (25 a second): on time
+    expect(slowWindow(26, 25 * 3 * (1000 / 75), 1000 / 30, 1000 / 75)).toBe(false);
+    // nothing measured yet
+    expect(slowWindow(1, 0, 1000 / 12, sixty)).toBe(false);
+  });
+
+  it("steps down and gives up on a slow window as on late frames", () => {
+    const last = STEPS.length - 1;
+    expect(judge(2, 0, 0, 20, true)).toEqual({ level: 3, calm: 0 });
+    expect(judge(last, 0, 5, 20, true)).toEqual({ level: last, calm: 0 }); // never calm
+    expect(givenUp(last, 0, 20, true)).toBe(true);
+    expect(givenUp(last - 1, 0, 20, true)).toBe(false);
+    expect(givenUp(last, 0, 20, false)).toBe(false);
   });
 });
