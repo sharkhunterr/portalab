@@ -55,6 +55,31 @@
 
 ---
 
+# v1.19.0
+
+## Portalab v1.19.0 — delete news articles, a quieter single sign-on
+
+Administrators can now delete news articles and choose how their list looks. The direct single sign-on no longer pushes a signed-out member to the provider's form.
+
+### Highlights
+- **Delete a news article** — in **Administration › News**, every article has a **Delete** action with a confirmation: a draft or an archived article is deleted, a published one is taken off the news and deleted by the same click.
+- **Cards or list** — the articles are shown as cards (the cover, the actions beside) or as a compact table; the choice is kept per browser.
+
+### Closed issues
+
+#### Fixed
+- `bug` With « Sign in straight with the single sign-on » on, a signed-out member was sent to the provider's sign-in form every time. The portal now only checks, without the form, whether the browser is already signed in at the provider: if so, the member is signed in at once; if not, the sign-in page stays, and its button opens the provider's usual sign-in.
+- `bug` On a phone, the classic desktop's start button, the starship's gauges and the Red carpet palette's accent fell short of accessibility rules (name for screen readers, touch size, text contrast); they now pass. The Red carpet accent is a lighter red on dark backgrounds.
+- `bug` On a computer without a graphics card, some animated ambiences (constellations, glass baubles, soap bubbles, perseids) kept running far below their frame rate and made the page sluggish; they now step down, and switch to their still backdrop when even the lowest step is too slow.
+
+#### New
+- `feat` Administrators can delete news articles, and show the articles as cards or as a compact list.
+
+### Upgrading
+- `docker compose pull && docker compose up -d`, then restart `portalab` and `worker`.
+
+---
+
 # v1.18.1
 
 ## Portalab v1.18.1 — « Continue » in the right order, books finished elsewhere let go
