@@ -55,6 +55,33 @@
 
 ---
 
+# v1.20.0
+
+## Portalab v1.20.0 — act on many items at once, quieter logs
+
+Every list an administrator works through can now be shown as a compact table, with items ticked and acted on together. The logs no longer fill up with warnings when a service asks to slow down or no longer has an item.
+
+![A compact list with two requests ticked, approved or declined together](https://raw.githubusercontent.com/sharkhunterr/portalab/v1.20.0/assets/screenshots/bulk-lists.jpg)
+
+### Highlights
+- **Bulk actions everywhere** — in the news desk, members, media requests, moderation, abuse reports, the marketplace catalogue, the wiki, news sources, support tickets, feedback, observability alerts and anomalies, failed jobs, quarantined events, backups, security blocks and quotas, tick the rows and apply one action to all of them. A decision that needs a reason asks for it once, for the whole selection. Members can cancel several pending requests at once.
+- **Cards or list** — pages that show cards also offer a compact list; the choice is kept per browser.
+- **On a phone** — the list keeps its title and actions on one line with the details beneath, and the bulk actions scroll sideways.
+
+### Closed issues
+
+#### Fixed
+- `bug` The logs filled with « provider call failed » and « person lookup failed » warnings when the news feed was opened, and card image jobs repeated the same warning with its full trace every two hours. A service asking to slow down is now waited for or skipped, not retried at once; Hardcover is asked at its allowed pace; an item a service no longer has is not asked for again; the remaining warnings name the service and the reason.
+
+#### New
+- `feat` The news desk's compact list ticks articles and publishes, features, archives, restores or deletes them together.
+- `feat` Every list acted on in the portal offers a compact table with selection and bulk actions, and a cards/list switch where it shows cards.
+
+### Upgrading
+- `docker compose pull && docker compose up -d`, then restart `portalab` and `worker`.
+
+---
+
 # v1.19.0
 
 ## Portalab v1.19.0 — delete news articles, a quieter single sign-on
