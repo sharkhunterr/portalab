@@ -206,7 +206,8 @@ export interface Column<T> {
   /** Shown as the card title on phones. */
   primary?: boolean | undefined;
   width?: string | undefined;
-  /** Issue 601 (``dense`` tables): on phones, shown in the one line of details under the title. */
+  /** Issue 601 (``dense`` tables): on phones, shown in the one line of details under the title — plain
+   * text only (that line is a copy kept from assistive technologies: no link or button in it). */
   meta?: boolean | undefined;
   /** Issue 601: left out on phones (a detail the wide list keeps). */
   phone?: "hide" | undefined;

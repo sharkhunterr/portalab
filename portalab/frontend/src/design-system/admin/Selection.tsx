@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { useT } from "../../i18n/hooks/useT";
 import { Button } from "../components/Button";
 import { TextAreaField } from "../components/Field";
@@ -72,7 +72,13 @@ export interface BulkAction<T> {
         tone?: "danger" | "primary" | undefined;
         /** One reason for the whole selection (a refusal, a decision), given to each item's route. */
         reason?:
-          | { label: string; hint?: string | undefined; required?: boolean; maxLength?: number }
+          | {
+              label: string;
+              hint?: string | undefined;
+              required?: boolean;
+              minLength?: number | undefined;
+              maxLength?: number;
+            }
           | undefined;
       }
     | undefined;
@@ -91,6 +97,7 @@ export function BulkBar<T>({
   actions,
   onSettled,
   hint,
+  extra,
 }: {
   selection: Selection<T>;
   actions: BulkAction<T>[];
@@ -98,6 +105,8 @@ export function BulkBar<T>({
   onSettled?: (() => unknown) | undefined;
   /** What the bar says while nothing is ticked. */
   hint?: string | undefined;
+  /** A page's own action for the ticked items (a form in a dialog), at the end of the strip. */
+  extra?: ReactNode | undefined;
 }) {
   const t = useT();
   const [confirming, setConfirming] = useState<string | null>(null);
@@ -145,9 +154,24 @@ export function BulkBar<T>({
       : "";
   return (
     <div className="bulk-bar" data-active={chosen.length > 0 || undefined}>
-      <p className="bulk-bar__count" aria-live="polite">
-        {chosen.length ? t("core:bulk.selected", { count: chosen.length }) : (hint ?? t("core:bulk.none"))}
-      </p>
+      <div className="bulk-bar__count">
+        <span aria-live="polite">
+          {chosen.length ? t("core:bulk.selected", { count: chosen.length }) : (hint ?? t("core:bulk.none"))}
+        </span>
+        {chosen.length ? (
+          // beside the count, so the actions keep their line
+          <button
+            type="button"
+            className="bulk-bar__clear"
+            onClick={selection.clear}
+            disabled={run.isPending}
+            title={t("core:bulk.clear")}
+          >
+            <Icon name="close" size={14} />
+            <span className="visually-hidden">{t("core:bulk.clear")}</span>
+          </button>
+        ) : null}
+      </div>
       {chosen.length ? (
         <div className="bulk-bar__actions">
           {actions.map((action) => {
@@ -182,6 +206,7 @@ export function BulkBar<T>({
                     hint={action.confirm.reason.hint}
                     value={reason}
                     maxLength={action.confirm.reason.maxLength}
+                    minLength={action.confirm.reason.minLength}
                     required={action.confirm.reason.required}
                     rows={3}
                     onChange={(event) => setReason(event.target.value)}
@@ -190,7 +215,11 @@ export function BulkBar<T>({
                 <DialogActions>
                   <Button
                     variant={action.confirm.tone === "primary" ? "primary" : "danger"}
-                    disabled={run.isPending || Boolean(action.confirm.reason?.required && !reason.trim())}
+                    disabled={
+                      run.isPending ||
+                      Boolean(action.confirm.reason?.required && !reason.trim()) ||
+                      Boolean(reason.trim() && reason.trim().length < (action.confirm.reason?.minLength ?? 0))
+                    }
                     onClick={() => run.mutate({ action, why: reason.trim() || undefined })}
                   >
                     {action.confirm.action}
@@ -199,10 +228,7 @@ export function BulkBar<T>({
               </Dialog>
             );
           })}
-          <Button variant="ghost" onClick={selection.clear} disabled={run.isPending}>
-            <Icon name="close" size={16} />
-            {t("core:bulk.clear")}
-          </Button>
+          {extra}
         </div>
       ) : null}
       <p className="bulk-bar__result" role="status">
