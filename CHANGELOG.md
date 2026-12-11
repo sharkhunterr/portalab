@@ -3,6 +3,19 @@
 All notable changes to Portalab. The release pages (GitLab, GitHub) show the curated notes of
 [GITHUB_RELEASES.md](GITHUB_RELEASES.md); this file is generated from the commits by `npm run release`.
 
+## [1.19.0](https://github.com/sharkhunterr/portalab/compare/v1.18.1...v1.19.0) (2026-12-11)
+
+
+### Features
+
+* **news:** administrators delete an article, the list shown as cards or a compact table ([9085ad1](https://github.com/sharkhunterr/portalab/commit/9085ad14fa98005c8b66fafd6c7178c0f5bb49c3))
+
+
+### Bug Fixes
+
+* **identity:** the direct single sign-on only checks silently whether the browser is signed in at the provider, otherwise the sign-in page stays ([dfdc85e](https://github.com/sharkhunterr/portalab/commit/dfdc85e98147ed4bb97f2d21cf7fee3e34022984))
+* **nightly:** phone a11y gaps, redcarpet accent readable as text, ambience governor judges the frame rate ([24f3dbc](https://github.com/sharkhunterr/portalab/commit/24f3dbc32357ac192c3f039874e4807a41c1ce73))
+
 ### [1.18.1](https://github.com/sharkhunterr/portalab/compare/v1.18.0...v1.18.1) (2026-12-10)
 
 
