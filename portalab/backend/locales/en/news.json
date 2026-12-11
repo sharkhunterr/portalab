@@ -436,5 +436,18 @@
   "edition.pre.requests": "{count, plural, one {# request} other {# requests}}",
   "edition.pre.articles": "{count, plural, one {# news item} other {# news items}}",
   "edition.pre.none": "The period's news",
-  "notify.published.body": "{summary, select, none {} other {{summary}}}"
+  "notify.published.body": "{summary, select, none {} other {{summary}}}",
+  "delete": "Delete",
+  "admin.delete.title": "Delete « {title} »?",
+  "admin.delete.draft": "The article is deleted. This cannot be undone.",
+  "admin.delete.published": "It leaves the news (archived), then is deleted: members no longer see it. This cannot be undone.",
+  "admin.delete.archived": "The article is deleted for good. This cannot be undone.",
+  "admin.delete.confirm": "Delete for good",
+  "admin.delete.failed": "The article could not be deleted.",
+  "admin.layout.label": "Display",
+  "admin.layout.cards": "Cards",
+  "admin.layout.list": "List",
+  "admin.column.title": "Title",
+  "admin.column.status": "Status",
+  "admin.column.date": "Date"
 }

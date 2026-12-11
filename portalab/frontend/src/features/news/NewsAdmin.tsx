@@ -1,13 +1,13 @@
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { type FormEvent, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router";
-import { AdminPage, AdminTabs } from "../../design-system/admin/AdminKit";
+import { AdminPage, AdminTable, AdminTabs } from "../../design-system/admin/AdminKit";
 import { Avatar } from "../../design-system/components/Avatar";
 import { Button } from "../../design-system/components/Button";
 import { Card } from "../../design-system/components/Content";
 import { SelectField, TextField } from "../../design-system/components/Field";
 import { Icon } from "../../design-system/components/Icon";
-import { Dialog, Popover } from "../../design-system/components/Overlays";
+import { Dialog, DialogActions, Popover } from "../../design-system/components/Overlays";
 import { EmptyState } from "../../design-system/components/Placeholders";
 import { FunctionalState } from "../../design-system/state/FunctionalState";
 import { useFormat } from "../../i18n/format/useFormat";
@@ -360,33 +360,94 @@ function ReadersButton({ article }: { article: NewsEditor }) {
   );
 }
 
-function ArticleRow({ article, onEdit }: { article: NewsEditor; onEdit: () => void }) {
+/** Issue 597: delete an article — confirmed here; a published one is archived first, by the same click. */
+function DeleteButton({ article }: { article: NewsEditor }) {
+  const t = useT();
+  const { remove } = useNewsActions();
+  const [open, setOpen] = useState(false);
+  const why =
+    article.status === "published"
+      ? "news:admin.delete.published"
+      : article.status === "archived"
+        ? "news:admin.delete.archived"
+        : "news:admin.delete.draft";
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (!next) remove.reset();
+      }}
+      trigger={
+        <Button variant="ghost">
+          <Icon name="trash" size={16} />
+          {t("news:delete")}
+          <span className="visually-hidden">: {article.title}</span>
+        </Button>
+      }
+      title={t("news:admin.delete.title", { title: article.title })}
+      description={t(why)}
+      closeLabel={t("core:cancel")}
+    >
+      {remove.isError ? (
+        <p role="alert" className="ds-field__error">
+          {t("news:admin.delete.failed")}
+        </p>
+      ) : null}
+      <DialogActions>
+        <Button
+          variant="danger"
+          disabled={remove.isPending}
+          onClick={() =>
+            remove.mutate({ id: article.id, status: article.status }, { onSuccess: () => setOpen(false) })
+          }
+        >
+          {t("news:admin.delete.confirm")}
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
+}
+
+function ArticleBadges({ article }: { article: NewsEditor }) {
+  const t = useT();
+  return (
+    <>
+      {article.emailed_at ? (
+        <span className="ds-badge" title={t("news:field.emailed")}>
+          <Icon name="mail" size={12} />
+          {t("news:admin.emailed")}
+        </span>
+      ) : null}
+      {article.featured_from ? (
+        <span className="ds-badge news-admin__featured">
+          <Icon name="star" size={12} />
+          {t("news:isFeatured")}
+        </span>
+      ) : null}
+    </>
+  );
+}
+
+function useDates(article: NewsEditor): string[] {
   const t = useT();
   const format = useFormat();
-  const { publish, lifecycle, feature } = useNewsActions();
-  const featured = Boolean(article.featured_from);
-  const dates = [
+  return [
     article.published_at ? format.dateTime(article.published_at) : null,
     article.publish_at ? t("news:scheduledFor", { when: format.dateTime(article.publish_at) }) : null,
-  ].filter(Boolean);
+  ].filter((d): d is string => Boolean(d));
+}
+
+function ArticleRow({ article, onEdit }: { article: NewsEditor; onEdit: () => void }) {
+  const t = useT();
+  const dates = useDates(article);
   return (
     <li className="news-admin__row" data-status={article.status}>
       <Cover seed={article.category_id ?? article.slug} />
       <div className="news-admin__main">
         <span className="news-admin__title">
           <strong>{article.title}</strong>
-          {article.emailed_at ? (
-            <span className="ds-badge" title={t("news:field.emailed")}>
-              <Icon name="mail" size={12} />
-              {t("news:admin.emailed")}
-            </span>
-          ) : null}
-          {featured ? (
-            <span className="ds-badge news-admin__featured">
-              <Icon name="star" size={12} />
-              {t("news:isFeatured")}
-            </span>
-          ) : null}
+          <ArticleBadges article={article} />
         </span>
         <span className="news-meta">
           <span className="ds-badge news-admin__status">{t(`news:status.${article.status}`)}</span>
@@ -394,45 +455,121 @@ function ArticleRow({ article, onEdit }: { article: NewsEditor; onEdit: () => vo
         </span>
       </div>
       <div className="news-admin__actions">
-        <Button variant="secondary" onClick={onEdit}>
-          <Icon name="settings" size={16} />
-          {t("news:edit")}
-          <span className="visually-hidden">: {article.title}</span>
-        </Button>
-        {article.status === "draft" || article.status === "scheduled" ? (
-          <>
-            <Button onClick={() => publish.mutate(article.id)}>{t("news:publish")}</Button>
-            <ScheduleButton article={article} />
-            <Button variant="ghost" onClick={() => feature.mutate({ id: article.id, on: !featured })}>
-              <Icon name="star" size={16} />
-              {featured ? t("news:unfeature") : t("news:feature")}
-            </Button>
-          </>
-        ) : null}
-        {article.status === "published" ? (
-          <>
-            <ReadersButton article={article} />
-            <Link className="ds-button ds-button--ghost" to={`/news/${article.slug}`}>
-              {t("news:admin.view")}
-              <span className="visually-hidden">: {article.title}</span>
-            </Link>
-            <Button variant="ghost" onClick={() => feature.mutate({ id: article.id, on: !featured })}>
-              <Icon name="star" size={16} />
-              {featured ? t("news:unfeature") : t("news:feature")}
-            </Button>
-            <Button variant="ghost" onClick={() => lifecycle.mutate({ id: article.id, action: "archive" })}>
-              {t("news:archive")}
-            </Button>
-          </>
-        ) : null}
-        {article.status === "archived" ? (
-          <Button variant="ghost" onClick={() => lifecycle.mutate({ id: article.id, action: "restore" })}>
-            {t("news:restore")}
-          </Button>
-        ) : null}
+        <ArticleActions article={article} onEdit={onEdit} />
       </div>
     </li>
   );
+}
+
+function ArticleActions({ article, onEdit }: { article: NewsEditor; onEdit: () => void }) {
+  const t = useT();
+  const { publish, lifecycle, feature } = useNewsActions();
+  const featured = Boolean(article.featured_from);
+  return (
+    <>
+      <Button variant="secondary" onClick={onEdit}>
+        <Icon name="settings" size={16} />
+        {t("news:edit")}
+        <span className="visually-hidden">: {article.title}</span>
+      </Button>
+      {article.status === "draft" || article.status === "scheduled" ? (
+        <>
+          <Button onClick={() => publish.mutate(article.id)}>{t("news:publish")}</Button>
+          <ScheduleButton article={article} />
+          <Button variant="ghost" onClick={() => feature.mutate({ id: article.id, on: !featured })}>
+            <Icon name="star" size={16} />
+            {featured ? t("news:unfeature") : t("news:feature")}
+          </Button>
+        </>
+      ) : null}
+      {article.status === "published" ? (
+        <>
+          <ReadersButton article={article} />
+          <Link className="ds-button ds-button--ghost" to={`/news/${article.slug}`}>
+            {t("news:admin.view")}
+            <span className="visually-hidden">: {article.title}</span>
+          </Link>
+          <Button variant="ghost" onClick={() => feature.mutate({ id: article.id, on: !featured })}>
+            <Icon name="star" size={16} />
+            {featured ? t("news:unfeature") : t("news:feature")}
+          </Button>
+          <Button variant="ghost" onClick={() => lifecycle.mutate({ id: article.id, action: "archive" })}>
+            {t("news:archive")}
+          </Button>
+        </>
+      ) : null}
+      {article.status === "archived" ? (
+        <Button variant="ghost" onClick={() => lifecycle.mutate({ id: article.id, action: "restore" })}>
+          {t("news:restore")}
+        </Button>
+      ) : null}
+      <DeleteButton article={article} />
+    </>
+  );
+}
+
+const LAYOUTS = ["cards", "list"] as const;
+type Layout = (typeof LAYOUTS)[number];
+const LAYOUT_KEY = "portalab.news.admin.layout";
+
+/** Issue 597: the articles as cards (the cover, the actions beside) or as a compact list — kept per browser. */
+function useLayout(): [Layout, (next: Layout) => void] {
+  const [layout, setLayout] = useState<Layout>(() => {
+    try {
+      return window.localStorage.getItem(LAYOUT_KEY) === "list" ? "list" : "cards";
+    } catch {
+      return "cards";
+    }
+  });
+  const choose = (next: Layout) => {
+    setLayout(next);
+    try {
+      window.localStorage.setItem(LAYOUT_KEY, next);
+    } catch {
+      // private browsing: the choice lasts the visit
+    }
+  };
+  return [layout, choose];
+}
+
+function ArticleTable({ articles, onEdit }: { articles: NewsEditor[]; onEdit: (a: NewsEditor) => void }) {
+  const t = useT();
+  return (
+    <AdminTable
+      label={t("news:admin.title")}
+      rows={articles}
+      rowKey={(a) => a.id}
+      columns={[
+        {
+          key: "title",
+          header: t("news:admin.column.title"),
+          primary: true,
+          render: (a) => (
+            <span className="news-admin__title">
+              <strong>{a.title}</strong>
+              <ArticleBadges article={a} />
+            </span>
+          ),
+        },
+        {
+          key: "status",
+          header: t("news:admin.column.status"),
+          render: (a) => <span className="ds-badge news-admin__status">{t(`news:status.${a.status}`)}</span>,
+        },
+        { key: "date", header: t("news:admin.column.date"), render: (a) => <DatesCell article={a} /> },
+      ]}
+      actions={(a) => (
+        <span className="news-admin__actions">
+          <ArticleActions article={a} onEdit={() => onEdit(a)} />
+        </span>
+      )}
+    />
+  );
+}
+
+function DatesCell({ article }: { article: NewsEditor }) {
+  const dates = useDates(article);
+  return <span className="news-meta">{dates.join(" · ")}</span>;
 }
 
 // the newsletters moved to « Newsletters & e-mail » (admin reorganisation, trial)
@@ -445,6 +582,7 @@ export function NewsAdmin() {
   const editorial = useEditorial();
   const [editing, setEditing] = useState<NewsEditor | "new" | null>(null);
   const [status, setStatus] = useState<string>("");
+  const [layout, setLayout] = useLayout();
   const articles = editorial.data ?? [];
   const shown = articles.filter((a) => !status || a.status === status);
   const count = (s: string) => articles.filter((a) => a.status === s).length;
@@ -496,6 +634,16 @@ export function NewsAdmin() {
               ))}
             </fieldset>
           ) : null}
+          {editorial.data ? (
+            <fieldset className="ds-subnav news-admin__layout" aria-label={t("news:admin.layout.label")}>
+              {LAYOUTS.map((key) => (
+                <button key={key} type="button" aria-pressed={layout === key} onClick={() => setLayout(key)}>
+                  <Icon name={key === "list" ? "list" : "apps"} size={16} />
+                  {t(`news:admin.layout.${key}`)}
+                </button>
+              ))}
+            </fieldset>
+          ) : null}
           {editorial.data && shown.length === 0 ? (
             <EmptyState
               icon="newspaper"
@@ -503,7 +651,10 @@ export function NewsAdmin() {
               action={{ label: t("news:admin.new"), onSelect: () => setEditing("new") }}
             />
           ) : null}
-          {shown.length ? (
+          {shown.length && layout === "list" ? (
+            <ArticleTable articles={shown} onEdit={(a) => setEditing(a)} />
+          ) : null}
+          {shown.length && layout === "cards" ? (
             <ul className="news-admin__list">
               {shown.map((a) => (
                 <ArticleRow key={a.id} article={a} onEdit={() => setEditing(a)} />

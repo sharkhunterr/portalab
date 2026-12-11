@@ -436,5 +436,18 @@
   "edition.pre.requests": "{count, plural, one {# demande} other {# demandes}}",
   "edition.pre.articles": "{count, plural, one {# actualité} other {# actualités}}",
   "edition.pre.none": "Les nouvelles de la période",
-  "notify.published.body": "{summary, select, none {} other {{summary}}}"
+  "notify.published.body": "{summary, select, none {} other {{summary}}}",
+  "delete": "Supprimer",
+  "admin.delete.title": "Supprimer « {title} » ?",
+  "admin.delete.draft": "L'actualité est supprimée. C'est définitif.",
+  "admin.delete.published": "Elle quitte les actualités (archivée), puis elle est supprimée : les membres ne la voient plus. C'est définitif.",
+  "admin.delete.archived": "L'actualité est supprimée pour de bon. C'est définitif.",
+  "admin.delete.confirm": "Supprimer définitivement",
+  "admin.delete.failed": "L'actualité n'a pas pu être supprimée.",
+  "admin.layout.label": "Affichage",
+  "admin.layout.cards": "Cartes",
+  "admin.layout.list": "Liste",
+  "admin.column.title": "Titre",
+  "admin.column.status": "État",
+  "admin.column.date": "Date"
 }

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { components } from "../../api/generated/schema";
+import { withConfirmation } from "../marketplace/admin/confirm";
 
 /** News API hooks (spec 011). */
 export type NewsCard = components["schemas"]["NewsCard"];
@@ -111,7 +112,26 @@ export function useNewsActions() {
           ).data,
     onSettled: settle,
   });
-  return { save, publish, schedule, lifecycle, feature };
+  // a published article leaves the news first (the server deletes only what members no longer see); an
+  // archived one asks for the server's confirmation — given here once the editor confirmed in the dialog
+  const remove = useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: string }) => {
+      if (status === "published")
+        await api.POST("/api/v1/admin/news/articles/{article_id}/lifecycle/{action}", {
+          params: { path: { article_id: id, action: "archive" } },
+        });
+      await withConfirmation(
+        (confirmation) =>
+          api.POST("/api/v1/admin/news/articles/{article_id}/delete", {
+            params: { path: { article_id: id } },
+            body: { confirmation: confirmation ?? null },
+          }),
+        () => true,
+      );
+    },
+    onSettled: settle,
+  });
+  return { save, publish, schedule, lifecycle, feature, remove };
 }
 
 /** #48: the member opened an article — remembered once; the unread dots (and issue 336's badge) go away. */
