@@ -24,3 +24,5 @@ c18e8521df2bc20dc7bd996ce8f74b9a5edd88ca:portalab/backend/src/portalab/app/demo_
 # issue 553: a live TV channel's id in Plex's guide (« C6.54.tunarr.com ») in a test fixture — not a secret
 071b630527718e4d4a69796669c92243e2429b4b:portalab/backend/tests/unit/connectors/test_plex_livetv.py:generic-api-key:31
 071b630527718e4d4a69796669c92243e2429b4b:portalab/backend/tests/unit/connectors/test_plex_livetv.py:generic-api-key:32
+# issue 602: a fake token in a test proving the provider warning redacts it — not a secret
+e9d772de02ee0621f603c1a87f3148036864c510:portalab/backend/tests/contract/test_isolation.py:generic-api-key:232
