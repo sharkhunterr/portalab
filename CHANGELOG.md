@@ -3,6 +3,19 @@
 All notable changes to Portalab. The release pages (GitLab, GitHub) show the curated notes of
 [GITHUB_RELEASES.md](GITHUB_RELEASES.md); this file is generated from the commits by `npm run release`.
 
+## [1.21.0](https://github.com/sharkhunterr/portalab/compare/v1.20.0...v1.21.0) (2026-12-11)
+
+
+### Features
+
+* **news:** a newsletter's letter and its article are deleted together, by choice — linked in both lists ([b99f085](https://github.com/sharkhunterr/portalab/commit/b99f085e2abb1e37f842bb896cb9894d7a43f5fe))
+
+
+### Bug Fixes
+
+* **app:** a title page opens on a portal reached over plain HTTP — request keys no longer need crypto.randomUUID ([43a548b](https://github.com/sharkhunterr/portalab/commit/43a548b947f9bf82a418cb20f19b27471af540a5))
+* **news:** the dashboard's latest news shows the article's own image, the generated cover's icon clear of the date ([5d63e54](https://github.com/sharkhunterr/portalab/commit/5d63e54ff20e2c5d273b879573525b8afc915a47))
+
 ## [1.20.0](https://github.com/sharkhunterr/portalab/compare/v1.19.0...v1.20.0) (2026-12-11)
 
 
