@@ -2,6 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { useT } from "../../i18n/hooks/useT";
 import { Button } from "../components/Button";
+import { TextAreaField } from "../components/Field";
 import { Icon } from "../components/Icon";
 import { Dialog, DialogActions } from "../components/Overlays";
 
@@ -59,13 +60,20 @@ export interface BulkAction<T> {
   icon?: string | undefined;
   /** Which ticked items it applies to (all of them when omitted). */
   applies?: ((row: T) => boolean) | undefined;
-  run: (row: T) => Promise<unknown>;
+  /** One item's part, through its own route (``reason``: what the confirmation asked, when it asks). */
+  run: (row: T, reason?: string) => Promise<unknown>;
   /** Asked once for the whole selection before anything is done. */
   confirm?:
     | {
         title: (count: number) => string;
         description: string;
         action: string;
+        /** ``danger`` (default) for what cannot be undone, ``primary`` for a decision (approve, release). */
+        tone?: "danger" | "primary" | undefined;
+        /** One reason for the whole selection (a refusal, a decision), given to each item's route. */
+        reason?:
+          | { label: string; hint?: string | undefined; required?: boolean; maxLength?: number }
+          | undefined;
       }
     | undefined;
   /** What the result line says; « <label> : n éléments » when omitted. */
@@ -93,14 +101,21 @@ export function BulkBar<T>({
 }) {
   const t = useT();
   const [confirming, setConfirming] = useState<string | null>(null);
+  const [reason, setReason] = useState("");
   const chosen = selection.chosen;
   const run = useMutation({
-    mutationFn: async (action: BulkAction<T>): Promise<Outcome & { left: string[] }> => {
+    mutationFn: async ({
+      action,
+      why,
+    }: {
+      action: BulkAction<T>;
+      why?: string | undefined;
+    }): Promise<Outcome & { left: string[] }> => {
       const left: string[] = [];
       let done = 0;
       for (const row of chosen.filter((r) => action.applies?.(r) ?? true)) {
         try {
-          await action.run(row);
+          await action.run(row, why);
           done += 1;
         } catch {
           left.push(selection.key(row));
@@ -110,6 +125,7 @@ export function BulkBar<T>({
     },
     onSuccess: (outcome) => {
       setConfirming(null);
+      setReason("");
       selection.keep(outcome.left); // what failed stays ticked, to try again
     },
     onSettled: () => onSettled?.(),
@@ -140,7 +156,7 @@ export function BulkBar<T>({
               <Button
                 variant="ghost"
                 disabled={count === 0 || run.isPending}
-                onClick={action.confirm ? undefined : () => run.mutate(action)}
+                onClick={action.confirm ? undefined : () => run.mutate({ action })}
               >
                 {action.icon ? <Icon name={action.icon} size={16} /> : null}
                 {action.label} · {count}
@@ -151,14 +167,32 @@ export function BulkBar<T>({
               <Dialog
                 key={action.key}
                 open={confirming === action.key}
-                onOpenChange={(open) => setConfirming(open ? action.key : null)}
+                onOpenChange={(open) => {
+                  setConfirming(open ? action.key : null);
+                  if (!open) setReason("");
+                }}
                 trigger={button}
                 title={action.confirm.title(count)}
                 description={action.confirm.description}
                 closeLabel={t("core:cancel")}
               >
+                {action.confirm.reason ? (
+                  <TextAreaField
+                    label={action.confirm.reason.label}
+                    hint={action.confirm.reason.hint}
+                    value={reason}
+                    maxLength={action.confirm.reason.maxLength}
+                    required={action.confirm.reason.required}
+                    rows={3}
+                    onChange={(event) => setReason(event.target.value)}
+                  />
+                ) : null}
                 <DialogActions>
-                  <Button variant="danger" disabled={run.isPending} onClick={() => run.mutate(action)}>
+                  <Button
+                    variant={action.confirm.tone === "primary" ? "primary" : "danger"}
+                    disabled={run.isPending || Boolean(action.confirm.reason?.required && !reason.trim())}
+                    onClick={() => run.mutate({ action, why: reason.trim() || undefined })}
+                  >
                     {action.confirm.action}
                   </Button>
                 </DialogActions>
