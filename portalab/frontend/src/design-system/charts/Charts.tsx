@@ -56,9 +56,14 @@ const FADED = 0.15;
 export const fades = (active: string | null, key: string) => active !== null && active !== key;
 
 /** A legend whose entries single a series out (rendered in place: the chart finds its ``Legend``). */
-function focusLegend(active: string | null, pick: (key: string) => void) {
+function focusLegend(
+  active: string | null,
+  pick: (key: string) => void,
+  onBox?: (box: { height: number } | null) => void,
+) {
   return (
     <Legend
+      {...(onBox ? { onBBoxUpdate: onBox } : {})}
       onClick={(entry) => {
         const key = (entry as { dataKey?: unknown }).dataKey;
         if (key !== undefined && key !== null) pick(String(key));
@@ -129,6 +134,16 @@ export function BarsChart({
   grid = true,
 }: Common & { data: Datum[]; x: string; series: ChartSeries[]; stacked?: boolean; horizontal?: boolean }) {
   const [active, pick] = useFocus();
+  // Lying bars get their height from their row count: a legend wrapping on a narrow screen must add to it, not
+  // eat the rows' room (else the axis drops every other name to keep them apart).
+  const [legendHeight, setLegendHeight] = useState(0);
+  const keepRows = horizontal && legend && typeof height === "number";
+  const onLegendBox = keepRows
+    ? (box: { height: number } | null) => {
+        const next = Math.ceil(box?.height ?? 0);
+        setLegendHeight((current) => (Math.abs(current - next) > 1 ? next : current));
+      }
+    : undefined;
   const round: [number, number, number, number] = horizontal ? [0, 6, 6, 0] : [6, 6, 0, 0];
   const bars = series.map((s, index) => (
     <Bar
@@ -143,7 +158,7 @@ export function BarsChart({
     />
   ));
   return (
-    <ResponsiveContainer width="100%" height={height}>
+    <ResponsiveContainer width="100%" height={keepRows ? (height as number) + legendHeight : height}>
       <BarChart
         data={data}
         layout={horizontal ? "vertical" : "horizontal"}
@@ -158,6 +173,7 @@ export function BarsChart({
               type="category"
               dataKey={x}
               width={96}
+              interval={0}
               hide={!yAxis}
               {...(xFormat ? { tickFormatter: xFormat } : {})}
             />
@@ -174,7 +190,7 @@ export function BarsChart({
           </>
         )}
         {tooltip(format, xFormat)}
-        {legend ? focusLegend(active, pick) : null}
+        {legend ? focusLegend(active, pick, onLegendBox) : null}
         {stacked ? (
           // issue 125: the whole stack's end is round, however thin its last part
           <BarStack radius={round}>{bars}</BarStack>
