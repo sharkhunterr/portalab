@@ -53,5 +53,13 @@
   "title": "Wiki",
   "toggle": "Show or hide “{title}”",
   "tree": "Wiki pages",
-  "version": "Version {version}"
+  "version": "Version {version}",
+  "admin.bulk.none": "Tick pages to publish, archive or bring several back to draft at once.",
+  "admin.bulk.pick": "Select « {title} »",
+  "admin.bulk.publish": "Publish",
+  "admin.bulk.archive": "Archive",
+  "admin.bulk.unpublish": "Back to draft",
+  "admin.bulk.done.publish": "{count, plural, =0 {Nothing published} one {# page published} other {# pages published}}",
+  "admin.bulk.done.archive": "{count, plural, =0 {Nothing archived} one {# page archived} other {# pages archived}}",
+  "admin.bulk.done.unpublish": "{count, plural, =0 {Nothing back to draft} one {# page back to draft} other {# pages back to draft}}"
 }

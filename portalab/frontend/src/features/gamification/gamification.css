@@ -2685,3 +2685,36 @@
   cursor: pointer;
   color: var(--color-accent);
 }
+
+/* issue 601: the anomaly review as a compact list — one line per anomaly */
+.anomaly-list__kind {
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: break-word;
+}
+.anomaly-list__when,
+.anomaly-list__withheld {
+  white-space: nowrap;
+}
+.anomaly-list__member {
+  display: inline-block;
+  max-inline-size: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+@media (min-width: 721px) and (max-width: 1100px) {
+  /* a tablet: tighter cells — the anomaly keeps its room */
+  .anomaly-list .admin-table :is(th, td) {
+    padding-inline: var(--space-2);
+  }
+  .anomaly-list__member {
+    max-inline-size: 9rem;
+  }
+}
+@media (max-width: 720px) {
+  /* phones: who and when on the line of details */
+  .anomaly-list__member {
+    max-inline-size: 8rem;
+  }
+}

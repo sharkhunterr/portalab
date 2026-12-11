@@ -9,10 +9,14 @@ import {
   FormGrid,
   StatusBadge,
 } from "../../../design-system/admin/AdminKit";
+import { type BulkAction, BulkBar, useSelection } from "../../../design-system/admin/Selection";
 import { Button } from "../../../design-system/components/Button";
 import { TextField } from "../../../design-system/components/Field";
+import { Icon } from "../../../design-system/components/Icon";
 import { useStrings } from "../../../i18n/hooks/useStrings";
+import { useT } from "../../../i18n/hooks/useT";
 import { ApiError, DataRegion } from "../../../state/regions";
+import "../admin.css";
 
 /** Event operations (spec 007 T031): deliveries and dead letters, quarantine, replay. Strings for i18n (026). */
 export const eventsStrings = {
@@ -37,11 +41,27 @@ export const eventsStrings = {
   replayConfirm: "Confirm the rebuild",
   replayDone: (count: number) => `Rebuilt from ${count} events.`,
   genericError: "The operation was refused.",
+  // issue 601: the quarantine's items ticked and released or discarded together
+  bulk: {
+    none: "Tick items to release or discard several at once.",
+    releaseTitle: (count: number) => `Release ${count} items?`,
+    releaseHint: "Each event goes back to its consumers, as if it had just been published.",
+    discardTitle: (count: number) => `Discard ${count} items?`,
+    discardHint: "The events are dropped for good: no consumer will ever receive them.",
+    released: (count: number) => `${count} items released`,
+    discarded: (count: number) => `${count} items discarded`,
+  },
 } as const;
 
 /** Issue 201: the page's texts in the administrator's language (``admin:events.*``). */
 export function useEventsStrings() {
-  return useStrings(eventsStrings, "admin:events", { replayDone: ["count"] });
+  return useStrings(eventsStrings, "admin:events", {
+    replayDone: ["count"],
+    "bulk.releaseTitle": ["count"],
+    "bulk.discardTitle": ["count"],
+    "bulk.released": ["count"],
+    "bulk.discarded": ["count"],
+  });
 }
 
 interface Delivery {
@@ -103,63 +123,143 @@ function DeadLetters() {
   );
 }
 
+type QuarantineAction = "release" | "discard";
+const QUARANTINE_KEY = ["admin", "events", "quarantine"] as const;
+const quarantineKey = (item: QuarantineItem) => item.id;
+/** One item released or discarded through its own route (a row's button or the bulk bar, issue 601). */
+const resolveItem = (id: string, action: QuarantineAction) =>
+  api.POST("/api/v1/admin/events/quarantine/{item_id}/{action}", {
+    params: { path: { item_id: id, action } },
+  });
+
 function QuarantineList() {
   const s = useEventsStrings();
-  const queryClient = useQueryClient();
-  const resolve = useMutation({
-    mutationFn: async ({ id, action }: { id: string; action: "release" | "discard" }) => {
-      await api.POST("/api/v1/admin/events/quarantine/{item_id}/{action}", {
-        params: { path: { item_id: id, action } },
-      });
-    },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin", "events", "quarantine"] }),
-  });
   return (
     <DataRegion<QuarantineItem[]>
       label={s.quarantine}
-      queryKey={["admin", "events", "quarantine"]}
+      queryKey={[...QUARANTINE_KEY]}
       queryFn={async () =>
         ((await api.GET("/api/v1/admin/events/quarantine")).data as unknown as { items: QuarantineItem[] })
           .items
       }
     >
-      {(items) => (
-        <AdminTable<QuarantineItem>
-          label={s.quarantine}
-          rows={items}
-          rowKey={(item) => item.id}
-          empty={<p className="admin-muted admin-pad">{s.noQuarantine}</p>}
-          columns={[
-            {
-              key: "type",
-              header: s.type,
-              primary: true,
-              render: (i) => <code>{i.event_type}</code>,
-            },
-            {
-              key: "reason",
-              header: s.reason,
-              render: (i) => <StatusBadge tone="warn">{i.reason}</StatusBadge>,
-            },
-            {
-              key: "detail",
-              header: s.error,
-              render: (i) => <span className="admin-mono">{i.detail}</span>,
-            },
-          ]}
-          actions={(item) => (
-            <>
-              <Button variant="secondary" onClick={() => resolve.mutate({ id: item.id, action: "release" })}>
-                {s.release}
-              </Button>
-              <Button variant="ghost" onClick={() => resolve.mutate({ id: item.id, action: "discard" })}>
-                {s.discard}
-              </Button>
-            </>
-          )}
-        />
-      )}
+      {(items) => <QuarantineTable items={items} />}
     </DataRegion>
+  );
+}
+
+/** An event's type, broken after its dots only when it must (phones). */
+function EventType({ type }: { type: string }) {
+  const parts = type.split(".");
+  return (
+    <code className="events-quarantine__type">
+      {parts.map((part, index) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: the parts of one fixed string
+        <span key={index}>
+          {part}
+          {index < parts.length - 1 ? (
+            <>
+              .<wbr />
+            </>
+          ) : null}
+        </span>
+      ))}
+    </code>
+  );
+}
+
+function QuarantineTable({ items }: { items: QuarantineItem[] }) {
+  const s = useEventsStrings();
+  const t = useT();
+  const queryClient = useQueryClient();
+  const selection = useSelection(items, quarantineKey);
+  const refresh = () => queryClient.invalidateQueries({ queryKey: QUARANTINE_KEY });
+  const resolve = useMutation({
+    mutationFn: async ({ id, action }: { id: string; action: QuarantineAction }) => {
+      await resolveItem(id, action);
+    },
+    onSuccess: refresh,
+  });
+  const actions: BulkAction<QuarantineItem>[] = [
+    {
+      key: "release",
+      label: s.release,
+      icon: "send",
+      run: (item) => resolveItem(item.id, "release"),
+      confirm: {
+        title: (count) => s.bulk.releaseTitle(count),
+        description: s.bulk.releaseHint,
+        action: s.release,
+        tone: "primary",
+      },
+      done: (count) => s.bulk.released(count),
+    },
+    {
+      key: "discard",
+      label: s.discard,
+      icon: "trash",
+      run: (item) => resolveItem(item.id, "discard"),
+      confirm: {
+        title: (count) => s.bulk.discardTitle(count),
+        description: s.bulk.discardHint,
+        action: s.discard,
+      },
+      done: (count) => s.bulk.discarded(count),
+    },
+  ];
+  if (items.length === 0) return <p className="admin-muted admin-pad">{s.noQuarantine}</p>;
+  return (
+    <div className="admin-list events-quarantine">
+      <BulkBar selection={selection} actions={actions} hint={s.bulk.none} onSettled={refresh} />
+      <AdminTable<QuarantineItem>
+        label={s.quarantine}
+        rows={items}
+        rowKey={quarantineKey}
+        selection={selection}
+        pickLabel={(item) => t("core:bulk.pick", { name: item.event_type })}
+        dense
+        columns={[
+          {
+            key: "type",
+            header: s.type,
+            primary: true,
+            render: (i) => <EventType type={i.event_type} />,
+          },
+          {
+            key: "reason",
+            header: s.reason,
+            meta: true,
+            render: (i) => <StatusBadge tone="warn">{i.reason}</StatusBadge>,
+          },
+          {
+            key: "detail",
+            header: s.error,
+            meta: true,
+            render: (i) => <span className="admin-mono events-quarantine__detail">{i.detail}</span>,
+          },
+        ]}
+        actions={(item) => (
+          <>
+            <Button
+              variant="ghost"
+              onClick={() => resolve.mutate({ id: item.id, action: "release" })}
+              aria-label={`${s.release} ${item.event_type}`}
+              title={s.release}
+            >
+              <Icon name="send" size={16} />
+            </Button>
+            <Button
+              variant="ghost"
+              onClick={() => resolve.mutate({ id: item.id, action: "discard" })}
+              aria-label={`${s.discard} ${item.event_type}`}
+              title={s.discard}
+            >
+              <Icon name="trash" size={16} />
+            </Button>
+          </>
+        )}
+      />
+    </div>
   );
 }
 

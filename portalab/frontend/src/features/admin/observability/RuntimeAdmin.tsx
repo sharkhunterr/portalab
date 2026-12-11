@@ -10,6 +10,7 @@ import {
   AdminTable,
   StatusBadge,
 } from "../../../design-system/admin/AdminKit";
+import { type BulkAction, BulkBar, useSelection } from "../../../design-system/admin/Selection";
 import { Button } from "../../../design-system/components/Button";
 import { Icon } from "../../../design-system/components/Icon";
 import { useFormat } from "../../../i18n/format/useFormat";
@@ -203,14 +204,19 @@ function Problems({ process }: { process: "serve" | "worker" }) {
   );
 }
 
+/** A failed job queued again, through its own route (a row's button or the bulk bar, issue 601). */
+const retryJob = (id: string) =>
+  api.POST("/api/v1/admin/observability/jobs/{job_id}/retry", { params: { path: { job_id: id } } });
+const jobKey = (j: JobRow) => j.id;
+
 function FailedActions({ job, canRetry }: { job: JobRow; canRetry: boolean }) {
   const t = useT();
   const client = useQueryClient();
   const retry = useMutation({
-    mutationFn: async () =>
-      api.POST("/api/v1/admin/observability/jobs/{job_id}/retry", { params: { path: { job_id: job.id } } }),
+    mutationFn: async () => retryJob(job.id),
     onSuccess: () => void client.invalidateQueries({ queryKey: ["admin", "runtime"] }),
   });
+  // issue 601: icons only (the list's rows stay one line), each named for assistive technologies and in its tooltip
   return (
     <>
       {job.correlation_id ? (
@@ -218,23 +224,113 @@ function FailedActions({ job, canRetry }: { job: JobRow; canRetry: boolean }) {
           className="ds-button ds-button--ghost"
           to={`/admin/observability/logs?correlation=${encodeURIComponent(job.correlation_id)}`}
           aria-label={`${t("admin:runtime.failed.logs")} — ${job.kind}`}
+          title={t("admin:runtime.failed.logs")}
         >
           <Icon name="terminal" size={16} />
-          {t("admin:runtime.failed.logs")}
         </Link>
       ) : null}
       {canRetry ? (
         <Button
-          variant="secondary"
+          variant="ghost"
           disabled={retry.isPending || retry.isSuccess}
           onClick={() => retry.mutate()}
           aria-label={`${t("admin:runtime.failed.retry")} — ${job.kind}`}
+          title={t(retry.isSuccess ? "admin:runtime.failed.queued" : "admin:runtime.failed.retry")}
         >
-          <Icon name="sync" size={16} />
-          {t(retry.isSuccess ? "admin:runtime.failed.queued" : "admin:runtime.failed.retry")}
+          <Icon name={retry.isSuccess ? "check" : "sync"} size={16} />
         </Button>
       ) : null}
     </>
+  );
+}
+
+/** Issue 601: the failed jobs — ticked and queued again together (with the right to, ``full_context``). */
+function FailedJobs({ jobs, canRetry }: { jobs: JobRow[]; canRetry: boolean }) {
+  const t = useT();
+  const format = useFormat();
+  const client = useQueryClient();
+  const selection = useSelection(jobs, jobKey);
+  const actions: BulkAction<JobRow>[] = [
+    {
+      key: "retry",
+      label: t("admin:runtime.failed.retry"),
+      icon: "sync",
+      run: (j) => retryJob(j.id),
+      done: (count) => t("admin:runtime.failed.bulk.done", { count }),
+    },
+  ];
+  const table = (
+    <AdminTable<JobRow>
+      label={t("admin:runtime.failed.title")}
+      rows={jobs}
+      rowKey={jobKey}
+      selection={canRetry ? selection : undefined}
+      pickLabel={(j) => t("core:bulk.pick", { name: j.kind })}
+      dense
+      empty={<p className="admin-muted admin-pad">{t("admin:runtime.failed.none")}</p>}
+      columns={[
+        {
+          key: "kind",
+          header: t("admin:runtime.job.kind"),
+          primary: true,
+          render: (j) => (
+            <span className="services-admin__name runtime-failed__job">
+              <code>
+                {j.kind.split(".").map((part, index, parts) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: the parts of one fixed name
+                  <span key={index}>
+                    {part}
+                    {/* phones: a long name breaks after its dots */}
+                    {index < parts.length - 1 ? (
+                      <>
+                        .<wbr />
+                      </>
+                    ) : null}
+                  </span>
+                ))}
+              </code>
+              {j.error ? <span className="admin-muted runtime-error">{j.error}</span> : null}
+            </span>
+          ),
+        },
+        {
+          key: "state",
+          header: t("admin:runtime.job.state"),
+          meta: true,
+          render: (j) => (
+            <StatusBadge tone={j.status === "dead" ? "bad" : "warn"}>
+              {t(j.status === "dead" ? "admin:runtime.job.dead" : "admin:runtime.job.retrying", {
+                attempts: j.attempts,
+                max: j.max_attempts,
+              })}
+            </StatusBadge>
+          ),
+        },
+        {
+          key: "when",
+          header: t("admin:runtime.job.when"),
+          meta: true,
+          render: (j) => (
+            <span className="runtime-failed__when">
+              {j.updated_at ? format.relative(since(j.updated_at) ?? 0) : "—"}
+            </span>
+          ),
+        },
+      ]}
+      actions={(j) => <FailedActions job={j} canRetry={canRetry} />}
+    />
+  );
+  if (!canRetry || jobs.length === 0) return <div className="runtime-failed">{table}</div>;
+  return (
+    <div className="admin-list runtime-failed">
+      <BulkBar
+        selection={selection}
+        actions={actions}
+        hint={t("admin:runtime.failed.bulk.none")}
+        onSettled={() => client.invalidateQueries({ queryKey: ["admin", "runtime"] })}
+      />
+      {table}
+    </div>
   );
 }
 
@@ -416,43 +512,7 @@ export default function RuntimeAdmin() {
             icon="alert"
             flush
           >
-            <AdminTable<JobRow>
-              label={t("admin:runtime.failed.title")}
-              rows={data.jobs.failed}
-              rowKey={(j) => j.id}
-              empty={<p className="admin-muted admin-pad">{t("admin:runtime.failed.none")}</p>}
-              columns={[
-                {
-                  key: "kind",
-                  header: t("admin:runtime.job.kind"),
-                  primary: true,
-                  render: (j) => (
-                    <span className="services-admin__name">
-                      <code>{j.kind}</code>
-                      {j.error ? <span className="admin-muted runtime-error">{j.error}</span> : null}
-                    </span>
-                  ),
-                },
-                {
-                  key: "state",
-                  header: t("admin:runtime.job.state"),
-                  render: (j) => (
-                    <StatusBadge tone={j.status === "dead" ? "bad" : "warn"}>
-                      {t(j.status === "dead" ? "admin:runtime.job.dead" : "admin:runtime.job.retrying", {
-                        attempts: j.attempts,
-                        max: j.max_attempts,
-                      })}
-                    </StatusBadge>
-                  ),
-                },
-                {
-                  key: "when",
-                  header: t("admin:runtime.job.when"),
-                  render: (j) => (j.updated_at ? format.relative(since(j.updated_at) ?? 0) : "—"),
-                },
-              ]}
-              actions={(j) => <FailedActions job={j} canRetry={data.full_context} />}
-            />
+            <FailedJobs jobs={data.jobs.failed} canRetry={data.full_context} />
           </AdminSection>
           <AdminSection
             title={t("admin:runtime.kinds.title")}

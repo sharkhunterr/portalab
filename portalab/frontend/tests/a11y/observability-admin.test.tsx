@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import axe from "axe-core";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -124,8 +124,10 @@ describe("observability admin", () => {
     expect(screen.queryByText("Unknown")).toBeNull();
     expect(await screen.findByText("Unusually long sync")).toBeInTheDocument();
     fireEvent.click(await screen.findByRole("button", { name: "Acknowledge" }));
-    fireEvent.change(screen.getByLabelText("Resolution note"), { target: { value: "fixed" } });
+    // issue 601: the row opens its resolution in a dialog (the row stays one line)
     fireEvent.click(screen.getByRole("button", { name: "Resolve" }));
+    fireEvent.change(await screen.findByLabelText("Resolution note"), { target: { value: "fixed" } });
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Resolve" }));
     fireEvent.click(await screen.findByRole("button", { name: "Open an incident" }));
     await vi.waitFor(() => expect(posted).toHaveLength(3));
     expect(posted).toEqual([

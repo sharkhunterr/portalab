@@ -53,5 +53,13 @@
   "title": "Wiki",
   "toggle": "Afficher ou masquer « {title} »",
   "tree": "Pages du wiki",
-  "version": "Version {version}"
+  "version": "Version {version}",
+  "admin.bulk.none": "Cochez des pages pour en publier, archiver ou repasser plusieurs en brouillon à la fois.",
+  "admin.bulk.pick": "Sélectionner « {title} »",
+  "admin.bulk.publish": "Publier",
+  "admin.bulk.archive": "Archiver",
+  "admin.bulk.unpublish": "Repasser en brouillon",
+  "admin.bulk.done.publish": "{count, plural, =0 {Rien n’a été publié} one {# page publiée} other {# pages publiées}}",
+  "admin.bulk.done.archive": "{count, plural, =0 {Rien n’a été archivé} one {# page archivée} other {# pages archivées}}",
+  "admin.bulk.done.unpublish": "{count, plural, =0 {Rien n’est repassé en brouillon} one {# page repassée en brouillon} other {# pages repassées en brouillon}}"
 }

@@ -11,12 +11,17 @@ import {
   StatusBadge,
   type Tone,
 } from "../../../design-system/admin/AdminKit";
+import { type BulkAction, BulkBar, useSelection } from "../../../design-system/admin/Selection";
 import { Button } from "../../../design-system/components/Button";
 import { TextField } from "../../../design-system/components/Field";
+import { Icon } from "../../../design-system/components/Icon";
+import { Dialog } from "../../../design-system/components/Overlays";
 import { uiLocale } from "../../../i18n/format/uiLocale";
 import { useStrings } from "../../../i18n/hooks/useStrings";
+import { useT } from "../../../i18n/hooks/useT";
 import { DataRegion } from "../../../state/regions";
 import { useHasPermission } from "../../authz/useMyPermissions";
+import "../admin.css";
 
 /**
  * Portal observability (spec 025 T033): action-first overview, two-axis component health, errors with
@@ -49,10 +54,22 @@ export const observabilityStrings = {
   acknowledge: "Acknowledge",
   resolve: "Resolve",
   resolutionField: "Resolution note",
+  cancel: "Cancel",
   anomalies: "Anomalies",
   noAnomalies: "No anomaly.",
   validate: "Open an incident",
   dismiss: "Dismiss",
+  // issue 601: errors and anomalies ticked and handled together
+  bulk: {
+    errorsNone: "Tick errors to acknowledge or resolve several at once.",
+    anomaliesNone: "Tick anomalies to decide on several at once.",
+    resolveTitle: (count: number) => `Resolve ${count} errors?`,
+    resolveHint: "The same note is kept on each error resolved.",
+    acknowledged: (count: number) => `${count} errors acknowledged`,
+    resolved: (count: number) => `${count} errors resolved`,
+    validated: (count: number) => `${count} incidents opened`,
+    dismissed: (count: number) => `${count} anomalies dismissed`,
+  },
   trends: "Trends (failed jobs per day)",
   noTrend: "No data for this period.",
   diagnostics: "Diagnostics",
@@ -93,7 +110,14 @@ export const observabilityStrings = {
 
 /** Issue 201: the page's texts in the administrator's language (``admin:observability.*``). */
 export function useObservabilityStrings() {
-  return useStrings(observabilityStrings, "admin:observability", { portal: ["status"] });
+  return useStrings(observabilityStrings, "admin:observability", {
+    portal: ["status"],
+    "bulk.resolveTitle": ["count"],
+    "bulk.acknowledged": ["count"],
+    "bulk.resolved": ["count"],
+    "bulk.validated": ["count"],
+    "bulk.dismissed": ["count"],
+  });
 }
 
 interface Diagnostic {
@@ -302,40 +326,73 @@ function Overview() {
   );
 }
 
-function ResolveForm({ id }: { id: string }) {
+// each error, each anomaly through its own route (its rights, its audit line) — a row's button or the bulk bar
+const ackError = (id: string) =>
+  api.POST("/api/v1/admin/observability/errors/{error_id}/ack", { params: { path: { error_id: id } } });
+const resolveError = (id: string, resolution: string) =>
+  api.POST("/api/v1/admin/observability/errors/{error_id}/resolve", {
+    params: { path: { error_id: id } },
+    body: { resolution },
+  });
+const decideAnomaly = (id: string, decision: "validate" | "dismiss") =>
+  api.POST("/api/v1/admin/observability/anomalies/{anomaly_id}/{decision}", {
+    params: { path: { anomaly_id: id, decision } },
+  });
+const OBSERVABILITY_KEY = ["admin", "observability"] as const;
+const itemKey = (item: { id: string }) => item.id;
+
+/** One error resolved with its note — in a dialog opened from its row (issue 601: the row stays one line). */
+function ResolveDialog({ item }: { item: ErrorItem }) {
   const s = useObservabilityStrings();
+  const [open, setOpen] = useState(false);
   const [note, setNote] = useState("");
   const queryClient = useQueryClient();
   const mutation = useMutation({
-    mutationFn: () =>
-      api.POST("/api/v1/admin/observability/errors/{error_id}/resolve", {
-        params: { path: { error_id: id } },
-        body: { resolution: note },
-      }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin", "observability"] }),
+    mutationFn: () => resolveError(item.id, note),
+    onSuccess: () => {
+      setOpen(false);
+      setNote("");
+      return queryClient.invalidateQueries({ queryKey: OBSERVABILITY_KEY });
+    },
   });
   function submit(event: FormEvent) {
     event.preventDefault();
     mutation.mutate();
   }
   return (
-    <form onSubmit={submit} className="admin-form obs-resolve">
-      <TextField label={s.resolutionField} required value={note} onChange={(e) => setNote(e.target.value)} />
-      <FormActions>
-        <Button type="submit">{s.resolve}</Button>
-      </FormActions>
-    </form>
+    <Dialog
+      open={open}
+      onOpenChange={setOpen}
+      title={`${s.resolve} — ${item.category}`}
+      closeLabel={s.cancel}
+      trigger={
+        <Button variant="ghost" title={s.resolve}>
+          <Icon name="badge-check" size={16} />
+          <span className="visually-hidden">{s.resolve}</span>
+        </Button>
+      }
+    >
+      <form onSubmit={submit} className="admin-form">
+        <TextField
+          label={s.resolutionField}
+          required
+          maxLength={2000}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+        />
+        {mutation.isError ? <p role="alert">{s.failedAction}</p> : null}
+        <FormActions>
+          <Button type="submit" disabled={mutation.isPending || !note.trim()}>
+            {s.resolve}
+          </Button>
+        </FormActions>
+      </form>
+    </Dialog>
   );
 }
 
 function Errors() {
   const s = useObservabilityStrings();
-  const queryClient = useQueryClient();
-  const ack = useMutation({
-    mutationFn: (id: string) =>
-      api.POST("/api/v1/admin/observability/errors/{error_id}/ack", { params: { path: { error_id: id } } }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin", "observability"] }),
-  });
   return (
     <DataRegion<ErrorItem[]>
       label={s.errors}
@@ -344,67 +401,117 @@ function Errors() {
         (await unwrap<{ items: ErrorItem[] }>(api.GET("/api/v1/admin/observability/errors"))).items
       }
     >
-      {(items) => (
-        <AdminTable<ErrorItem>
-          label={s.errors}
-          rows={items}
-          rowKey={(item) => item.id}
-          empty={<p className="admin-muted admin-pad">{s.noErrors}</p>}
-          columns={[
-            {
-              key: "what",
-              header: s.component,
-              primary: true,
-              render: (item) => (
-                <span className="services-admin__name">
-                  <strong>{item.category}</strong>
-                  <span className="admin-muted">{item.component}</span>
+      {(items) => <ErrorTable items={items} />}
+    </DataRegion>
+  );
+}
+
+function ErrorTable({ items }: { items: ErrorItem[] }) {
+  const s = useObservabilityStrings();
+  const t = useT();
+  const queryClient = useQueryClient();
+  const selection = useSelection(items, itemKey);
+  const ack = useMutation({
+    mutationFn: ackError,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: OBSERVABILITY_KEY }),
+  });
+  const actions: BulkAction<ErrorItem>[] = [
+    {
+      key: "ack",
+      label: s.acknowledge,
+      icon: "check",
+      applies: (item) => item.state === "open",
+      run: (item) => ackError(item.id),
+      done: (count) => s.bulk.acknowledged(count),
+    },
+    {
+      key: "resolve",
+      label: s.resolve,
+      icon: "badge-check",
+      applies: (item) => item.state !== "resolved",
+      run: (item, note) => resolveError(item.id, note ?? ""),
+      confirm: {
+        title: (count) => s.bulk.resolveTitle(count),
+        description: s.bulk.resolveHint,
+        action: s.resolve,
+        tone: "primary",
+        reason: { label: s.resolutionField, required: true, maxLength: 2000 },
+      },
+      done: (count) => s.bulk.resolved(count),
+    },
+  ];
+  if (items.length === 0) return <p className="admin-muted admin-pad">{s.noErrors}</p>;
+  return (
+    <div className="admin-list obs-list">
+      <BulkBar
+        selection={selection}
+        actions={actions}
+        hint={s.bulk.errorsNone}
+        onSettled={() => queryClient.invalidateQueries({ queryKey: OBSERVABILITY_KEY })}
+      />
+      <AdminTable<ErrorItem>
+        label={s.errors}
+        rows={items}
+        rowKey={itemKey}
+        selection={selection}
+        pickLabel={(item) => t("core:bulk.pick", { name: `${item.category} — ${item.component}` })}
+        dense
+        columns={[
+          {
+            key: "what",
+            header: s.component,
+            primary: true,
+            render: (item) => (
+              <span className="services-admin__name obs-error">
+                <strong>{item.category}</strong>
+                <span className="admin-muted">{item.component}</span>
+                {/* phones: the message under its error (its column is the wide list's) */}
+                <span className="admin-mono obs-message obs-error__message" aria-hidden="true">
+                  {item.message}
                 </span>
-              ),
-            },
-            {
-              key: "count",
-              header: s.count,
-              align: "end",
-              render: (item) => `×${item.count}`,
-            },
-            {
-              key: "message",
-              header: s.message,
-              render: (item) => <span className="admin-mono obs-message">{item.message}</span>,
-            },
-            {
-              key: "state",
-              header: s.state,
-              render: (item) => <StatusLabel state={item.state} />,
-            },
-          ]}
-          actions={(item) => (
+              </span>
+            ),
+          },
+          {
+            key: "count",
+            header: s.count,
+            align: "end",
+            meta: true,
+            render: (item) => `×${item.count}`,
+          },
+          {
+            key: "message",
+            header: s.message,
+            phone: "hide",
+            render: (item) => <span className="admin-mono obs-message">{item.message}</span>,
+          },
+          {
+            key: "state",
+            header: s.state,
+            meta: true,
+            render: (item) => <StatusLabel state={item.state} />,
+          },
+        ]}
+        actions={(item) =>
+          item.state === "resolved" ? undefined : (
             <>
               {item.state === "open" ? (
-                <Button variant="secondary" onClick={() => ack.mutate(item.id)}>
-                  {s.acknowledge}
+                <Button variant="ghost" onClick={() => ack.mutate(item.id)} title={s.acknowledge}>
+                  <Icon name="check" size={16} />
+                  <span className="visually-hidden">{s.acknowledge}</span>
                 </Button>
               ) : null}
-              {item.state !== "resolved" ? <ResolveForm id={item.id} /> : null}
+              <ResolveDialog item={item} />
             </>
-          )}
-        />
-      )}
-    </DataRegion>
+          )
+        }
+      />
+    </div>
   );
 }
 
 function Anomalies() {
   const s = useObservabilityStrings();
-  const queryClient = useQueryClient();
-  const decide = useMutation({
-    mutationFn: ({ id, decision }: { id: string; decision: "validate" | "dismiss" }) =>
-      api.POST("/api/v1/admin/observability/anomalies/{anomaly_id}/{decision}", {
-        params: { path: { anomaly_id: id, decision } },
-      }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin", "observability"] }),
-  });
   return (
     <DataRegion<AnomalyItem[]>
       label={s.anomalies}
@@ -413,53 +520,111 @@ function Anomalies() {
         (await unwrap<{ items: AnomalyItem[] }>(api.GET("/api/v1/admin/observability/anomalies"))).items
       }
     >
-      {(items) => (
-        <AdminTable<AnomalyItem>
-          label={s.anomalies}
-          rows={items}
-          rowKey={(item) => item.id}
-          empty={<p className="admin-muted admin-pad">{s.noAnomalies}</p>}
-          columns={[
-            {
-              key: "what",
-              header: s.component,
-              primary: true,
-              render: (item) => (
-                <span className="services-admin__name">
-                  <strong>{item.label ?? item.component}</strong>
-                  <span className="admin-muted">{s.detectors[item.detector] ?? item.detector}</span>
-                </span>
-              ),
-            },
-            {
-              key: "severity",
-              header: s.severity,
-              render: (item) => s.severities[item.severity] ?? item.severity,
-            },
-            {
-              key: "status",
-              header: s.state,
-              render: (item) => <StatusLabel state={item.status} />,
-            },
-          ]}
-          actions={(item) =>
-            item.status === "pending_validation" ? (
-              <>
-                <Button
-                  variant="secondary"
-                  onClick={() => decide.mutate({ id: item.id, decision: "validate" })}
-                >
-                  {s.validate}
-                </Button>
-                <Button variant="ghost" onClick={() => decide.mutate({ id: item.id, decision: "dismiss" })}>
-                  {s.dismiss}
-                </Button>
-              </>
-            ) : null
-          }
-        />
-      )}
+      {(items) => <AnomalyTable items={items} />}
     </DataRegion>
+  );
+}
+
+function AnomalyTable({ items }: { items: AnomalyItem[] }) {
+  const s = useObservabilityStrings();
+  const t = useT();
+  const queryClient = useQueryClient();
+  const selection = useSelection(items, itemKey);
+  const decide = useMutation({
+    mutationFn: ({ id, decision }: { id: string; decision: "validate" | "dismiss" }) =>
+      decideAnomaly(id, decision),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: OBSERVABILITY_KEY }),
+  });
+  const pending = (item: AnomalyItem) => item.status === "pending_validation";
+  const actions: BulkAction<AnomalyItem>[] = [
+    {
+      key: "validate",
+      label: s.validate,
+      icon: "alert",
+      applies: pending,
+      run: (item) => decideAnomaly(item.id, "validate"),
+      done: (count) => s.bulk.validated(count),
+    },
+    {
+      key: "dismiss",
+      label: s.dismiss,
+      icon: "close",
+      applies: pending,
+      run: (item) => decideAnomaly(item.id, "dismiss"),
+      done: (count) => s.bulk.dismissed(count),
+    },
+  ];
+  if (items.length === 0) return <p className="admin-muted admin-pad">{s.noAnomalies}</p>;
+  return (
+    <div className="admin-list obs-list">
+      <BulkBar
+        selection={selection}
+        actions={actions}
+        hint={s.bulk.anomaliesNone}
+        onSettled={() => queryClient.invalidateQueries({ queryKey: OBSERVABILITY_KEY })}
+      />
+      <AdminTable<AnomalyItem>
+        label={s.anomalies}
+        rows={items}
+        rowKey={itemKey}
+        selection={selection}
+        pickLabel={(item) =>
+          t("core:bulk.pick", {
+            name: `${item.label ?? item.component} — ${s.detectors[item.detector] ?? item.detector}`,
+          })
+        }
+        dense
+        columns={[
+          {
+            key: "what",
+            header: s.component,
+            primary: true,
+            render: (item) => (
+              <span className="services-admin__name">
+                <strong>{item.label ?? item.component}</strong>
+                <span className="admin-muted">{s.detectors[item.detector] ?? item.detector}</span>
+              </span>
+            ),
+          },
+          {
+            key: "severity",
+            header: s.severity,
+            meta: true,
+            render: (item) => (
+              <span className="obs-severity">{s.severities[item.severity] ?? item.severity}</span>
+            ),
+          },
+          {
+            key: "status",
+            header: s.state,
+            meta: true,
+            render: (item) => <StatusLabel state={item.status} />,
+          },
+        ]}
+        actions={(item) =>
+          pending(item) ? (
+            <>
+              <Button
+                variant="ghost"
+                onClick={() => decide.mutate({ id: item.id, decision: "validate" })}
+                title={s.validate}
+              >
+                <Icon name="alert" size={16} />
+                <span className="visually-hidden">{s.validate}</span>
+              </Button>
+              <Button
+                variant="ghost"
+                onClick={() => decide.mutate({ id: item.id, decision: "dismiss" })}
+                title={s.dismiss}
+              >
+                <Icon name="close" size={16} />
+                <span className="visually-hidden">{s.dismiss}</span>
+              </Button>
+            </>
+          ) : null
+        }
+      />
+    </div>
   );
 }
 

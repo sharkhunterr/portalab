@@ -10,6 +10,7 @@ import {
   FormGrid,
   StatusBadge,
 } from "../../../design-system/admin/AdminKit";
+import { type BulkAction, BulkBar, useSelection } from "../../../design-system/admin/Selection";
 import { Button } from "../../../design-system/components/Button";
 import { CheckboxField, TextField } from "../../../design-system/components/Field";
 import { Icon } from "../../../design-system/components/Icon";
@@ -117,55 +118,100 @@ function CreateForm({ running }: { running: boolean }) {
   );
 }
 
+/** An archive deleted through its own route (its row's button or the bulk bar, issue 601). */
+const deleteArchive = (name: string) =>
+  api.DELETE("/api/v1/admin/backups/{name}", { params: { path: { name } } });
+const archiveKey = (a: Archive) => a.name;
+
 function Archives({ archives }: { archives: Archive[] }) {
   const t = useT();
   const format = useFormat();
   const { locale } = useLocaleContext();
   const client = useQueryClient();
+  const selection = useSelection(archives, archiveKey);
+  const refresh = () => client.invalidateQueries({ queryKey: BACKUPS_KEY });
   const remove = useMutation({
-    mutationFn: async (name: string) =>
-      api.DELETE("/api/v1/admin/backups/{name}", { params: { path: { name } } }),
-    onSuccess: () => void client.invalidateQueries({ queryKey: BACKUPS_KEY }),
+    mutationFn: deleteArchive,
+    onSuccess: () => void refresh(),
   });
+  const actions: BulkAction<Archive>[] = [
+    {
+      key: "delete",
+      label: t("admin:backup.delete"),
+      icon: "trash",
+      run: (a) => deleteArchive(a.name),
+      confirm: {
+        title: (count) => t("admin:backup.bulk.deleteTitle", { count }),
+        description: t("admin:backup.bulk.deleteHint"),
+        action: t("admin:backup.bulk.deleteConfirm"),
+      },
+      done: (count) => t("admin:backup.bulk.deleted", { count }),
+    },
+  ];
   if (!archives.length) return <AdminEmpty icon="database" title={t("admin:backup.none")} />;
   return (
-    <AdminTable<Archive>
-      label={t("admin:backup.archives")}
-      rows={archives}
-      rowKey={(a) => a.name}
-      columns={[
-        { key: "name", header: t("admin:backup.name"), primary: true, render: (a) => <code>{a.name}</code> },
-        { key: "date", header: t("admin:backup.date"), render: (a) => format.dateTime(a.modified_at) },
-        { key: "size", header: t("admin:backup.size"), render: (a) => formatBytes(a.bytes, locale) },
-        {
-          key: "actions",
-          header: t("admin:backup.actions"),
-          render: (a) => (
-            <span className="backup-actions">
-              <a
-                className="ds-button ds-button--secondary"
-                href={`/api/v1/admin/backups/${encodeURIComponent(a.name)}/download`}
-                download={a.name}
-              >
-                <Icon name="download" size={16} />
-                {t("admin:backup.download")}
-              </a>
-              <Button
-                variant="ghost"
-                disabled={remove.isPending}
-                onClick={() => {
-                  if (globalThis.confirm(t("admin:backup.deleteConfirm", { name: a.name })))
-                    remove.mutate(a.name);
-                }}
-                aria-label={`${t("admin:backup.delete")} ${a.name}`}
-              >
-                <Icon name="trash" size={16} />
-              </Button>
-            </span>
-          ),
-        },
-      ]}
-    />
+    <div className="admin-list backup-archives">
+      <BulkBar
+        selection={selection}
+        actions={actions}
+        hint={t("admin:backup.bulk.none")}
+        onSettled={refresh}
+      />
+      <AdminTable<Archive>
+        label={t("admin:backup.archives")}
+        rows={archives}
+        rowKey={archiveKey}
+        selection={selection}
+        pickLabel={(a) => t("core:bulk.pick", { name: a.name })}
+        dense
+        columns={[
+          {
+            key: "name",
+            header: t("admin:backup.name"),
+            primary: true,
+            render: (a) => <code className="backup-archives__name">{a.name}</code>,
+          },
+          {
+            key: "date",
+            header: t("admin:backup.date"),
+            meta: true,
+            render: (a) => <span className="backup-archives__fact">{format.dateTime(a.modified_at)}</span>,
+          },
+          {
+            key: "size",
+            header: t("admin:backup.size"),
+            meta: true,
+            align: "end",
+            render: (a) => <span className="backup-archives__fact">{formatBytes(a.bytes, locale)}</span>,
+          },
+        ]}
+        actions={(a) => (
+          <>
+            <a
+              className="ds-button ds-button--ghost"
+              href={`/api/v1/admin/backups/${encodeURIComponent(a.name)}/download`}
+              download={a.name}
+              aria-label={`${t("admin:backup.download")} ${a.name}`}
+              title={t("admin:backup.download")}
+            >
+              <Icon name="download" size={16} />
+            </a>
+            <Button
+              variant="ghost"
+              disabled={remove.isPending}
+              onClick={() => {
+                if (globalThis.confirm(t("admin:backup.deleteConfirm", { name: a.name })))
+                  remove.mutate(a.name);
+              }}
+              aria-label={`${t("admin:backup.delete")} ${a.name}`}
+              title={t("admin:backup.delete")}
+            >
+              <Icon name="trash" size={16} />
+            </Button>
+          </>
+        )}
+      />
+    </div>
   );
 }
 

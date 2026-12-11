@@ -1871,7 +1871,8 @@
   border: 1px solid color-mix(in srgb, var(--rarity-legendary, var(--color-accent-alt)) 45%, transparent);
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--rarity-legendary, var(--color-accent-alt)) 14%, transparent);
-  color: var(--rarity-legendary, var(--color-accent-alt));
+  /* issue 601: the rarity's hue, darkened toward the text so it reads on its tint (WCAG AA) */
+  color: color-mix(in srgb, var(--rarity-legendary, var(--color-accent-alt)) 55%, var(--color-text));
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
   white-space: nowrap;
@@ -2305,4 +2306,114 @@ a.media-tickets__item:hover {
 }
 .widget-row__thumb--poster img {
   border-radius: inherit;
+}
+
+/* issue 601: the team's queue as a compact list */
+.support-toolbar .layout-switch {
+  margin-inline-start: auto;
+}
+.support-table__title {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.support-table__title > a {
+  color: inherit;
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+}
+.support-table__title > a:hover {
+  text-decoration: underline;
+}
+.support-table__sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: normal;
+}
+.support-table__badges {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  gap: var(--space-1);
+  white-space: nowrap;
+}
+.support-table__assignee {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  white-space: nowrap;
+}
+.support-table__assignee[data-unassigned] {
+  color: var(--color-text-muted);
+}
+.support-table__when {
+  white-space: nowrap;
+}
+
+/* issue 601: the feedback as cards or a compact list — the switch at the end of the status tabs' row */
+.feedback-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.feedback-table__who {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+.feedback-table__who > :first-child {
+  flex: none;
+}
+.feedback-table__text {
+  display: grid;
+  flex: 1;
+  min-inline-size: 0;
+}
+.feedback-table__form {
+  overflow-wrap: normal;
+}
+/* one line, cut — never wider than a short sentence (the table keeps room for its other columns) */
+.feedback-table__excerpt {
+  max-inline-size: 34ch;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: normal;
+  overflow-wrap: anywhere;
+}
+.feedback-table__when {
+  white-space: nowrap;
+}
+.feedback-table__badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+@media (min-width: 721px) {
+  /* the wide list: who and what they said keep a good share of the line */
+  .feedback-table__who {
+    min-inline-size: clamp(12rem, 24vw, 22rem);
+  }
+  .feedback-table__form {
+    display: inline-block;
+    min-inline-size: 6rem;
+  }
+}
+@media (max-width: 720px) {
+  /* phones: the name and the words take the line — no avatar */
+  .feedback-table__who > :first-child {
+    display: none;
+  }
 }

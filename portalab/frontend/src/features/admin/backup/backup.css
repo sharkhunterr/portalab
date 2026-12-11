@@ -12,11 +12,16 @@
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
 }
-.backup-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
+/* issue 601: the archives as a list — the name, then its date and size, its icons in a row */
+.backup-archives .admin-table-wrap {
+  position: relative; /* what is positioned in a table scrolling inside its card stays in it */
+}
+.backup-archives .admin-table .admin-table__actions,
+.backup-archives__fact {
+  white-space: nowrap;
+}
+.backup-archives__name {
+  overflow-wrap: anywhere;
 }
 /* the Version page: what runs here, and the reset at the bottom */
 .system-facts {

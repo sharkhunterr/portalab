@@ -7,9 +7,17 @@ import {
   AdminEmpty,
   AdminPage,
   AdminSection,
+  AdminTable,
   AdminTabs,
   StatusBadge,
 } from "../../../design-system/admin/AdminKit";
+import {
+  type BulkAction,
+  BulkBar,
+  LayoutSwitch,
+  useLayoutPreference,
+  useSelection,
+} from "../../../design-system/admin/Selection";
 import { Avatar } from "../../../design-system/components/Avatar";
 import { Button } from "../../../design-system/components/Button";
 import { Icon } from "../../../design-system/components/Icon";
@@ -557,6 +565,164 @@ function FeedbackCards({ items, fieldsOf }: { items: Item[]; fieldsOf: (key: str
   );
 }
 
+const itemKey = (item: Item) => item.id;
+
+function excerptOf(item: Item): string | undefined {
+  return Object.values(item.payload).find((v) => typeof v === "string") as string | undefined;
+}
+
+async function setFeedbackStatus(item: Item, action: "review" | "dismiss") {
+  await api.POST("/api/v1/support/feedback/{feedback_id}/{action}", {
+    params: { path: { feedback_id: item.id, action } },
+  });
+}
+
+/** One feedback opened from the compact list: its conversation and actions, in a dialog. */
+function OpenFeedback({ item, fields }: { item: Item; fields: FieldDef[] }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const name = item.submitter_name ?? t("support:review.someone");
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={setOpen}
+      size="lg"
+      title={`${name} · ${item.form_label ?? item.form_key}`}
+      closeLabel={t("support:admin.close")}
+      trigger={
+        <Button variant="ghost" title={t("support:review.open")}>
+          <Icon name="message" size={16} />
+          <span className="visually-hidden">
+            {t("support:review.open")}: {name} · {item.form_label ?? item.form_key}
+          </span>
+        </Button>
+      }
+    >
+      <Detail item={item} fields={fields} />
+    </Dialog>
+  );
+}
+
+/** Issue 601: the compact list — one line per feedback, a box to tick on each, actions on the ticked ones. */
+function FeedbackTable({ items, fieldsOf }: { items: Item[]; fieldsOf: (key: string) => FieldDef[] }) {
+  const t = useT();
+  const format = useFormat();
+  const client = useQueryClient();
+  const selection = useSelection(items, itemKey);
+  const actions: BulkAction<Item>[] = [
+    {
+      key: "review",
+      icon: "check",
+      label: t("support:review.bulk.review"),
+      applies: (item) => item.status === "new",
+      run: (item) => setFeedbackStatus(item, "review"),
+      done: (count) => t("support:review.bulk.done.review", { count }),
+    },
+    {
+      key: "dismiss",
+      icon: "inbox",
+      label: t("support:review.bulk.dismiss"),
+      applies: (item) => item.status === "new" || item.status === "reviewed",
+      run: (item) => setFeedbackStatus(item, "dismiss"),
+      confirm: {
+        title: (count) => t("support:review.bulk.dismissTitle", { count }),
+        description: t("support:review.bulk.dismissHint"),
+        action: t("support:review.bulk.dismiss"),
+        tone: "primary",
+      },
+      done: (count) => t("support:review.bulk.done.dismiss", { count }),
+    },
+  ];
+  return (
+    <div className="admin-list">
+      <BulkBar
+        selection={selection}
+        actions={actions}
+        hint={t("support:review.bulk.none")}
+        onSettled={() => client.invalidateQueries({ queryKey: [...QUEUE] })}
+      />
+      <AdminTable
+        label={t("support:review.title")}
+        rows={items}
+        rowKey={itemKey}
+        selection={selection}
+        pickLabel={(item) =>
+          t("support:review.bulk.pick", {
+            name: item.submitter_name ?? t("support:review.someone"),
+            form: item.form_label ?? item.form_key,
+          })
+        }
+        dense
+        columns={[
+          {
+            key: "who",
+            header: t("support:review.column.feedback"),
+            primary: true,
+            render: (item) => {
+              const first = excerptOf(item);
+              return (
+                <span className="feedback-table__who">
+                  <Avatar
+                    name={item.submitter_name ?? "?"}
+                    userId={item.submitter_id ?? undefined}
+                    size="sm"
+                    decorative
+                  />
+                  <span className="feedback-table__text">
+                    <strong>{item.submitter_name ?? t("support:review.someone")}</strong>
+                    {first ? <span className="feedback-table__excerpt">{first}</span> : null}
+                  </span>
+                </span>
+              );
+            },
+          },
+          {
+            key: "form",
+            header: t("support:review.column.form"),
+            meta: true,
+            render: (item) => (
+              <span className="feedback-table__form">{item.form_label ?? item.form_key}</span>
+            ),
+          },
+          {
+            key: "when",
+            header: t("support:review.column.when"),
+            meta: true,
+            render: (item) => (
+              <time
+                className="feedback-table__when"
+                dateTime={item.created_at}
+                title={format.dateTime(item.created_at)}
+              >
+                {format.relative((Date.parse(item.created_at) - Date.now()) / 1000)}
+              </time>
+            ),
+          },
+          {
+            key: "status",
+            header: t("support:review.column.status"),
+            meta: true,
+            render: (item) => (
+              <span className="feedback-table__badges">
+                {item.rewards?.length ? (
+                  <span className="reward-badge" title={item.rewards.join(" · ")}>
+                    <Icon name="gift" size={13} />
+                    {item.rewards.length > 1 ? item.rewards.length : item.rewards[0]}
+                  </span>
+                ) : null}
+                <StatusBadge tone={TONE[item.status] ?? "neutral"}>
+                  {t(`support:feedback.status.${item.status}`)}
+                </StatusBadge>
+              </span>
+            ),
+          },
+        ]}
+        actions={(item) => <OpenFeedback item={item} fields={fieldsOf(item.form_key)} />}
+      />
+    </div>
+  );
+}
+
 /** One member's feedback (their admin card), the same cards as the review queue. */
 export function MemberFeedback({ userId }: { userId: string }) {
   const t = useT();
@@ -750,14 +916,15 @@ function RequestsPanel({ forms, items }: { forms: FormRow[]; items: Item[] }) {
 
 /**
  * Feedback review (spec 016 T030/T032; 027 redesign, staff): by status, one card per feedback — who, which
- * form, the answers in words — opened to reply (the member is notified), mark as read, dismiss or convert;
- * the **requests** tab sums each request's answers up (average ratings, choices, latest comments).
+ * form, the answers in words — opened to reply (the member is notified), mark as read, dismiss or convert —,
+ * or (issue 601) a compact list where ticked feedback is marked as read or closed together; the **requests** tab sums each request's answers up (average ratings, choices, latest comments).
  */
 export function ReviewQueue() {
   const t = useT();
   const queue = useQueue();
   const forms = useForms();
   const [status, setStatus] = useState<(typeof STATUSES)[number] | "requests">("new");
+  const [layout, setLayout] = useLayoutPreference("support.feedback");
   const items = queue.data ?? [];
   const fieldsOf = (key: string) => (forms.data ?? []).find((f) => f.key === key)?.fields ?? [];
   const shown = items.filter((i) => status === "all" || i.status === status);
@@ -768,23 +935,26 @@ export function ReviewQueue() {
       title={t("support:review.title")}
       description={t("support:review.subtitle")}
       tabs={
-        <AdminTabs
-          label={t("support:review.title")}
-          current={status}
-          onChange={(next) => setStatus(next as typeof status)}
-          tabs={[
-            ...STATUSES.map((s) => ({
-              key: s,
-              label: t(`support:review.tabs.${s}`),
-              count: s === "all" ? items.length : items.filter((i) => i.status === s).length,
-            })),
-            {
-              key: "requests",
-              label: t("support:review.tabs.requests"),
-              count: requested.filter((f) => phaseOf(f, Date.now()) === "open").length,
-            },
-          ]}
-        />
+        <div className="feedback-filters">
+          <AdminTabs
+            label={t("support:review.title")}
+            current={status}
+            onChange={(next) => setStatus(next as typeof status)}
+            tabs={[
+              ...STATUSES.map((s) => ({
+                key: s,
+                label: t(`support:review.tabs.${s}`),
+                count: s === "all" ? items.length : items.filter((i) => i.status === s).length,
+              })),
+              {
+                key: "requests",
+                label: t("support:review.tabs.requests"),
+                count: requested.filter((f) => phaseOf(f, Date.now()) === "open").length,
+              },
+            ]}
+          />
+          {status === "requests" ? null : <LayoutSwitch value={layout} onChange={setLayout} />}
+        </div>
       }
     >
       {queue.isError ? <FunctionalState state="unauthorized" /> : null}
@@ -793,7 +963,8 @@ export function ReviewQueue() {
       ) : (
         <>
           {queue.data && !shown.length ? <AdminEmpty icon="inbox" title={t("support:review.empty")} /> : null}
-          <FeedbackCards items={shown} fieldsOf={fieldsOf} />
+          {shown.length && layout === "list" ? <FeedbackTable items={shown} fieldsOf={fieldsOf} /> : null}
+          {shown.length && layout === "cards" ? <FeedbackCards items={shown} fieldsOf={fieldsOf} /> : null}
         </>
       )}
     </AdminPage>

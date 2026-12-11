@@ -11,6 +11,7 @@ import {
   FormGrid,
   StatusBadge,
 } from "../../../design-system/admin/AdminKit";
+import { type Selection, useSelection } from "../../../design-system/admin/Selection";
 import { Button } from "../../../design-system/components/Button";
 import { TextField } from "../../../design-system/components/Field";
 import { Icon } from "../../../design-system/components/Icon";
@@ -89,13 +90,32 @@ function LimitsFields({
   );
 }
 
-function Usage({ window, own, fallback }: { window: Window | null; own: Limit; fallback: Limit }) {
+function Usage({
+  window,
+  own,
+  fallback,
+  kind,
+}: {
+  window: Window | null;
+  own: Limit;
+  fallback: Limit;
+  kind: "movie" | "tv";
+}) {
   const t = useT();
   const limit = own.limit ?? fallback.limit;
   const days = own.days ?? fallback.days;
-  if (!limit) return <span>{t("media:quota.unlimited")}</span>;
+  // the kind is the column's header on wide screens; on phones, the details' line names it (issue 601)
+  const what = <span className="quota-admin__kind">{t(`media:quota.kind.${kind}`)}</span>;
+  if (!limit)
+    return (
+      <span className="quota-admin__usage">
+        {what}
+        <span>{t("media:quota.unlimited")}</span>
+      </span>
+    );
   return (
     <span className="quota-admin__usage">
+      {what}
       <strong>{t("media:quotaAdmin.used", { used: window?.used ?? 0, limit })}</strong>
       <small>
         {days ? t("media:quota.every", { days }) : t("media:quota.always")}
@@ -121,9 +141,9 @@ function EditAccount({ account, onSave }: { account: Account; onSave: (limits: L
         <Button
           variant="ghost"
           aria-label={`${t("media:quotaAdmin.edit")} ${account.name ?? account.account}`}
+          title={t("media:quotaAdmin.edit")}
         >
-          <Icon name="pencil" size={16} />
-          {t("media:quotaAdmin.edit")}
+          <Icon name="settings" size={16} />
         </Button>
       }
       title={t("media:quotaAdmin.editTitle", {
@@ -230,12 +250,91 @@ export function RequestQuotaDefaults() {
   );
 }
 
+const accountKey = (row: Account) => row.account;
+const accountName = (row: Account) => row.member?.name ?? row.name ?? row.account;
+
+/**
+ * Issue 601: the bar of the ticked accounts — the same as the kit's ``BulkBar`` (its look, its count, its
+ * result line), but its one action is a form: the same limits for all of them, in one call to the service's
+ * own bulk route. An exempt account takes no limit: it is left out of the count and of the call.
+ */
+function QuotaBulkBar({
+  selection,
+  onApply,
+  pending,
+  result,
+}: {
+  selection: Selection<Account>;
+  onApply: (limits: Limits, accounts: string[]) => Promise<unknown>;
+  pending: boolean;
+  result: string;
+}) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const [limits, setLimits] = useState<Limits>(EMPTY);
+  const chosen = selection.chosen;
+  const takers = chosen.filter((row) => !row.exempt);
+  return (
+    <div className="bulk-bar" data-active={chosen.length > 0 || undefined}>
+      <p className="bulk-bar__count" aria-live="polite">
+        {chosen.length ? t("core:bulk.selected", { count: chosen.length }) : t("admin:quotas.bulk.none")}
+      </p>
+      {chosen.length ? (
+        <div className="bulk-bar__actions">
+          <Dialog
+            open={open}
+            onOpenChange={(next) => {
+              setOpen(next);
+              if (next) setLimits(EMPTY);
+            }}
+            trigger={
+              <Button variant="ghost" disabled={takers.length === 0 || pending}>
+                <Icon name="settings" size={16} />
+                {t("admin:quotas.bulk.set")} · {takers.length}
+              </Button>
+            }
+            title={t("media:quotaAdmin.bulkTitle", { count: takers.length })}
+            description={t("media:quotaAdmin.bulkHint")}
+            closeLabel={t("media:discover.cancel")}
+            footer={
+              <Button
+                disabled={pending}
+                onClick={() => {
+                  // a refusal is told on the page (the accounts stay ticked)
+                  void onApply(
+                    limits,
+                    takers.map((row) => row.account),
+                  )
+                    .catch(() => undefined)
+                    .finally(() => setOpen(false));
+                }}
+              >
+                <Icon name="check" size={16} />
+                {t("media:quotaAdmin.apply")}
+              </Button>
+            }
+          >
+            <LimitsFields value={limits} onChange={setLimits} emptyHint={t("media:quotaAdmin.default")} />
+          </Dialog>
+          <Button variant="ghost" onClick={selection.clear} disabled={pending}>
+            <Icon name="close" size={16} />
+            {t("core:bulk.clear")}
+          </Button>
+        </div>
+      ) : null}
+      <p className="bulk-bar__result" role="status">
+        {result}
+      </p>
+    </div>
+  );
+}
+
 export default function RequestQuotasAdmin() {
   const t = useT();
   const overview = useOverview();
-  const [selected, setSelected] = useState<string[]>([]);
-  const [bulk, setBulk] = useState<Limits>(EMPTY);
   const done = useDone();
+  const accounts = overview.data?.accounts ?? [];
+  const selection = useSelection(accounts, accountKey);
   const saveOne = useMutation({
     mutationFn: async ({ account, limits }: { account: string; limits: Limits }) =>
       (
@@ -247,16 +346,18 @@ export default function RequestQuotasAdmin() {
     onSuccess: done,
   });
   const saveMany = useMutation({
-    mutationFn: async (limits: Limits) =>
-      (await api.PUT("/api/v1/admin/media/quotas/accounts", { body: { ...limits, accounts: selected } }))
-        .data,
+    mutationFn: async ({ limits, accounts: picked }: { limits: Limits; accounts: string[] }) =>
+      (await api.PUT("/api/v1/admin/media/quotas/accounts", { body: { ...limits, accounts: picked } })).data,
     onSuccess: (data) => {
       done(data);
-      setSelected([]);
+      selection.clear(); // on a refusal the accounts stay ticked, to try again
     },
   });
   const data = overview.data;
   const failed = saveOne.isError || saveMany.isError;
+  const changed = saveMany.isSuccess
+    ? t("admin:quotas.bulk.done", { count: saveMany.variables.accounts.length })
+    : "";
   return (
     <AdminPage icon="coins" title={t("media:quotaAdmin.title")} description={t("media:quotaAdmin.pitch")}>
       {overview.isPending ? <FunctionalState state="loading" /> : null}
@@ -275,98 +376,80 @@ export default function RequestQuotasAdmin() {
       {data ? (
         <>
           <RequestQuotaDefaults />
-          {selected.length ? (
-            <AdminSection
-              title={t("media:quotaAdmin.bulkTitle", { count: selected.length })}
-              description={t("media:quotaAdmin.bulkHint")}
-              icon="users"
-            >
-              <LimitsFields value={bulk} onChange={setBulk} emptyHint={t("media:quotaAdmin.default")} />
-              <FormActions>
-                <Button variant="secondary" onClick={() => setSelected([])}>
-                  {t("media:discover.cancel")}
-                </Button>
-                <Button disabled={saveMany.isPending} onClick={() => saveMany.mutate(bulk)}>
-                  <Icon name="check" size={16} />
-                  {t("media:quotaAdmin.apply")}
-                </Button>
-              </FormActions>
-            </AdminSection>
-          ) : null}
           <AdminSection
             title={t("media:quotaAdmin.accounts")}
             description={t("media:quotaAdmin.accountsHint")}
             icon="users"
             flush
           >
-            <AdminTable<Account>
-              label={t("media:quotaAdmin.accounts")}
-              rows={data.accounts}
-              rowKey={(row) => row.account}
-              columns={[
-                {
-                  key: "pick",
-                  header: t("media:quotaAdmin.pick"),
-                  width: "3rem",
-                  render: (row) =>
-                    row.exempt ? null : (
-                      <input
-                        type="checkbox"
-                        aria-label={`${t("media:quotaAdmin.pick")} ${row.name ?? row.account}`}
-                        checked={selected.includes(row.account)}
-                        onChange={(event) =>
-                          setSelected((current) =>
-                            event.target.checked
-                              ? [...current, row.account]
-                              : current.filter((a) => a !== row.account),
-                          )
-                        }
-                      />
+            <div className="admin-list quota-admin__list">
+              {data.accounts.length ? (
+                <QuotaBulkBar
+                  selection={selection}
+                  pending={saveMany.isPending}
+                  result={changed}
+                  onApply={(limits, picked) => saveMany.mutateAsync({ limits, accounts: picked })}
+                />
+              ) : null}
+              <AdminTable<Account>
+                label={t("media:quotaAdmin.accounts")}
+                rows={data.accounts}
+                rowKey={accountKey}
+                selection={selection}
+                pickLabel={(row) => t("core:bulk.pick", { name: accountName(row) })}
+                dense
+                columns={[
+                  {
+                    key: "who",
+                    header: t("media:quotaAdmin.member"),
+                    primary: true,
+                    render: (row) => (
+                      <span className="quota-admin__who">
+                        <strong>{accountName(row)}</strong>
+                        <small>
+                          {row.member
+                            ? row.name
+                            : t("media:quotaAdmin.unlinked", { name: row.name ?? row.account })}
+                        </small>
+                      </span>
                     ),
-                },
-                {
-                  key: "who",
-                  header: t("media:quotaAdmin.member"),
-                  primary: true,
-                  render: (row) => (
-                    <span className="quota-admin__who">
-                      <strong>{row.member?.name ?? row.name ?? row.account}</strong>
-                      <small>
-                        {row.member
-                          ? row.name
-                          : t("media:quotaAdmin.unlinked", { name: row.name ?? row.account })}
-                      </small>
-                    </span>
-                  ),
-                },
-                {
-                  key: "movie",
-                  header: t("media:quota.kind.movie"),
-                  render: (row) =>
-                    row.exempt ? (
-                      <StatusBadge tone="info">{t("media:quotaAdmin.exempt")}</StatusBadge>
-                    ) : (
-                      <Usage window={row.movie} own={row.own.movie} fallback={data.defaults.movie} />
-                    ),
-                },
-                {
-                  key: "tv",
-                  header: t("media:quota.kind.tv"),
-                  render: (row) =>
-                    row.exempt ? null : (
-                      <Usage window={row.tv} own={row.own.tv} fallback={data.defaults.tv} />
-                    ),
-                },
-              ]}
-              actions={(row) =>
-                row.exempt ? null : (
-                  <EditAccount
-                    account={row}
-                    onSave={(limits) => saveOne.mutate({ account: row.account, limits })}
-                  />
-                )
-              }
-            />
+                  },
+                  {
+                    key: "movie",
+                    header: t("media:quota.kind.movie"),
+                    meta: true,
+                    render: (row) =>
+                      row.exempt ? (
+                        <StatusBadge tone="info">{t("media:quotaAdmin.exempt")}</StatusBadge>
+                      ) : (
+                        <Usage
+                          window={row.movie}
+                          own={row.own.movie}
+                          fallback={data.defaults.movie}
+                          kind="movie"
+                        />
+                      ),
+                  },
+                  {
+                    key: "tv",
+                    header: t("media:quota.kind.tv"),
+                    meta: true,
+                    render: (row) =>
+                      row.exempt ? null : (
+                        <Usage window={row.tv} own={row.own.tv} fallback={data.defaults.tv} kind="tv" />
+                      ),
+                  },
+                ]}
+                actions={(row) =>
+                  row.exempt ? null : (
+                    <EditAccount
+                      account={row}
+                      onSave={(limits) => saveOne.mutate({ account: row.account, limits })}
+                    />
+                  )
+                }
+              />
+            </div>
           </AdminSection>
         </>
       ) : null}

@@ -2,7 +2,20 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ChangeEvent, type FormEvent, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/generated/schema";
-import { AdminSection, FormActions, FormGrid, StatusBadge } from "../../design-system/admin/AdminKit";
+import {
+  AdminSection,
+  AdminTable,
+  FormActions,
+  FormGrid,
+  StatusBadge,
+} from "../../design-system/admin/AdminKit";
+import {
+  type BulkAction,
+  BulkBar,
+  LayoutSwitch,
+  useLayoutPreference,
+  useSelection,
+} from "../../design-system/admin/Selection";
 import { Button } from "../../design-system/components/Button";
 import { CheckboxField, SelectField, TextField } from "../../design-system/components/Field";
 import { Icon } from "../../design-system/components/Icon";
@@ -16,7 +29,8 @@ import { sourceIcon } from "./sourceKind";
 
 /**
  * issue 299: the news sources — RSS or Atom feeds (a site's address will do: its feed is found), previewed before
- * they are added, read on their cadence; their latest items, to pin on « À la une » or hide.
+ * they are added, read on their cadence; their latest items, to pin on « À la une » or hide. Issue 601: the
+ * sources as cards or a compact list, where ticked sources are read now or removed together.
  */
 type Source = components["schemas"]["NewsSourceOut"];
 type Preview = components["schemas"]["SourcePreviewOut"];
@@ -197,37 +211,72 @@ function SourceForm({ source, onDone }: { source?: Source; onDone: () => void })
   );
 }
 
-function SourceRow({ source }: { source: Source }) {
+/** Read a source now, through its own route. */
+async function refreshSource(id: string) {
+  await api.POST("/api/v1/admin/news/sources/{source_id}/refresh", { params: { path: { source_id: id } } });
+}
+
+/** Remove a source, through its own route. */
+async function removeSource(id: string) {
+  await api.DELETE("/api/v1/admin/news/sources/{source_id}", { params: { path: { source_id: id } } });
+}
+
+function useSettle() {
+  const client = useQueryClient();
+  return () =>
+    Promise.all([
+      client.invalidateQueries({ queryKey: KEY }),
+      client.invalidateQueries({ queryKey: ["news", "sources"] }),
+    ]);
+}
+
+/** When the source was last read (or that it fails, or was never read). */
+function ReadBadge({ source }: { source: Source }) {
   const t = useT();
   const format = useFormat();
-  const client = useQueryClient();
-  const [editing, setEditing] = useState(false);
-  const [sure, setSure] = useState(false);
-  const refresh = useMutation({
-    mutationFn: async () => {
-      await api.POST("/api/v1/admin/news/sources/{source_id}/refresh", {
-        params: { path: { source_id: source.id } },
-      });
-    },
-    onSettled: () => {
-      void client.invalidateQueries({ queryKey: KEY });
-      void client.invalidateQueries({ queryKey: ["news", "sources"] });
-    },
-  });
-  const remove = useMutation({
-    mutationFn: async () => {
-      await api.DELETE("/api/v1/admin/news/sources/{source_id}", {
-        params: { path: { source_id: source.id } },
-      });
-    },
-    onSettled: () => {
-      void client.invalidateQueries({ queryKey: KEY });
-      void client.invalidateQueries({ queryKey: ["news", "sources"] });
-    },
-  });
   const when = source.last_run_at
     ? format.relative((Date.parse(source.last_run_at) - Date.now()) / 1000)
     : null;
+  if (source.status === "ok")
+    return <StatusBadge tone="ok">{t("news:sources.read", { when: when ?? "" })}</StatusBadge>;
+  if (source.status === "error") return <StatusBadge tone="warn">{t("news:sources.failing")}</StatusBadge>;
+  return <StatusBadge tone="neutral">{t("news:sources.never")}</StatusBadge>;
+}
+
+/** The source's settings, in a dialog: a labelled button (cards) or an icon (the compact list). */
+function EditSource({ source, compact = false }: { source: Source; compact?: boolean }) {
+  const t = useT();
+  const [editing, setEditing] = useState(false);
+  return (
+    <Dialog
+      open={editing}
+      onOpenChange={setEditing}
+      title={source.name}
+      closeLabel={t("news:admin.close")}
+      trigger={
+        <Button variant="ghost" title={compact ? t("news:edit") : undefined}>
+          <Icon name="settings" size={16} />
+          {compact ? (
+            <span className="visually-hidden">
+              {t("news:edit")}: {source.name}
+            </span>
+          ) : (
+            t("news:edit")
+          )}
+        </Button>
+      }
+    >
+      <SourceForm source={source} onDone={() => setEditing(false)} />
+    </Dialog>
+  );
+}
+
+function SourceRow({ source }: { source: Source }) {
+  const t = useT();
+  const settle = useSettle();
+  const [sure, setSure] = useState(false);
+  const refresh = useMutation({ mutationFn: () => refreshSource(source.id), onSettled: settle });
+  const remove = useMutation({ mutationFn: () => removeSource(source.id), onSettled: settle });
   return (
     <li className="news-channel" data-disabled={!source.enabled || undefined}>
       <span className="news-channel__icon" aria-hidden="true">
@@ -241,13 +290,7 @@ function SourceRow({ source }: { source: Source }) {
         ) : null}
       </span>
       <span className="news-channel__badges">
-        {source.status === "ok" ? (
-          <StatusBadge tone="ok">{t("news:sources.read", { when: when ?? "" })}</StatusBadge>
-        ) : source.status === "error" ? (
-          <StatusBadge tone="warn">{t("news:sources.failing")}</StatusBadge>
-        ) : (
-          <StatusBadge tone="neutral">{t("news:sources.never")}</StatusBadge>
-        )}
+        <ReadBadge source={source} />
         <StatusBadge tone="neutral">{t("news:sources.items", { count: source.items })}</StatusBadge>
         {!source.enabled ? <StatusBadge tone="warn">{t("news:channels.disabled")}</StatusBadge> : null}
       </span>
@@ -256,20 +299,7 @@ function SourceRow({ source }: { source: Source }) {
           <Icon name="sync" size={16} />
           {t("news:sources.now")}
         </Button>
-        <Dialog
-          open={editing}
-          onOpenChange={setEditing}
-          title={source.name}
-          closeLabel={t("news:admin.close")}
-          trigger={
-            <Button variant="ghost">
-              <Icon name="settings" size={16} />
-              {t("news:edit")}
-            </Button>
-          }
-        >
-          <SourceForm source={source} onDone={() => setEditing(false)} />
-        </Dialog>
+        <EditSource source={source} />
         <Button
           variant="ghost"
           onClick={() => (sure ? remove.mutate() : setSure(true))}
@@ -281,6 +311,107 @@ function SourceRow({ source }: { source: Source }) {
         </Button>
       </span>
     </li>
+  );
+}
+
+const sourceKey = (s: Source) => s.id;
+
+/** Issue 601: the compact list — one line per source, a box to tick on each, actions on the ticked ones. */
+function SourceTable({ sources }: { sources: Source[] }) {
+  const t = useT();
+  const settle = useSettle();
+  const selection = useSelection(sources, sourceKey);
+  const refresh = useMutation({ mutationFn: (id: string) => refreshSource(id), onSettled: settle });
+  const actions: BulkAction<Source>[] = [
+    {
+      key: "refresh",
+      icon: "sync",
+      label: t("news:sources.now"),
+      run: (s) => refreshSource(s.id),
+      done: (count) => t("news:sources.bulk.done.refresh", { count }),
+    },
+    {
+      key: "delete",
+      icon: "trash",
+      label: t("news:delete"),
+      run: (s) => removeSource(s.id),
+      confirm: {
+        title: (count) => t("news:sources.bulk.deleteTitle", { count }),
+        description: t("news:sources.bulk.deleteHint"),
+        action: t("news:sources.bulk.deleteConfirm"),
+      },
+      done: (count) => t("news:sources.bulk.done.delete", { count }),
+    },
+  ];
+  return (
+    <div className="admin-list news-sources__list">
+      <BulkBar
+        selection={selection}
+        actions={actions}
+        hint={t("news:sources.bulk.none")}
+        onSettled={settle}
+      />
+      <AdminTable
+        label={t("news:sources.title")}
+        rows={sources}
+        rowKey={sourceKey}
+        selection={selection}
+        pickLabel={(s) => t("news:admin.bulk.pick", { title: s.name })}
+        dense
+        columns={[
+          {
+            key: "name",
+            header: t("news:sources.name"),
+            primary: true,
+            render: (s) => (
+              <span className="news-source-table__name" data-disabled={!s.enabled || undefined}>
+                <Icon name={sourceIcon(s.kind)} size={16} />
+                <span className="news-source-table__text">
+                  <span>{s.name}</span>
+                  <span className="news-source-table__url">{s.url}</span>
+                </span>
+              </span>
+            ),
+          },
+          {
+            key: "read",
+            header: t("news:sources.column.read"),
+            meta: true,
+            render: (s) => (
+              <span className="news-source-table__badges">
+                <ReadBadge source={s} />
+                {!s.enabled ? <StatusBadge tone="warn">{t("news:channels.disabled")}</StatusBadge> : null}
+              </span>
+            ),
+          },
+          {
+            key: "items",
+            header: t("news:sources.column.items"),
+            align: "end",
+            phone: "hide", // a phone's line keeps the name and whether it is read
+            render: (s) => (
+              <span className="news-source-table__items">{t("news:sources.items", { count: s.items })}</span>
+            ),
+          },
+        ]}
+        actions={(s) => (
+          <>
+            <Button
+              variant="ghost"
+              title={t("news:sources.now")}
+              disabled={refresh.isPending && refresh.variables === s.id}
+              onClick={() => refresh.mutate(s.id)}
+            >
+              <Icon name="sync" size={16} />
+              <span className="visually-hidden">
+                {t("news:sources.now")}: {s.name}
+              </span>
+            </Button>
+            <EditSource source={s} compact />
+          </>
+        )}
+      />
+    </div>
   );
 }
 
@@ -341,6 +472,7 @@ export function SourcesPanel() {
   const t = useT();
   const client = useQueryClient();
   const sources = useSources();
+  const [layout, setLayout] = useLayoutPreference("news.sources");
   const [adding, setAdding] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const importing = useMutation({
@@ -409,11 +541,20 @@ export function SourcesPanel() {
             action={{ label: t("news:sources.new"), onSelect: () => setAdding(true) }}
           />
         ) : null}
-        <ul className="news-channels">
-          {(sources.data ?? []).map((source) => (
-            <SourceRow key={source.id} source={source} />
-          ))}
-        </ul>
+        {sources.data?.length ? (
+          <div className="news-sources__tools">
+            <p className="admin-muted">{t("news:sources.count", { count: sources.data.length })}</p>
+            <LayoutSwitch value={layout} onChange={setLayout} />
+          </div>
+        ) : null}
+        {sources.data?.length && layout === "list" ? <SourceTable sources={sources.data} /> : null}
+        {sources.data?.length && layout === "cards" ? (
+          <ul className="news-channels">
+            {sources.data.map((source) => (
+              <SourceRow key={source.id} source={source} />
+            ))}
+          </ul>
+        ) : null}
       </AdminSection>
       <SuggestionsPanel />
       <LatestItems />

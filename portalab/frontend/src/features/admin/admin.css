@@ -267,16 +267,55 @@
   overflow: hidden;
   max-inline-size: 28rem;
 }
-.obs-resolve {
-  display: inline-flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--space-2);
-  text-align: start;
+/* issue 601: the events' quarantine as a list — the type, then why, the icons in a row */
+.events-quarantine .admin-table .admin-table__actions,
+.events-quarantine .status-badge,
+.events-quarantine__type {
+  white-space: nowrap;
 }
-.obs-resolve .ds-field {
-  min-inline-size: 10rem;
+@media (min-width: 721px) {
+  /* Chromium breaks at a <wbr> even in nowrap: the dots' break points only on phones */
+  .events-quarantine__type wbr,
+  .runtime-failed__job code wbr {
+    display: none;
+  }
+}
+.events-quarantine__detail {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+@media (max-width: 720px) {
+  .events-quarantine__type {
+    white-space: normal;
+  }
+}
+/* issue 601: errors and anomalies as lists — one line each, the icons in a row */
+.obs-list .admin-table .admin-table__actions {
+  white-space: nowrap;
+}
+.obs-list .status-badge,
+.obs-severity {
+  white-space: nowrap;
+}
+.obs-list .obs-message {
+  min-inline-size: 9rem;
+}
+.obs-error__message {
+  display: none;
+}
+@media (max-width: 720px) {
+  .obs-list .services-admin__name {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  .obs-error__message {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    margin-block-start: var(--space-1);
+    font-weight: var(--font-weight-regular, 400);
+  }
 }
 .obs-trend {
   display: flex;
@@ -352,6 +391,75 @@
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
+}
+/* issue 601: the members' list — one line per member, its icons in a row, the links issued together */
+.members-list .admin-table .admin-table__actions {
+  white-space: nowrap;
+}
+.members-table__name {
+  min-inline-size: 10rem;
+}
+.members-table__name .admin-muted {
+  overflow-wrap: anywhere; /* a long e-mail breaks; the name keeps its 10rem */
+}
+/* issue 601: a table wider than its card scrolls inside it — what is positioned in it too (the hidden names of
+   its icon buttons and of its actions' header), never the page */
+.members-list .admin-table-wrap,
+.obs-list .admin-table-wrap,
+.runtime-failed .admin-table-wrap,
+.events-quarantine .admin-table-wrap,
+.quota-admin__list .admin-table-wrap {
+  position: relative;
+}
+@media (min-width: 721px) and (max-width: 1100px) {
+  /* tablets: the joining date (on the member's card) leaves its room to the name */
+  .members-list .admin-table tr > :nth-child(4) {
+    display: none;
+  }
+  /* tablets: tighter columns, so a list fits its card */
+  .members-list .admin-table[data-dense] th,
+  .members-list .admin-table[data-dense] td,
+  .obs-list .admin-table[data-dense] th,
+  .obs-list .admin-table[data-dense] td,
+  .events-quarantine .admin-table[data-dense] th,
+  .events-quarantine .admin-table[data-dense] td,
+  .quota-admin__list .admin-table[data-dense] th,
+  .quota-admin__list .admin-table[data-dense] td {
+    padding-inline: var(--space-2);
+  }
+}
+.members-table__when {
+  white-space: nowrap;
+}
+.members-table__refused {
+  display: inline-flex;
+  vertical-align: middle;
+  color: var(--state-error-fg);
+}
+.members-links {
+  display: grid;
+  gap: var(--space-4);
+}
+@media (max-width: 720px) {
+  /* phones: the member on the whole first line, the state and the icons share the second */
+  .members-list .admin-table[data-dense] td[data-primary] {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  .members-list .admin-table[data-dense] td.admin-table__meta {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .members-list .admin-table[data-dense] td.admin-table__actions {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .members-list .member-cell .ds-avatar {
+    display: none; /* decorative: the name has the room */
+  }
+  .members-table__name {
+    min-inline-size: 0;
+  }
 }
 .member-roles {
   display: grid;
@@ -1000,6 +1108,30 @@
   margin: 0;
   color: var(--color-accent-alt);
 }
+/* issue 601: the accounts as a list — on phones, each kind's use on the details' line, named */
+.quota-admin__kind {
+  display: none;
+}
+.quota-admin__list .admin-table .admin-table__actions,
+.quota-admin__list .status-badge,
+.quota-admin__list .quota-admin__usage small {
+  white-space: nowrap;
+}
+@media (max-width: 720px) {
+  .admin-table__meta .quota-admin__usage {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1);
+  }
+  .admin-table__meta .quota-admin__kind {
+    display: inline;
+    color: var(--color-text-muted);
+  }
+  .admin-table__meta .quota-admin__usage small {
+    display: none; /* the period: in the account's limits */
+  }
+}
 
 /* #4: members' requests to decide — poster, what and who, then the decision */
 .moderation-list {
@@ -1065,6 +1197,62 @@
   }
   .moderation-item__actions > * {
     flex: 1;
+  }
+}
+
+/* issue 601: the requests as a compact list — the switch above, one line per request */
+.moderation-tools {
+  justify-content: flex-start;
+  margin-block-end: var(--space-2);
+}
+/* the hidden labels of a wide table's buttons stay inside its scroller (never widen the page) */
+.moderation-requests .admin-table-wrap {
+  position: relative;
+}
+@media (min-width: 721px) {
+  /* every row as tall as one with its two buttons: the lines line up */
+  .moderation-requests .admin-table tbody td {
+    block-size: 2.75rem;
+  }
+}
+.moderation-table__title {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+  overflow-wrap: break-word;
+}
+.moderation-table__title a {
+  color: inherit;
+}
+.moderation-table__facts,
+.moderation-table__date {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: 400;
+  white-space: nowrap;
+}
+.moderation-table__kind {
+  white-space: nowrap;
+}
+.moderation-table__who {
+  display: inline-block;
+  max-inline-size: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+@media (min-width: 721px) and (max-width: 1100px) {
+  /* a tablet: tighter cells, and the day asked goes (the cards still say it) — the title keeps its room */
+  .moderation-requests .admin-table :is(th, td) {
+    padding-inline: var(--space-2);
+  }
+  .moderation-requests .admin-table :is(th, td):nth-child(6) {
+    display: none;
+  }
+  .moderation-table__who {
+    max-inline-size: 9rem;
   }
 }
 
@@ -1431,6 +1619,25 @@ code.provider-setup__value {
 }
 .runtime-stopped {
   margin-block-start: var(--space-3);
+}
+/* issue 601: the failed jobs as a list — the job and its error, then its state, its icons in a row */
+.runtime-failed .admin-table .admin-table__actions,
+.runtime-failed__when {
+  white-space: nowrap;
+}
+.runtime-failed__job {
+  min-inline-size: 0;
+}
+.runtime-failed__job code {
+  overflow-wrap: break-word;
+}
+@media (max-width: 720px) {
+  .runtime-failed__job .runtime-error {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
 }
 .runtime-stopped summary {
   cursor: pointer;

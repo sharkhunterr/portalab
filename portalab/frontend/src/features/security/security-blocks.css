@@ -1,0 +1,13 @@
+/* issue 601: the intrusion guard's blocks as a list — who, then what, why and for how long */
+.security-blocks__who {
+  overflow-wrap: anywhere;
+}
+.security-blocks__left {
+  white-space: nowrap;
+}
+/* phones: the row's lift is its icon (its name stays on the button), the target keeps the room */
+@media (max-width: 720px) {
+  .security-blocks__lift {
+    display: none;
+  }
+}

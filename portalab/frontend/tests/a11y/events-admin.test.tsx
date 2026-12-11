@@ -55,7 +55,8 @@ describe("events admin", () => {
     };
     const { container } = render(withClient(<EventsAdmin />));
     expect(await screen.findByText("rewards")).toBeInTheDocument();
-    expect(await screen.findByText("unknown_type")).toBeInTheDocument();
+    // issue 601: the reason also on the phones' details line (hidden from assistive technologies)
+    expect((await screen.findAllByText("unknown_type")).length).toBeGreaterThan(0);
     fireEvent.change(screen.getByLabelText("Projection"), { target: { value: "scores" } });
     fireEvent.click(screen.getByRole("button", { name: "Rebuild" }));
     fireEvent.click(await screen.findByRole("button", { name: "Confirm the rebuild" }));

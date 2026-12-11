@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import {
@@ -21,11 +22,19 @@ import {
   AdminGrid,
   AdminPage,
   AdminSection,
+  AdminTable,
   AdminTabs,
   SearchBox,
   StatusBadge,
   type Tone,
 } from "../../../design-system/admin/AdminKit";
+import {
+  type BulkAction,
+  BulkBar,
+  LayoutSwitch,
+  useLayoutPreference,
+  useSelection,
+} from "../../../design-system/admin/Selection";
 import { Button } from "../../../design-system/components/Button";
 import { Icon } from "../../../design-system/components/Icon";
 import { FunctionalState } from "../../../design-system/state/FunctionalState";
@@ -58,8 +67,9 @@ import { Poster, SoonList } from "./SoonList";
  * My requests (027 — after Telemetra's « Demandes » tab). Overview: the funnel of my requests (ring), how many
  * I actually watched, films vs series, my rank among requesters (anonymous), requests over time against the
  * previous period, the community's most watched requested titles, the genres I request against the genres I
- * watch. List: every request with its poster, state and dates (cancel while pending). Coming soon: what is
- * downloading or importing (with progress), and what has a release date.
+ * watch. List: every request with its poster, state and dates (cancel while pending) — as cards or (issue 601)
+ * a compact list, where ticked pending requests are cancelled together. Coming soon: what is downloading or
+ * importing (with progress), and what has a release date.
  */
 const TABS = ["list", "soon"] as const;
 const PERIODS = ["30d", "90d", "365d", "all"] as const;
@@ -429,11 +439,27 @@ const STAGE_TONE: Record<string, "ok" | "info" | "warn" | "bad" | "neutral"> = {
   cancelled: "neutral",
 };
 
+/** Where the request stands, in the words of the title's journey (else its state). */
+function StageBadge({ card }: { card: RequestCard }) {
+  const t = useT();
+  const format = useFormat();
+  const group = GROUP_OF[card.state] ?? "pending";
+  return (
+    <StatusBadge tone={STAGE_TONE[card.stage ?? ""] ?? TONE[group] ?? "neutral"}>
+      {card.stage
+        ? t(`media:myRequests.stage.${card.stage}`, {
+            percent: Math.round((card.progress ?? 0) * 100),
+            date: card.at ? format.date(card.at.slice(0, 10), "medium") : "",
+          })
+        : t(`media:requests.state.${card.state}`)}
+    </StatusBadge>
+  );
+}
+
 function RequestRow({ card }: { card: RequestCard }) {
   const t = useT();
   const format = useFormat();
   const { cancel } = useRequestActions();
-  const group = GROUP_OF[card.state] ?? "pending";
   const body = (
     <>
       <Poster card={card} size="sm" />
@@ -463,14 +489,7 @@ function RequestRow({ card }: { card: RequestCard }) {
       ) : (
         <span className="requests-row__link">{body}</span>
       )}
-      <StatusBadge tone={STAGE_TONE[card.stage ?? ""] ?? TONE[group] ?? "neutral"}>
-        {card.stage
-          ? t(`media:myRequests.stage.${card.stage}`, {
-              percent: Math.round((card.progress ?? 0) * 100),
-              date: card.at ? format.date(card.at.slice(0, 10), "medium") : "",
-            })
-          : t(`media:requests.state.${card.state}`)}
-      </StatusBadge>
+      <StageBadge card={card} />
       {card.state === "pending" ? (
         <Button variant="ghost" onClick={() => cancel.mutate(card.request_id)}>
           {t("media:requests.cancel")}
@@ -481,9 +500,112 @@ function RequestRow({ card }: { card: RequestCard }) {
   );
 }
 
+const requestKey = (card: RequestCard) => card.request_id;
+
+/** Issue 601: my requests as a compact list — tick the pending ones to cancel them together. */
+function RequestTable({ cards }: { cards: RequestCard[] }) {
+  const t = useT();
+  const format = useFormat();
+  const client = useQueryClient();
+  const { cancel } = useRequestActions();
+  const selection = useSelection(cards, requestKey);
+  const actions: BulkAction<RequestCard>[] = [
+    {
+      key: "cancel",
+      icon: "blocked",
+      label: t("media:requests.cancel"),
+      applies: (card) => card.state === "pending",
+      run: (card) => cancel.mutateAsync(card.request_id),
+      confirm: {
+        title: (count) => t("media:myRequests.bulk.cancelTitle", { count }),
+        description: t("media:myRequests.bulk.cancelHint"),
+        action: t("media:myRequests.bulk.cancelConfirm"),
+      },
+      done: (count) => t("media:myRequests.bulk.done.cancel", { count }),
+    },
+  ];
+  return (
+    <div className="admin-list requests-list">
+      <BulkBar
+        selection={selection}
+        actions={actions}
+        hint={t("media:myRequests.bulk.none")}
+        onSettled={() => client.invalidateQueries({ queryKey: ["media"] })}
+      />
+      <AdminTable
+        label={t("media:myRequests.list")}
+        rows={cards}
+        rowKey={requestKey}
+        selection={selection}
+        pickLabel={(card) => t("media:myRequests.bulk.pick", { title: card.title })}
+        dense
+        columns={[
+          {
+            key: "title",
+            header: t("media:myRequests.column.title"),
+            primary: true,
+            render: (card) =>
+              card.route || card.sheet ? (
+                <Link className="requests-table__title" to={(card.route ?? card.sheet) as string}>
+                  {card.title}
+                </Link>
+              ) : (
+                <span className="requests-table__title">{card.title}</span>
+              ),
+          },
+          {
+            key: "kind",
+            header: t("media:myRequests.column.kind"),
+            meta: true,
+            render: (card) => (
+              <span className="requests-table__kind">
+                {[t(`media:kind.${card.kind}`), card.details?.platform ?? card.details?.edition]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
+            ),
+          },
+          {
+            key: "requested",
+            header: t("media:myRequests.column.requested"),
+            meta: true,
+            render: (card) => (
+              <time className="requests-table__date" dateTime={card.requested_at}>
+                {format.date(card.requested_at)}
+              </time>
+            ),
+          },
+          {
+            key: "state",
+            header: t("media:myRequests.column.state"),
+            meta: true,
+            render: (card) => <StageBadge card={card} />,
+          },
+        ]}
+        actions={(card) =>
+          card.state === "pending" ? (
+            <Button
+              variant="ghost"
+              title={t("media:requests.cancel")}
+              disabled={cancel.isPending && cancel.variables === card.request_id}
+              onClick={() => cancel.mutate(card.request_id)}
+            >
+              <Icon name="blocked" size={16} />
+              <span className="visually-hidden">
+                {t("media:requests.cancel")}: {card.title}
+              </span>
+            </Button>
+          ) : null
+        }
+      />
+    </div>
+  );
+}
+
 function List() {
   const t = useT();
   const list = useRequestList();
+  const [layout, setLayout] = useLayoutPreference("media.requests");
   const [group, setGroup] = useState("all");
   const [query, setQuery] = useState("");
   if (list.isPending) return <FunctionalState state="loading" />;
@@ -499,17 +621,22 @@ function List() {
     <AdminSection title={t("media:myRequests.list")} icon="list" flush>
       <div className="config-toolbar">
         <SearchBox label={t("media:myRequests.search")} value={query} onChange={setQuery} />
-        <AdminTabs
-          label={t("media:myRequests.list")}
-          current={group}
-          onChange={setGroup}
-          tabs={[
-            { key: "all", label: t("media:insights.categories.all"), count: all.length },
-            ...GROUPS.map((g) => ({ key: g, label: t(`media:myRequests.group.${g}`), count: count(g) })),
-          ]}
-        />
+        <div className="requests-filters">
+          <AdminTabs
+            label={t("media:myRequests.list")}
+            current={group}
+            onChange={setGroup}
+            tabs={[
+              { key: "all", label: t("media:insights.categories.all"), count: all.length },
+              ...GROUPS.map((g) => ({ key: g, label: t(`media:myRequests.group.${g}`), count: count(g) })),
+            ]}
+          />
+          <LayoutSwitch value={layout} onChange={setLayout} />
+        </div>
       </div>
-      {shown.length ? (
+      {shown.length && layout === "list" ? (
+        <RequestTable cards={shown} />
+      ) : shown.length ? (
         <ul className="requests-rows">
           {shown.map((card) => (
             <RequestRow key={card.request_id} card={card} />

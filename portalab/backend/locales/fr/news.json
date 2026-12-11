@@ -466,5 +466,14 @@
   "admin.bulk.done.archive": "{count, plural, =0 {Rien n'a été archivé} one {# actualité archivée} other {# actualités archivées}}",
   "admin.bulk.done.restore": "{count, plural, =0 {Rien n'a été restauré} one {# actualité restaurée} other {# actualités restaurées}}",
   "admin.bulk.done.delete": "{count, plural, =0 {Rien n'a été supprimé} one {# actualité supprimée} other {# actualités supprimées}}",
-  "admin.bulk.failed": "{count, plural, one {# échec (toujours sélectionnée)} other {# échecs (toujours sélectionnées)}}"
+  "admin.bulk.failed": "{count, plural, one {# échec (toujours sélectionnée)} other {# échecs (toujours sélectionnées)}}",
+  "sources.count": "{count, plural, one {# source} other {# sources}}",
+  "sources.column.read": "Dernière lecture",
+  "sources.column.items": "Articles",
+  "sources.bulk.none": "Coche des sources pour en lire ou en supprimer plusieurs à la fois.",
+  "sources.bulk.deleteTitle": "{count, plural, one {Supprimer # source ?} other {Supprimer # sources ?}}",
+  "sources.bulk.deleteHint": "Les sources sélectionnées ne sont plus lues et leurs articles quittent « À la une » et les pages des titres. C'est définitif.",
+  "sources.bulk.deleteConfirm": "Supprimer définitivement",
+  "sources.bulk.done.refresh": "{count, plural, =0 {Rien n'a été lu} one {# source lue} other {# sources lues}}",
+  "sources.bulk.done.delete": "{count, plural, =0 {Rien n'a été supprimé} one {# source supprimée} other {# sources supprimées}}"
 }

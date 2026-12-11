@@ -490,3 +490,70 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* issue 601: my requests as cards or a compact list — the switch at the end of the groups' row */
+.requests-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.requests-list {
+  padding: var(--space-2) var(--space-3) var(--space-3);
+}
+.requests-table__title {
+  color: inherit;
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+a.requests-table__title:hover {
+  text-decoration: underline;
+}
+.requests-table__date {
+  white-space: nowrap;
+}
+.requests-table__kind {
+  overflow-wrap: normal;
+}
+@media (min-width: 721px) {
+  /* every line as tall, with or without its « cancel » */
+  .requests-list .admin-table tbody td {
+    block-size: 2.75rem;
+  }
+}
+@media (max-width: 720px) {
+  .requests-list {
+    padding-inline: var(--space-2);
+  }
+  /* the cards on a phone: the title on its own line, where it stands and « cancel » under it */
+  .requests-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: var(--space-1);
+    padding-inline: var(--space-3);
+  }
+  .requests-row > a,
+  .requests-row__link {
+    grid-column: 1 / -1;
+  }
+  .requests-row > .status-badge {
+    justify-self: start;
+    margin-inline-start: calc(3rem + var(--space-3)); /* under the title, past the poster */
+  }
+  .requests-row > .ds-button {
+    min-block-size: 2.25rem;
+    padding-inline: var(--space-3);
+  }
+}
+/* the rows line up with the section's toolbar (the administration's lists are indented, not these) */
+.admin-section .admin-section__body > ul.requests-rows:not(.admin-list) {
+  padding-inline-start: 0;
+}
+@media (min-width: 721px) {
+  /* the title keeps a good share of the wide list; the kind wraps if it must */
+  .requests-table__title {
+    display: inline-block;
+    min-inline-size: clamp(8rem, 16vw, 24rem);
+  }
+}

@@ -539,8 +539,12 @@
   border-radius: var(--radius-lg);
   background: var(--color-surface);
 }
+/* issue 601: a disabled one is told by its badge and a dimmed icon — its text keeps its contrast */
 .news-channel[data-disabled] {
-  opacity: 0.6;
+  border-style: dashed;
+}
+.news-channel[data-disabled] .news-channel__icon {
+  opacity: 0.5;
 }
 .news-channel__icon {
   display: grid;
@@ -896,4 +900,86 @@
 .news-admin__status,
 .news-table__date {
   white-space: nowrap;
+}
+
+/* issue 601: the external sources as cards or a compact list */
+/* the cards line up with the rest of the section (the administration's lists are indented, not these) */
+.admin-section .admin-section__body > ul.news-channels:not(.admin-list) {
+  padding-inline-start: 0;
+}
+.news-sources__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-block-end: var(--space-3);
+}
+.news-sources__tools p {
+  margin: 0;
+}
+.news-source-table__name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+.news-source-table__name > .ds-icon,
+.news-source-table__name > svg {
+  flex: none;
+  color: var(--color-accent);
+}
+.news-source-table__name[data-disabled] > .ds-icon {
+  opacity: 0.5;
+}
+.news-source-table__text {
+  display: grid;
+  min-inline-size: 0;
+  font-weight: var(--font-weight-semibold);
+}
+.news-source-table__text > span {
+  overflow-wrap: anywhere;
+}
+/* the address on one line, cut where it must (it never widens the table) */
+.news-source-table__url {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  word-break: break-all;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: normal;
+}
+.news-source-table__badges {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  gap: var(--space-1);
+}
+.news-source-table__items {
+  white-space: nowrap;
+}
+@media (max-width: 720px) {
+  /* phones: the name takes the width — no kind icon, the two icons tight */
+  .news-source-table__name > .ds-icon {
+    display: none;
+  }
+  .news-sources__list .admin-table td.admin-table__actions {
+    gap: 0;
+  }
+  .news-sources__list .admin-table td.admin-table__actions > * {
+    margin: 0;
+  }
+  .news-source-table__badges {
+    flex-wrap: wrap;
+  }
+  /* the address stays in the cards and the wide list: a phone's line keeps the name and its state */
+  .news-source-table__url {
+    display: none;
+  }
+  /* the cards' three actions on one line */
+  .news-source__actions .ds-button {
+    padding-inline: var(--space-3);
+  }
 }

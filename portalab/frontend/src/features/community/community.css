@@ -794,3 +794,46 @@
   color: var(--color-text);
   text-decoration: none;
 }
+
+/* issue 601: the moderation queue as a compact list — one line per proposal */
+.moderation-proposals__title {
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: break-word;
+}
+.moderation-proposals__kind,
+.moderation-proposals__date {
+  white-space: nowrap;
+}
+.moderation-proposals__date {
+  color: var(--color-text-muted);
+}
+.moderation-proposals__who {
+  display: inline-block;
+  max-inline-size: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+/* the hidden labels of a wide table's buttons stay inside its scroller (never widen the page) */
+.moderation-proposals .admin-table-wrap {
+  position: relative;
+}
+@media (min-width: 721px) and (max-width: 1100px) {
+  /* a tablet: tighter cells, and the day sent goes — the title keeps its room */
+  .moderation-proposals .admin-table :is(th, td) {
+    padding-inline: var(--space-2);
+  }
+  .moderation-proposals .admin-table :is(th, td):nth-child(5) {
+    display: none;
+  }
+  .moderation-proposals__who {
+    max-inline-size: 9rem;
+  }
+}
+@media (max-width: 720px) {
+  /* phones: the kind and who on the one line of details */
+  .moderation-proposals__who {
+    max-inline-size: 7rem;
+  }
+}

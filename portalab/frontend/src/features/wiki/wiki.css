@@ -506,3 +506,43 @@
     max-inline-size: 80ch;
   }
 }
+
+/* issue 601: the administration's list of pages — tick several, act on them together */
+.wiki-admin__list {
+  padding: var(--space-2) var(--space-3) var(--space-3);
+}
+.wiki-admin__name {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+.wiki-admin__path {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: normal;
+}
+@media (max-width: 720px) {
+  .wiki-admin__list {
+    padding-inline: var(--space-2);
+  }
+  /* phones: the three icons side by side, tight, so the title keeps the width */
+  .wiki-admin__list .admin-table td.admin-table__actions {
+    gap: 0;
+  }
+  .wiki-admin__list .admin-table td.admin-table__actions > * {
+    margin: 0;
+  }
+  /* the history stays one tap away on the page itself: the title keeps the room */
+  .wiki-admin__history {
+    display: none;
+  }
+  .wiki-admin__path {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+  }
+}

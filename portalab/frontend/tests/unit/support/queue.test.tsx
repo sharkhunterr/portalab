@@ -70,7 +70,7 @@ afterEach(cleanup);
 describe("the support queue", () => {
   it("counts the states still to handle on their tabs", async () => {
     renderQueue();
-    const states = await screen.findByRole("group");
+    const states = await screen.findByRole("group", { name: "State" }); // issue 601: the display switch is a group too
     expect(await within(states).findByText("4")).toBeTruthy();
     expect(within(states).getByText("1")).toBeTruthy();
     expect(within(states).queryByText("9")).toBeNull(); // closed tickets carry no badge
