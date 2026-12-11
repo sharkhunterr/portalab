@@ -199,9 +199,13 @@ class OidcService:
             self._discovery[issuer] = metadata
         return self._discovery[issuer]
 
-    async def start(self, redirect_uri: str, next_path: str | None, *, confirm: bool = False) -> str:
+    async def start(
+        self, redirect_uri: str, next_path: str | None, *, confirm: bool = False, silent: bool = False
+    ) -> str:
         """The provider's address to send the browser to — ``confirm`` (issue 280): the provider asks its
-        member to sign in again, so the session opened proves who holds it."""
+        member to sign in again, so the session opened proves who holds it. ``silent`` (issue 598): the
+        direct sign-on only asks whether the browser is signed in there (``prompt=none``) — never its form;
+        not signed in, the provider answers ``login_required`` and the member stays on the portal's page."""
         config = await self.settings()
         if not config.ready:
             raise Unavailable("The single sign-on is not set up.", code="auth.sso_disabled")
@@ -236,6 +240,8 @@ class OidcService:
         }
         if confirm:
             asked |= {"prompt": "login", "max_age": "0"}
+        elif silent:
+            asked["prompt"] = "none"
         query = urlencode(asked)
         return f"{metadata['authorization_endpoint']}?{query}"
 

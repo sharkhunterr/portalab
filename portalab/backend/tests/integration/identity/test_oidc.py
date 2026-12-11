@@ -343,3 +343,34 @@ def test_the_provider_address_is_taken_as_pasted() -> None:
     ):
         assert issuer_of(pasted) == issuer
     assert issuer_of(None) == ""
+
+
+async def test_the_direct_sign_on_only_asks_whether_the_browser_is_signed_in_there(
+    module: IdentityModule,
+) -> None:
+    """Issue 598: the direct sign-on asks with ``prompt=none`` (never the provider's form); a confirmation
+    still asks to sign in again; a sign-on from the button asks nothing special."""
+    provider = Provider()
+    ready(module, provider)
+    silent = parse_qs(urlparse(await module.oidc.start(REDIRECT, "/", silent=True)).query)
+    assert silent["prompt"] == ["none"]
+    confirm = parse_qs(urlparse(await module.oidc.start(REDIRECT, "/", confirm=True, silent=True)).query)
+    assert confirm["prompt"] == ["login"]
+    assert "prompt" not in parse_qs(urlparse(await module.oidc.start(REDIRECT, "/")).query)
+
+
+@pytest.mark.parametrize(
+    ("answer", "landing"),
+    [
+        ("login_required", "/login?sso=none"),
+        ("interaction_required", "/login?sso=none"),
+        ("access_denied", "/login?sso=failed"),
+    ],
+)
+async def test_back_from_a_silent_try_with_nobody_signed_in_shows_the_button(
+    client: httpx.AsyncClient, answer: str, landing: str
+) -> None:
+    """Issue 598: nobody signed in at the provider — the sign-in page, quietly (no error, no new try); a
+    real refusal still says so."""
+    response = await client.get("/api/v1/auth/oidc/callback", params={"error": answer, "state": "s"})
+    assert response.status_code == 302 and response.headers["location"] == landing

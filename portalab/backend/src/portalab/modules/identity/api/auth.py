@@ -114,6 +114,12 @@ def _forget_sso(response: Response) -> None:
     response.delete_cookie(PLAIN_SSO_COOKIE, path="/", httponly=True, samesite="lax")
 
 
+# issue 598: what a provider answers a silent try when its member must act (sign in, choose, consent)
+SILENT_REFUSALS = frozenset(
+    {"login_required", "interaction_required", "consent_required", "account_selection_required"}
+)
+
+
 def _callback(request: Request) -> str:
     return str(request.url_for("oidc_callback"))
 
@@ -128,13 +134,13 @@ async def oidc_status(module: Module) -> SingleSignOn:
 @router.get("/auth/oidc/start", response_class=RedirectResponse, status_code=status.HTTP_302_FOUND)
 @public
 async def oidc_start(
-    request: Request, module: Module, next: str | None = None, confirm: bool = False
+    request: Request, module: Module, next: str | None = None, confirm: bool = False, silent: bool = False
 ) -> RedirectResponse:
     """027: off to the single sign-on provider (the way back is ``/auth/oidc/callback``) — #277: this browser
     keeps a cookie without which the way back is refused. A member signed in connects their provider
     account. ``confirm`` (issue 280): the provider asks to sign in again (the sensitive actions allowed)."""
     try:
-        url = await module.oidc.start(_callback(request), next, confirm=confirm)
+        url = await module.oidc.start(_callback(request), next, confirm=confirm, silent=silent)
     except ProviderUnavailable as exc:
         # #543: a provider out of reach or a wrong address lands on the sign-in page saying so (not a 500);
         # the reason is in the log for the administrator
@@ -162,10 +168,19 @@ async def oidc_start(
 )
 @public
 async def oidc_callback(
-    request: Request, module: Module, code: str | None = None, state: str | None = None
+    request: Request,
+    module: Module,
+    code: str | None = None,
+    state: str | None = None,
+    error: str | None = None,
 ) -> RedirectResponse:
     """027: back from the provider — the session opens and the member lands where they were going; a refusal
-    lands on the sign-in page saying so."""
+    lands on the sign-in page saying so. Issue 598: back from a silent try (``prompt=none``) with nobody
+    signed in there, the sign-in page shows its button, without an error and without trying again."""
+    if error in SILENT_REFUSALS:
+        quiet = RedirectResponse("/login?sso=none", status_code=302)
+        _forget_sso(quiet)
+        return quiet
     if not code or not state:
         return RedirectResponse("/login?sso=failed", status_code=302)
     try:

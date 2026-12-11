@@ -197,8 +197,16 @@ describe("LoginForm direct single sign-on (issue 541)", () => {
     fake.handler = sso(true);
     const replace = at("");
     render(withClient(<LoginForm />));
-    await waitFor(() => expect(replace).toHaveBeenCalledWith("/api/v1/auth/oidc/start?next=%2Fmedia"));
+    // issue 598: only asks whether this browser is signed in there (never the provider's form)
+    await waitFor(() =>
+      expect(replace).toHaveBeenCalledWith("/api/v1/auth/oidc/start?next=%2Fmedia&silent=1"),
+    );
     expect(screen.getByRole("link", { name: "Signing in with Authentik…" })).toBeInTheDocument();
+    // the button itself opens the provider's sign-in, as before
+    expect(screen.getByRole("link", { name: "Signing in with Authentik…" })).toHaveAttribute(
+      "href",
+      "/api/v1/auth/oidc/start?next=%2Fmedia",
+    );
     vi.unstubAllGlobals();
   });
 
@@ -207,6 +215,16 @@ describe("LoginForm direct single sign-on (issue 541)", () => {
     const replace = at("");
     render(withClient(<LoginForm />));
     expect(await screen.findByRole("link", { name: "Sign in with Authentik" })).toBeInTheDocument();
+    expect(replace).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it("back with nobody signed in at the provider: the button, no error, no new try (issue 598)", async () => {
+    fake.handler = sso(true);
+    const replace = at("?sso=none");
+    render(withClient(<LoginForm />));
+    expect(await screen.findByRole("link", { name: "Sign in with Authentik" })).toBeInTheDocument();
+    expect(screen.queryByText(/did not succeed/)).not.toBeInTheDocument();
     expect(replace).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
   });

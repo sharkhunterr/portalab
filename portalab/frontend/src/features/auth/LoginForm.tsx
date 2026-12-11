@@ -48,7 +48,8 @@ function SingleSignOn() {
   const href = `/api/v1/auth/oidc/start?next=${encodeURIComponent(safeNext(next))}`;
   const direct = Boolean(sso.data?.enabled && sso.data.direct && goesDirect(search));
   useEffect(() => {
-    if (direct) window.location.replace(href);
+    // issue 598: only whether this browser is signed in there — not signed in, back here with the button
+    if (direct) window.location.replace(`${href}&silent=1`);
   }, [direct, href]);
   if (!sso.data?.enabled) return null;
   return (
@@ -205,7 +206,7 @@ export function LoginForm() {
   return (
     <form onSubmit={submit} aria-labelledby={`${loginId}-title`} className="auth-form" noValidate>
       <h1 id={`${loginId}-title`}>{t.loginTitle}</h1>
-      {sso && !error ? (
+      {sso && sso !== "none" && !error ? ( // issue 598: « none », nobody signed in there — no error
         <FormMessage kind="error">
           {sso === "unavailable" ? t.ssoUnavailable : sso === "provider" ? t.ssoProvider : t.ssoFailed}
         </FormMessage>

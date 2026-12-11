@@ -1313,7 +1313,7 @@
   "setting.identity.oidc.clientSecret.label": "Single sign-on client secret",
   "setting.identity.oidc.createAccounts.hint": "Create a portal account for a provider user who signs in for the first time.",
   "setting.identity.oidc.createAccounts.label": "Create accounts on first sign-in",
-  "setting.identity.oidc.direct.hint": "The sign-in page goes straight to the provider: with Authentik in front of the portal (forward-auth), signed in there means signed in here. Signing out stays possible; the portal password stays reachable at /login?local=1 (e.g. when the provider is down).",
+  "setting.identity.oidc.direct.hint": "The sign-in page first asks the provider, without its form, whether this browser is already signed in there: if so, the member is signed in here at once; if not, the sign-in page stays, and its button opens the provider's usual sign-in. Signing out stays possible; the portal password stays reachable at /login?local=1 (e.g. when the provider is down).",
   "setting.identity.oidc.direct.label": "Sign in straight with the single sign-on",
   "setting.identity.oidc.enabled.hint": "Offer a “Sign in with” button for the single sign-on provider on the sign-in page.",
   "setting.identity.oidc.enabled.label": "Enable single sign-on",
