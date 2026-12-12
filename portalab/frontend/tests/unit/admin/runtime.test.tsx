@@ -138,7 +138,7 @@ describe("runtime page", () => {
     expect(await screen.findByText("Web server")).toBeInTheDocument();
     expect(screen.getByText(/^Silent since/)).toBeInTheDocument();
     expect(screen.getByText("300 MB")).toBeInTheDocument();
-    // #616: the connection held for minutes is named; the one just taken is not worth it
+    // issue 616: the connection held for minutes is named; the one just taken is not worth it
     expect(screen.getByText("GET /api/v1/stream · 340 s")).toBeInTheDocument();
     expect(screen.queryByText(/GET \/api\/v1\/me ·/)).not.toBeInTheDocument();
     expect(screen.getByText("1 in use of 5 (+0 extra)")).toBeInTheDocument();

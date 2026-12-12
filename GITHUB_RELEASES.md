@@ -55,6 +55,38 @@
 
 ---
 
+# v1.22.0
+
+## Portalab v1.22.0 — nine new newsletter looks, sign in with your e-mail, series kept apart from films
+
+The newsletter gains nine e-mail-safe looks, members can sign in with their e-mail address, and a series no longer lands on the film that shares its TMDB or TVDB number. Single sign-on works behind a reverse proxy not yet declared as trusted, and a switched-off Advent calendar disappears from the home page instead of showing « Unavailable ».
+
+### Highlights
+- **Nine new newsletter looks** — in **Administration › Communication**, a newsletter can now use Fiches, Cinéma, Écran, Comic, Neon, Pastel, Ticket, Polaroid or Magazine. Every look is built from tables and inline styles only, so it reads the same in Gmail, Outlook and phone mail apps.
+- **Sign in with your e-mail** — the sign-in field now reads « Login or e-mail ». An address signs in only when exactly one account holds it, and it shares the login's attempt limit.
+- **Who holds the database connections** — if the portal ever runs out of database connections, the error now names the requests, jobs or tasks holding them and for how long; **Administration › Runtime** shows connections held for more than a few seconds.
+
+### Closed issues
+
+#### Fixed
+- `bug` A series whose TMDB or TVDB number was also a film's showed the film's details, poster and plays (for example « The Powerpuff Girls » showing « Men in Black »). Films and series are now kept apart, and an hourly job repairs the titles already tangled.
+- `bug` Behind a reverse proxy not listed in `TRUSTED_PROXIES`, single sign-on sent an `http://` address back to the provider, which refused it with a redirect URI error. The `https` the visitor came over is now kept.
+- `bug` A switched-off Advent calendar or daily wheel showed « Unavailable — Retry » on the home page, even with « hide when empty ». It now shows nothing to display, and is hidden with that option.
+- `bug` In **Administration › Engagement**, the per-member XP chart ranked members by their all-time balance instead of what they gained in the period, and hid every other member's name on phones. It ranks by the period's gains and names every member.
+- `bug` On phones, a chart with a long legend was squeezed into a thin strip. The legend now takes its own room and the drawing keeps its height.
+
+#### New
+- `feat` Newsletter: three new looks — Fiches, Cinéma and Écran — with colours by title type and backdrops.
+- `feat` Newsletter: six more e-mail-safe looks — Comic, Neon, Pastel, Ticket, Polaroid and Magazine.
+- `feat` Members can sign in with their e-mail address as well as their login.
+- `feat` When the database connection pool runs out, the error and the logs say who holds the connections, and the Runtime page shows the longest held.
+
+### Upgrading
+- `docker compose pull && docker compose up -d` (the migrations run before Portalab restarts). The first hourly media job then repairs any series that had been merged into a film.
+- Behind a reverse proxy (Nginx Proxy Manager, Traefik…), set `PORTALAB_TRUSTED_PROXIES` to the proxy's network (for example `172.29.0.0/16`) so that client addresses, sign-in limits and the audit log see the real visitor.
+
+---
+
 # v1.21.0
 
 ## Portalab v1.21.0 — a newsletter and its article go together, the web app over plain HTTP
