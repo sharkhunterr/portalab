@@ -38,7 +38,7 @@ from portalab.modules.identity.services.common import (
 from portalab.modules.identity.services.credentials import CredentialHasher, set_password
 from portalab.modules.identity.services.sessions import IssuedSession, SessionService, ip_prefix
 from portalab.modules.identity.services.throttle import LoginThrottleService, throttle_key
-from portalab.modules.identity.services.visits import record_visit
+from portalab.modules.identity.services.visits import record_visit, visit_zone
 
 ADDRESS_MAX = 320  # the longest address an account may hold
 
@@ -203,6 +203,7 @@ class AuthService:
         """Open a session for an authenticated user — a password sign-in or (027) the single sign-on — once
         the account's state allows it."""
         now = self.ctx.now()
+        zone = await visit_zone(self.ctx)  # issue 617: read before the unit of work holds a connection
         async with self.ctx.database.unit_of_work() as uow:
             user = await self.accounts.get_for_update(uow.session, user_id)
             state = AccountState(user.state)
@@ -248,7 +249,7 @@ class AuthService:
                     resource=ResourceRef("user", str(user.id), owner_id=user.id),
                     context={"method": method, "ip_prefix": ip_prefix(client_ip)},
                 )
-                await record_visit(self.ctx, uow.session, user.id, now)  # 027: today's visit, once
+                await record_visit(self.ctx, uow.session, user.id, now, zone=zone)  # 027: today's visit, once
                 display_name = user.display_name
         if unavailable is not None:
             metrics.increment("identity.login.unavailable")

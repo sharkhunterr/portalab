@@ -21,7 +21,7 @@ from portalab.modules.identity.services.credentials import CredentialHasher
 from portalab.modules.identity.services.deletion import DeletionService
 from portalab.modules.identity.services.onboarding import OnboardingService
 from portalab.modules.identity.services.throttle import LoginThrottleService, throttle_key
-from portalab.modules.identity.services.visits import record_visit
+from portalab.modules.identity.services.visits import record_visit, visit_zone
 
 LIVE = AccountState.ACTIVE.value
 
@@ -108,6 +108,7 @@ class ProfileAccountsService:
 
     async def act(self, session_id: UUID, owner: UUID, target: UUID | None) -> None:
         now = self.ctx.now()
+        zone = await visit_zone(self.ctx)  # issue 617: read before the unit of work holds a connection
         async with self.ctx.database.unit_of_work() as uow:
             await uow.session.execute(
                 update(UserSession)
@@ -118,7 +119,7 @@ class ProfileAccountsService:
                 profile = await uow.session.get(User, target, with_for_update=True)
                 if profile is not None:
                     profile.last_sign_in_at = now  # a profile lives by its use
-                    await record_visit(self.ctx, uow.session, target, now)
+                    await record_visit(self.ctx, uow.session, target, now, zone=zone)
 
     async def chosen(self, session_id: UUID) -> bool:
         async with self.ctx.database.session() as session:

@@ -11,6 +11,8 @@
 
 import ipaddress
 from datetime import datetime
+from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from fastapi import Request, Response
 from sqlalchemy import select
@@ -19,13 +21,14 @@ from sqlalchemy.exc import SQLAlchemyError
 from portalab.core.authz_port import ANONYMOUS, Principal
 from portalab.core.errors import Forbidden, Unavailable
 from portalab.core.logging import get_logger
+from portalab.modules.identity.context import IdentityContext
 from portalab.modules.identity.domain.state_machine import AccountState
 from portalab.modules.identity.models import User
 from portalab.modules.identity.module import IdentityModule
 from portalab.modules.identity.services.api_tokens import TokenReadOnly, is_api_token
 from portalab.modules.identity.services.households import acting as acting_profile
 from portalab.modules.identity.services.sessions import IssuedSession, csrf_matches, recently_confirmed
-from portalab.modules.identity.services.visits import record_visit
+from portalab.modules.identity.services.visits import day_in, record_visit, visit_zone
 
 log = get_logger("portalab.identity")
 SESSION_COOKIE = "__Host-portalab_session"
@@ -118,6 +121,15 @@ async def _token_principal(request: Request, bearer: str) -> Principal:
     return Principal(user_id=row.user_id)
 
 
+async def _visit(ctx: IdentityContext, user_id: UUID, now: datetime, zone: ZoneInfo) -> None:
+    """027: a new day's first request is a visit — its own short unit of work, after the session check's."""
+    try:
+        async with ctx.database.unit_of_work() as uow:
+            await record_visit(ctx, uow.session, user_id, now, zone=zone)
+    except (SQLAlchemyError, OSError):
+        log.warning("today's visit could not be recorded", exc_info=True)  # the request goes on
+
+
 class SessionPrincipalResolver:
     async def resolve(self, request: Request) -> Principal:
         bearer = bearer_token(request)
@@ -128,24 +140,32 @@ class SessionPrincipalResolver:
             return ANONYMOUS
         module = identity_module(request)
         ctx = module.ctx
+        # issue 617: nothing below takes a second connection while the session check holds one — a page's
+        # burst of requests, each holding one and waiting for another, emptied the pool for 30 s. The zone
+        # (a setting) is read before, the household (its owner lookup) and the visit after.
+        zone = await visit_zone(ctx)
         try:
             async with ctx.database.unit_of_work() as uow:
                 now, seen = ctx.now(), list[datetime]()
                 row = await module.sessions.resolve(uow.session, token, now, seen=seen)
-                state, acting = None, None
+                state, profile_state = None, None
                 if row is not None:
                     state = await uow.session.scalar(select(User.state).where(User.id == row.user_id))
-                    # 032: the household profile this session acts as (a profile gone: no principal at all —
-                    # never its master's rights in a child's hands)
-                    acting = await acting_profile(ctx, uow.session, row)
-                    if row.acting_user_id is not None and acting is None:
-                        state = None
-                if row is not None and seen and state == AccountState.ACTIVE.value:
-                    await record_visit(ctx, uow.session, acting or row.user_id, now, since=seen[0])
+                    if row.acting_user_id is not None:
+                        profile_state = await uow.session.scalar(
+                            select(User.state).where(User.id == row.acting_user_id)
+                        )
         except (SQLAlchemyError, OSError) as exc:
             raise Unavailable("Authentication is temporarily unavailable.", code="auth.unavailable") from exc
         if row is None or state != AccountState.ACTIVE.value:
             return ANONYMOUS
+        # 032: the household profile this session acts as (a profile gone: no principal at all — never its
+        # master's rights in a child's hands)
+        acting = await acting_profile(ctx, row, profile_state)
+        if row.acting_user_id is not None and acting is None:
+            return ANONYMOUS
+        if seen and day_in(zone, seen[0]) != day_in(zone, now):
+            await _visit(ctx, acting or row.user_id, now, zone)
         check_csrf(request, token)
         request.state.recently_confirmed = recently_confirmed(row, now)  # issue 280: read by ``require``
         if acting is not None:

@@ -35,6 +35,7 @@ from portalab.core.authorization import (
 from portalab.core.authz_port import Principal
 from portalab.core.errors import PROBLEM_CONTENT_TYPE, Forbidden, Unauthorized
 from portalab.core.logging import get_logger
+from portalab.core.pool_watch import activity_scope
 from portalab.modules.identity.guard import IntrusionGuard, weigh
 
 __all__ = [
@@ -585,7 +586,9 @@ class SecurityMiddleware:
         if app_state is None or app_state._state.get("principal_resolver") is None:
             return True  # no identity wired (tests of a bare app): the routes answer for themselves
         try:
-            principal = await current_principal(StarletteRequest(scope))  # cached for the routes after it
+            # issue 617: its connections named in the pool's diagnostics (outside the correlation middleware)
+            with activity_scope(f"session check {scope.get('method', '')} {path}"):
+                principal = await current_principal(StarletteRequest(scope))  # cached for the routes after it
         except Exception:
             return True  # a session that resolves but fails a check (CSRF…): the route answers precisely
         return bool(principal.is_authenticated)
