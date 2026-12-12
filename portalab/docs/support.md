@@ -111,6 +111,24 @@ requesting user — and finally a `ticket_draft` (TTL `support.draftTtlMinutes`)
 user reviews the prefilled form and sends `POST /tickets` with `draft_id`. No executor or a failure ⇒ 503
 `diagnosis.unavailable`; the manual path is unaffected. The AI channel can never create a ticket directly.
 
+### Problems reported in Seerr (#619)
+
+With **Administration › Settings › `support.seerr.sync`** switched on, the media problem tickets (the type that
+takes media reports) and Seerr's issues are kept in step, both ways, every two minutes:
+
+- a problem reported in Seerr opens a ticket (source `seerr`) on the library title it names, for the member
+  its Seerr account is linked to (a verified link; otherwise no requester and the account's name heads the
+  description); its later messages and its resolution or reopening follow;
+- a media problem ticket opened in the portal after the switch is reported in Seerr, as the member's own
+  account when linked (else with the portal's API key, signed with their name); the public messages and the
+  resolution follow; internal notes never leave the portal; a title Seerr does not have stays in the portal;
+- each ticket and message is linked to its counterpart (`support.ticket_links`, `support.ticket_comment_links`),
+  so nothing is brought in twice nor echoed back. On the first pass, Seerr issues already resolved before the
+  switch are left out.
+
+One Seerr service is kept in step (the first by name when several are configured). The connector side is the
+`request.issues` capability; Media answers which library title and which member through `media.issue_bridge`.
+
 ## Integrations
 
 Search providers `tickets` (own for users, all for staff) and `feedback` (staff); widgets

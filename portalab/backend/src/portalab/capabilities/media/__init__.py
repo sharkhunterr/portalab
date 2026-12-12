@@ -72,6 +72,8 @@ BOOK_SERIES = "media.book_series"  # issue 362: a book series' volumes, from a b
 GAME_DATABASE = "media.game_database"  # #368: a franchise's games and a game's sheet, from a game database
 EXTRAS = "media.extras"  # issue 465: a title's videos (trailers, featurettes…) and extra pictures
 CHARTS = "media.charts"  # issue 549: what is trending, popular, timeless or in season, from a database
+ISSUES = "request.issues"  # #619: the problems members report on a title in the request service (Seerr)
+ISSUE_BRIDGE = "media.issue_bridge"  # #619: a title's ids and a member's account there, for those reports
 LIVE_TV = "media.livetv"  # issue 553: the media server's live TV channels, their guide and their streams
 ACTIVITY_KINDS: tuple[str, ...] = (
     "movie",
@@ -288,6 +290,104 @@ class RequestService(Protocol):
         ...
 
     async def status(self, external_request_id: str) -> SourceRequest: ...
+
+
+IssueKind = Literal["video", "audio", "subtitles", "other"]
+ISSUE_KINDS: tuple[str, ...] = ("video", "audio", "subtitles", "other")
+
+
+@dataclass(frozen=True, slots=True)
+class ExternalIssueComment:
+    """#619: one message on a reported problem — who wrote it there (their account and name) and when."""
+
+    external_id: str
+    author: str | None
+    author_name: str
+    message: str
+    created_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class ExternalIssue:
+    """#619: a problem a member reported on a title in the request service — the title by its ids (``kind``:
+    ``movie`` or ``series``), what is wrong, the season and episode (0: all), open or resolved, who reported
+    it, and its messages (the first one is the report itself)."""
+
+    external_id: str
+    kind: Literal["movie", "series"]
+    ids: Mapping[str, str]
+    issue_kind: IssueKind
+    resolved: bool
+    season: int
+    episode: int
+    reporter: str | None
+    reporter_name: str
+    comments: Sequence[ExternalIssueComment]
+    created_at: datetime
+    updated_at: datetime
+
+
+@runtime_checkable
+class IssueTracker(Protocol):
+    """#619: the problems reported on titles in a request service, read and answered from the portal. Every
+    write names the account it is made as (``as_account``: the member's own account there; ``None``: the
+    portal's own key)."""
+
+    async def issues(self, since: datetime | None) -> Sequence[ExternalIssue]:
+        """The problems changed since ``since`` (all of them when ``None``), the latest change first."""
+        ...
+
+    async def report(
+        self,
+        kind: str,
+        ids: Mapping[str, str],
+        issue_kind: IssueKind,
+        message: str,
+        as_account: str | None,
+        *,
+        season: int = 0,
+        episode: int = 0,
+        signed: str = "",
+    ) -> ExternalIssue | None:
+        """Report a problem on a title; ``None`` when the service does not know the title (nothing to
+        report it on). ``signed``: the author's name, written before the message when it is not made as
+        their own account."""
+        ...
+
+    async def comment(
+        self, external_id: str, message: str, as_account: str | None, *, signed: str = ""
+    ) -> ExternalIssue: ...
+
+    async def set_resolved(
+        self, external_id: str, resolved: bool, as_account: str | None
+    ) -> ExternalIssue: ...
+
+
+@dataclass(frozen=True, slots=True)
+class TitleIds:
+    """#619: what a request service knows a library title by — its kind and its strong ids, and its name."""
+
+    kind: Literal["movie", "series"]
+    ids: Mapping[str, str]
+    title: str
+    season: int = 0  # an episode's or a season's own title: which one (0: the whole title)
+    episode: int = 0
+
+
+@runtime_checkable
+class IssueBridge(Protocol):
+    """#619: Media's side of the reported problems kept in step with a request service — which library title
+    a service's title is, and which member an account of that service is (verified links only), both ways."""
+
+    async def title_of(self, kind: str, ids: Mapping[str, str]) -> TitleIds | None:
+        """The library title (its ``object id`` in ``ids["portalab"]``), or ``None`` if unknown."""
+        ...
+
+    async def ids_of(self, object_id: UUID) -> TitleIds | None: ...
+
+    async def member_of(self, service_id: UUID, account: str) -> UUID | None: ...
+
+    async def account_of(self, service_id: UUID, member: UUID) -> str | None: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -1753,6 +1853,8 @@ SPECS: tuple[CapabilitySpec, ...] = (
     _spec(VIDEO_FRAMES, VideoFrames, "Still images taken from a title's own video file (issue 230)"),
     _spec(THEMES, ThemeMusic, "A series' theme music, from its media server (issue 265)"),
     _spec(CHARACTERS, CharacterArt, "Each role's own image in a work, from a community database (231)"),
+    _spec(ISSUES, IssueTracker, "Problems members report on titles in a request service (#619)"),
+    _spec(ISSUE_BRIDGE, IssueBridge, "A title's ids and a member's account, for reported problems (#619)"),
     _spec(REQUEST_QUOTAS, RequestQuotas, "Each account's request limits on the request service (#3)"),
     _spec(REQUEST_DISCOVERY, RequestDiscovery, "Titles one can ask for: search, shelves, details (#4)"),
     _spec(PEOPLE, PeopleProvider, "What a service knows of a person: biography, portrait, titles (#92)"),

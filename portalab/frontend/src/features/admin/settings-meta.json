@@ -1415,6 +1415,10 @@
     "advanced": false,
     "group": "communication"
   },
+  "support.seerr.sync": {
+    "advanced": false,
+    "group": "communication"
+  },
   "support.ticketRetentionMonths": {
     "advanced": true,
     "group": "security"

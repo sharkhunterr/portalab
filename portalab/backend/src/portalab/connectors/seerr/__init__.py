@@ -18,6 +18,7 @@ Authentication uses the API key of *Settings → General*, sent as ``X-Api-Key``
 import asyncio
 from collections.abc import AsyncIterator, Mapping, Sequence
 from dataclasses import replace
+from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import quote, urlencode
 
@@ -32,10 +33,15 @@ from portalab.capabilities.connector_sdk import (
 from portalab.capabilities.health import HEALTH_PROBE
 from portalab.capabilities.media import (
     ACCOUNTS,
+    ISSUE_KINDS,
+    ISSUES,
     PEOPLE,
     REQUEST_DISCOVERY,
     REQUEST_QUOTAS,
     REQUESTS,
+    ExternalIssue,
+    ExternalIssueComment,
+    IssueKind,
     PersonRecord,
     QuotaAccount,
     QuotaLimits,
@@ -52,7 +58,7 @@ from portalab.capabilities.media import (
     SourceRefused,
     SourceRequest,
 )
-from portalab.capabilities.results import InvalidPayload, ProviderAuthError
+from portalab.capabilities.results import InvalidPayload, ProviderAuthError, ProviderNotFound
 from portalab.connectors.http_base import HttpConnector, _Probe, binding, parse_time, safe_id
 from portalab.connectors.tmdb.people import IMAGE_PATH, map_person, same_name, snake
 
@@ -312,6 +318,7 @@ class SeerrConnector(HttpConnector):
         binding(REQUEST_QUOTAS),
         binding(REQUEST_DISCOVERY),
         binding(PEOPLE),
+        binding(ISSUES),
     )
     status_path = "/api/v1/settings/main"
     public_path = "/api/v1/status"
@@ -417,6 +424,8 @@ class SeerrConnector(HttpConnector):
             return _People(self, service)
         if capability == REQUEST_DISCOVERY:
             return _Discovery(self, service)
+        if capability == ISSUES:
+            return _Issues(self, service)
         return None
 
     async def post_request(self, service: ServiceHandle, body: Mapping[str, Any]) -> Mapping[str, Any]:
@@ -505,6 +514,182 @@ class _Requests:
             raise InvalidPayload("unexpected request payload")
         state, source_state = state_of(request)
         return SourceRequest(external_request_id=external_request_id, state=state, source_state=source_state)
+
+
+ISSUE_PAGE = 50
+ISSUE_PAGES = 40  # #619: at most 2 000 changed problems read in one pass; the rest on the next one
+MESSAGE_MAX = 5000
+# Seerr's issue types (server/constants/issue.ts): 1 video, 2 audio, 3 subtitles, 4 other
+ISSUE_TYPES: Mapping[int, IssueKind] = {1: "video", 2: "audio", 3: "subtitles", 4: "other"}
+ISSUE_TYPE_OF: Mapping[str, int] = {kind: number for number, kind in ISSUE_TYPES.items()}
+
+
+def _account_name(user: Any) -> tuple[str | None, str]:
+    if not isinstance(user, Mapping) or _number(user.get("id")) is None:
+        return None, ""
+    name = user.get("displayName") or user.get("username") or user.get("plexUsername") or user.get("email")
+    return str(user["id"]), str(name or "")[:120]
+
+
+def _number(value: Any) -> str | None:
+    """Seerr's ids are numbers: anything else is not one of its issues or messages."""
+    text = str(value or "")
+    return text if text.isdigit() and len(text) <= 18 else None
+
+
+def map_issue(document: Any) -> ExternalIssue | None:
+    """#619: one of Seerr's issues; ``None`` when it is not about a film or a series it knows."""
+    if not isinstance(document, Mapping) or _number(document.get("id")) is None:
+        return None
+    media = document.get("media")
+    if not isinstance(media, Mapping):
+        return None
+    kind = {"movie": "movie", "tv": "series"}.get(str(media.get("mediaType") or ""))
+    ids = {
+        scheme: str(media[key])
+        for scheme, key in (("tmdb", "tmdbId"), ("tvdb", "tvdbId"), ("imdb", "imdbId"))
+        if media.get(key) not in (None, "", 0)
+    }
+    if kind is None or not ids:
+        return None
+    reporter, reporter_name = _account_name(document.get("createdBy"))
+    comments = []
+    for comment in document.get("comments") or []:
+        if not isinstance(comment, Mapping) or _number(comment.get("id")) is None:
+            continue
+        author, author_name = _account_name(comment.get("user"))
+        comments.append(
+            ExternalIssueComment(
+                external_id=str(comment["id"]),
+                author=author,
+                author_name=author_name,
+                message=str(comment.get("message") or "")[:MESSAGE_MAX],
+                created_at=parse_time(comment.get("createdAt")) or datetime.now(UTC),
+            )
+        )
+    comments.sort(key=lambda c: int(c.external_id) if c.external_id.isdigit() else 0)
+    created = parse_time(document.get("createdAt")) or datetime.now(UTC)
+    return ExternalIssue(
+        external_id=str(document["id"]),
+        kind=kind,  # type: ignore[arg-type]
+        ids=ids,
+        issue_kind=ISSUE_TYPES.get(_int(document.get("issueType")), "other"),
+        resolved=_int(document.get("status")) == 2,
+        season=max(0, _int(document.get("problemSeason"))),
+        episode=max(0, _int(document.get("problemEpisode"))),
+        reporter=reporter,
+        reporter_name=reporter_name,
+        comments=tuple(comments),
+        created_at=created,
+        updated_at=parse_time(document.get("updatedAt")) or created,
+    )
+
+
+def _int(value: Any) -> int:
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return 0
+
+
+class _Issues:
+    """#619: the problems members report on a title — read changed ones, report, answer, resolve. A write
+    is made as the member's own account (``X-API-User``); if Seerr refuses it (that account may not report
+    problems), it is made with the portal's key, ``signed`` with the member's name."""
+
+    def __init__(self, connector: SeerrConnector, service: ServiceHandle) -> None:
+        self.connector, self.service = connector, service
+
+    async def issues(self, since: datetime | None) -> Sequence[ExternalIssue]:
+        found: list[ExternalIssue] = []
+        skip = 0
+        for _ in range(ISSUE_PAGES):
+            document = await self.connector.get_json(
+                self.service,
+                "/api/v1/issue",
+                take=ISSUE_PAGE,
+                skip=skip,
+                sort="modified",
+                filter="all",
+            )
+            if not isinstance(document, Mapping) or not isinstance(document.get("results"), list):
+                raise InvalidPayload("unexpected /issue payload")
+            results = document["results"]
+            for row in results:
+                issue = map_issue(row)
+                if issue is None:
+                    continue
+                if since is not None and issue.updated_at < since:
+                    return found
+                found.append(issue)
+            skip += len(results)
+            total = _int((document.get("pageInfo") or {}).get("results"))
+            if not results or skip >= total:
+                break
+        return found
+
+    async def _write(
+        self, method: str, path: str, body: Mapping[str, Any] | None, as_account: str | None, signed: str
+    ) -> Any:
+        if as_account is not None:
+            try:
+                return await self.connector.request(
+                    self.service, method, path, json_body=body, headers={"X-API-User": safe_id(as_account)}
+                )
+            except ProviderAuthError:
+                pass  # that account may not report problems: the portal's own key, signed
+        if body is not None and signed and "message" in body:
+            body = {**body, "message": f"{signed} : {body['message']}"[:MESSAGE_MAX]}
+        return await self.connector.request(self.service, method, path, json_body=body)
+
+    def _issue(self, document: Any) -> ExternalIssue:
+        issue = map_issue(document)
+        if issue is None:
+            raise InvalidPayload("unexpected issue payload")
+        return issue
+
+    async def report(
+        self,
+        kind: str,
+        ids: Mapping[str, str],
+        issue_kind: IssueKind,
+        message: str,
+        as_account: str | None,
+        *,
+        season: int = 0,
+        episode: int = 0,
+        signed: str = "",
+    ) -> ExternalIssue | None:
+        tmdb = ids.get("tmdb")
+        if not tmdb or kind not in ("movie", "series"):
+            return None
+        media = "movie" if kind == "movie" else "tv"
+        try:
+            details = await self.connector.get_json(self.service, f"/api/v1/{media}/{safe_id(tmdb)}")
+        except ProviderNotFound:
+            return None
+        info = details.get("mediaInfo") if isinstance(details, Mapping) else None
+        if not isinstance(info, Mapping) or not info.get("id"):
+            return None  # Seerr does not have this title: no problem can be reported on it there
+        body = {
+            "mediaId": int(safe_id(info["id"])),
+            "issueType": ISSUE_TYPE_OF.get(issue_kind if issue_kind in ISSUE_KINDS else "other", 4),
+            "message": message.strip()[:MESSAGE_MAX] or "-",
+            "problemSeason": max(0, int(season)),
+            "problemEpisode": max(0, int(episode)),
+        }
+        return self._issue(await self._write("POST", "/api/v1/issue", body, as_account, signed))
+
+    async def comment(
+        self, external_id: str, message: str, as_account: str | None, *, signed: str = ""
+    ) -> ExternalIssue:
+        body = {"message": message.strip()[:MESSAGE_MAX] or "-"}
+        path = f"/api/v1/issue/{safe_id(external_id)}/comment"
+        return self._issue(await self._write("POST", path, body, as_account, signed))
+
+    async def set_resolved(self, external_id: str, resolved: bool, as_account: str | None) -> ExternalIssue:
+        path = f"/api/v1/issue/{safe_id(external_id)}/{'resolved' if resolved else 'open'}"
+        return self._issue(await self._write("POST", path, None, as_account, ""))
 
 
 class _Accounts:

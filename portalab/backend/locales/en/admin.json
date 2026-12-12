@@ -1801,6 +1801,8 @@
   "setting.support.incidents.enabled.label": "Incidents",
   "setting.support.reopenWindowDays.hint": "Days during which a member can reopen a resolved ticket.",
   "setting.support.reopenWindowDays.label": "Ticket reopening period",
+  "setting.support.seerr.sync.hint": "Problems reported on a title in Seerr become tickets here, and tickets about a title are reported there; messages and resolutions follow both ways. Internal notes stay in the portal.",
+  "setting.support.seerr.sync.label": "Keep reported problems in step with Seerr",
   "setting.support.ticketRetentionMonths.hint": "How long closed tickets are kept, in months.",
   "setting.support.ticketRetentionMonths.label": "Ticket retention",
   "setting.support.tickets.assigneeShownToRequester.choice.name": "The person's name",

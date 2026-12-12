@@ -118,7 +118,8 @@ class Ticket(SupportBase):
     __table_args__ = (
         CheckConstraint("priority IN ('low', 'normal', 'high', 'urgent')", name="priority"),
         CheckConstraint(
-            "source IN ('manual', 'ai_diagnosis', 'feedback_conversion', 'automation')", name="source"
+            "source IN ('manual', 'ai_diagnosis', 'feedback_conversion', 'automation', 'seerr')",
+            name="source",
         ),
         Index("ix_tickets_requester", "requester_id", "created_at"),
         Index("ix_tickets_queue", "state", "updated_at"),
@@ -192,6 +193,48 @@ class TicketHistory(SupportBase):
     actor_id: Mapped[UUID | None] = mapped_column()
     data: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
     created_at: Mapped[datetime] = mapped_column(TZDateTime, nullable=False)
+
+
+class TicketLink(SupportBase):
+    """#619: a ticket kept in step with a problem reported in a request service (Seerr) — the problem's id
+    there, whether it is resolved there and when it last changed, as the portal last saw them."""
+
+    __tablename__ = "ticket_links"
+    __table_args__ = (UniqueConstraint("service_id", "external_id", name="uq_ticket_links_external"),)
+
+    ticket_id: Mapped[UUID] = mapped_column(
+        ForeignKey("support.tickets.id", ondelete="CASCADE"), primary_key=True
+    )
+    service_id: Mapped[UUID] = mapped_column(nullable=False)
+    external_id: Mapped[str] = mapped_column(String(64), nullable=False, info=not_personal("issue id"))
+    external_resolved: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    external_updated_at: Mapped[datetime | None] = mapped_column(TZDateTime)
+    synced_at: Mapped[datetime] = mapped_column(TZDateTime, nullable=False)
+
+
+class TicketCommentLink(SupportBase):
+    """#619: a ticket's message and the same message on the problem in the request service — so nothing is
+    brought in twice nor sent back where it came from."""
+
+    __tablename__ = "ticket_comment_links"
+    __table_args__ = (UniqueConstraint("service_id", "external_id", name="uq_ticket_comment_links_external"),)
+
+    comment_id: Mapped[UUID] = mapped_column(
+        ForeignKey("support.ticket_comments.id", ondelete="CASCADE"), primary_key=True
+    )
+    service_id: Mapped[UUID] = mapped_column(nullable=False)
+    external_id: Mapped[str] = mapped_column(String(64), nullable=False, info=not_personal("comment id"))
+
+
+class IssueSyncState(SupportBase):
+    """#619: where the sync with a request service's problems stands — the last change brought in, and since
+    when tickets opened in the portal are reported there too (none from before the sync was switched on)."""
+
+    __tablename__ = "issue_sync_state"
+
+    service_id: Mapped[UUID] = mapped_column(primary_key=True)
+    pulled_until: Mapped[datetime | None] = mapped_column(TZDateTime)
+    since: Mapped[datetime] = mapped_column(TZDateTime, nullable=False)
 
 
 class Attachment(SupportBase):

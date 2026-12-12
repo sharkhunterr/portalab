@@ -29,6 +29,7 @@ from portalab.capabilities.media import (
     ACTIVITY_HISTORY,
     DIGEST,
     EDITION,
+    ISSUE_BRIDGE,
     LIBRARY,
     MENTIONS,
     METADATA,
@@ -115,6 +116,7 @@ from portalab.modules.media.insights.portal import PortalActivity
 from portalab.modules.media.insights.rewards import REVIEW_JOB, HistoryRewards
 from portalab.modules.media.insights.stats import InsightsQuery
 from portalab.modules.media.insights.upcoming import Upcoming
+from portalab.modules.media.issue_bridge import MediaIssueBridge
 from portalab.modules.media.library_match import MediaLibraryMatch
 from portalab.modules.media.links.accounts import AccountMatching
 from portalab.modules.media.links.service import UserLinkService
@@ -531,6 +533,10 @@ class MediaModule:
         if not self.capabilities.system_providers(MENTIONS):  # #299: the news linked to the library
             self.capabilities.provide(
                 MENTIONS, LibraryMentions(self.database), instance_ref="media", owner=OWNER
+            )
+        if not self.capabilities.system_providers(ISSUE_BRIDGE):  # #619: problems kept in step with Seerr
+            self.capabilities.provide(
+                ISSUE_BRIDGE, MediaIssueBridge(self.database), instance_ref="media", owner=OWNER
             )
         if not self.capabilities.system_providers(DIGEST):  # 027: the newsletters' source
             self.capabilities.provide(

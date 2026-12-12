@@ -192,6 +192,10 @@ export function TicketPage({ team = false }: { team?: boolean }) {
             <span className="support-card__ref">{data.reference}</span>
             <StateBadge state={data.state} label={data.state_label} />
             <PriorityBadge priority={data.priority} />
+            {/* issue 619: a problem reported in Seerr, kept in step with it */}
+            {data.source === "seerr" ? (
+              <span className="support-card__ref">{t("support:ticket.fromSeerr")}</span>
+            ) : null}
             {!team && data.staff ? (
               <Link to={`/support/queue/${data.id}`} className="ticket-origin__link">
                 {t("support:ticket.manage")}

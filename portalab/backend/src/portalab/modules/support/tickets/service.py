@@ -213,13 +213,16 @@ class TicketService:
         feedback_id: UUID | None = None,
         technical_context: Mapping[str, Any] | None = None,
         requester: UUID | None = None,
+        trusted: bool = False,
     ) -> Ticket:
+        """``trusted``: the portal's own work (#619: a problem brought in from Seerr, maybe by no member) —
+        no right checked."""
         if principal.channel == "ai":
             raise Forbidden(
                 "The assistant prepares drafts; only the user submits a ticket.",
                 code="ticket.ai_cannot_submit",
             )
-        if requester is None and not await self.allowed(principal, TICKETS_CREATE):
+        if requester is None and not trusted and not await self.allowed(principal, TICKETS_CREATE):
             raise Forbidden("You cannot open tickets.")
         ticket_type, defs = await self.definitions.ticket_type(request.type_key)
         values = validate_values(defs, request.fields)

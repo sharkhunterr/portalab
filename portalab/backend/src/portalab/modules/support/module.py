@@ -69,11 +69,13 @@ from portalab.modules.support.tickets.integrations import (
     TicketsWidget,
     register_actions,
 )
+from portalab.modules.support.tickets.issues_sync import IssueSync
 from portalab.modules.support.tickets.notify import ASSIGNMENT, FEEDBACK, STATUS, SupportNotifier
 from portalab.modules.support.tickets.service import TicketService, TicketsPortImpl
 
 OWNER = "module:support"
 DRAFTS_JOB = "support.drafts_purge"
+ISSUES_JOB = "support.seerr_issues"  # #619: media problem tickets kept in step with Seerr's issues
 log = get_logger("portalab.support")
 
 
@@ -124,6 +126,7 @@ class SupportModule:
             self.ticket_notifier,
             clock=clock,
         )
+        self.issues = IssueSync(self.tickets, capabilities, lambda: self.config, clock=clock)
         self.attachments = AttachmentService(self.tickets, blobs, capabilities, lambda: self.config)
         self.precheck = Precheck(self.incidents, capabilities, authorizer, lambda: self.config)
         self.feedback = FeedbackService(database, events, authorizer, self.definitions, clock=clock)
@@ -206,9 +209,13 @@ class SupportModule:
         async def purge() -> None:
             await self.diagnosis.purge()
 
+        async def issues() -> None:
+            await self.issues.run()  # the worker keeps the settings fresh (switched on: within a minute)
+
         return [
             self.start,
             register_periodic(jobs, self.database, DRAFTS_JOB, timedelta(hours=1), purge, owner=OWNER),
+            register_periodic(jobs, self.database, ISSUES_JOB, timedelta(minutes=2), issues, owner=OWNER),
         ]
 
     async def start(self) -> None:

@@ -25,6 +25,7 @@ class SupportConfig:
     reopen_window_days: int = 14
     draft_ttl_minutes: int = 60
     incident_precheck_match_mode: str = "service_or_text"
+    seerr_sync: bool = False  # #619: media problem tickets kept in step with Seerr's issues, both ways
 
 
 SETTINGS: dict[str, str] = {
@@ -35,6 +36,7 @@ SETTINGS: dict[str, str] = {
     "reopen_window_days": "support.reopenWindowDays",
     "draft_ttl_minutes": "support.draftTtlMinutes",
     "incident_precheck_match_mode": "support.incident.precheckMatchMode",
+    "seerr_sync": "support.seerr.sync",
 }
 
 _DESCRIPTIONS = {
@@ -45,6 +47,7 @@ _DESCRIPTIONS = {
     "reopen_window_days": "Days during which a resolved ticket can be reopened by its requester.",
     "draft_ttl_minutes": "Minutes a ticket draft (e.g. prefilled by the assistant) is kept.",
     "incident_precheck_match_mode": "How open incidents are matched before a ticket: service, text or both.",
+    "seerr_sync": "Keep the media problem tickets and Seerr's issues in step, both ways (#619).",
 }
 
 
