@@ -3,6 +3,26 @@
 All notable changes to Portalab. The release pages (GitLab, GitHub) show the curated notes of
 [GITHUB_RELEASES.md](GITHUB_RELEASES.md); this file is generated from the commits by `npm run release`.
 
+## [1.22.0](https://github.com/sharkhunterr/portalab/compare/v1.21.0...v1.22.0) (2026-12-12)
+
+
+### Features
+
+* **identity:** sign in with the e-mail address as well as the login ([672fcc6](https://github.com/sharkhunterr/portalab/commit/672fcc67e74a704e16f6844014c4e08339fbcbfb))
+* **news:** six more e-mail-safe newsletter looks — BD, Néon, Pastel, Ticket, Polaroïd, Magazine ([81f2b2c](https://github.com/sharkhunterr/portalab/commit/81f2b2c908605dc2a2865b4a8d97f3b23ba80b4e))
+* **news:** three new newsletter looks — Fiches, Cinéma, Écran ([bbb7f24](https://github.com/sharkhunterr/portalab/commit/bbb7f240d775714f39f1426b881de4393e950afe))
+* **observability:** say who holds the database connections when the pool runs out ([dff5dc3](https://github.com/sharkhunterr/portalab/commit/dff5dc3f53f838d0edf7a4687c96923e2a1b5c3c))
+
+
+### Bug Fixes
+
+* **charts:** a long legend no longer squeezes the drawing ([bdb51d8](https://github.com/sharkhunterr/portalab/commit/bdb51d843fbe257d6a2b4189417081b906b89ccb))
+* **charts:** lying bars keep every row name when the legend wraps ([bd8cb3a](https://github.com/sharkhunterr/portalab/commit/bd8cb3a961aaf786a6829012a2e61a85b0f0a24a))
+* **gamification:** a switched-off Advent calendar or wheel shows nothing, not 'Unavailable' ([6a7ed5d](https://github.com/sharkhunterr/portalab/commit/6a7ed5d39ae4c9bc4067b6dd4ef7a1225d94f0f5))
+* **gamification:** rank the per-member gains chart by period gains ([ee7dfe1](https://github.com/sharkhunterr/portalab/commit/ee7dfe15efcbeaddd3c6443821dcab14c61ea459))
+* **identity:** single sign-on keeps https behind a proxy not yet trusted ([4fc6658](https://github.com/sharkhunterr/portalab/commit/4fc665895cbf49f4a6600300b76e93f328fe482f))
+* **media:** a series no longer lands on the film sharing its TMDB/TVDB number ([c54cc41](https://github.com/sharkhunterr/portalab/commit/c54cc41a87e9bc87042cf710543b1e87773ecdbe))
+
 ## [1.21.0](https://github.com/sharkhunterr/portalab/compare/v1.20.0...v1.21.0) (2026-12-11)
 
 
