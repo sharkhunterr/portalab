@@ -127,7 +127,7 @@ async def test_the_day_is_the_economys_and_the_season(gm: GamHarness) -> None:
     gm.clock.set(datetime(2026, 7, 1, tzinfo=UTC))
     assert gm.module.advent.season(date(2026, 7, 1))[0] == "off"
     payload = await AdventWidget(gm.module.advent).load(gm.p("ursula"), {}, LocaleContext(language="fr"))
-    assert payload.state == "unavailable"
+    assert payload.state == "no-data"  # #615: hidden when empty, never « Unavailable »
 
 
 async def test_a_booster_offered_or_coins_instead(gm: GamHarness) -> None:
@@ -151,6 +151,8 @@ async def test_switched_off(gm: GamHarness) -> None:
     gm.clock.set(DEC_3)
     with pytest.raises(Exception, match="switched off"):
         await gm.module.advent.open(gm.people["ursula"], 3)
+    payload = await AdventWidget(gm.module.advent).load(gm.p("ursula"), {}, LocaleContext(language="fr"))
+    assert payload.state == "no-data"  # #615: the widget goes away with « hide when empty »
 
 
 async def test_api_journal_and_preview(gm: GamHarness, client: AsyncClient) -> None:
@@ -233,7 +235,7 @@ async def test_just_the_media_no_calendar(gm: GamHarness) -> None:
     with pytest.raises(NotPlaying):
         await gm.module.advent.open(user, 3)
     payload = await AdventWidget(gm.module.advent).load(gm.p("ursula"), {}, LocaleContext(language="fr"))
-    assert payload.state == "unavailable"
+    assert payload.state == "no-data"  # #615: hidden when empty, never « Unavailable »
 
 
 async def test_the_words_are_the_administrators(gm: GamHarness) -> None:

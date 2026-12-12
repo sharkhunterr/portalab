@@ -131,6 +131,8 @@ async def test_switched_off(gm: GamHarness) -> None:
     gm.module.config = replace(gm.module.config, wheel={"enabled": False, "segments": []})
     with pytest.raises(Exception, match="switched off"):
         await gm.module.wheel.spin(gm.people["ursula"])
+    payload = await WheelWidget(gm.module.wheel).load(gm.p("ursula"), {}, LocaleContext(language="fr"))
+    assert payload.state == "no-data"  # #615
 
 
 async def test_api(gm: GamHarness, client: AsyncClient) -> None:

@@ -182,8 +182,8 @@ class WheelWidget:
         if user is None:
             return WidgetPayload("no-data", as_of=utc_now(self.clock))
         state = await self.wheel.state(user, ctx.language)
-        if not state["enabled"]:
-            return WidgetPayload("unavailable", as_of=utc_now(self.clock))
+        if not state["enabled"]:  # #615: switched off is nothing to show, not a failure (hidden when empty)
+            return WidgetPayload("no-data", as_of=utc_now(self.clock))
         return WidgetPayload("available", as_of=utc_now(self.clock), data=state)
 
 
@@ -217,7 +217,8 @@ class AdventWidget:
             return WidgetPayload("no-data", as_of=utc_now(self.clock))
         state = await self.advent.state(user, ctx.language)
         if not state["enabled"] or state["season"] == "off" or not state["playing"]:
-            return WidgetPayload("unavailable", as_of=utc_now(self.clock))
+            # #615: switched off, out of season or not playing: nothing to show, not « Unavailable »
+            return WidgetPayload("no-data", as_of=utc_now(self.clock))
         return WidgetPayload("available", as_of=utc_now(self.clock), data=state)
 
 
