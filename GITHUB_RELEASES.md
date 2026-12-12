@@ -55,6 +55,23 @@
 
 ---
 
+# v1.22.1
+
+## Portalab v1.22.1 — no more « QueuePool » errors, weekly challenge pictures back
+
+A fix release: the portal no longer runs out of database connections when several pages open at the start of a new day, and the weekly challenges on the Games page show their title's picture again.
+
+### Closed issues
+
+#### Fixed
+- `bug` Several pages opened together, the first time of the day or after the cache expired, could fail with « QueuePool limit … reached » and an unhandled request error. Checking a session now uses one database connection at a time.
+- `bug` On the Games page, the weekly challenges showed broken pictures once the title's cover had been replaced. They now show the title's current picture, and the challenge's icon when no picture loads.
+
+### Upgrading
+- `docker compose pull && docker compose up -d`. Nothing else to do.
+
+---
+
 # v1.22.0
 
 ## Portalab v1.22.0 — nine new newsletter looks, sign in with your e-mail, series kept apart from films
