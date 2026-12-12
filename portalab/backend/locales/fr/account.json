@@ -303,7 +303,7 @@
   "auth.genericError": "Une erreur est survenue. Réessayez.",
   "auth.invalidCredentials": "L'identifiant ou le mot de passe est incorrect.",
   "auth.invalidToken": "Ce code d'activation est invalide ou a expiré. Demandez-en un nouveau à l'administrateur.",
-  "auth.loginField": "Identifiant",
+  "auth.loginField": "Identifiant ou e-mail",
   "auth.loginTitle": "Connexion",
   "auth.mfaBack": "Revenir au mot de passe",
   "auth.mfaExpired": "La connexion a trop attendu. Saisissez de nouveau votre mot de passe.",

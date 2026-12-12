@@ -71,7 +71,7 @@ describe("LoginForm", () => {
   it("shows the generic error, focused, after a failed sign-in", async () => {
     fake.handler = () => json(401, INVALID);
     render(withClient(<LoginForm />));
-    fireEvent.change(screen.getByLabelText("Login"), { target: { value: "ghost" } });
+    fireEvent.change(screen.getByLabelText("Login or e-mail"), { target: { value: "ghost" } });
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "nope" } });
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
     const alert = await screen.findByRole("alert");
@@ -85,7 +85,7 @@ describe("LoginForm", () => {
         ? json(403, { code: "auth.account_unavailable", deletion_cancellable_until: "2026-11-01T00:00:00Z" })
         : json(204, null);
     render(withClient(<LoginForm />));
-    fireEvent.change(screen.getByLabelText("Login"), { target: { value: "alice" } });
+    fireEvent.change(screen.getByLabelText("Login or e-mail"), { target: { value: "alice" } });
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "secret-password" } });
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
     fireEvent.click(await screen.findByRole("button", { name: "Cancel the deletion" }));
@@ -111,7 +111,7 @@ describe("LoginForm second step (issue 408)", () => {
       return json(404, {});
     };
     render(withClient(<LoginForm />));
-    fireEvent.change(screen.getByLabelText("Login"), { target: { value: "ada" } });
+    fireEvent.change(screen.getByLabelText("Login or e-mail"), { target: { value: "ada" } });
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "right" } });
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
     const code = await screen.findByLabelText("Code");
@@ -144,7 +144,7 @@ describe("LoginForm second step (issue 408)", () => {
       return json(404, {});
     };
     render(withClient(<LoginForm />));
-    fireEvent.change(screen.getByLabelText("Login"), { target: { value: "ada" } });
+    fireEvent.change(screen.getByLabelText("Login or e-mail"), { target: { value: "ada" } });
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "right" } });
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
     fireEvent.change(await screen.findByLabelText("Code"), { target: { value: "123456" } });

@@ -4,15 +4,19 @@ Non-enumeration (research R4, SC-002): unknown login, wrong password and *any* a
 same ``auth.invalid_credentials`` after the same Argon2 work. Only after valid credentials may the answer
 disclose that the account is unavailable (``auth.account_unavailable``). Failed attempts are audited with a
 hashed identifier and the client network prefix, never the raw login.
+
+#614: the account's e-mail address stands for its login — it is turned into the login before anything
+else, so the attempts on an account share one throttle whichever of the two is typed.
 """
 
 import asyncio
+import unicodedata
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from portalab.core.authz_port import Principal, ResourceRef
@@ -35,6 +39,8 @@ from portalab.modules.identity.services.credentials import CredentialHasher, set
 from portalab.modules.identity.services.sessions import IssuedSession, SessionService, ip_prefix
 from portalab.modules.identity.services.throttle import LoginThrottleService, throttle_key
 from portalab.modules.identity.services.visits import record_visit
+
+ADDRESS_MAX = 320  # the longest address an account may hold
 
 
 @dataclass(frozen=True, slots=True)
@@ -105,6 +111,7 @@ class AuthService:
     async def verify_credentials(self, login: str, password: str, *, client_ip: str | None) -> UUID:
         """Throttled credential check shared by sign-in and re-authentication flows — the attempts on one key
         run one after the other (#276: a burst sent at once cannot slip between the check and the count)."""
+        login = await self._login_for(login)
         key = throttle_key(login, ip_prefix(client_ip))
         lock, waiting = self._attempts.setdefault(key, (asyncio.Lock(), [0]))
         waiting[0] += 1
@@ -115,6 +122,24 @@ class AuthService:
             waiting[0] -= 1
             if not waiting[0]:
                 del self._attempts[key]
+
+    async def _login_for(self, identifier: str) -> str:
+        """The login an e-mail address stands for (#614) — only when exactly one account holds it (matched
+        case-insensitively); an unknown or shared address is kept as typed and then fails like an unknown
+        login, after the same Argon2 work. Anything without an ``@`` is a login already (logins never hold
+        one)."""
+        text = unicodedata.normalize("NFKC", identifier).strip()
+        if "@" not in text or len(text) > ADDRESS_MAX:
+            return identifier
+        async with self.ctx.database.session() as session:
+            logins = (
+                await session.scalars(
+                    select(User.login)
+                    .where(func.lower(User.email) == text.lower(), User.login.is_not(None))
+                    .limit(2)
+                )
+            ).all()
+        return logins[0] if len(logins) == 1 and logins[0] else identifier
 
     async def _verify_credentials(self, login: str, password: str, *, client_ip: str | None) -> UUID:
         prefix = ip_prefix(client_ip)

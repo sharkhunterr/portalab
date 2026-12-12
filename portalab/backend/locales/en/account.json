@@ -303,7 +303,7 @@
   "auth.genericError": "Something went wrong. Try again.",
   "auth.invalidCredentials": "The login or password is incorrect.",
   "auth.invalidToken": "This activation code is invalid or has expired. Ask the administrator for a new one.",
-  "auth.loginField": "Login",
+  "auth.loginField": "Login or e-mail",
   "auth.loginTitle": "Sign in",
   "auth.mfaBack": "Back to the password",
   "auth.mfaExpired": "The sign-in waited too long. Enter your password again.",

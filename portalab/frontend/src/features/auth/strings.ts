@@ -7,7 +7,7 @@ import { useStrings } from "../../i18n/hooks/useStrings";
 export const authStrings = {
   loginTitle: "Sign in",
   tagline: "Your services, your community, your progress — in one place.",
-  loginField: "Login",
+  loginField: "Login or e-mail",
   passwordField: "Password",
   signIn: "Sign in",
   signingIn: "Signing in…",
