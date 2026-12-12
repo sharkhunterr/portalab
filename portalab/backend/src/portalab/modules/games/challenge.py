@@ -134,8 +134,13 @@ class Challenges:
             challenge, start, end = await self.current(kind)
         except NoGames:
             return None
-        progress = dict(await self._sources().progress(kind, challenge.object_id, start))
+        sources = self._sources()
+        progress = dict(await sources.progress(kind, challenge.object_id, start))
         await self._award(challenge, progress)
+        # issue 618: the title's picture of today — the one kept at the draw may have been replaced (a fresher
+        # cover, the hourly repair) and its file removed since; kept only when the title is gone
+        now_title = await sources.title(challenge.object_id)
+        image_id = now_title.image_id if now_title is not None else challenge.image_id
         async with self.database.session() as session:
             finishers = await session.scalar(
                 select(func.count())
@@ -154,7 +159,7 @@ class Challenges:
                 "id": str(challenge.object_id),
                 "title": challenge.title,
                 "platform": challenge.platform,
-                "image_id": str(challenge.image_id) if challenge.image_id else None,
+                "image_id": str(image_id) if image_id else None,
             },
             "target": challenge.minutes,
             "unit": "minutes" if kind == "game" else "percent",

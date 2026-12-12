@@ -200,16 +200,19 @@ const CHALLENGE_ICONS: Record<string, string> = {
   audiobook: "headphones",
 };
 
-function ChallengeCard({ item }: { item: ChallengeItem }) {
+export function ChallengeCard({ item }: { item: ChallengeItem }) {
   const t = useT();
   const format = useFormat();
   const share = Math.min(1, item.mine / item.target);
   const icon = CHALLENGE_ICONS[item.kind] ?? "gamepad";
+  const image = imageUrl(item.title.image_id);
+  // issue 618: a picture that fails to load (replaced, removed) gives way to the kind's icon
+  const [broken, setBroken] = useState<string | null>(null);
   return (
     <li className="games-challenge" data-kind={item.kind} data-done={item.done || undefined}>
       <div className="games-challenge__cover">
-        {item.title.image_id ? (
-          <img src={imageUrl(item.title.image_id) ?? ""} alt="" />
+        {image && broken !== image ? (
+          <img src={image} alt="" onError={() => setBroken(image)} />
         ) : (
           <Icon name={icon} size={32} />
         )}

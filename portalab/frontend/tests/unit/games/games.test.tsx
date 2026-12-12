@@ -12,7 +12,8 @@ vi.mock("../../../src/api/client", async (importOriginal) => {
   return importOriginal();
 });
 
-import type { Question } from "../../../src/features/games/api";
+import type { ChallengeItem, Question } from "../../../src/features/games/api";
+import { ChallengeCard } from "../../../src/features/games/GamesPage";
 import { QuestionView } from "../../../src/features/games/QuestionView";
 
 function show(element: ReactNode) {
@@ -219,5 +220,25 @@ describe("issue 265 — the games", () => {
     expect(lines[0]?.textContent).toContain("1979");
     expect(screen.getByText("You had it 3rd")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Send" })).toBeNull();
+  });
+
+  it("issue 618 — a challenge's picture that fails to load gives way to its kind's icon", () => {
+    const item: ChallengeItem = {
+      kind: "game",
+      week: "2026-12-07",
+      ends_at: now,
+      title: { id: "t1", title: "Iridion 3D", platform: "Game Boy Advance", image_id: "img-gone" },
+      target: 30,
+      unit: "minutes",
+      mine: 0,
+      done: false,
+      finishers: 0,
+    };
+    const { container } = show(<ChallengeCard item={item} />);
+    const picture = container.querySelector(".games-challenge__cover img");
+    expect(picture?.getAttribute("src")).toBe("/api/v1/media/images/img-gone");
+    fireEvent.error(picture as Element);
+    expect(container.querySelector(".games-challenge__cover img")).toBeNull();
+    expect(container.querySelector(".games-challenge__cover svg")).not.toBeNull();
   });
 });

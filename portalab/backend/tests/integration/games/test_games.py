@@ -3,6 +3,7 @@ own, the poster sharp only once answered), higher or lower until the first mista
 the memory of one's own cards, the parties played together by code, the week's retro challenge — each game
 over told once to the reward rules, a member's games exported and erased with them."""
 
+import dataclasses
 import io
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
@@ -460,6 +461,24 @@ async def test_the_week_s_challenges(database: Database) -> None:
         update={"enabled": False}
     )
     assert {c["kind"] for c in (await module.challenges.redraw("movie"))["items"]} == {"game", "movie"}
+
+
+async def test_a_challenge_shows_its_title_s_picture_of_today(database: Database) -> None:
+    """Issue 618: the picture kept at the draw may have been replaced since (and its file removed)."""
+    zoe, *_ = await _users(database, "zoe")
+    module, games, _, _ = _module(database, FixedClock(NOW))
+    drawn_with, replaced_by = uuid4(), uuid4()
+    games.game_ = dataclasses.replace(games.game_, image_id=drawn_with)
+    first = {c["kind"]: c for c in (await module.challenges.view(zoe))["items"]}["game"]
+    assert first["title"]["image_id"] == str(drawn_with)
+
+    games.game_ = dataclasses.replace(games.game_, image_id=replaced_by)  # a fresher cover since
+    again = {c["kind"]: c for c in (await module.challenges.view(zoe))["items"]}["game"]
+    assert again["title"]["image_id"] == str(replaced_by)
+
+    games.game_ = dataclasses.replace(games.game_, object_id=uuid4())  # the title gone: the kept one
+    gone = {c["kind"]: c for c in (await module.challenges.view(zoe))["items"]}["game"]
+    assert gone["title"]["image_id"] == str(drawn_with)
 
 
 async def test_boards_settings_and_a_member_s_data(database: Database) -> None:
