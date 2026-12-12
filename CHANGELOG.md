@@ -3,6 +3,14 @@
 All notable changes to Portalab. The release pages (GitLab, GitHub) show the curated notes of
 [GITHUB_RELEASES.md](GITHUB_RELEASES.md); this file is generated from the commits by `npm run release`.
 
+### [1.22.1](https://github.com/sharkhunterr/portalab/compare/v1.22.0...v1.22.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* **games:** weekly challenges show their title's current picture ([b1d2477](https://github.com/sharkhunterr/portalab/commit/b1d24775569d4375cdca08c134ff9e2cb1cc892b))
+* **identity:** session check never takes a second connection while holding one ([e874117](https://github.com/sharkhunterr/portalab/commit/e8741176b25a09c7cf56b8dd81a541ebaf3a1f7d))
+
 ## [1.22.0](https://github.com/sharkhunterr/portalab/compare/v1.21.0...v1.22.0) (2026-12-12)
 
 
