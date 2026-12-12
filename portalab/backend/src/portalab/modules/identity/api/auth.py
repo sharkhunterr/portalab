@@ -120,8 +120,20 @@ SILENT_REFUSALS = frozenset(
 )
 
 
+def way_back(callback: str, forwarded_proto: str | None) -> str:
+    """The redirect URI the provider sees — #613: behind a reverse proxy the portal does not trust
+    (``TRUSTED_PROXIES`` not naming it), the request looks plain HTTP although the visitor came over HTTPS,
+    and the provider refused ``http://…/callback``. The proxy's ``X-Forwarded-Proto: https`` gives the
+    scheme back — the scheme only, never the host: the provider checks the redirect URI against its own
+    strict list, so a forged header earns nothing."""
+    scheme = (forwarded_proto or "").split(",")[0].strip().lower()
+    if scheme == "https" and callback.startswith("http://"):
+        return "https://" + callback.removeprefix("http://")
+    return callback
+
+
 def _callback(request: Request) -> str:
-    return str(request.url_for("oidc_callback"))
+    return way_back(str(request.url_for("oidc_callback")), request.headers.get("x-forwarded-proto"))
 
 
 @router.get("/auth/oidc", response_model=SingleSignOn)
