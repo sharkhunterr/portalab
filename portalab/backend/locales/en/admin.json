@@ -890,6 +890,8 @@
   "runtime.process.alive": "Running",
   "runtime.process.cpu": "CPU",
   "runtime.process.dropped": "Log lines dropped",
+  "runtime.process.held": "Held longest",
+  "runtime.process.heldValue": "{label} · {seconds} s",
   "runtime.process.instance": "Instance",
   "runtime.process.logs": "Its logs",
   "runtime.process.loop": "Event loop lag",

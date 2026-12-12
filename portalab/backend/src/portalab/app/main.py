@@ -58,6 +58,7 @@ from portalab.core.errors import (
 )
 from portalab.core.logging import correlation_scope, get_correlation_id, get_logger
 from portalab.core.metrics import default_metrics, phase_scope, record_request
+from portalab.core.pool_watch import activity_scope
 from portalab.core.settings import BootstrapSettings
 from portalab.modules.administration.api import routers as admin_routers
 from portalab.modules.administration.module import AdministrationModule
@@ -536,7 +537,12 @@ def create_app(
         incoming = request.headers.get(CORRELATION_HEADER)
         valid = incoming if incoming and _CORRELATION_RE.fullmatch(incoming) else None
         started = time.perf_counter()
-        with correlation_scope(valid) as correlation_id, authorization_scope(), phase_scope() as phases:
+        with (
+            correlation_scope(valid) as correlation_id,
+            authorization_scope(),
+            phase_scope() as phases,
+            activity_scope(f"{request.method} {request.url.path}"),  # #616: named on its connections
+        ):
             try:
                 response = await call_next(request)
             except Exception as exc:  # last-resort guard: never leak internals

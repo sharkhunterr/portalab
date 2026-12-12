@@ -16,6 +16,8 @@ from sqlalchemy.engine import URL
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase
 
+from portalab.core.pool_watch import WatchedPool
+
 NAMING_CONVENTION: dict[str, str] = {
     "ix": "ix_%(table_name)s_%(column_0_N_name)s",
     "uq": "uq_%(table_name)s_%(column_0_N_name)s",
@@ -67,6 +69,7 @@ def assert_timezone_aware(metadata: MetaData) -> None:
 def create_engine(url: "str | URL", **kwargs: Any) -> AsyncEngine:
     options: dict[str, Any] = {"pool_pre_ping": True, "future": True}
     options.update(kwargs)
+    options.setdefault("poolclass", WatchedPool)  # #616: who holds each connection, named when it runs out
     return create_async_engine(url, **options)
 
 

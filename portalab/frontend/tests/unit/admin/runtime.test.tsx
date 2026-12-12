@@ -40,7 +40,15 @@ const RUNTIME = {
         threads: 12,
         tasks: 40,
         loop_lag_ms: 2.1,
-        pool: { size: 5, checkedout: 1, overflow: 0 },
+        pool: {
+          size: 5,
+          checkedout: 1,
+          overflow: 0,
+          held: [
+            { label: "GET /api/v1/stream", age_s: 340.2 },
+            { label: "GET /api/v1/me", age_s: 0.1 },
+          ],
+        },
       },
     },
     {
@@ -130,6 +138,9 @@ describe("runtime page", () => {
     expect(await screen.findByText("Web server")).toBeInTheDocument();
     expect(screen.getByText(/^Silent since/)).toBeInTheDocument();
     expect(screen.getByText("300 MB")).toBeInTheDocument();
+    // #616: the connection held for minutes is named; the one just taken is not worth it
+    expect(screen.getByText("GET /api/v1/stream · 340 s")).toBeInTheDocument();
+    expect(screen.queryByText(/GET \/api\/v1\/me ·/)).not.toBeInTheDocument();
     expect(screen.getByText("1 in use of 5 (+0 extra)")).toBeInTheDocument();
     expect(
       screen.getAllByText(

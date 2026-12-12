@@ -36,7 +36,12 @@ interface Process {
     cpu_percent?: number | null;
     threads?: number;
     tasks?: number | null;
-    pool?: { size?: number; checkedout?: number; overflow?: number } | null;
+    pool?: {
+      size?: number;
+      checkedout?: number;
+      overflow?: number;
+      held?: { label: string; age_s: number }[]; // #616: who holds the longest-held connections
+    } | null;
     loop_lag_ms?: number | null;
     log_dropped?: number;
     queues?: string[];
@@ -118,6 +123,7 @@ function ProcessCard({ process }: { process: Process }) {
   const f = process.facts;
   const up = since(process.started_at);
   const pool = f.pool;
+  const held = (pool?.held ?? []).filter((h) => h.age_s >= HELD_NOTABLE_S);
   return (
     <li className="runtime-process" data-alive={process.alive || undefined}>
       <div className="runtime-process__head">
@@ -147,6 +153,21 @@ function ProcessCard({ process }: { process: Process }) {
               })
             : "—"}
         </dd>
+        {held.length ? (
+          <>
+            <dt>{t("admin:runtime.process.held")}</dt>
+            <dd>
+              {held
+                .map((h) =>
+                  t("admin:runtime.process.heldValue", {
+                    label: h.label,
+                    seconds: format.number(Math.round(h.age_s)),
+                  }),
+                )
+                .join(", ")}
+            </dd>
+          </>
+        ) : null}
         <dt>{t("admin:runtime.process.threads")}</dt>
         <dd>
           {format.number(f.threads ?? 0)}
@@ -203,6 +224,9 @@ function Problems({ process }: { process: "serve" | "worker" }) {
     </ul>
   );
 }
+
+/** #616: a connection held this long is worth naming (a request takes a few milliseconds). */
+const HELD_NOTABLE_S = 5;
 
 /** A failed job queued again, through its own route (a row's button or the bulk bar, issue 601). */
 const retryJob = (id: string) =>

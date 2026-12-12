@@ -25,6 +25,7 @@ from portalab.core.authz_port import Principal, ResourceRef
 from portalab.core.db import Database
 from portalab.core.jobs.models import Job
 from portalab.core.logging import log_tap
+from portalab.core.pool_watch import WatchedPool
 from portalab.core.time import Clock, utc_now
 from portalab.modules.observability.models import ProcessBeacon
 
@@ -57,16 +58,21 @@ def _cpu_seconds() -> float:
     return float(usage.ru_utime + usage.ru_stime)
 
 
-def _pool(database: Database) -> dict[str, int] | None:
+HELD_SHOWN = 5
+
+
+def _pool(database: Database) -> dict[str, Any] | None:
     pool = getattr(getattr(database, "engine", None), "pool", None)
     if pool is None:
         return None
-    out: dict[str, int] = {}
+    out: dict[str, Any] = {}
     for name in ("size", "checkedout", "overflow", "checkedin"):
         reader = getattr(pool, name, None)
         if callable(reader):
             with contextlib.suppress(Exception):
                 out[name] = int(reader())
+    if isinstance(pool, WatchedPool):  # #616: the longest-held connections, who holds them
+        out["held"] = [{"label": h["label"], "age_s": h["age_s"]} for h in pool.held(HELD_SHOWN)]
     return out or None
 
 

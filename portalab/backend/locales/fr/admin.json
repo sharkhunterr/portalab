@@ -890,6 +890,8 @@
   "runtime.process.alive": "En marche",
   "runtime.process.cpu": "CPU",
   "runtime.process.dropped": "Lignes de log perdues",
+  "runtime.process.held": "Tenues le plus longtemps",
+  "runtime.process.heldValue": "{label} · {seconds} s",
   "runtime.process.instance": "Instance",
   "runtime.process.logs": "Ses logs",
   "runtime.process.loop": "Retard de la boucle",

@@ -14,6 +14,7 @@ from portalab.core.jobs.queue import DEFAULT_LOCK_SECONDS, DEFAULT_QUEUE, Claime
 from portalab.core.jobs.registry import JobRegistry
 from portalab.core.logging import correlation_scope, get_logger
 from portalab.core.metrics import default_metrics, phase_scope, record_request
+from portalab.core.pool_watch import activity_scope
 from portalab.core.time import Clock
 
 log = get_logger("portalab.worker")
@@ -63,7 +64,7 @@ class Worker:
         return handled
 
     async def _execute(self, job: ClaimedJob) -> None:
-        with correlation_scope(job.correlation_id):
+        with correlation_scope(job.correlation_id), activity_scope(f"job {job.kind}"):  # #616
             handler = self.registry.get(job.kind)
             context = {"job_id": str(job.id), "kind": job.kind, "attempt": job.attempts}
             if handler is None:
