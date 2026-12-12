@@ -223,7 +223,9 @@ class _Resolver:
         if found is None and item.kind not in ("episode", "track"):  # episode ids are not reliable
             for scheme, value in strong_ids(item.ids).items():
                 found = await self.session.scalar(
-                    select(ExternalId.object_id).where(ExternalId.scheme == scheme, ExternalId.value == value)
+                    select(ExternalId.object_id).where(
+                        ExternalId.scheme == scheme, ExternalId.value == value, ExternalId.kind == item.kind
+                    )
                 )
                 if found is not None:
                     break

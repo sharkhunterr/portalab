@@ -430,8 +430,10 @@ class CatalogPort:
             return None
         async with self.query.database.session() as session:
             found = await session.scalar(
-                select(ExternalId.object_id).where(
-                    or_(*(and_(ExternalId.scheme == s, ExternalId.value == v) for s, v in ids.items()))
-                )
+                select(ExternalId.object_id)
+                .where(or_(*(and_(ExternalId.scheme == s, ExternalId.value == v) for s, v in ids.items())))
+                # #612: a number several kinds share (a film and a series) — the work first, the film first
+                .order_by(ExternalId.kind.notin_(("movie", "series")), ExternalId.kind)
+                .limit(1)
             )
         return await self.get(found, viewer) if found is not None else None

@@ -103,7 +103,7 @@ async def _library(app: FastAPI, media: MediaHarness) -> tuple[_Igdb, str]:
         botw = (
             await uow.session.execute(select(MediaObject).where(MediaObject.title == "Zelda BOTW"))
         ).scalar_one()
-        uow.session.add(ExternalId(scheme="igdb", value="7346", object_id=botw.id))
+        uow.session.add(ExternalId(scheme="igdb", value="7346", kind="game", object_id=botw.id))
     igdb = _Igdb()
     service = media.service(11, "igdb")
     media.provide(

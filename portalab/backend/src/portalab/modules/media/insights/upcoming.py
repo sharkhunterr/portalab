@@ -42,7 +42,11 @@ class Upcoming:
                     select(ExternalId.object_id)
                     .join(MediaObject, MediaObject.id == ExternalId.object_id)
                     .where(
-                        ExternalId.scheme == scheme, ExternalId.value == value, MediaObject.status == "active"
+                        ExternalId.scheme == scheme,
+                        ExternalId.value == value,
+                        # #612: a film and a series may share a number; an episode comes with its series' ids
+                        ExternalId.kind == ("series" if release.kind == "episode" else release.kind),
+                        MediaObject.status == "active",
                     )
                 )
                 if found is not None:

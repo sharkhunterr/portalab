@@ -158,7 +158,7 @@ class PlaybackPoller:
         return f"{base}#{now:%Y%m%dT%H%M%S}"
 
     async def _resolve_object(
-        self, session: AsyncSession, service_id: UUID, item: str | None, ids: Any
+        self, session: AsyncSession, service_id: UUID, item: str | None, ids: Any, kind: str
     ) -> UUID | None:
         if item:
             found = (
@@ -172,7 +172,9 @@ class PlaybackPoller:
                 return found
         for scheme, value in strong_ids(ids or {}).items():
             owner: UUID | None = await session.scalar(
-                select(ExternalId.object_id).where(ExternalId.scheme == scheme, ExternalId.value == value)
+                select(ExternalId.object_id).where(
+                    ExternalId.scheme == scheme, ExternalId.value == value, ExternalId.kind == kind
+                )
             )
             if owner is not None:
                 return owner
@@ -285,7 +287,7 @@ class PlaybackPoller:
                     user_id=user,
                     external_user_id=report.external_user_id,
                     object_id=await self._resolve_object(
-                        session, service_id, report.item_external_id, report.ids
+                        session, service_id, report.item_external_id, report.ids, report.kind
                     ),
                     kind=report.kind,
                     state=report.state,
@@ -401,7 +403,7 @@ class PlaybackPoller:
                 continue
             async with self.database.unit_of_work() as uow:
                 object_id = await self._resolve_object(
-                    uow.session, service_id, item.item_external_id, item.ids
+                    uow.session, service_id, item.item_external_id, item.ids, item.kind
                 )
                 ref = item.item_external_id or item.title[:40]
                 key = f"{service_id}{HISTORY}{ref}:{item.occurred_at.isoformat()}"

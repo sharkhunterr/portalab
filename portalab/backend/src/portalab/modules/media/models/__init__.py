@@ -74,6 +74,8 @@ class ExternalId(MediaBase):
 
     scheme: Mapped[str] = mapped_column(String(32), primary_key=True)
     value: Mapped[str] = mapped_column(String(200), primary_key=True)
+    # #612: TMDB and TVDB number films, series, seasons and episodes apart — an id names one kind of title
+    kind: Mapped[str] = mapped_column(String(40), primary_key=True)
     object_id: Mapped[UUID] = mapped_column(ForeignKey("media.objects.id"), nullable=False)
 
 

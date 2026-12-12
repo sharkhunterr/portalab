@@ -50,7 +50,7 @@ async def test_a_book_asked_as_a_film_is(
     await media.module.library.upsert([_book("b1", "L'Apprenti assassin")], one)  # type: ignore[list-item]
     async with media.database.unit_of_work() as uow:
         first = await _object(media, "L'Apprenti assassin")
-        uow.session.add(ExternalId(scheme="isbn", value="9782290302512", object_id=first))
+        uow.session.add(ExternalId(scheme="isbn", value="9782290302512", kind="book", object_id=first))
 
     await login(client, "zoe")
     options = (await client.get("/api/v1/requests/options")).json()

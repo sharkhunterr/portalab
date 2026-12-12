@@ -220,7 +220,7 @@ async def test_a_person_page_is_enriched_by_every_configured_service(
         dune = (
             await uow.session.execute(select(MediaObject).where(MediaObject.title == "Dune"))
         ).scalar_one()
-        uow.session.add(ExternalId(scheme="tmdb", value="438631", object_id=dune.id))
+        uow.session.add(ExternalId(scheme="tmdb", value="438631", kind="movie", object_id=dune.id))
     rich, short = _Source(films), _Source(bio)
     seerr, jelly = media.service(7, "seerr"), media.service(8, "jellyfin")
     for service, source, connector in ((seerr, rich, "seerr"), (jelly, short, "jellyfin")):

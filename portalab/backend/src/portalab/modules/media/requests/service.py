@@ -658,15 +658,17 @@ async def catalog_title(
     name = (title or "").strip()[:500]
     if not strong or not name or kind not in ("movie", *SERIES_KINDS[:2]):
         return None
+    kind = "movie" if kind == "movie" else "series"
     owned = await session.scalar(
         select(ExternalId.object_id).where(
-            or_(*(and_(ExternalId.scheme == s, ExternalId.value == v) for s, v in strong.items()))
+            ExternalId.kind == kind,
+            or_(*(and_(ExternalId.scheme == s, ExternalId.value == v) for s, v in strong.items())),
         )
     )
-    if owned is not None:  # the id belongs to another kind of title: never steal it
+    if owned is not None:  # the id is another title's of this kind (no longer active): never steal it
         return None
     row = MediaObject(
-        kind="movie" if kind == "movie" else "series",
+        kind=kind,
         title=name,
         sort_title=sort_title(name),
         available=False,
@@ -682,7 +684,7 @@ async def catalog_title(
     for scheme, value in strong.items():
         await session.execute(
             insert(ExternalId)
-            .values(scheme=scheme, value=value, object_id=row.id)
-            .on_conflict_do_nothing(index_elements=["scheme", "value"])
+            .values(scheme=scheme, value=value, kind=kind, object_id=row.id)
+            .on_conflict_do_nothing(index_elements=["scheme", "value", "kind"])
         )
     return row.id

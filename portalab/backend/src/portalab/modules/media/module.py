@@ -207,6 +207,7 @@ from portalab.modules.media.signals import register_media_signals
 from portalab.modules.media.sink.library import CatalogWriter, LibrarySink
 from portalab.modules.media.taste.service import TasteRecommender, TasteService
 from portalab.modules.media.technical import MediaTechnicalSheets
+from portalab.modules.media.untangle import KindUntangler
 from portalab.modules.media.watchparty.calendar import WatchPartyCalendarSource
 from portalab.modules.media.watchparty.service import WatchParties
 
@@ -272,6 +273,7 @@ class MediaModule:
             database, events, self.identity, self.fields, clock=clock, on_image=self.images.schedule
         )
         self.library = LibrarySink(self.writer, types, clock=clock)
+        self.untangler = KindUntangler(database, self.writer, types, clock=clock)  # #612
         self.links = UserLinkService(database, capabilities, clock=clock)
         self.accounts = AccountMatching(database, capabilities, clock=clock)
         self.poller = PlaybackPoller(
@@ -734,6 +736,10 @@ class MediaModule:
         async def images() -> None:  # 027: covers whose fetch failed are tried again
             await self.images.backfill()
 
+        async def untangle() -> None:  # #612: a series once taken by the film sharing its number
+            while await self.untangler.run():
+                pass
+
         async def metadata_pictures() -> None:
             if self.enricher.pictures is not None:
                 await self.enricher.pictures.sweep()
@@ -787,6 +793,15 @@ class MediaModule:
             ),
             register_periodic(
                 jobs, self.database, "media.images_backfill", timedelta(hours=1), images, owner=OWNER
+            ),
+            register_periodic(
+                jobs,
+                self.database,
+                "media.untangle_kinds",
+                timedelta(hours=1),
+                untangle,
+                owner=OWNER,
+                timeout_seconds=1800,
             ),
             register_periodic(  # issue 571: the metadata pictures unused for long, and orphan files, go
                 jobs,

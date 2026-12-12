@@ -100,7 +100,7 @@ async def _library(app: FastAPI, media: MediaHarness) -> None:
             film = (
                 await uow.session.execute(select(MediaObject).where(MediaObject.title == title))
             ).scalar_one()
-            uow.session.add(ExternalId(scheme="tmdb", value=tmdb, object_id=film.id))
+            uow.session.add(ExternalId(scheme="tmdb", value=tmdb, kind="movie", object_id=film.id))
             uow.session.add(
                 ObjectMetadata(
                     object_id=film.id,

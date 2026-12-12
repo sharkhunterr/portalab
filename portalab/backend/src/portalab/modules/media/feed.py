@@ -234,7 +234,7 @@ class Feed:
                     continue
                 object_id = await session.scalar(
                     select(ExternalId.object_id).where(
-                        ExternalId.scheme == sheet[1], ExternalId.value == sheet[2]
+                        ExternalId.scheme == sheet[1], ExternalId.value == sheet[2], ExternalId.kind == "game"
                     )
                 )
                 if object_id is not None:

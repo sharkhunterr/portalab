@@ -36,7 +36,10 @@ async def test_schema(database: Database) -> None:
             {"id": OBJECT},
         )
         await uow.session.execute(
-            text("INSERT INTO media.external_ids VALUES ('tmdb', '1', :id)"),
+            text(
+                "INSERT INTO media.external_ids (scheme, value, kind, object_id)"
+                " VALUES ('tmdb', '1', 'movie', :id)"
+            ),
             {"id": OBJECT},
         )
         await uow.session.execute(
@@ -48,7 +51,10 @@ async def test_schema(database: Database) -> None:
     with pytest.raises(IntegrityError):
         async with database.unit_of_work() as uow:
             await uow.session.execute(
-                text("INSERT INTO media.external_ids VALUES ('tmdb', '1', :id)"),
+                text(
+                    "INSERT INTO media.external_ids (scheme, value, kind, object_id)"
+                    " VALUES ('tmdb', '1', 'movie', :id)"
+                ),
                 {"id": OBJECT},
             )
     for statement in ("UPDATE media.merge_log SET action = 'split'", "DELETE FROM media.merge_log"):

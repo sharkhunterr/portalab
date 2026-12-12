@@ -1,8 +1,9 @@
 """``IdentityResolver`` (T012; R1, R2, CD-015): media identity is the portal's, never a source's.
 
-* **id-first**: a source item sharing a strong external id (``tmdb``, ``imdb``…) with an object resolves
-  to it; ids pointing to *different* objects are a conflict — the item goes to the object of its first
-  matching id and nothing is merged;
+* **id-first**: a source item sharing a strong external id (``tmdb``, ``imdb``…) with an object **of its
+  kind** resolves to it (#612: TMDB and TVDB number films, series, seasons and episodes apart — 607 is a
+  film and a series); ids pointing to *different* objects are a conflict — the item goes to the object of
+  its first matching id and nothing is merged;
 * children without ids resolve by ``(parent object, kind, position)``;
 * otherwise a new object is created; when a same-kind object has a very similar title and the same year
   and no conflicting ids, a **match candidate** is queued for the Admin (fuzzy evidence never merges);
@@ -91,14 +92,14 @@ class IdentityResolver:
             current = await live_object(session, item.object_id)
             if current is not None:
                 item.object_id = current.id
-                await self._claim_ids(session, current.id, ids)
+                await self._claim_ids(session, current.id, ids, current.kind)
                 await self._parent(session, item, current)
                 return Attached(current.id, False)
-        owners = await self._owners(session, ids)
+        owners = await self._owners(session, ids, item.kind)
         if owners:
             target = owners[0]
             item.object_id = target
-            await self._claim_ids(session, target, ids)
+            await self._claim_ids(session, target, ids, item.kind)
             row = await session.get(MediaObject, target)
             if row is not None:
                 await self._parent(session, item, row)
@@ -137,17 +138,18 @@ class IdentityResolver:
         session.add(row)
         await session.flush()
         item.object_id = row.id
-        await self._claim_ids(session, row.id, ids)
+        await self._claim_ids(session, row.id, ids, row.kind)
         await self._propose(session, row, ids, now)
         return Attached(row.id, True)
 
-    async def _owners(self, session: AsyncSession, ids: Mapping[str, str]) -> list[UUID]:
+    async def _owners(self, session: AsyncSession, ids: Mapping[str, str], kind: str) -> list[UUID]:
         if not ids:
             return []
         rows = (
             await session.execute(
                 select(ExternalId.scheme, ExternalId.object_id).where(
-                    or_(*(and_(ExternalId.scheme == s, ExternalId.value == v) for s, v in ids.items()))
+                    ExternalId.kind == kind,
+                    or_(*(and_(ExternalId.scheme == s, ExternalId.value == v) for s, v in ids.items())),
                 )
             )
         ).all()
@@ -155,17 +157,19 @@ class IdentityResolver:
         owners: list[UUID] = []
         for _, object_id in sorted(rows, key=lambda r: rank.get(r[0], 99)):
             live = await live_object(session, object_id)
-            if live is not None and live.id not in owners:
+            if live is not None and live.kind == kind and live.id not in owners:
                 owners.append(live.id)
         return owners
 
-    async def _claim_ids(self, session: AsyncSession, object_id: UUID, ids: Mapping[str, str]) -> None:
+    async def _claim_ids(
+        self, session: AsyncSession, object_id: UUID, ids: Mapping[str, str], kind: str
+    ) -> None:
         for scheme, value in ids.items():
             # an id already owned by another object stays there (conflict: never merged silently)
             await session.execute(
                 insert(ExternalId)
-                .values(scheme=scheme, value=value, object_id=object_id)
-                .on_conflict_do_nothing(index_elements=["scheme", "value"])
+                .values(scheme=scheme, value=value, kind=kind, object_id=object_id)
+                .on_conflict_do_nothing(index_elements=["scheme", "value", "kind"])
             )
 
     async def _parent_object(self, session: AsyncSession, item: SourceItem) -> UUID | None:
@@ -183,6 +187,10 @@ class IdentityResolver:
             return None
         live = await live_object(session, parent)
         return live.id if live is not None else None
+
+    async def reparent(self, session: AsyncSession, item: SourceItem, row: MediaObject) -> None:
+        """#612: an object left without its parent takes the one its item names again."""
+        await self._parent(session, item, row)
 
     async def _parent(self, session: AsyncSession, item: SourceItem, row: MediaObject) -> None:
         if row.parent_id is None:
@@ -378,7 +386,7 @@ class IdentityResolver:
         for scheme, value in moved.get("external_ids", []):
             await session.execute(
                 update(ExternalId)
-                .where(ExternalId.scheme == scheme, ExternalId.value == value)
+                .where(ExternalId.scheme == scheme, ExternalId.value == value, ExternalId.kind == gone.kind)
                 .values(object_id=gone.id)
             )
         for name, source in moved.get("field_candidates", []):

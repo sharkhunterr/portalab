@@ -202,11 +202,13 @@ async def _library(app: FastAPI, media: MediaHarness) -> _Hardcover:
         first = (
             await uow.session.execute(select(MediaObject).where(MediaObject.title == "L'Apprenti assassin"))
         ).scalar_one()
-        uow.session.add(ExternalId(scheme="isbn", value="9780553573398", object_id=first.id))
+        uow.session.add(ExternalId(scheme="isbn", value="9780553573398", kind="book", object_id=first.id))
         split = (
             await uow.session.execute(select(MediaObject).where(MediaObject.title == "Le Prophète blanc"))
         ).scalar_one()
-        uow.session.add(ExternalId(scheme="hardcover", value="le-prophete-blanc", object_id=split.id))
+        uow.session.add(
+            ExternalId(scheme="hardcover", value="le-prophete-blanc", kind="book", object_id=split.id)
+        )
     hardcover = _Hardcover()
     service = media.service(9, "hardcover")
     media.ev.full.identity.capabilities.provide(
