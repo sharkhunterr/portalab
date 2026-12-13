@@ -1,4 +1,4 @@
-import { type CSSProperties, useState } from "react";
+import { type CSSProperties, useEffect, useId, useState } from "react";
 import { useParams } from "react-router";
 import { Icon } from "../../../design-system/components/Icon";
 import { useFormat } from "../../../i18n/format/useFormat";
@@ -10,6 +10,7 @@ import {
   type CardsSummary,
   cardImage,
   type MediaCard,
+  useCardPool,
   useCardSet,
   useCardSets,
   useMyCards,
@@ -27,6 +28,7 @@ import { BoosterPack } from "../../marketplace/boosters/Boosters";
 import { TitleBackdrop } from "./backdrop";
 import { Empty, Ghosts, Screen, Section, useBack, useGo } from "./kit";
 import { BottomSheet, Chips, Progress } from "./ui";
+import "./play.css";
 import "./cards.css";
 
 /** Issue 620: the phone app's Mediacards — where my collection stands, my sealed boosters opened on the shop's
@@ -243,6 +245,9 @@ export function CardsView({ scrolled }: { scrolled: boolean }) {
   const packs = (usePacks(collects).data ?? []).filter((p) => !p.opened_at);
   // kept while it is opened: the list loses it as soon as it is
   const [opening, setOpening] = useState<CardPack | null>(null);
+  const [typed, setTyped] = useState("");
+  const query = useSettled(typed.trim());
+  const id = useId();
   return (
     <Screen title={t("nav:nav.cards")} scrolled={scrolled} back="/app/play" className="mc-mcards">
       {summary.data ? (
@@ -250,9 +255,27 @@ export function CardsView({ scrolled }: { scrolled: boolean }) {
       ) : summary.isPending ? (
         <Ghosts count={1} />
       ) : null}
-      {packs.length ? <Boosters packs={packs} onOpen={setOpening} /> : null}
-      {/* which sets first (mine, else all) waits for how many I started */}
-      {summary.isPending ? null : <Sets mine={summary.data} />}
+      <label className="mc-shop__search mc-field mc-mcards-search" htmlFor={`${id}-q`}>
+        <span className="mc-sr">{t("gamification:cards.find.label")}</span>
+        <Icon name="search" size={18} />
+        <input
+          id={`${id}-q`}
+          type="search"
+          value={typed}
+          maxLength={64}
+          placeholder={t("media:center.cards.find")}
+          onChange={(event) => setTyped(event.target.value)}
+        />
+      </label>
+      {query ? (
+        <Found query={query} />
+      ) : (
+        <>
+          {packs.length ? <Boosters packs={packs} onOpen={setOpening} /> : null}
+          {/* which sets first (mine, else all) waits for how many I started */}
+          {summary.isPending ? null : <Sets mine={summary.data} />}
+        </>
+      )}
       {opening ? (
         <PackOpening
           pack={opening}
@@ -343,6 +366,76 @@ function CardSheet({ card, onClose }: { card: MediaCard; onClose: () => void }) 
   );
 }
 
+/** Cards as a binder: the owned ones in colour (their best version), the others as their silhouette. */
+function CardGrid({ cards, onPick }: { cards: MediaCard[]; onPick: (card: MediaCard) => void }) {
+  return (
+    <ul className="mc-mcards-binder__grid">
+      {cards.map((card, i) => {
+        const variant = best(card);
+        const copies = copiesOf(card);
+        return (
+          <li key={card.id} style={{ "--i": Math.min(i, 24) } as CSSProperties}>
+            <button type="button" aria-label={card.name} onClick={() => onPick(card)}>
+              <MediaCardView card={card} variant={variant ?? "normal"} missing={!variant} size="sm" />
+              {copies > 1 ? <span className="mc-mcards-binder__count">×{copies}</span> : null}
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** What is typed, once the typing stops (a search per pause, not per key). */
+function useSettled(value: string, ms = 250): string {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSettled(value), ms);
+    return () => window.clearTimeout(timer);
+  }, [value, ms]);
+  return settled;
+}
+
+/** One search for the cards (as the portal's): the sets of a film or series, the cards by a name, a character,
+ * a work — the sets open in the app, a card in its sheet. */
+function Found({ query }: { query: string }) {
+  const t = useT();
+  const format = useFormat();
+  const sets = useCardSets(query, false, 0);
+  const pool = useCardPool({ q: query, rarity: "", kind: "", country: "", owned: false, page: 0 });
+  const [picked, setPicked] = useState<MediaCard | null>(null);
+  const items = pool.data?.items ?? [];
+  if (sets.isPending || pool.isPending) return <Ghosts count={3} />;
+  if (!sets.data?.items.length && !items.length) {
+    return <Empty icon="search" title={t("gamification:cards.find.nothing", { query })} />;
+  }
+  return (
+    <>
+      {sets.data?.items.length ? (
+        <Section
+          title={t("gamification:cards.find.sets", { count: format.number(sets.data.total) })}
+          className="mc-mcards-sets"
+        >
+          <ul className="mc-mcards-sets__rail">
+            {sets.data.items.slice(0, 12).map((set) => (
+              <SetTile key={set.key} set={set} />
+            ))}
+          </ul>
+        </Section>
+      ) : null}
+      {items.length ? (
+        <Section
+          title={t("gamification:cards.find.cards", { count: format.number(pool.data?.total ?? 0) })}
+          className="mc-mcards-found"
+        >
+          <CardGrid cards={items.slice(0, 30)} onPick={setPicked} />
+        </Section>
+      ) : null}
+      {picked ? <CardSheet card={picked} onClose={() => setPicked(null)} /> : null}
+    </>
+  );
+}
+
 /** ``/app/play/cards/sets/:key`` — a set's binder: the owned cards in colour, the others as their silhouette. */
 export function CardSetView({ scrolled }: { scrolled: boolean }) {
   const t = useT();
@@ -415,20 +508,7 @@ export function CardSetView({ scrolled }: { scrolled: boolean }) {
           }))}
         />
         {cards.length ? (
-          <ul className="mc-mcards-binder__grid">
-            {cards.map((card, i) => {
-              const variant = best(card);
-              const copies = copiesOf(card);
-              return (
-                <li key={card.id} style={{ "--i": Math.min(i, 24) } as CSSProperties}>
-                  <button type="button" aria-label={card.name} onClick={() => setPicked(card)}>
-                    <MediaCardView card={card} variant={variant ?? "normal"} missing={!variant} size="sm" />
-                    {copies > 1 ? <span className="mc-mcards-binder__count">×{copies}</span> : null}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+          <CardGrid cards={cards} onPick={setPicked} />
         ) : (
           <Empty icon="layers" title={t("media:center.cards.none")} />
         )}

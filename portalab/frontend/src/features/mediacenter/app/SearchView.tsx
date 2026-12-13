@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router";
 import { Icon } from "../../../design-system/components/Icon";
 import { useT } from "../../../i18n/hooks/useT";
 import { type MediaCard, useCatalogPage, useShelf } from "../../media/api";
+import { metadataImage } from "../../media/detail/Enrichment";
 import { useDiscoverSearch } from "../../media/discover/api";
 import { kindKey, useSearch } from "../../search/api";
 import { CardView, useCategories } from "../shared";
@@ -271,7 +272,12 @@ function Results({ q, kind, onChosen }: { q: string; kind: string; onChosen: () 
             {elsewhere.map((item) => (
               <li key={`${item.kind}-${item.tmdb_id}`}>
                 <button type="button" onClick={() => navigate(item.route)}>
-                  {item.poster ? <img src={item.poster} alt="" loading="lazy" /> : <span />}
+                  {item.poster ? (
+                    // a TMDB reference, through the portal (browsers never call TMDB)
+                    <img src={metadataImage(item.poster, "w185") ?? ""} alt="" loading="lazy" />
+                  ) : (
+                    <span />
+                  )}
                   <span>
                     <strong>{item.title}</strong>
                     <small>{[item.year, t(`media:kind.${item.kind}`)].filter(Boolean).join(" · ")}</small>

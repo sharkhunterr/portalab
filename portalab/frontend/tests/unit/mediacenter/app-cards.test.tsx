@@ -159,6 +159,53 @@ describe("my cards", () => {
   });
 });
 
+describe("searching the cards", () => {
+  it("finds sets and cards as one types, the boosters and my sets set aside meanwhile", async () => {
+    const asked: string[] = [];
+    serve({
+      "/api/v1/me/preferences": { preferences: [] },
+      "/api/v1/me/cards": MINE,
+      "/api/v1/me/cards/packs": [PACK],
+      "/api/v1/cards/sets": SETS,
+      "/api/v1/cards/pool": {
+        total: 1,
+        countries: [],
+        items: [card({ id: "c-9", name: "Ellen Ripley", kind: "cast" })],
+      },
+    });
+    const served = fake.handler;
+    fake.handler = (request) => {
+      const url = new URL(request.url);
+      if (url.pathname.startsWith("/api/v1/cards/")) asked.push(url.pathname + url.search);
+      return served(request);
+    };
+    mount(<CardsView scrolled={false} />, "/app/play/cards");
+    const field = await screen.findByRole("searchbox", { name: "Search the cards" });
+    expect(await screen.findByRole("button", { name: /^Open — Alien/ })).toBeTruthy();
+    fireEvent.change(field, { target: { value: "ripley" } });
+    expect(await screen.findByRole("region", { name: "Card (1)" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Set (1)" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Open — Alien/ })).toBeNull();
+    expect(asked.some((q) => q.startsWith("/api/v1/cards/pool") && q.includes("q=ripley"))).toBe(true);
+    expect(asked.some((q) => q.startsWith("/api/v1/cards/sets") && q.includes("q=ripley"))).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Ellen Ripley" }));
+    expect(await screen.findByRole("dialog", { name: "Ellen Ripley" })).toBeTruthy();
+  });
+
+  it("says when nothing matches", async () => {
+    serve({
+      "/api/v1/me/preferences": { preferences: [] },
+      "/api/v1/me/cards": MINE,
+      "/api/v1/me/cards/packs": [],
+      "/api/v1/cards/sets": { total: 0, items: [] },
+      "/api/v1/cards/pool": { total: 0, countries: [], items: [] },
+    });
+    mount(<CardsView scrolled={false} />, "/app/play/cards");
+    fireEvent.change(await screen.findByRole("searchbox"), { target: { value: "zzz" } });
+    expect(await screen.findByText("Nothing matches “zzz”.")).toBeTruthy();
+  });
+});
+
 describe("a set", () => {
   const SET = {
     key: "s-1",

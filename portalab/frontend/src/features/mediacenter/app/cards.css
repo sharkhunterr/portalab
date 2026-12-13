@@ -285,6 +285,30 @@ li:not([data-started]) > .mc-mcards-set .mc-mcards-set__poster img {
   font-size: 0.72rem;
   font-variant-numeric: tabular-nums;
 }
+/* found sets: a rail, the cards found under it */
+.mc-mcards-sets__rail {
+  display: flex;
+  gap: 0.8rem;
+  margin: 0;
+  padding: 0 var(--mc-pad) 0.4rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--mc-pad);
+  scrollbar-width: none;
+  list-style: none;
+}
+.mc-mcards-sets__rail::-webkit-scrollbar {
+  display: none;
+}
+.mc-mcards-sets__rail > li {
+  flex: none;
+  inline-size: 7.4rem;
+  scroll-snap-align: start;
+}
+.mc-mcards-search {
+  margin-block-start: -0.4rem;
+}
 .mc-mcards-sets__more {
   display: flex;
   margin: 1rem auto 0;

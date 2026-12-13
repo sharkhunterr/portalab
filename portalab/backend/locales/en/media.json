@@ -385,6 +385,7 @@
   "center.cards.complete": "Set complete",
   "center.cards.copies": "{count, plural, one {# copy} other {# copies}}",
   "center.cards.failed": "This set can't be shown.",
+  "center.cards.find": "Film, series, actor, character…",
   "center.cards.more": "More sets",
   "center.cards.none": "No cards here.",
   "center.cards.notOwned": "Not owned yet",

@@ -385,6 +385,7 @@
   "center.cards.complete": "Extension complète",
   "center.cards.copies": "{count, plural, one {# exemplaire} other {# exemplaires}}",
   "center.cards.failed": "Impossible d’afficher cette extension.",
+  "center.cards.find": "Film, série, acteur, personnage…",
   "center.cards.more": "Voir plus d’extensions",
   "center.cards.none": "Aucune carte ici.",
   "center.cards.notOwned": "Pas encore obtenue",

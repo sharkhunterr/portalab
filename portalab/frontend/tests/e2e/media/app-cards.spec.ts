@@ -125,6 +125,9 @@ async function open(page: Page, width: number, at = "/app/play/cards") {
   );
   await page.route("**/api/v1/cards/sets?**", (route) => route.fulfill({ json: SETS }));
   await page.route("**/api/v1/cards/sets/s-1", (route) => route.fulfill({ json: SET }));
+  await page.route("**/api/v1/cards/pool?**", (route) =>
+    route.fulfill({ json: { total: 7, countries: [], items: CARDS.slice(0, 7) } }),
+  );
   await signIn(page);
   await page.goto(at);
 }
@@ -156,6 +159,21 @@ for (const width of [360, 393]) {
       .include(".mc-mcards-sets")
       .analyze();
     expect(axe.violations).toEqual([]);
+  });
+}
+
+for (const width of [360, 393]) {
+  test(`searching the cards at ${width}px`, async ({ page }) => {
+    await open(page, width);
+    await page.getByRole("searchbox", { name: "Search the cards" }).fill("star");
+    await expect(page.getByRole("region", { name: "Cards (7)" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Sets (6)" })).toBeVisible();
+    await expect(page.locator(".booster-pack")).toHaveCount(0);
+    await expectNoOverflow(page, `app-cards-search@${width}`);
+    if (process.env.SHOT_DIR)
+      await page.screenshot({ path: `${process.env.SHOT_DIR}/cards-search-${width}.png` });
+    await page.getByRole("region", { name: "Cards (7)" }).getByRole("button").first().click();
+    await expect(page.getByRole("dialog")).toBeVisible();
   });
 }
 
