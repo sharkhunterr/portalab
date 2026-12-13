@@ -128,21 +128,21 @@ export function useAsk(): ((question?: string) => void) | null {
   return (question) => ai.open({ route: location.pathname, ...(question ? { question } : {}) });
 }
 
-/** The assistant from every screen of the app (issue 620): a round button above the tabs — the shell's own
- * floating button stays under the app, which covers the whole screen. */
-export function AppAssistant() {
+/** The assistant from every screen of the app (issue 620): a round button at the end of the tabs — the shell's
+ * own floating button stays under the app, which covers the whole screen. */
+export function DockAssistant() {
   const t = useT();
   const ask = useAsk();
   if (!ask) return null;
   return (
     <button
       type="button"
-      className="mc-ai"
+      className="mc-dock__ai"
       aria-label={t("ai:panel.open")}
       title={t("ai:panel.open")}
       onClick={() => ask()}
     >
-      <Icon name="sparkles" size={24} />
+      <Icon name="sparkles" size={21} />
     </button>
   );
 }

@@ -1610,13 +1610,28 @@
   }
 }
 
-/* four tabs: the one shown spelled out, the others as icons, evenly spread */
+/* the tabs: the one shown spelled out, the others as icons, evenly spread, the assistant last (issue 620) —
+   on a narrow phone the name of the one shown gives way first, never the icons */
 .mc-dock {
   justify-content: space-around;
+  gap: 0.15rem;
+}
+.mc-dock__tab {
+  flex-shrink: 0;
+  min-inline-size: 2.65rem;
+  padding-inline: 0.6rem;
+}
+.mc-dock__tab svg {
+  flex-shrink: 0;
 }
 .mc-dock__tab[aria-current="page"] {
-  flex: 0 0 auto;
-  padding-inline: 1rem 1.1rem;
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  padding-inline: 0.9rem 1rem;
+}
+.mc-dock__tab[aria-current="page"] > span {
+  min-inline-size: 0;
+  text-overflow: ellipsis;
 }
 
 /* how far I got, along the bottom of a card */
@@ -1833,43 +1848,30 @@
   outline-offset: 2px;
 }
 
-/* issue 620: the assistant from every screen — a round button above the tabs (and above the bar of what
-   plays, and above a screen's own floating button) */
-.mc-ai {
-  position: fixed;
-  inset-inline-end: calc(var(--mc-pad) + 0.1rem);
-  bottom: calc(5.7rem + env(safe-area-inset-bottom));
-  z-index: 5;
+/* issue 620: the assistant at the end of the tabs — its own round, lit button */
+.mc-dock__ai {
   display: grid;
+  flex: 0 0 auto;
   place-items: center;
-  inline-size: 3.25rem;
-  block-size: 3.25rem;
+  inline-size: 2.8rem;
+  block-size: 2.8rem;
+  align-self: center;
   border: 0;
   border-radius: 50%;
   background: var(
     --xp-gradient,
     linear-gradient(135deg, var(--color-accent), var(--color-accent-alt, var(--color-accent)))
   );
-  box-shadow: 0 12px 28px color-mix(in oklab, black 50%, transparent);
+  box-shadow: 0 6px 16px color-mix(in oklab, black 40%, transparent);
   color: var(--color-accent-contrast, white);
   cursor: pointer;
-  transition: bottom 240ms ease;
 }
-.mc-ai:active {
-  transform: scale(0.94);
+.mc-dock__ai:active {
+  transform: scale(0.92);
 }
-.mc-ai:focus-visible {
-  outline: 2px solid white;
-  outline-offset: 3px;
-}
-.mc:has(.mc-fab) .mc-ai {
-  bottom: calc(9.4rem + env(safe-area-inset-bottom));
-}
-.mc[data-listening] .mc-ai {
-  bottom: calc(10rem + env(safe-area-inset-bottom));
-}
-.mc[data-listening]:has(.mc-fab) .mc-ai {
-  bottom: calc(13.7rem + env(safe-area-inset-bottom));
+.mc-dock__ai:focus-visible {
+  outline: 2px solid var(--mc-glow);
+  outline-offset: 2px;
 }
 /* the assistant's window, opened from the app, over the app (which covers the shell) */
 body:has(.mc) .ai-overlay {

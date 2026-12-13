@@ -16,7 +16,7 @@ vi.mock("../../../src/api/client", async (importOriginal) => {
   return importOriginal();
 });
 
-import { AppAssistant, TitleJourney } from "../../../src/features/mediacenter/app/journey";
+import { DockAssistant, TitleJourney } from "../../../src/features/mediacenter/app/journey";
 import { ShellSlotsProvider } from "../../../src/shell/slots/providers";
 import { json } from "../../support/fake-api";
 
@@ -83,14 +83,14 @@ describe("a title's journey in the app", () => {
 });
 
 describe("the assistant in the app", () => {
-  it("opens the conversations from any screen", () => {
-    const open = show(<AppAssistant />, WAITING);
+  it("opens the conversations from the tabs, on any screen", () => {
+    const open = show(<DockAssistant />, WAITING);
     fireEvent.click(screen.getByRole("button", { name: "Ask the assistant" }));
     expect(open).toHaveBeenCalledWith({ route: "/app/title/m-1" });
   });
 
   it("is not there when no assistant answers", () => {
-    show(<AppAssistant />, WAITING, vi.fn(), false);
+    show(<DockAssistant />, WAITING, vi.fn(), false);
     expect(screen.queryByRole("button", { name: "Ask the assistant" })).toBeNull();
   });
 });

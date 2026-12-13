@@ -39,7 +39,7 @@ import { DiscoverView } from "./DiscoverView";
 import { AppHero, AppTop } from "./home";
 import { HouseholdView } from "./household";
 import { NotificationsView } from "./inbox";
-import { AppAssistant } from "./journey";
+import { DockAssistant } from "./journey";
 import { useAllowed } from "./kit";
 import { LibraryView } from "./LibraryView";
 import { LiveRow } from "./live";
@@ -231,7 +231,6 @@ export function AppShell() {
           <Route path="*" element={<Navigate to="/app" replace />} />
         </Routes>
         <NowPlaying />
-        <AppAssistant />
         <Dock />
         {peek ? <Sheet card={peek} variant="app" onClose={() => setPeek(null)} /> : null}
       </div>
@@ -285,6 +284,7 @@ function Dock() {
           </button>
         );
       })}
+      <DockAssistant />
     </nav>
   );
 }
