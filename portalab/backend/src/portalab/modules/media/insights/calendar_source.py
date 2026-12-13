@@ -93,6 +93,8 @@ class MediaReleaseCalendarSource:
             image=f"/api/v1/media/images/{image}" if image else None,
             episode=_episode(release),
             genres=(genres or {}).get(UUID(object_id), ()) if object_id else (),
+            release=str(release.get("type") or "") or None,
+            home_on=datetime.fromisoformat(release["home_at"]).date() if release.get("home_at") else None,
         )
 
     async def _posters(self, releases: list[dict[str, Any]]) -> dict[UUID, str]:

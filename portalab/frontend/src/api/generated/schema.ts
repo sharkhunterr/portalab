@@ -16121,10 +16121,14 @@ export interface components {
              * @default []
              */
             genres: string[];
+            /** Home On */
+            home_on?: string | null;
             /** Image */
             image?: string | null;
             /** Reference Tz */
             reference_tz: string | null;
+            /** Release */
+            release?: string | null;
             /** Source Id */
             source_id: string;
             /** Source Kind */

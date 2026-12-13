@@ -4384,6 +4384,18 @@
             "title": "Genres",
             "type": "array"
           },
+          "home_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Home On"
+          },
           "image": {
             "anyOf": [
               {
@@ -4405,6 +4417,17 @@
               }
             ],
             "title": "Reference Tz"
+          },
+          "release": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release"
           },
           "source_id": {
             "title": "Source Id",

@@ -223,6 +223,51 @@ describe("today", () => {
   });
 });
 
+describe("coming up (issue 620)", () => {
+  const release = (over: Record<string, unknown>) => ({
+    source_kind: "media_release",
+    type: "publication",
+    all_day: true,
+    starts_at: null,
+    ends_at: null,
+    date: new Date(Date.now() + 86_400_000).toISOString().slice(0, 10),
+    url_ref: "/media/insights",
+    status: "scheduled",
+    release: "digital",
+    home_on: null,
+    ...over,
+  });
+
+  it("leaves out what the library has already, and says a film is in cinemas before it comes home", async () => {
+    fake.entries = ["calendar.page"];
+    serve({
+      "/api/v1/calendar": {
+        as_of: new Date().toISOString(),
+        items: [
+          release({ source_id: "a", title: "Already here", status: "available" }),
+          release({ source_id: "b", title: "Avatar 4", release: "cinema", home_on: "2027-03-10" }),
+          release({ source_id: "c", title: "Dune 3", release: "cinema" }),
+          release({ source_id: "d", title: "Heat 2" }),
+        ],
+        lead_options: [15],
+        sources: {},
+        source_states: {},
+      },
+    });
+    mount(<TodayView scrolled={false} />);
+    const coming = await screen.findByRole("region", { name: "Coming up" });
+    expect(await within(coming).findByText("Heat 2")).toBeTruthy();
+    expect(within(coming).queryByText("Already here")).toBeNull();
+    const avatar = within(coming).getByRole("button", { name: /Avatar 4/ });
+    expect(within(avatar).getByText("In cinemas")).toBeTruthy();
+    expect(within(avatar).getByText("To watch at home from 10 Mar")).toBeTruthy();
+    const dune = within(coming).getByRole("button", { name: /Dune 3/ });
+    expect(within(dune).getByText("At home soon")).toBeTruthy();
+    const heat = within(coming).getByRole("button", { name: /Heat 2/ });
+    expect(within(heat).queryByText("In cinemas")).toBeNull();
+  });
+});
+
 describe("my requests", () => {
   it("cancels a pending request after a word of confirmation", async () => {
     fake.entries = ["media.requests"];

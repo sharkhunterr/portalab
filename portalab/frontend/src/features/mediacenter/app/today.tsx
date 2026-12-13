@@ -266,6 +266,8 @@ interface Awaited {
   /** from my requests: where it stands */
   phase?: SoonCard["phase"] | undefined;
   percent?: number | undefined;
+  /** issue 620: a film in cinemas — when it comes home (digital or physical), if told */
+  cinema?: { home: string | null } | undefined;
   open: () => void;
 }
 
@@ -299,6 +301,7 @@ function UpNext({ items }: { items: CalendarItem[] }) {
   }
   for (const item of items) {
     if (item.source_kind !== "media_release") continue;
+    if (item.status === "available") continue; // issue 620: already in the library — nothing to await
     const id = item.url_ref?.match(OBJECT)?.[1];
     if (id && seen.has(id)) continue;
     if (id) seen.add(id);
@@ -308,6 +311,7 @@ function UpNext({ items }: { items: CalendarItem[] }) {
       title: item.title,
       poster: image?.startsWith("/api/") ? image : null,
       at: item.starts_at ?? item.date ?? null,
+      cinema: item.release === "cinema" ? { home: item.home_on ?? null } : undefined,
       open: () => go(item.url_ref),
     });
   }
@@ -348,6 +352,11 @@ function UpNext({ items }: { items: CalendarItem[] }) {
                     <span className="mc-upnext__mine" data-phase={item.phase}>
                       {t(`media:center.requests.phase.${item.phase}`)}
                     </span>
+                  ) : item.cinema ? (
+                    <span className="mc-upnext__mine" data-phase="cinema">
+                      <Icon name="clapperboard" size={11} />
+                      {t("media:center.today.cinema")}
+                    </span>
                   ) : null}
                   {item.percent ? (
                     <span className="mc-card__progress">
@@ -356,7 +365,15 @@ function UpNext({ items }: { items: CalendarItem[] }) {
                   ) : null}
                 </span>
                 <span className="mc-upnext__title">{item.title}</span>
-                {when && !Number.isNaN(when.getTime()) ? (
+                {item.cinema ? (
+                  <span className="mc-upnext__when" data-cinema="true">
+                    {item.cinema.home
+                      ? t("media:center.today.homeOn", {
+                          date: `${format.dayMonth(item.cinema.home).day} ${format.dayMonth(item.cinema.home).month}`,
+                        })
+                      : t("media:center.today.homeSoon")}
+                  </span>
+                ) : when && !Number.isNaN(when.getTime()) ? (
                   <span className="mc-upnext__when">{format.weekday(when, "short")}</span>
                 ) : null}
               </button>

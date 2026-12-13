@@ -437,6 +437,13 @@ class RadarrConnector(_ArrConnector):
             return []
         ids = {"tmdb": str(item["tmdbId"]) if item.get("tmdbId") else "", "imdb": item.get("imdbId") or ""}
         out = []
+        cinema = parse_time(item.get("inCinemas"))
+        # issue 620: a film in cinemas comes home on the first of its digital and physical releases after it
+        home = sorted(
+            at
+            for at in (parse_time(item.get("digitalRelease")), parse_time(item.get("physicalRelease")))
+            if at is not None and (cinema is None or at > cinema)
+        )
         for field, release_type in (
             ("inCinemas", "cinema"),
             ("digitalRelease", "digital"),
@@ -454,6 +461,7 @@ class RadarrConnector(_ArrConnector):
                         ids={k: v for k, v in ids.items() if v},
                         available=bool(item.get("hasFile")),
                         overview=_overview(item),
+                        home_at=home[0] if release_type == "cinema" and home else None,
                     )
                 )
         return out

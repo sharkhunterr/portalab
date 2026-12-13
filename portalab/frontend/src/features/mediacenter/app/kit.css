@@ -1062,6 +1062,17 @@
 .mc-upnext__mine[data-phase="failed"] {
   background: color-mix(in oklab, var(--cal-incident) 85%, black);
 }
+/* issue 620: a film in cinemas — its home release after */
+.mc-upnext__mine[data-phase="cinema"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  background: color-mix(in oklab, var(--chart-9) 70%, black);
+}
+.mc-upnext__when[data-cinema] {
+  text-transform: none;
+}
 .mc-upnext__poster .mc-card__progress {
   inset: auto 0.45rem 0.4rem;
 }

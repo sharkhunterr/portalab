@@ -118,6 +118,8 @@ async def test_release_calendars() -> None:
     start, end = datetime(2026, 10, 1, tzinfo=UTC), datetime(2027, 3, 1, tzinfo=UTC)
     movies = await RadarrConnector().provider(CALENDAR, handle_for("radarr")).upcoming(start, end)
     assert [(r.release_type, r.release_at.month) for r in movies] == [("cinema", 12), ("digital", 2)]
+    # issue 620: in cinemas, then home on its digital release
+    assert [r.home_at for r in movies] == [datetime(2027, 2, 1, tzinfo=UTC), None]
     episodes = await SonarrConnector().provider(CALENDAR, handle_for("sonarr")).upcoming(start, end)
     (premiere,) = episodes
     assert premiere.parent_title == "Andor" and (premiere.season, premiere.episode) == (3, 1)

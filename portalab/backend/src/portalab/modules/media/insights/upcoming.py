@@ -99,6 +99,7 @@ class Upcoming:
                     "object_id": str(object_id) if object_id else None,
                     "overview": release.overview,
                     "ids": dict(release.ids),
+                    "home_at": release.home_at.isoformat() if release.home_at else None,
                 }
             )
         self._cache = (time.monotonic(), days, out)

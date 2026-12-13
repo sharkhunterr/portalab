@@ -30,6 +30,9 @@ Reader = Annotated[Principal, require(CALENDAR_READ)]
 User = Annotated[Principal, require(SELF)]
 
 
+Day = date  # the field ``date`` hides the type in the model below
+
+
 class CalendarItemOut(BaseModel):
     source_kind: str
     source_id: str
@@ -46,6 +49,8 @@ class CalendarItemOut(BaseModel):
     image: str | None = None  # issue 502: a portal image route (a media release: its title's poster)
     episode: str | None = None  # issue 548: a release's episode (« S02E05 »)
     genres: list[str] = []  # issue 548: its title's genres
+    release: str | None = None  # issue 620: a media release's kind — cinema, digital, physical, air
+    home_on: Day | None = None  # issue 620: a film in cinemas, when it comes home (digital or physical)
 
 
 FIELDS = [k for k in CalendarItemOut.model_fields if k != "genres"]

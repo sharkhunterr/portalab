@@ -594,6 +594,8 @@ class SourceRelease:
     ids: Mapping[str, str] = field(default_factory=dict)
     available: bool = False
     overview: str | None = None
+    # issue 620: a film in cinemas — when it comes home (on digital, else physical release), if told
+    home_at: datetime | None = None
 
 
 @runtime_checkable

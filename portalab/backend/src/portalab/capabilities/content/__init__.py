@@ -118,6 +118,9 @@ class CalendarItem:
     # issue 548: a media release's episode (« S02E05 », its title the series' then) and its title's genres
     episode: str | None = None
     genres: tuple[str, ...] = ()
+    # issue 620: a media release's kind (cinema, digital, physical, air); a film in cinemas: when it is home
+    release: str | None = None
+    home_on: dt.date | None = None
 
 
 @dataclass(frozen=True, slots=True)
