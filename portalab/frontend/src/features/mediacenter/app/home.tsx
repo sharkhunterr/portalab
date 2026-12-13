@@ -2,12 +2,14 @@ import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } fro
 import { useNavigate } from "react-router";
 import { Avatar } from "../../../design-system/components/Avatar";
 import { Icon } from "../../../design-system/components/Icon";
+import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
 import { useSite } from "../../../shell/site/site";
 import { useMe } from "../../auth/useAuth";
 import { imageUrl, type MediaCard, useShelf } from "../../media/api";
 import { type Category, Facts, usePrimary } from "../shared";
 import { Bell } from "./inbox";
+import { LevelRing, useLevel } from "./level";
 import { StatusPulse } from "./StatusPulse";
 
 // --- the phone's top: who is here, the way out -----------------------------------------------------------
@@ -35,6 +37,8 @@ export function AppTop({
   const site = useSite();
   const me = useMe().data;
   const name = me ? (me.display_name ?? me.login) : null;
+  const format = useFormat();
+  const level = useLevel();
   return (
     <header
       className="mc-top mc-apptop"
@@ -60,24 +64,40 @@ export function AppTop({
           <button
             type="button"
             className="mc-hello"
-            aria-label={t("media:center.me.open")}
+            aria-label={
+              level
+                ? `${t("media:center.me.open")} — ${t("media:center.me.level", { level: level.level })}, ${t("media:center.me.coins", { count: level.coins })}`
+                : t("media:center.me.open")
+            }
             onClick={() => navigate("/app/me", { viewTransition: true })}
           >
             {me && name ? (
-              <Avatar
-                name={name}
-                userId={me.id}
-                src={me.has_avatar ? `/api/v1/users/${me.id}/avatar` : null}
-                size="md"
-                decorative
-              />
+              <span className="mc-hello__face" data-level={level ? true : undefined}>
+                {level ? <LevelRing ratio={level.ratio} className="mc-hello__ring" /> : null}
+                <Avatar
+                  name={name}
+                  userId={me.id}
+                  src={me.has_avatar ? `/api/v1/users/${me.id}/avatar` : null}
+                  size="md"
+                  decorative
+                />
+                {level ? <span className="mc-hello__level">{level.level}</span> : null}
+              </span>
             ) : site.logo ? (
               <img src={site.logo} alt="" />
             ) : (
               <Icon name="sparkles" size={22} />
             )}
             <span className="mc-hello__text">
-              <small>{site.name}</small>
+              <small>
+                <span className="mc-hello__site">{site.name}</span>
+                {level ? (
+                  <span className="mc-hello__coins">
+                    <Icon name="coins" size={12} />
+                    {format.number(level.coins)}
+                  </span>
+                ) : null}
+              </small>
               <strong>
                 {name
                   ? t(`media:center.greeting.${greetingKey(new Date().getHours())}`, { name })

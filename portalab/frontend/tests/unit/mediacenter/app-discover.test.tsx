@@ -24,6 +24,7 @@ vi.mock("../../../src/shell/nav/NavigationProvider", async (importOriginal) => {
   };
 });
 
+import { ChartView } from "../../../src/features/mediacenter/app/charts";
 import { DiscoverView } from "../../../src/features/mediacenter/app/DiscoverView";
 import { json } from "../../support/fake-api";
 
@@ -70,6 +71,21 @@ function serve() {
       const items = (LISTS[list] ?? []).filter((i) => kind === "all" || i.kind === kind);
       return json(200, { name: list, kind, theme: null, items });
     }
+    if (url.pathname === "/api/v1/media/genres")
+      return json(200, {
+        items: [
+          {
+            key: "comedy",
+            count: 1322,
+            kinds: { movie: 1023, book: 242, series: 57 },
+            shown: [
+              { id: "c1", kind: "movie", title: "Le Loup de Wall Street", image_id: "i1" },
+              { id: "c2", kind: "book", title: "Astérix", image_id: "i2" },
+            ],
+          },
+          { key: "platform", count: 2666, kinds: { game: 2666 }, shown: [] },
+        ],
+      });
     if (url.pathname === "/api/v1/requests/options") return json(200, { kinds: ["book", "game"], known: [] });
     return json(200, url.pathname.endsWith("/list") ? { items: [] } : []);
   };
@@ -87,6 +103,7 @@ function mount(at = "/app/discover") {
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[at]}>
         <Routes>
+          <Route path="/app/discover/:chart" element={<ChartView scrolled={false} />} />
           <Route path="*" element={<DiscoverView scrolled={false} />} />
         </Routes>
         <Where />
@@ -149,5 +166,52 @@ describe("discover's lists", () => {
       asked.some((u) => u.pathname.endsWith("/charts/timeless") && u.searchParams.get("kind") === "book"),
     ).toBe(true);
     expect(screen.queryByRole("region", { name: "Timeless" })).toBeNull();
+  });
+
+  it("opens a list whole from « See all », its kind kept, as a grid", async () => {
+    const { asked } = serve();
+    mount("/app/discover?kind=movie");
+    await screen.findByRole("button", { name: "Books" }); // the kinds told: the rails are the film's
+    const trending = await screen.findByRole("region", { name: "Trending this week" });
+    fireEvent.click(await within(trending).findByRole("button", { name: /See all/ }));
+    expect(screen.getByTestId("where").textContent).toBe("/app/discover/trending?kind=movie");
+    expect(await screen.findByRole("heading", { name: "Trending this week" })).toBeTruthy();
+    expect(await screen.findByText("Interstellar")).toBeTruthy();
+    expect(screen.getByText("No. 1")).toBeTruthy();
+    const whole = asked.find((u) => u.pathname.endsWith("/charts/trending") && u.searchParams.get("limit"));
+    expect(whole?.searchParams.get("limit")).toBe("60");
+    expect(whole?.searchParams.get("kind")).toBe("movie");
+  });
+
+  it("sends an unknown list back to discover", async () => {
+    serve();
+    mount("/app/discover/nothing");
+    expect(await screen.findByRole("region", { name: "Trending this week" })).toBeTruthy();
+    expect(screen.getByTestId("where").textContent).toBe("/app/discover");
+  });
+});
+
+describe("issue 620 — discover's genres", () => {
+  it("shows each genre as a tile — its name, its count, its posters — and opens the library on it", async () => {
+    serve();
+    mount();
+    const genres = await screen.findByRole("region", { name: "Genres" });
+    const comedy = await within(genres).findByRole("button", { name: "Comedy, 1,322 titles" });
+    expect(comedy.querySelectorAll("img")).toHaveLength(2);
+    expect(within(genres).getByRole("button", { name: "Platformer, 2,666 titles" })).toBeTruthy();
+    fireEvent.click(comedy);
+    expect(screen.getByTestId("where").textContent).toBe("/app/library?genre=comedy");
+  });
+
+  it("asks the genres of the kind chosen and keeps it for the library", async () => {
+    const { asked } = serve();
+    mount("/app/discover?kind=book");
+    await screen.findByRole("button", { name: "Books" });
+    const genres = await screen.findByRole("region", { name: "Genres" });
+    fireEvent.click(await within(genres).findByRole("button", { name: /Comedy/ }));
+    expect(
+      asked.some((u) => u.pathname === "/api/v1/media/genres" && u.searchParams.get("kind") === "book"),
+    ).toBe(true);
+    expect(screen.getByTestId("where").textContent).toBe("/app/library?genre=comedy&kind=book");
   });
 });

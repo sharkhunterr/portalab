@@ -10879,7 +10879,7 @@ export interface paths {
         /**
          * Chart
          * @description Issue 549: one list — of one kind, or of every kind in turn (``all``); ``theme`` (``theme`` only): a
-         *     season's, else today's.
+         *     season's, else today's. Issue 620: ``limit`` up to the whole list (« See all »).
          */
         get: operations["chart_api_v1_media_charts__name__get"];
         put?: never;
@@ -11186,6 +11186,27 @@ export interface paths {
          * @description #368: a game's cover, screenshot or artwork from the game database, through the portal.
          */
         get: operations["game_image_api_v1_media_game_images_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/media/genres": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Genres
+         * @description Issue 620: « Discover »'s genres — one vocabulary over every kind (« Comédie », « Comedy » and
+         *     « Humour » one genre; a game's platform none), the most telling first, with a few posters of each.
+         */
+        get: operations["genres_api_v1_media_genres_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -18153,6 +18174,41 @@ export interface components {
             votes: number;
             /** Year */
             year?: number | null;
+        };
+        /** GenreOut */
+        GenreOut: {
+            /** Count */
+            count: number;
+            /** Key */
+            key: string;
+            /** Kinds */
+            kinds: {
+                [key: string]: number;
+            };
+            /** Shown */
+            shown: components["schemas"]["GenreShownOut"][];
+        };
+        /** GenreShownOut */
+        GenreShownOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Image Id
+             * Format: uuid
+             */
+            image_id: string;
+            /** Kind */
+            kind: string;
+            /** Title */
+            title: string;
+        };
+        /** GenresOut */
+        GenresOut: {
+            /** Items */
+            items: components["schemas"]["GenreOut"][];
         };
         /** GitHubIn */
         GitHubIn: {
@@ -46005,6 +46061,7 @@ export interface operations {
             query?: {
                 kind?: string;
                 theme?: string | null;
+                limit?: number;
             };
             header?: never;
             path: {
@@ -46512,6 +46569,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    genres_api_v1_media_genres_get: {
+        parameters: {
+            query?: {
+                kind?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GenresOut"];
                 };
             };
             /** @description Validation Error */

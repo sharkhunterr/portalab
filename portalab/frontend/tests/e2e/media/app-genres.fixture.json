@@ -1,0 +1,424 @@
+{
+  "items": [
+    {
+      "key": "comics",
+      "count": 2186,
+      "kinds": {
+        "book": 2186
+      },
+      "shown": [
+        {
+          "id": "o0-0",
+          "kind": "book",
+          "title": "Book 0-0",
+          "image_id": "p0-0"
+        },
+        {
+          "id": "o0-1",
+          "kind": "book",
+          "title": "Book 0-1",
+          "image_id": "p0-1"
+        },
+        {
+          "id": "o0-2",
+          "kind": "book",
+          "title": "Book 0-2",
+          "image_id": "p0-2"
+        },
+        {
+          "id": "o0-3",
+          "kind": "book",
+          "title": "Book 0-3",
+          "image_id": "p0-3"
+        }
+      ]
+    },
+    {
+      "key": "comedy",
+      "count": 1322,
+      "kinds": {
+        "movie": 1023,
+        "book": 242,
+        "series": 57
+      },
+      "shown": [
+        {
+          "id": "o1-0",
+          "kind": "movie",
+          "title": "Movie 1-0",
+          "image_id": "p1-0"
+        },
+        {
+          "id": "o1-1",
+          "kind": "book",
+          "title": "Book 1-1",
+          "image_id": "p1-1"
+        },
+        {
+          "id": "o1-2",
+          "kind": "series",
+          "title": "Series 1-2",
+          "image_id": "p1-2"
+        },
+        {
+          "id": "o1-3",
+          "kind": "movie",
+          "title": "Movie 1-3",
+          "image_id": "p1-3"
+        }
+      ]
+    },
+    {
+      "key": "adventure",
+      "count": 2639,
+      "kinds": {
+        "game": 1698,
+        "book": 500,
+        "movie": 402,
+        "series": 20,
+        "audiobook": 19
+      },
+      "shown": [
+        {
+          "id": "o2-0",
+          "kind": "game",
+          "title": "Game 2-0",
+          "image_id": "p2-0"
+        },
+        {
+          "id": "o2-1",
+          "kind": "book",
+          "title": "Book 2-1",
+          "image_id": "p2-1"
+        },
+        {
+          "id": "o2-2",
+          "kind": "movie",
+          "title": "Movie 2-2",
+          "image_id": "p2-2"
+        },
+        {
+          "id": "o2-3",
+          "kind": "series",
+          "title": "Series 2-3",
+          "image_id": "p2-3"
+        }
+      ]
+    },
+    {
+      "key": "drama",
+      "count": 1034,
+      "kinds": {
+        "movie": 907,
+        "series": 125,
+        "book": 2
+      },
+      "shown": [
+        {
+          "id": "o3-0",
+          "kind": "movie",
+          "title": "Movie 3-0",
+          "image_id": "p3-0"
+        },
+        {
+          "id": "o3-1",
+          "kind": "series",
+          "title": "Series 3-1",
+          "image_id": "p3-1"
+        },
+        {
+          "id": "o3-2",
+          "kind": "book",
+          "title": "Book 3-2",
+          "image_id": "p3-2"
+        },
+        {
+          "id": "o3-3",
+          "kind": "movie",
+          "title": "Movie 3-3",
+          "image_id": "p3-3"
+        }
+      ]
+    },
+    {
+      "key": "action",
+      "count": 1445,
+      "kinds": {
+        "movie": 648,
+        "game": 514,
+        "book": 234,
+        "series": 42,
+        "audiobook": 7
+      },
+      "shown": [
+        {
+          "id": "o4-0",
+          "kind": "movie",
+          "title": "Movie 4-0",
+          "image_id": "p4-0"
+        },
+        {
+          "id": "o4-1",
+          "kind": "game",
+          "title": "Game 4-1",
+          "image_id": "p4-1"
+        },
+        {
+          "id": "o4-2",
+          "kind": "book",
+          "title": "Book 4-2",
+          "image_id": "p4-2"
+        },
+        {
+          "id": "o4-3",
+          "kind": "series",
+          "title": "Series 4-3",
+          "image_id": "p4-3"
+        }
+      ]
+    },
+    {
+      "key": "fantasy",
+      "count": 792,
+      "kinds": {
+        "book": 542,
+        "movie": 176,
+        "audiobook": 58,
+        "series": 16
+      },
+      "shown": [
+        {
+          "id": "o5-0",
+          "kind": "book",
+          "title": "Book 5-0",
+          "image_id": "p5-0"
+        },
+        {
+          "id": "o5-1",
+          "kind": "movie",
+          "title": "Movie 5-1",
+          "image_id": "p5-1"
+        },
+        {
+          "id": "o5-2",
+          "kind": "audiobook",
+          "title": "Audiobook 5-2",
+          "image_id": "p5-2"
+        },
+        {
+          "id": "o5-3",
+          "kind": "series",
+          "title": "Series 5-3",
+          "image_id": "p5-3"
+        }
+      ]
+    },
+    {
+      "key": "family",
+      "count": 590,
+      "kinds": {
+        "movie": 331,
+        "book": 236,
+        "series": 17,
+        "audiobook": 6
+      },
+      "shown": [
+        {
+          "id": "o6-0",
+          "kind": "movie",
+          "title": "Movie 6-0",
+          "image_id": "p6-0"
+        },
+        {
+          "id": "o6-1",
+          "kind": "book",
+          "title": "Book 6-1",
+          "image_id": "p6-1"
+        },
+        {
+          "id": "o6-2",
+          "kind": "series",
+          "title": "Series 6-2",
+          "image_id": "p6-2"
+        },
+        {
+          "id": "o6-3",
+          "kind": "audiobook",
+          "title": "Audiobook 6-3",
+          "image_id": "p6-3"
+        }
+      ]
+    },
+    {
+      "key": "scifi",
+      "count": 575,
+      "kinds": {
+        "book": 304,
+        "movie": 193,
+        "audiobook": 58,
+        "series": 20
+      },
+      "shown": [
+        {
+          "id": "o7-0",
+          "kind": "book",
+          "title": "Book 7-0",
+          "image_id": "p7-0"
+        },
+        {
+          "id": "o7-1",
+          "kind": "movie",
+          "title": "Movie 7-1",
+          "image_id": "p7-1"
+        },
+        {
+          "id": "o7-2",
+          "kind": "audiobook",
+          "title": "Audiobook 7-2",
+          "image_id": "p7-2"
+        },
+        {
+          "id": "o7-3",
+          "kind": "series",
+          "title": "Series 7-3",
+          "image_id": "p7-3"
+        }
+      ]
+    },
+    {
+      "key": "platform",
+      "count": 2666,
+      "kinds": {
+        "game": 2666
+      },
+      "shown": [
+        {
+          "id": "o8-0",
+          "kind": "game",
+          "title": "Game 8-0",
+          "image_id": "p8-0"
+        },
+        {
+          "id": "o8-1",
+          "kind": "game",
+          "title": "Game 8-1",
+          "image_id": "p8-1"
+        },
+        {
+          "id": "o8-2",
+          "kind": "game",
+          "title": "Game 8-2",
+          "image_id": "p8-2"
+        },
+        {
+          "id": "o8-3",
+          "kind": "game",
+          "title": "Game 8-3",
+          "image_id": "p8-3"
+        }
+      ]
+    },
+    {
+      "key": "thriller",
+      "count": 497,
+      "kinds": {
+        "movie": 356,
+        "book": 115,
+        "series": 15,
+        "audiobook": 11
+      },
+      "shown": [
+        {
+          "id": "o9-0",
+          "kind": "movie",
+          "title": "Movie 9-0",
+          "image_id": "p9-0"
+        },
+        {
+          "id": "o9-1",
+          "kind": "book",
+          "title": "Book 9-1",
+          "image_id": "p9-1"
+        },
+        {
+          "id": "o9-2",
+          "kind": "series",
+          "title": "Series 9-2",
+          "image_id": "p9-2"
+        },
+        {
+          "id": "o9-3",
+          "kind": "audiobook",
+          "title": "Audiobook 9-3",
+          "image_id": "p9-3"
+        }
+      ]
+    },
+    {
+      "key": "arcade",
+      "count": 2360,
+      "kinds": {
+        "game": 2360
+      },
+      "shown": [
+        {
+          "id": "o10-0",
+          "kind": "game",
+          "title": "Game 10-0",
+          "image_id": "p10-0"
+        },
+        {
+          "id": "o10-1",
+          "kind": "game",
+          "title": "Game 10-1",
+          "image_id": "p10-1"
+        },
+        {
+          "id": "o10-2",
+          "kind": "game",
+          "title": "Game 10-2",
+          "image_id": "p10-2"
+        },
+        {
+          "id": "o10-3",
+          "kind": "game",
+          "title": "Game 10-3",
+          "image_id": "p10-3"
+        }
+      ]
+    },
+    {
+      "key": "shooter",
+      "count": 2352,
+      "kinds": {
+        "game": 2352
+      },
+      "shown": [
+        {
+          "id": "o11-0",
+          "kind": "game",
+          "title": "Game 11-0",
+          "image_id": "p11-0"
+        },
+        {
+          "id": "o11-1",
+          "kind": "game",
+          "title": "Game 11-1",
+          "image_id": "p11-1"
+        },
+        {
+          "id": "o11-2",
+          "kind": "game",
+          "title": "Game 11-2",
+          "image_id": "p11-2"
+        },
+        {
+          "id": "o11-3",
+          "kind": "game",
+          "title": "Game 11-3",
+          "image_id": "p11-3"
+        }
+      ]
+    }
+  ]
+}

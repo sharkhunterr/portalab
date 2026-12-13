@@ -13,7 +13,6 @@ import { useShellPreference } from "../../../shell/preferences";
 import { usePortalSignals } from "../../../shell/status/signals";
 import { useShellStrings } from "../../../shell/strings";
 import { useLogout, useMe } from "../../auth/useAuth";
-import { useProgression } from "../../gamification/api";
 import { useMyStreak } from "../../gamification/boost";
 import { chooseProfile, useHouseholdSession } from "../../household/api";
 import type { MediaCard } from "../../media/api";
@@ -23,6 +22,7 @@ import { useTasteList } from "../../media/taste/api";
 import { CardView, Track } from "../shared";
 import { AppTop } from "./home";
 import { useAllowed } from "./kit";
+import { LevelRing, useLevel } from "./level";
 import { StatusSheet } from "./StatusPulse";
 import { BottomSheet, Chips, useApp } from "./ui";
 
@@ -32,8 +32,6 @@ import { BottomSheet, Chips, useApp } from "./ui";
  * settings — those of the app set right here in a sheet (language, display), the rest one tap away in the
  * portal — the portal's state, my tickets, and the way out.
  */
-const RING = 2 * Math.PI * 47;
-
 export function ProfileView({ scrolled }: { scrolled: boolean }) {
   const t = useT();
   const navigate = useNavigate();
@@ -42,16 +40,14 @@ export function ProfileView({ scrolled }: { scrolled: boolean }) {
   const name = me ? (me.display_name ?? me.login ?? "") : "";
   const [play] = useShellPreference<string | null>("shell.onboarding.play", null);
   const gaming = play !== "none";
-  const progression = useProgression();
+  const level = useLevel();
   const streak = useMyStreak();
   const household = useHouseholdSession();
   const signals = usePortalSignals();
   const logout = useLogout();
   const [sheet, setSheet] = useState<"language" | "display" | "status" | null>(null);
   const profile = Boolean(me?.profile_of);
-  const level = gaming && typeof progression.data?.level === "number" ? progression.data : undefined;
-  const span = level?.next_level_at ? level.next_level_at - level.level_floor : 0;
-  const ratio = level && span > 0 ? Math.min(1, Math.max(0, (level.xp - level.level_floor) / span)) : 0;
+  const ratio = level?.ratio ?? 0;
   const days = gaming && streak.data?.enabled ? (streak.data.days ?? 0) : 0;
   const others = (household.data?.members ?? []).length > 1;
   const portal = (path: string) => navigate(path);
@@ -65,19 +61,7 @@ export function ProfileView({ scrolled }: { scrolled: boolean }) {
       <main className="mc-me">
         <section className="mc-me__hero">
           <span className="mc-me__face" style={{ "--mc-level": ratio } as CSSProperties}>
-            {level ? (
-              <svg viewBox="0 0 100 100" aria-hidden="true" className="mc-me__ring">
-                <circle cx="50" cy="50" r="47" />
-                <circle
-                  cx="50"
-                  cy="50"
-                  r="47"
-                  className="mc-me__ring-fill"
-                  strokeDasharray={RING}
-                  strokeDashoffset={RING * (1 - ratio)}
-                />
-              </svg>
-            ) : null}
+            {level ? <LevelRing ratio={ratio} className="mc-me__ring" /> : null}
             {me ? (
               <Avatar
                 name={name}

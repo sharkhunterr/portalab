@@ -10163,6 +10163,86 @@
         "title": "GameSheetOut",
         "type": "object"
       },
+      "GenreOut": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "kinds": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Kinds",
+            "type": "object"
+          },
+          "shown": {
+            "items": {
+              "$ref": "#/components/schemas/GenreShownOut"
+            },
+            "title": "Shown",
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "count",
+          "kinds",
+          "shown"
+        ],
+        "title": "GenreOut",
+        "type": "object"
+      },
+      "GenreShownOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "image_id": {
+            "format": "uuid",
+            "title": "Image Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "image_id"
+        ],
+        "title": "GenreShownOut",
+        "type": "object"
+      },
+      "GenresOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/GenreOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "GenresOut",
+        "type": "object"
+      },
       "GitHubIn": {
         "additionalProperties": false,
         "properties": {
@@ -60910,7 +60990,7 @@
     },
     "/api/v1/media/charts/{name}": {
       "get": {
-        "description": "Issue 549: one list \u2014 of one kind, or of every kind in turn (``all``); ``theme`` (``theme`` only): a\nseason's, else today's.",
+        "description": "Issue 549: one list \u2014 of one kind, or of every kind in turn (``all``); ``theme`` (``theme`` only): a\nseason's, else today's. Issue 620: ``limit`` up to the whole list (\u00ab See all \u00bb).",
         "operationId": "chart_api_v1_media_charts__name__get",
         "parameters": [
           {
@@ -60949,6 +61029,18 @@
                 }
               ],
               "title": "Theme"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 24,
+              "maximum": 60,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
             }
           }
         ],
@@ -61823,6 +61915,57 @@
           }
         },
         "summary": "Game Image",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/media/genres": {
+      "get": {
+        "description": "Issue 620: \u00ab Discover \u00bb's genres \u2014 one vocabulary over every kind (\u00ab Com\u00e9die \u00bb, \u00ab Comedy \u00bb and\n\u00ab Humour \u00bb one genre; a game's platform none), the most telling first, with a few posters of each.",
+        "operationId": "genres_api_v1_media_genres_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^(movie|series|book|audiobook|game)$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenresOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Genres",
         "tags": [
           "media"
         ]

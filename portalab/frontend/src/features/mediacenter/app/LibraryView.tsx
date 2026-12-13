@@ -3,8 +3,9 @@ import { useSearchParams } from "react-router";
 import { Icon } from "../../../design-system/components/Icon";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
-import { type CatalogFilters, type MediaCard, useCatalogFacets, useCatalogPage } from "../../media/api";
+import { type CatalogFilters, type MediaCard, useCatalogPage } from "../../media/api";
 import { CardView, useCategories } from "../shared";
+import { GENRE_KINDS, useGenreLabel, useGenres } from "./genres";
 import { AppTop } from "./home";
 import { MediaTabs } from "./mediaTabs";
 import { BottomSheet, Chips, Sentinel, useApp } from "./ui";
@@ -45,6 +46,7 @@ export function LibraryView({ scrolled }: { scrolled: boolean }) {
   const t = useT();
   const categories = useCategories();
   const format = useFormat();
+  const genreLabel = useGenreLabel();
   const { open, peek } = useApp();
   const [params, setParams] = useSearchParams();
   const kind = params.get("kind") ?? "";
@@ -123,7 +125,9 @@ export function LibraryView({ scrolled }: { scrolled: boolean }) {
         </div>
         {count ? (
           <div className="mc-active-filters">
-            {applied.genre ? <ActiveFilter label={applied.genre} onClear={() => set({ genre: "" })} /> : null}
+            {applied.genre ? (
+              <ActiveFilter label={genreLabel(applied.genre)} onClear={() => set({ genre: "" })} />
+            ) : null}
             {applied.decade ? (
               <ActiveFilter
                 label={t(`media:center.filters.decade.${applied.decade}`)}
@@ -231,11 +235,14 @@ function FilterSheet({
 }) {
   const t = useT();
   const [draft, setDraft] = useState<Draft>(applied);
-  const facets = useCatalogFacets(kind || undefined).data;
+  const genreLabel = useGenreLabel();
+  const ranked = useGenres(GENRE_KINDS.includes(kind) ? kind : undefined).data ?? [];
   // how many titles these filters leave, before applying them
   const preview = useCatalogPage(toFilters(kind, sort, draft));
   const left = preview.data?.pages[0]?.total;
-  const genres = facets?.genres ?? [];
+  // 620: « Discover »'s genres (« Comédie », « Comedy », « Humour » one), the library's own word kept if chosen
+  const genres = ranked.map((g) => g.key);
+  if (draft.genre && !genres.includes(draft.genre)) genres.unshift(draft.genre);
   const patch = (changes: Partial<Draft>) => setDraft((d) => ({ ...d, ...changes }));
   return (
     <BottomSheet
@@ -267,7 +274,7 @@ function FilterSheet({
             label={t("media:center.filters.genre")}
             value={draft.genre}
             onChange={(genre) => patch({ genre: genre === draft.genre ? "" : genre })}
-            options={genres.slice(0, 30).map((g) => ({ value: String(g), label: String(g) }))}
+            options={genres.slice(0, 32).map((g) => ({ value: g, label: genreLabel(g) }))}
           />
         </section>
       ) : null}

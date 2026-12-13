@@ -1,11 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { type PointerEvent as ReactPointerEvent, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { useSearchParams } from "react-router";
 import { api } from "../../../api/client";
 import { Icon } from "../../../design-system/components/Icon";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
-import { imageUrl, type MediaCard, useCatalogFacets, useShelf } from "../../media/api";
+import { imageUrl, type MediaCard, useShelf } from "../../media/api";
 import {
   type TasteCard,
   useDiscoveries,
@@ -17,9 +17,10 @@ import {
 import { reasonOf } from "../../media/taste/reason";
 import { CardView, Track } from "../shared";
 import { CHART_KINDS, type ChartKind, ChartRail, kindLabel, SeasonHero, useCharts } from "./charts";
+import { GenreTiles } from "./genres";
 import { AppTop } from "./home";
 import { MediaTabs } from "./mediaTabs";
-import { Chips, hueOf, useApp } from "./ui";
+import { Chips, useApp } from "./ui";
 
 /**
  * « Discover » in the phone app (issue 548, issue 549): the kinds as chips; the season's banner (Christmas films at
@@ -93,7 +94,7 @@ export function DiscoverView({ scrolled }: { scrolled: boolean }) {
         {row(t("media:center.discover.detours"), detours, true)}
         {row(t("media:center.discover.here"), here)}
         {row(t("media:center.discover.later"), later)}
-        {kind === "all" ? <Genres /> : null}
+        <Genres kind={kind} />
       </main>
     </>
   );
@@ -112,29 +113,15 @@ function Reason({ card }: { card: TasteCard }) {
   );
 }
 
-function Genres() {
+function Genres({ kind }: { kind: ChartKind }) {
   const t = useT();
-  const navigate = useNavigate();
-  const genres = (useCatalogFacets(undefined).data?.genres ?? []).slice(0, 12).map(String);
-  if (!genres.length) return null;
   return (
-    <section className="mc-row" aria-label={t("media:center.discover.genres")}>
-      <h2 className="mc-row__title">{t("media:center.discover.genres")}</h2>
-      <div className="mc-genres">
-        {genres.map((genre) => (
-          <button
-            key={genre}
-            type="button"
-            className="mc-genre"
-            style={{ "--mc-hue": hueOf(genre) } as React.CSSProperties}
-            onClick={() =>
-              navigate(`/app/library?genre=${encodeURIComponent(genre)}`, { viewTransition: true })
-            }
-          >
-            {genre}
-          </button>
-        ))}
-      </div>
+    <section className="mc-row mc-chart" aria-label={t("media:center.discover.genres")}>
+      <header className="mc-chart__head">
+        <h2 className="mc-row__title">{t("media:center.discover.genres")}</h2>
+        {kind === "all" ? <p className="mc-chart__hint">{t("media:center.discover.genresHint")}</p> : null}
+      </header>
+      <GenreTiles kind={kind === "all" ? undefined : kind} />
     </section>
   );
 }

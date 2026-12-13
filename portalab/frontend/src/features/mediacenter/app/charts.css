@@ -208,3 +208,40 @@
     animation: none;
   }
 }
+
+/* a list seen whole (issue 620): its titles as a grid, a ranking's number as a badge on the poster */
+.mc-chartpage {
+  padding-inline: var(--mc-pad);
+}
+.mc-chartpage__hint {
+  margin-block-end: 0.9rem;
+  padding-inline: 0;
+}
+.mc-chartgrid .mc-charted,
+.mc-chartgrid .mc-charted[data-ranked] {
+  display: block;
+  padding-inline-start: 0;
+  container-type: inline-size; /* the poster's height, for the number at its foot */
+}
+.mc-chartgrid .mc-charted .mc-card {
+  inline-size: 100%;
+}
+.mc-chartgrid .mc-charted__rank {
+  inset-block: calc(150cqi - 2.1rem) auto; /* the poster's foot (2:3), « to request » being at its top */
+  inset-inline: 0.4rem auto;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  min-inline-size: 1.7rem;
+  block-size: 1.7rem;
+  padding-inline: 0.35rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--mc-stage) 78%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in oklab, white 18%, transparent);
+  backdrop-filter: blur(6px);
+  color: var(--mc-ink);
+  font-size: 0.85rem;
+  letter-spacing: 0;
+  -webkit-text-stroke: 0;
+  line-height: 1;
+}

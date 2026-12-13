@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { Navigate, useNavigate, useParams, useSearchParams } from "react-router";
 import { api } from "../../../api/client";
 import { Icon } from "../../../design-system/components/Icon";
 import { useFormat } from "../../../i18n/format/useFormat";
@@ -7,8 +8,8 @@ import { useT } from "../../../i18n/hooks/useT";
 import { imageUrl, type MediaCard } from "../../media/api";
 import { useAsk, useAskOptions } from "../../requests/api";
 import { CardView, iconOf } from "../shared";
-import { useGo } from "./kit";
-import { BottomSheet, useApp } from "./ui";
+import { Screen, useGo } from "./kit";
+import { BottomSheet, Chips, useApp } from "./ui";
 import "./charts.css";
 
 /**
@@ -46,19 +47,40 @@ export function useCharts() {
   });
 }
 
-/** One list of one kind (or of every kind in turn) — kept ten minutes, the server keeping it hours. */
-export function useChart(name: ChartName, kind: ChartKind) {
+/** One list of one kind (or of every kind in turn) — kept ten minutes, the server keeping it hours; ``limit``:
+ * more of it than a rail shows (« See all »). */
+export function useChart(name: ChartName, kind: ChartKind, limit?: number) {
   return useQuery({
-    queryKey: ["media", "charts", name, kind],
+    queryKey: ["media", "charts", name, kind, limit ?? "rail"],
     staleTime: 10 * 60_000,
     queryFn: async () =>
       ((
         await api.GET("/api/v1/media/charts/{name}", {
-          params: { path: { name }, query: { kind } },
+          params: { path: { name }, query: limit ? { kind, limit } : { kind } },
         })
       ).data?.items ?? []) as ChartItem[],
   });
 }
+
+/** The lists one can see whole, their name and what they are. */
+export const CHART_PAGES: Record<string, { title: string; hint: string; ranked: boolean }> = {
+  trending: {
+    title: "media:center.discover.chart.trending",
+    hint: "media:center.discover.chart.trendingHint",
+    ranked: true,
+  },
+  popular: {
+    title: "media:center.discover.chart.popular",
+    hint: "media:center.discover.chart.popularHint",
+    ranked: false,
+  },
+  timeless: {
+    title: "media:center.discover.chart.timeless",
+    hint: "media:center.discover.chart.timelessHint",
+    ranked: false,
+  },
+};
+const WHOLE = 60;
 
 const KIND_ROW: Record<ChartKind, string> = {
   all: "media:center.chip.all",
@@ -70,7 +92,8 @@ const KIND_ROW: Record<ChartKind, string> = {
 };
 export const kindLabel = (kind: ChartKind) => KIND_ROW[kind];
 
-/** A list as a rail: its name and what it is, then its titles — numbered when it is a ranking. */
+/** A list as a rail: its name and what it is, then its titles — numbered when it is a ranking; « See all »
+ * opens it whole. */
 export function ChartRail({
   name,
   kind,
@@ -84,13 +107,33 @@ export function ChartRail({
   hint?: string | undefined;
   ranked?: boolean;
 }) {
+  const t = useT();
+  const navigate = useNavigate();
   const chart = useChart(name, kind);
   const items = chart.data ?? [];
   if (!chart.isPending && !items.length) return null;
+  const whole = name in CHART_PAGES;
   return (
     <section className="mc-row mc-chart" aria-label={title} aria-busy={chart.isPending || undefined}>
       <header className="mc-chart__head">
-        <h2 className="mc-row__title">{title}</h2>
+        <div className="mc-row__head">
+          <h2 className="mc-row__title">{title}</h2>
+          {whole && items.length ? (
+            <button
+              type="button"
+              className="mc-link mc-row__more"
+              aria-label={`${t("media:center.today.all")} — ${title}`}
+              onClick={() =>
+                navigate(`/app/discover/${name}${kind === "all" ? "" : `?kind=${kind}`}`, {
+                  viewTransition: true,
+                })
+              }
+            >
+              {t("media:center.today.all")}
+              <Icon name="chevron-right" size={16} />
+            </button>
+          ) : null}
+        </div>
         {hint ? <p className="mc-chart__hint">{hint}</p> : null}
       </header>
       <ChartTrack items={items} pending={chart.isPending} ranked={ranked} />
@@ -98,14 +141,76 @@ export function ChartRail({
   );
 }
 
+/** A list seen whole (« See all »): its titles as a grid, the kinds as chips, the ranking numbered. */
+export function ChartView({ scrolled }: { scrolled: boolean }) {
+  const t = useT();
+  const { chart: name = "" } = useParams();
+  const [params, setParams] = useSearchParams();
+  const charts = useCharts().data;
+  const page = CHART_PAGES[name];
+  const offered = CHART_KINDS.filter((k) => k === "all" || (charts?.kinds ?? []).includes(k));
+  const asked = params.get("kind") as ChartKind | null;
+  const kind: ChartKind = asked && offered.includes(asked) ? asked : "all";
+  const chart = useChart((page ? name : "popular") as ChartName, kind, WHOLE);
+  if (!page) return <Navigate to="/app/discover" replace />;
+  const items = chart.data ?? [];
+  return (
+    <Screen
+      title={t(page.title)}
+      scrolled={scrolled}
+      back="/app/discover"
+      className="mc-chartpage"
+      top={
+        offered.length > 2 ? (
+          <Chips
+            label={t("media:center.discover.kinds")}
+            options={offered.map((k) => ({ value: k, label: t(kindLabel(k)) }))}
+            value={kind}
+            onChange={(k) => setParams(k === "all" ? {} : { kind: k }, { replace: true })}
+          />
+        ) : undefined
+      }
+    >
+      <p className="mc-chart__hint mc-chartpage__hint">{t(page.hint)}</p>
+      <ChartGrid items={items} pending={chart.isPending} ranked={page.ranked} />
+    </Screen>
+  );
+}
+
 function ChartTrack({ items, pending, ranked }: { items: ChartItem[]; pending: boolean; ranked: boolean }) {
+  return (
+    <div className="mc-row__track">
+      <ChartItems items={items} pending={pending} ranked={ranked} />
+    </div>
+  );
+}
+
+function ChartGrid({ items, pending, ranked }: { items: ChartItem[]; pending: boolean; ranked: boolean }) {
+  return (
+    <div className="mc-grid mc-chartgrid" aria-busy={pending || undefined}>
+      <ChartItems items={items} pending={pending} ranked={ranked} ghosts={12} />
+    </div>
+  );
+}
+
+function ChartItems({
+  items,
+  pending,
+  ranked,
+  ghosts = 6,
+}: {
+  items: ChartItem[];
+  pending: boolean;
+  ranked: boolean;
+  ghosts?: number;
+}) {
   const t = useT();
   const { open, peek } = useApp();
   const [asking, setAsking] = useState<ChartItem | null>(null);
   return (
-    <div className="mc-row__track">
+    <>
       {pending
-        ? Array.from({ length: 6 }, (_, i) => (
+        ? Array.from({ length: ghosts }, (_, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: placeholders
             <span key={i} className="mc-card mc-card--ghost" />
           ))
@@ -137,7 +242,7 @@ function ChartTrack({ items, pending, ranked }: { items: ChartItem[]; pending: b
             </div>
           ))}
       {asking ? <AskSheet item={asking} onClose={() => setAsking(null)} /> : null}
-    </div>
+    </>
   );
 }
 

@@ -26,6 +26,7 @@ vi.mock("../../../src/shell/nav/NavigationProvider", async (importOriginal) => {
   };
 });
 
+import { AppTop } from "../../../src/features/mediacenter/app/home";
 import { ProfileView } from "../../../src/features/mediacenter/app/ProfileView";
 import { StatsView } from "../../../src/features/mediacenter/app/StatsView";
 import { StatusPulse } from "../../../src/features/mediacenter/app/StatusPulse";
@@ -311,6 +312,26 @@ describe("me", () => {
     await vi.waitFor(() =>
       expect(bodies).toContainEqual({ path: "/api/v1/me/preferences", body: { "i18n.language": "fr" } }),
     );
+  });
+
+  it("rings my face with my level in the top bar, my coins beside (issue 620)", async () => {
+    serve({
+      "/api/v1/me": ME,
+      "/api/v1/me/progression": { level: 7, xp: 1500, level_floor: 1000, next_level_at: 2000, coins: 3905 },
+    });
+    mount(<AppTop scrolled={false} />);
+    const hello = await screen.findByRole("button", { name: "My profile — Level 7, 3,905 coins" });
+    expect(hello.querySelector(".mc-hello__ring-fill")).toBeTruthy();
+    expect(within(hello).getByText("3,905")).toBeTruthy();
+    fireEvent.click(hello);
+    expect(screen.getByTestId("where").textContent).toBe("/app/me");
+  });
+
+  it("keeps the top bar plain for a member who does not play", async () => {
+    serve({ "/api/v1/me": ME, "/api/v1/me/progression": {} });
+    mount(<AppTop scrolled={false} />);
+    const hello = await screen.findByRole("button", { name: "My profile" });
+    expect(hello.querySelector(".mc-hello__ring")).toBeNull();
   });
 
   it("opens the portal's state from the settings", async () => {

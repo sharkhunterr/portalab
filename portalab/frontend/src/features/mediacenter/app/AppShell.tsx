@@ -18,6 +18,7 @@ import type { MediaCard } from "../../media/api";
 import { useListen } from "../../media/listen/store";
 import { useRadioPlayback } from "../../media/radio/store";
 import { CATEGORIES, type Category, ROWS, RowView, Sheet } from "../shared";
+import { ChartView } from "./charts";
 import {
   CommunityView,
   EventsView,
@@ -189,6 +190,7 @@ export function AppShell() {
             element={<MediaHome scrolled={scrolled} category={category} onCategory={setCategory} />}
           />
           <Route path="discover" element={<DiscoverView {...s} />} />
+          <Route path="discover/:chart" element={<ChartView {...s} />} />
           <Route path="library" element={<LibraryView {...s} />} />
           <Route path="requests" element={<RequestsView {...s} />} />
           <Route path="search" element={<SearchView {...s} />} />

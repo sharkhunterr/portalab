@@ -16,6 +16,7 @@ from portalab.capabilities.search.fts import decode_cursor, encode_cursor
 from portalab.core.authz_port import Authorizer, Principal
 from portalab.core.db import Database
 from portalab.modules.media.common import strong_ids
+from portalab.modules.media.discovery.genres import Genres
 from portalab.modules.media.identity.resolver import MediaNotFound, live_object
 from portalab.modules.media.matching import matching, words
 from portalab.modules.media.models import ExternalId, Image, MediaObject, ObjectTag, UserProgress
@@ -189,6 +190,7 @@ class CatalogQuery:
         self.database = database
         self.authorizer = authorizer
         self.gate = gate  # 032: what a household profile's age rating keeps from it
+        self.genres = Genres(database)  # 620: « comedy » is « Comédie », « Comedy », « Humour »…
 
     async def _can(self, principal: Principal, permission: str) -> bool:
         try:
@@ -250,12 +252,14 @@ class CatalogQuery:
         if availability in ("available", "unavailable"):
             stmt = stmt.where(MediaObject.available.is_(availability == "available"))
         if genre:
+            names = await self.genres.raw(genre)  # 620: one of « Discover »'s genres, every name of it
+            named = (
+                func.lower(ObjectTag.value).in_(names)
+                if names is not None
+                else func.lower(ObjectTag.value) == genre.strip().lower()
+            )
             stmt = stmt.where(
-                MediaObject.id.in_(
-                    select(ObjectTag.object_id).where(
-                        ObjectTag.tag_kind == "genre", func.lower(ObjectTag.value) == genre.strip().lower()
-                    )
-                )
+                MediaObject.id.in_(select(ObjectTag.object_id).where(ObjectTag.tag_kind == "genre", named))
             )
         if q and (found := words(q)):
             stmt = stmt.where(matching(found))  # #92: its people and series too, typos forgiven

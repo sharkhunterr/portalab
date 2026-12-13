@@ -149,14 +149,6 @@ export function TitlePage({ scrolled }: { scrolled: boolean }) {
               <Icon name="share" size={19} />
             </button>
           ) : null}
-          <button
-            type="button"
-            className="mc-icon-button"
-            aria-label={t("support:media.report")}
-            onClick={() => setReport(true)}
-          >
-            <Icon name="flag" size={19} />
-          </button>
         </span>
       </div>
 
@@ -440,7 +432,7 @@ function Actions({ id, title, onReport }: { id: string; title: string; onReport:
       label: t("media:center.act.follow"),
       run: () => follow.mutate({ kind: "title", ref: id, on: !following }),
     },
-    { key: "report", icon: "flag", on: false, label: t("media:center.act.report"), run: onReport },
+    { key: "report", icon: "warning", on: false, label: t("media:center.act.report"), run: onReport },
   ];
   return (
     <fieldset className="mc-actions">

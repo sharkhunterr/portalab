@@ -29,7 +29,8 @@ KINDS = ("movie", "series", "book", "audiobook", "game")
 KEPT = 6 * 3600.0
 RETRY = 600.0  # a list a database could not tell is asked again after ten minutes
 TIMEOUT = 20.0
-SIZE = 24  # a list's titles at most
+SIZE = 24  # a list's titles at most, as a rail
+FULL = 60  # a list's titles at most, seen whole (« See all »)
 PER_DATABASE = 3  # lists asked of one database at once
 BOOKS = ("book", "audiobook")
 # the seasons, from the first to the last day (month, day) — Christmas from late November
@@ -122,6 +123,7 @@ class Charts:
         theme: str | None = None,
         hidden: frozenset[UUID] = frozenset(),
         library_only: bool = False,
+        size: int = SIZE,
     ) -> list[Placed]:
         """One list of one kind, the library's titles first (``hidden`` left out — a profile's age rating);
         ``library_only``: none of the others (a profile with restrictions)."""
@@ -143,9 +145,9 @@ class Charts:
             if i in held and held[i][0] not in hidden
         ]
         if library_only or kind == "audiobook":
-            return mine[:SIZE]
+            return mine[:size]
         others = [p for i, p in enumerate(placed) if i not in held]
-        return (mine + others)[:SIZE]
+        return (mine + others)[:size]
 
     async def _held(self, entries: Sequence[ChartEntry], kind: str) -> dict[int, tuple[UUID, bool]]:
         """Where the library has each work (by its index): one of its ids, else — a book — its title or

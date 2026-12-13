@@ -13,7 +13,7 @@ from sqlalchemy import select
 
 from portalab.core.time import utc_now
 from portalab.modules.media.api.router import MediaCard, Module, Reader, _asked, _card
-from portalab.modules.media.discovery.charts import KINDS, SIZE, Placed, season
+from portalab.modules.media.discovery.charts import FULL, KINDS, SIZE, Placed, season
 from portalab.modules.media.models import MediaObject
 
 router = APIRouter(prefix="/api/v1", tags=["media"])
@@ -35,6 +35,24 @@ class ChartOut(BaseModel):
     kind: str
     theme: str | None = None
     items: list[ChartItemOut]
+
+
+class GenreShownOut(BaseModel):
+    id: UUID
+    kind: str
+    title: str
+    image_id: UUID
+
+
+class GenreOut(BaseModel):
+    key: str  # one of « Discover »'s genres (« comedy »), the library's filter too
+    count: int
+    kinds: dict[str, int]  # its titles of each kind, the most first
+    shown: list[GenreShownOut]  # a few of its best known posters, a kind after the other
+
+
+class GenresOut(BaseModel):
+    items: list[GenreOut]
 
 
 class ChartsOut(BaseModel):
@@ -64,14 +82,14 @@ def _outside(placed: Placed) -> tuple[str | None, str | None]:
     return None, None
 
 
-def _blend(lists: list[list[ChartItemOut]]) -> list[ChartItemOut]:
+def _blend(lists: list[list[ChartItemOut]], size: int = SIZE) -> list[ChartItemOut]:
     """Every kind's list as one, a title of each in turn — the library's titles first."""
     out: list[ChartItemOut] = []
     for held in (True, False):
         queues = [[i for i in items if (i.card is not None) is held] for items in lists]
-        while any(queues) and len(out) < SIZE:
+        while any(queues) and len(out) < size:
             for queue in queues:
-                if queue and len(out) < SIZE:
+                if queue and len(out) < size:
                     out.append(queue.pop(0))
     return out
 
@@ -89,9 +107,10 @@ async def chart(
     name: Annotated[str, Path(pattern=r"^(trending|popular|timeless|theme)$")],
     kind: Annotated[str, Query(pattern=r"^(all|movie|series|book|audiobook|game)$")] = "all",
     theme: Annotated[str | None, Query(pattern=SEASON)] = None,
+    limit: Annotated[int, Query(ge=1, le=FULL)] = SIZE,
 ) -> ChartOut:
     """Issue 549: one list — of one kind, or of every kind in turn (``all``); ``theme`` (``theme`` only): a
-    season's, else today's."""
+    season's, else today's. Issue 620: ``limit`` up to the whole list (« See all »)."""
     if name == "theme":
         theme = theme or season(utc_now().date())
         if theme is None:
@@ -103,7 +122,7 @@ async def chart(
     library_only = await module.gate.restrictions(principal) is not None
     kinds = KINDS if kind == "all" else (kind,)
     lists = await asyncio.gather(
-        *(module.charts.chart(name, k, language, theme, hidden, library_only) for k in kinds)
+        *(module.charts.chart(name, k, language, theme, hidden, library_only, limit) for k in kinds)
     )
     held: list[UUID] = [p.object_id for placed in lists for p in placed if p.object_id is not None]
     cards: dict[UUID, MediaCard] = {}
@@ -131,4 +150,32 @@ async def chart(
             poster, route = _outside(p)
             items.append(item.model_copy(update={"poster": poster, "route": route}))
         told.append(items)
-    return ChartOut(name=name, kind=kind, theme=theme, items=_blend(told) if kind == "all" else told[0])
+    return ChartOut(
+        name=name, kind=kind, theme=theme, items=_blend(told, limit) if kind == "all" else told[0]
+    )
+
+
+@router.get("/media/genres", response_model=GenresOut)
+async def genres(
+    principal: Reader,
+    module: Module,
+    kind: Annotated[str | None, Query(pattern=r"^(movie|series|book|audiobook|game)$")] = None,
+) -> GenresOut:
+    """Issue 620: « Discover »'s genres — one vocabulary over every kind (« Comédie », « Comedy » and
+    « Humour » one genre; a game's platform none), the most telling first, with a few posters of each."""
+    hidden = await module.gate.hidden(principal)
+    tiles = await module.catalog.genres.tiles(hidden, kind)
+    return GenresOut(
+        items=[
+            GenreOut(
+                key=tile.key,
+                count=tile.count,
+                kinds=tile.kinds,
+                shown=[
+                    GenreShownOut(id=s.id, kind=s.kind, title=s.title, image_id=s.image_id)
+                    for s in tile.shown
+                ],
+            )
+            for tile in tiles
+        ]
+    )

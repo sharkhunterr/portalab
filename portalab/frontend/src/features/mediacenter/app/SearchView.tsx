@@ -1,14 +1,15 @@
-import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { Icon } from "../../../design-system/components/Icon";
 import { useT } from "../../../i18n/hooks/useT";
-import { type MediaCard, useCatalogFacets, useCatalogPage, useShelf } from "../../media/api";
+import { type MediaCard, useCatalogPage, useShelf } from "../../media/api";
 import { useDiscoverSearch } from "../../media/discover/api";
 import { kindKey, useSearch } from "../../search/api";
 import { CardView, useCategories } from "../shared";
+import { GenreTiles } from "./genres";
 import { AppTop } from "./home";
 import { Empty, Ghosts, Item, useAllowed, useBack, useGo } from "./kit";
-import { Chips, hueOf, Sentinel, useApp } from "./ui";
+import { Chips, Sentinel, useApp } from "./ui";
 
 /**
  * Search in the phone app (issue 548): a field ready for the thumb, the titles found as one types (their kind in
@@ -169,9 +170,7 @@ function Idle({
   onForget: () => void;
 }) {
   const t = useT();
-  const navigate = useNavigate();
   const { open, peek } = useApp();
-  const genres = (useCatalogFacets(undefined).data?.genres ?? []).slice(0, 10).map(String);
   const trending = ((useShelf("trending").data?.items ?? []) as MediaCard[]).slice(0, 9);
   return (
     <div className="mc-idle">
@@ -195,26 +194,10 @@ function Idle({
           </ul>
         </section>
       ) : null}
-      {genres.length ? (
-        <section>
-          <h2 className="mc-row__title">{t("media:center.discover.genres")}</h2>
-          <div className="mc-genres">
-            {genres.map((genre) => (
-              <button
-                key={genre}
-                type="button"
-                className="mc-genre"
-                style={{ "--mc-hue": hueOf(genre) } as CSSProperties}
-                onClick={() =>
-                  navigate(`/app/library?genre=${encodeURIComponent(genre)}`, { viewTransition: true })
-                }
-              >
-                {genre}
-              </button>
-            ))}
-          </div>
-        </section>
-      ) : null}
+      <section aria-label={t("media:center.discover.genres")}>
+        <h2 className="mc-row__title">{t("media:center.discover.genres")}</h2>
+        <GenreTiles first={6} />
+      </section>
       {trending.length ? (
         <section>
           <h2 className="mc-row__title">{t("media:center.discover.trending")}</h2>
