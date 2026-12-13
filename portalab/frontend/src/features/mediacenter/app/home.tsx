@@ -9,7 +9,7 @@ import { useMe } from "../../auth/useAuth";
 import { imageUrl, type MediaCard, useShelf } from "../../media/api";
 import { type Category, Facts, usePrimary } from "../shared";
 import { Bell } from "./inbox";
-import { LevelRing, useLevel } from "./level";
+import { LevelRing, useCoins, useLevel, useLevelGained } from "./level";
 import { StatusPulse } from "./StatusPulse";
 
 // --- the phone's top: who is here, the way out -----------------------------------------------------------
@@ -39,6 +39,8 @@ export function AppTop({
   const name = me ? (me.display_name ?? me.login) : null;
   const format = useFormat();
   const level = useLevel();
+  const coins = useCoins(level ? level.coins : null);
+  const gained = useLevelGained(level ? level.level : null);
   return (
     <header
       className="mc-top mc-apptop"
@@ -73,7 +75,9 @@ export function AppTop({
           >
             {me && name ? (
               <span className="mc-hello__face" data-level={level ? true : undefined}>
-                {level ? <LevelRing ratio={level.ratio} className="mc-hello__ring" /> : null}
+                {level ? (
+                  <LevelRing level={level.level} ratio={level.ratio} className="mc-hello__ring" />
+                ) : null}
                 <Avatar
                   name={name}
                   userId={me.id}
@@ -81,7 +85,11 @@ export function AppTop({
                   size="md"
                   decorative
                 />
-                {level ? <span className="mc-hello__level">{level.level}</span> : null}
+                {level ? (
+                  <span className="mc-hello__level" data-gained={gained || undefined}>
+                    {level.level}
+                  </span>
+                ) : null}
               </span>
             ) : site.logo ? (
               <img src={site.logo} alt="" />
@@ -92,9 +100,9 @@ export function AppTop({
               <small>
                 <span className="mc-hello__site">{site.name}</span>
                 {level ? (
-                  <span className="mc-hello__coins">
+                  <span className="mc-hello__coins" data-rising={coins.rising || undefined}>
                     <Icon name="coins" size={12} />
-                    {format.number(level.coins)}
+                    {format.number(coins.value)}
                   </span>
                 ) : null}
               </small>

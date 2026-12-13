@@ -322,7 +322,8 @@ describe("me", () => {
     mount(<AppTop scrolled={false} />);
     const hello = await screen.findByRole("button", { name: "My profile — Level 7, 3,905 coins" });
     expect(hello.querySelector(".mc-hello__ring-fill")).toBeTruthy();
-    expect(within(hello).getByText("3,905")).toBeTruthy();
+    // the coins counted up to their figure, the ring filled
+    expect(await within(hello).findByText("3,905", {}, { timeout: 3000 })).toBeTruthy();
     fireEvent.click(hello);
     expect(screen.getByTestId("where").textContent).toBe("/app/me");
   });

@@ -22,7 +22,7 @@ import { useTasteList } from "../../media/taste/api";
 import { CardView, Track } from "../shared";
 import { AppTop } from "./home";
 import { useAllowed } from "./kit";
-import { LevelRing, useLevel } from "./level";
+import { LevelRing, useCoins, useLevel, useLevelGained } from "./level";
 import { StatusSheet } from "./StatusPulse";
 import { BottomSheet, Chips, useApp } from "./ui";
 
@@ -41,6 +41,8 @@ export function ProfileView({ scrolled }: { scrolled: boolean }) {
   const [play] = useShellPreference<string | null>("shell.onboarding.play", null);
   const gaming = play !== "none";
   const level = useLevel();
+  const coins = useCoins(level ? level.coins : null);
+  const gained = useLevelGained(level ? level.level : null);
   const streak = useMyStreak();
   const household = useHouseholdSession();
   const signals = usePortalSignals();
@@ -61,7 +63,7 @@ export function ProfileView({ scrolled }: { scrolled: boolean }) {
       <main className="mc-me">
         <section className="mc-me__hero">
           <span className="mc-me__face" style={{ "--mc-level": ratio } as CSSProperties}>
-            {level ? <LevelRing ratio={ratio} className="mc-me__ring" /> : null}
+            {level ? <LevelRing level={level.level} ratio={ratio} className="mc-me__ring" /> : null}
             {me ? (
               <Avatar
                 name={name}
@@ -72,7 +74,9 @@ export function ProfileView({ scrolled }: { scrolled: boolean }) {
               />
             ) : null}
             {level ? (
-              <span className="mc-me__level">{t("media:center.me.level", { level: level.level })}</span>
+              <span className="mc-me__level" data-gained={gained || undefined}>
+                {t("media:center.me.level", { level: level.level })}
+              </span>
             ) : null}
           </span>
           <h2 className="mc-me__name">{name}</h2>
@@ -100,9 +104,9 @@ export function ProfileView({ scrolled }: { scrolled: boolean }) {
                 </span>
               ) : null}
               {level ? (
-                <span className="mc-me__badge" data-kind="coins">
+                <span className="mc-me__badge" data-kind="coins" data-rising={coins.rising || undefined}>
                   <Icon name="coins" size={15} />
-                  {format.number(level.coins)}
+                  {format.number(coins.value)}
                 </span>
               ) : null}
             </div>

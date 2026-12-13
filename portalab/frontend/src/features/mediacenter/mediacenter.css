@@ -692,6 +692,60 @@
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }
+/* issue 620: the ring refilled without its transition (a level gained), the badge springing, the coins
+   glowing while they count up */
+.mc-hello__ring[data-still] circle,
+.mc-me__ring[data-still] circle {
+  transition: none;
+}
+.mc-hello__level[data-gained],
+.mc-me__level[data-gained] {
+  animation: mc-level-gained 900ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+@keyframes mc-level-gained {
+  0% {
+    scale: 1;
+    box-shadow: 0 0 0 2px var(--mc-stage);
+  }
+  35% {
+    scale: 1.45;
+    box-shadow:
+      0 0 0 2px var(--mc-stage),
+      0 0 14px 4px color-mix(in oklab, var(--color-accent) 70%, transparent);
+  }
+  100% {
+    scale: 1;
+  }
+}
+.mc-hello__coins,
+.mc-me__badge[data-kind="coins"] {
+  transition:
+    color 400ms ease,
+    text-shadow 400ms ease;
+}
+.mc-hello__coins[data-rising],
+.mc-me__badge[data-kind="coins"][data-rising] {
+  color: var(--chart-9);
+  text-shadow: 0 0 10px color-mix(in oklab, var(--chart-9) 70%, transparent);
+}
+.mc-hello__coins[data-rising] svg,
+.mc-me__badge[data-kind="coins"][data-rising] svg {
+  animation: mc-coin-flip 700ms ease 2;
+}
+@keyframes mc-coin-flip {
+  50% {
+    rotate: y 180deg;
+    scale: 1.25;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mc-hello__level[data-gained],
+  .mc-me__level[data-gained],
+  .mc-hello__coins[data-rising] svg,
+  .mc-me__badge[data-kind="coins"][data-rising] svg {
+    animation: none;
+  }
+}
 .mc-hello__text small {
   display: flex;
   align-items: center;
