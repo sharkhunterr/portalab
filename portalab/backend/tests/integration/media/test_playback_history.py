@@ -172,6 +172,17 @@ async def test_history_projection(app: FastAPI, media: MediaHarness, clock: Fixe
     resume = await media.module.history.continue_items(people["alex"])
     assert len(resume) == 1 and resume[0][0].resume_position_s == 300 and resume[0][0].state == "in_progress"
     assert "media.resume_available" in [e[0] for e in await media.events("media.resume")]
+    # issue 620: « continue » of one kind — the film under « Films », not under « Series »
+    assert len(await media.module.history.continue_items(people["alex"], kinds=["movie"])) == 1
+    assert await media.module.history.continue_items(people["alex"], kinds=["episode", "series"]) == []
+    from portalab.core.authz_port import Principal
+
+    alex = Principal(user_id=people["alex"])
+    assert [o.title for o in (await media.module.discovery.shelf("continue", alex, kinds=["movie"]))[0]] == [
+        "Alien"
+    ]
+    assert (await media.module.discovery.shelf("continue", alex, kinds=["series"]))[0] == []
+    assert len((await media.module.discovery.shelf("continue", alex))[0]) == 1
     clock.advance(timedelta(hours=1))
     fake.play("s2", external_user_id="alex", item_external_id="m1", position_s=950, duration_s=1000)
     await media.module.poller.poll(svc.service_id, fake)

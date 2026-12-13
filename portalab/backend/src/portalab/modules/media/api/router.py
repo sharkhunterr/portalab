@@ -481,7 +481,8 @@ async def discovery(
     module: Module,
     kind: Annotated[str | None, Query(pattern=r"^[a-z]{2,12}$")] = None,
 ) -> MediaShelf:
-    """A discovery shelf — issue 435: « new » and « released » of one kind of media (``kind``) too."""
+    """A discovery shelf — issue 435: « new » and « released » of one kind of media (``kind``) too; issue
+    620: « continue » as well."""
     # 032: not what a profile's age rating keeps from it — issue 474: left out by the query itself, so the
     # next titles fill the shelf instead of leaving it nearly empty
     hidden = await module.gate.hidden(principal)
@@ -501,7 +502,9 @@ async def discovery(
         ]
         items = await module.gate.mark(principal, await _asked(module, items))
         return MediaShelf(shelf=shelf, items=items, next_action=None if items else "browse")
-    rows, next_action = await module.discovery.shelf(shelf, principal, hidden)
+    # issue 620: « continue » of one kind too (the apps' rows per kind); the other shelves stay whole
+    only = [kind] if kind and shelf == "continue" else None
+    rows, next_action = await module.discovery.shelf(shelf, principal, hidden, only)
     rows = await module.gate.keep(principal, rows)
     async with module.database.session() as session:
         images = await module.catalog._images(session, [r.id for r in rows])

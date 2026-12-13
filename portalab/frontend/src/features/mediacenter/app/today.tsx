@@ -14,7 +14,7 @@ import type { MediaCard } from "../../media/api";
 import { posterOf, type SoonCard, useSoon } from "../../media/requests/api";
 import { useCategories, useNewsList } from "../../news/api";
 import { channelHues } from "../../news/cover";
-import { ROWS, RowView } from "../shared";
+import { libraryOf, ROWS, RowView } from "../shared";
 import { CampaignHero } from "./campaign";
 import { NewsTile } from "./content";
 import { AppTop } from "./home";
@@ -83,7 +83,12 @@ export function TodayView({ scrolled }: { scrolled: boolean }) {
         {campaigns ? <LiveCampaign /> : null}
         <QuickActions />
 
-        <Section title={t("media:center.row.continue")} className="mc-today__resume">
+        <Section
+          title={t("media:center.row.continue")}
+          className="mc-today__resume"
+          more={t("media:center.today.all")}
+          onMore={() => navigate(libraryOf({ key: "continue", shelf: "continue" }) ?? "/app/library")}
+        >
           <RowView
             row={ROWS.home[0] ?? { key: "continue", shelf: "continue" }}
             variant="app"
@@ -105,8 +110,8 @@ export function TodayView({ scrolled }: { scrolled: boolean }) {
 
         <Section
           title={t("media:center.row.new")}
-          more={t("media:center.today.allMedia")}
-          onMore={() => navigate("/app/media", { viewTransition: true })}
+          more={t("media:center.today.all")}
+          onMore={() => navigate("/app/library", { viewTransition: true })} // the library, the latest added first
         >
           <RowView
             row={{ key: "new-today", shelf: "new" }}

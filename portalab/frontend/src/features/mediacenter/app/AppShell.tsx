@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import {
   type CSSProperties,
+  Fragment,
   type TouchEvent,
   type UIEvent,
   useCallback,
@@ -369,22 +370,24 @@ function MediaHome({
       </AppTop>
       <AppHero category={category} onOpen={choose} />
       <main className="mc-rows" key={category}>
-        {category === "home" ? (
-          <>
-            <RadioCard />
-            <LiveRow variant="app" />
-          </>
-        ) : null}
-        {ROWS[category].map((row) => (
-          <RowView
-            key={`${row.key}-${row.kind ?? ""}`}
-            row={row}
-            variant="app"
-            onFocus={() => {}}
-            onOpen={choose}
-            onPeek={(card) => peek(card)}
-            progress={progress}
-          />
+        {ROWS[category].map((row, index) => (
+          <Fragment key={`${row.key}-${row.kind ?? ""}`}>
+            <RowView
+              row={row}
+              variant="app"
+              onFocus={() => {}}
+              onOpen={choose}
+              onPeek={(card) => peek(card)}
+              progress={progress}
+            />
+            {/* « Tout »: the live radio and TV under where I stopped, as on « Today » */}
+            {category === "home" && index === 0 ? (
+              <>
+                <RadioCard />
+                <LiveRow variant="app" />
+              </>
+            ) : null}
+          </Fragment>
         ))}
       </main>
     </>

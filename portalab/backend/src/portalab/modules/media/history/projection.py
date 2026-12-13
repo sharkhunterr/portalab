@@ -9,6 +9,7 @@ derives ``history_entries`` (one per event id — replays and redeliveries are n
   ``media.season_finished`` — once per member and season, live only.
 Rebuilding from the event log reproduces the same rows."""
 
+from collections.abc import Sequence
 from datetime import datetime
 from typing import Any
 from uuid import UUID
@@ -251,7 +252,12 @@ class HistoryProjection:
                 stmt = stmt.where(HistoryEntry.occurred_at < before)
             return [(h, o) for h, o in (await session.execute(stmt)).all()]
 
-    async def continue_items(self, user: UUID, *, limit: int = 20) -> list[tuple[UserProgress, MediaObject]]:
+    async def continue_items(
+        self, user: UUID, *, limit: int = 20, kinds: Sequence[str] | None = None
+    ) -> list[tuple[UserProgress, MediaObject]]:
+        """What I have under way, the last touched first — issue 620: of these kinds only (``kinds``: the
+        objects' own kinds, a series' episodes included by the caller), else all of them."""
+        only = [MediaObject.kind.in_(list(kinds))] if kinds is not None else []
         async with self.database.session() as session:
             rows = await session.execute(
                 select(UserProgress, MediaObject)
@@ -266,6 +272,7 @@ class HistoryProjection:
                         and_(MediaObject.kind.in_(BOOK_KINDS), UserProgress.percent > 0),
                     ),
                     MediaObject.status == "active",
+                    *only,
                 )
                 .order_by(UserProgress.last_occurred_at.desc())
                 .limit(limit)

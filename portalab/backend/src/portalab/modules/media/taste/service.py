@@ -541,6 +541,74 @@ class TasteService:
         )
         return [Pick(w, s, self._reason(index, taste, w)) for s, w in self._diverse(ranked, limit)]
 
+    async def alike(self, object_id: UUID, *, limit: int, skip: Iterable[UUID] = ()) -> list[Pick]:
+        """Issue 620: the library's titles nearest to one — of its family (a film's films, a book's books…),
+        by what they share, each trait as much as it tells (a director or a saga much more than a genre, a
+        rare keyword more than a common one), the better rated a little first, never ten of one saga or
+        director in a row; with the trait that ties each to it. Not the title itself, another copy of it, nor
+        ``skip`` (what the page already shows: its saga). Nothing for a title the index does not know."""
+        index = await self.index()
+        async with self.database.session() as session:
+            root = await self._work_of(session, object_id)
+        work = index.works.get(root) if root is not None else None
+        if work is None or not work.traits:
+            return []
+        family = work.family
+        left_out = {work.id, *skip}
+        title = fold(work.title)
+        weight = {
+            trait: WEIGHTS.get(trait[0], 0.5) * (1.0 + math.log(1.0 / index.share(family, trait)))
+            for trait in work.traits
+        }
+        scored: list[tuple[float, Work, Trait]] = []
+        top = 0.0
+        for other in index.works.values():
+            if (
+                not other.available
+                or other.id in left_out
+                or other.family != family
+                or fold(other.title) == title
+            ):
+                continue
+            shared = work.traits & other.traits
+            if not shared:
+                continue
+            raw = sum(weight[t] for t in shared)
+            value = raw / math.sqrt(len(other.traits) + 2)
+            top = max(top, value)
+            tie = max(shared, key=lambda t: (weight[t] * REASON_BIAS.get(t[0], 0.5), t))
+            scored.append((value, other, tie))
+        if not scored:
+            return []
+        ties = {other.id: tie for _, other, tie in scored}
+        ranked = sorted(
+            (
+                (
+                    (0.8 * value / top + 0.2 * self._quality(other)) * (0.6 if other.quality < 5.0 else 1.0),
+                    other,
+                )
+                for value, other, _ in scored
+            ),
+            key=lambda p: (-p[0], str(p[1].id)),
+        )
+        # its own kind first (a film's films, a series' series), the family's others only to fill the row
+        same = [p for p in ranked if p[1].kind == work.kind]
+        chosen = self._diverse(same, limit)
+        if len(chosen) < limit:
+            chosen += self._diverse([p for p in ranked if p[1].kind != work.kind], limit - len(chosen))
+        return [
+            Pick(
+                other,
+                score,
+                {
+                    "kind": ties[other.id][0],
+                    "name": index.labels.get(ties[other.id], ties[other.id][1]),
+                    "titles": [work.title],
+                },
+            )
+            for score, other in chosen
+        ]
+
     async def deck(self, user: UUID, *, limit: int) -> list[Pick]:
         """The cards to judge one by one: mostly what the taste recommends, now and then a title seen and
         not judged yet (what was loved tells most), and a well-rated title out of the usual (to learn)."""

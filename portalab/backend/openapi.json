@@ -61432,7 +61432,7 @@
     },
     "/api/v1/media/discovery/{shelf}": {
       "get": {
-        "description": "A discovery shelf \u2014 issue 435: \u00ab new \u00bb and \u00ab released \u00bb of one kind of media (``kind``) too.",
+        "description": "A discovery shelf \u2014 issue 435: \u00ab new \u00bb and \u00ab released \u00bb of one kind of media (``kind``) too; issue\n620: \u00ab continue \u00bb as well.",
         "operationId": "discovery_api_v1_media_discovery__shelf__get",
         "parameters": [
           {
@@ -63242,6 +63242,83 @@
           }
         },
         "summary": "Detail",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/media/{object_id}/alike": {
+      "get": {
+        "description": "Issue 620: \u00ab You will like too \u00bb on a title's page \u2014 the library's titles nearest to this one (its\npeople, saga, genres, themes), each with what ties it to it; not ``skip`` (its saga, shown above).",
+        "operationId": "alike_api_v1_media__object_id__alike_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "object_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Object Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 16,
+              "maximum": 30,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "skip",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "maxItems": 60,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Skip"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TasteCards"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Alike",
         "tags": [
           "media"
         ]

@@ -328,3 +328,41 @@ async def test_something_different_off_my_beaten_track(
     }
     offered = [c["title"] for c in (await client.get("/api/v1/me/media/recommendations")).json()["items"]]
     assert "Hypérion" in offered and not set(found) & set(offered)
+
+
+async def test_a_titles_page_offers_the_titles_alike(
+    app: FastAPI, client: httpx.AsyncClient, media: MediaHarness
+) -> None:
+    """Issue 620: « You will like too » is drawn from the title itself, not from my taste — Inception brings
+    Nolan's other films first, then its genre; a book its author's; a series' episode its series'; what the
+    page shows already (its saga) and the title itself left out."""
+    await users(app, media, "zoe")
+    ids = await _library(media)
+    await login(client, "zoe")
+
+    inception = (await client.get(f"/api/v1/media/{ids['Inception']}/alike")).json()["items"]
+    titles = [card["title"] for card in inception]
+    assert set(titles[:2]) == {"Interstellar", "Tenet"} and "Inception" not in titles
+    assert inception[0]["reason"]["kind"] == "director"
+    assert inception[0]["reason"]["name"] == "Christopher Nolan"
+    assert not {"Love Actually", "Le Messie de Dune"} & set(titles)  # nothing shared; a book is no film
+    # another title, other neighbours: never the same list whatever the page
+    romance = [
+        c["title"] for c in (await client.get(f"/api/v1/media/{ids['Notting Hill']}/alike")).json()["items"]
+    ]
+    assert romance[0] == "Love Actually" and not {"Inception", "Tenet"} & set(romance)
+
+    skipped = await client.get(
+        f"/api/v1/media/{ids['Inception']}/alike", params={"skip": [str(ids["Tenet"])], "limit": 5}
+    )
+    assert "Tenet" not in [card["title"] for card in skipped.json()["items"]]
+
+    dune = [
+        c["title"]
+        for c in (await client.get(f"/api/v1/media/{ids['Le Messie de Dune']}/alike")).json()["items"]
+    ]
+    assert dune[0] == "Les Enfants de Dune"
+    # an episode's page: its series' neighbours (Hannibal, a drama: no other series here, a drama film then)
+    episode = (await client.get(f"/api/v1/media/{ids['Apéritif']}/alike")).json()["items"]
+    assert [c["title"] for c in episode] == ["Interstellar"] and episode[0]["reason"]["kind"] == "genre"
+    assert (await client.get(f"/api/v1/media/{uuid4()}/alike")).json()["items"] == []

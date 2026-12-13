@@ -44,6 +44,7 @@ export function useCategories() {
   return CATEGORIES.filter((c) => c.key === "home" || wants(c.key));
 }
 export const kindRows = (kind: string): Row[] => [
+  { key: "continue", shelf: "continue", kind }, // issue 620: where I stopped, of this kind only
   { key: "new", shelf: "new", kind },
   { key: "released", shelf: "released", kind },
   { key: "library", catalog: kind },
@@ -102,6 +103,21 @@ export function useResumeLine() {
   };
 }
 
+/** Issue 620: the app's library showing a row's whole content (its kind, its order, what I started) — or none
+ *  when the library has no such view (what is recommended to me). */
+export function libraryOf(row: Row): string | null {
+  const query = new URLSearchParams();
+  if (row.catalog) query.set("kind", row.catalog);
+  else {
+    if (row.shelf === "continue") query.set("seen", "started");
+    else if (row.shelf === "released") query.set("sort", "year");
+    else if (row.shelf !== "new") return null;
+    if (row.kind) query.set("kind", row.kind);
+  }
+  const search = query.toString();
+  return `/app/library${search ? `?${search}` : ""}`;
+}
+
 export function RowView(props: RowProps) {
   return props.row.catalog ? <CatalogRow {...props} /> : <ShelfRow {...props} />;
 }
@@ -128,8 +144,10 @@ function RowBody({
   loading,
 }: RowProps & { items: MediaCard[]; loading: boolean }) {
   const t = useT();
+  const navigate = useNavigate();
   const line = useResumeLine();
   const playing = useListenValue((state) => state.objectId);
+  const all = variant === "app" ? libraryOf(row) : null; // the phone's « See all »: the library, filtered
   const size = row.key === "new" && !row.kind ? "large" : row.key === "continue" ? "resume" : undefined;
   if (loading)
     return (
@@ -143,7 +161,15 @@ function RowBody({
   const shown = items.filter((card) => card.available !== false || row.shelf === "continue").slice(0, 24);
   if (!shown.length) return null;
   return (
-    <Track title={t(`media:center.row.${row.key}`)} size={size}>
+    <Track
+      title={t(`media:center.row.${row.key}`)}
+      size={size}
+      more={
+        all
+          ? { label: t("media:center.today.all"), onMore: () => navigate(all, { viewTransition: true }) }
+          : undefined
+      }
+    >
       {shown.map((card) =>
         row.key === "continue" && card.id === playing ? (
           <LiveResume
@@ -175,12 +201,16 @@ function RowBody({
 export function Track({
   title,
   size,
+  more,
   children,
 }: {
   title: string | null;
   size?: "large" | "resume" | undefined;
+  /** issue 620: « See all » at the row's top right — the whole of what the row samples */
+  more?: { label: string; onMore: () => void } | undefined;
   children: ReactNode;
 }) {
+  const heading = <h2 className="mc-row__title">{title ?? "\u00a0"}</h2>;
   return (
     <section
       className="mc-row"
@@ -188,7 +218,17 @@ export function Track({
       aria-label={title ?? undefined}
       aria-busy={title === null || undefined}
     >
-      <h2 className="mc-row__title">{title ?? "\u00a0"}</h2>
+      {more ? (
+        <header className="mc-row__head">
+          {heading}
+          <button type="button" className="mc-link mc-row__more" onClick={more.onMore}>
+            {more.label}
+            <Icon name="chevron-right" size={16} />
+          </button>
+        </header>
+      ) : (
+        heading
+      )}
       <div className="mc-row__track">{children}</div>
     </section>
   );

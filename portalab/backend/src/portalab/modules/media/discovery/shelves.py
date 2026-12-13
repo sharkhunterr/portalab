@@ -15,7 +15,7 @@ from portalab.capabilities.registry import CapabilityRegistry
 from portalab.core.authz_port import Principal
 from portalab.core.db import Database
 from portalab.core.time import Clock, utc_now
-from portalab.modules.media.discovery.recent import Recent, recent_releases, recently_added
+from portalab.modules.media.discovery.recent import Recent, recent_releases, recently_added, units_of
 from portalab.modules.media.history.projection import HistoryProjection
 from portalab.modules.media.models import HistoryEntry, MediaObject
 from portalab.modules.media.observability import log
@@ -71,10 +71,15 @@ class Discovery:
         return [(rows[r.object_id], r) for r in recents if r.object_id in rows]
 
     async def shelf(
-        self, name: str, viewer: Principal, hidden: frozenset[UUID] = frozenset()
+        self,
+        name: str,
+        viewer: Principal,
+        hidden: frozenset[UUID] = frozenset(),
+        kinds: Sequence[str] | None = None,
     ) -> tuple[list[MediaObject], str | None]:
         """A shelf — issue 474: past the titles a profile's age rating hides (``hidden``), left out by the
-        query itself so the next ones fill it."""
+        query itself so the next ones fill it; issue 620: « continue » of one kind of media too (``kinds``,
+        a series standing for its episodes)."""
         user = viewer.acting_for or viewer.user_id
         size = max(1, min(self.config().discovery_shelf_size, 50))
         now = utc_now(self.clock)
@@ -99,7 +104,9 @@ class Discovery:
             elif name == "continue" and user is not None:
                 rows = [
                     o
-                    for _, o in await self.history.continue_items(user, limit=size * (4 if hidden else 1))
+                    for _, o in await self.history.continue_items(
+                        user, limit=size * (4 if hidden else 1), kinds=units_of(kinds) if kinds else None
+                    )
                     if o.id not in hidden
                 ][:size]
             elif name == "trending":

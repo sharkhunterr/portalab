@@ -20,7 +20,7 @@ import { useExtras } from "../../media/detail/Extras";
 import { STAGE_BADGE_TONE, STAGE_ICONS, stageOf, useJourney } from "../../media/detail/Journey";
 import { useReviews } from "../../media/detail/Reviews";
 import { useFollows, useFollowToggle } from "../../media/feed/api";
-import { useJudge, useRecommendations, useVerdict, type Verdict } from "../../media/taste/api";
+import { useAlike, useJudge, useVerdict, type Verdict } from "../../media/taste/api";
 import { embeddable, YouTubePlayer } from "../../news/YouTube";
 import { useMediaTickets } from "../../support/tickets/MediaTickets";
 import { CardView, Facts, Track, usePrimary } from "../shared";
@@ -241,7 +241,7 @@ export function TitlePage({ scrolled }: { scrolled: boolean }) {
       </div>
 
       <Saga id={id} />
-      <Alike id={id} kind={d.kind} />
+      <Alike id={id} />
 
       {report ? (
         <ReportSheet
@@ -886,12 +886,14 @@ function Saga({ id }: { id: string }) {
   );
 }
 
-function Alike({ id, kind }: { id: string; kind: string }) {
+/** Issue 620: the titles nearest to this one (not my taste's picks, the same on every page) — its saga left
+ *  to the row above. */
+function Alike({ id }: { id: string }) {
   const t = useT();
   const { open } = useApp();
-  const family = kind === "episode" || kind === "season" ? "series" : kind;
-  const recs = useRecommendations(family, 16).data ?? [];
-  const items = (recs as unknown as MediaCard[]).filter((c) => c.id !== id).slice(0, 14);
+  const saga = new Set((useTitleCollection(id).data?.items ?? []).map((c) => c.id));
+  const near = useAlike(id).data ?? [];
+  const items = (near as unknown as MediaCard[]).filter((c) => c.id !== id && !saga.has(c.id)).slice(0, 14);
   if (!items.length) return null;
   return (
     <Track title={t("media:center.title.alike")}>

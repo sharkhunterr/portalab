@@ -11061,7 +11061,8 @@ export interface paths {
         };
         /**
          * Discovery
-         * @description A discovery shelf — issue 435: « new » and « released » of one kind of media (``kind``) too.
+         * @description A discovery shelf — issue 435: « new » and « released » of one kind of media (``kind``) too; issue
+         *     620: « continue » as well.
          */
         get: operations["discovery_api_v1_media_discovery__shelf__get"];
         put?: never;
@@ -11759,6 +11760,27 @@ export interface paths {
         };
         /** Detail */
         get: operations["detail_api_v1_media__object_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/media/{object_id}/alike": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Alike
+         * @description Issue 620: « You will like too » on a title's page — the library's titles nearest to this one (its
+         *     people, saga, genres, themes), each with what ties it to it; not ``skip`` (its saga, shown above).
+         */
+        get: operations["alike_api_v1_media__object_id__alike_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -47441,6 +47463,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MediaDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    alike_api_v1_media__object_id__alike_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                skip?: string[] | null;
+            };
+            header?: never;
+            path: {
+                object_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TasteCards"];
                 };
             };
             /** @description Validation Error */

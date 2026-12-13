@@ -45,6 +45,22 @@ export function useRecommendations(kind?: string, limit = 20) {
   });
 }
 
+/** Issue 620: the library's titles nearest to one (its people, saga, genres, themes) — its page's « You will
+ *  like too », each with what ties it to the title. */
+export function useAlike(objectId: string, limit = 16) {
+  return useQuery({
+    queryKey: [...KEY, "alike", objectId, limit],
+    enabled: Boolean(objectId),
+    staleTime: 10 * 60_000,
+    queryFn: async () =>
+      (
+        await api.GET("/api/v1/media/{object_id}/alike", {
+          params: { path: { object_id: objectId }, query: { limit } },
+        })
+      ).data?.items ?? [],
+  });
+}
+
 /** Off my beaten track, yet maybe for me: genres I seldom go to, a medium I do not use yet. */
 export function useDiscoveries(limit = 12) {
   return useQuery({

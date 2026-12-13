@@ -78,6 +78,20 @@ async def my_recommendations(
     return TasteCards(items=await _cards(module, picks, principal))
 
 
+@router.get("/media/{object_id}/alike", response_model=TasteCards)
+async def alike(
+    principal: Reader,
+    module: Module,
+    object_id: UUID,
+    limit: Annotated[int, Query(ge=1, le=30)] = 16,
+    skip: Annotated[list[UUID] | None, Query(max_length=60)] = None,
+) -> TasteCards:
+    """Issue 620: « You will like too » on a title's page — the library's titles nearest to this one (its
+    people, saga, genres, themes), each with what ties it to it; not ``skip`` (its saga, shown above)."""
+    picks = await module.taste.alike(object_id, limit=limit, skip=skip or ())
+    return TasteCards(items=await _cards(module, picks, principal))
+
+
 @router.get("/me/media/taste/deck", response_model=TasteCards)
 async def my_deck(
     principal: Reader, module: Module, limit: Annotated[int, Query(ge=1, le=30)] = 12
