@@ -552,51 +552,261 @@
   padding: 0;
 }
 
-/* --- incidents -------------------------------------------------------------------------------------------- */
-.mc-incident__steps {
-  --accent: var(--color-accent);
-}
+/* --- incidents (issue 620): a beacon of the severity's colour, the four steps, the team's word ------------- */
 .mc-row__title--flush {
   padding-inline: 0;
 }
-.mc-timeline {
+.mc-incident {
+  --inc: var(--rarity-legendary);
+}
+.mc-incident:has(.mc-incident__hero[data-severity="minor"]) {
+  --inc: var(--cal-campaign);
+}
+.mc-incident:has(.mc-incident__hero[data-severity="critical"]) {
+  --inc: var(--cal-incident);
+}
+.mc-incident:has(.mc-incident__hero[data-resolved]) {
+  --inc: var(--state-available-fg);
+}
+.mc-incident__hero {
   display: grid;
-  gap: 0;
+  justify-items: start;
+  gap: 0.6rem;
+  margin: 0.2rem var(--mc-pad) 0;
+  padding: 1.1rem 1.1rem 1rem;
+  border-radius: var(--mc-radius);
+  background:
+    radial-gradient(120% 90% at 0% 0%, color-mix(in oklab, var(--inc) 30%, transparent), transparent 62%),
+    var(--mc-glass);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--inc) 40%, var(--mc-line)),
+    0 18px 40px color-mix(in oklab, black 45%, transparent);
+  animation: mc-incident-in 380ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes mc-incident-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.6rem);
+  }
+}
+.mc-incident__beacon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 3.4rem;
+  block-size: 3.4rem;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--inc) 26%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--inc) 60%, transparent);
+  color: color-mix(in oklab, var(--inc) 70%, white);
+}
+.mc-incident__ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--inc) 55%, transparent);
+  animation: mc-incident-ping 2.4s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+}
+.mc-incident__ring + .mc-incident__ring {
+  animation-delay: 1.2s;
+}
+@keyframes mc-incident-ping {
+  from {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+.mc-incident__pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.mc-incident__pill {
+  padding: 0.18rem 0.6rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--inc) 26%, transparent);
+  color: color-mix(in oklab, var(--inc) 55%, white);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+.mc-incident__pill[data-state] {
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+  color: var(--mc-ink);
+}
+.mc-incident__hero h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 5.5vw, 1.8rem);
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.mc-incident__summary {
+  margin: 0;
+  color: color-mix(in oklab, var(--mc-ink) 88%, transparent);
+  line-height: 1.45;
+}
+.mc-incident__when {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  color: var(--mc-muted);
+  font-size: 0.8rem;
+}
+
+/* the four steps: done ones in the severity's colour, the current one lit */
+.mc-incident__track {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   margin: 0;
   list-style: none;
 }
-.mc-timeline li {
+.mc-incident__track li {
   position: relative;
   display: grid;
-  gap: 0.25rem;
-  padding: 0 0 1.1rem 1.4rem;
-  border-inline-start: 2px solid var(--mc-line);
+  justify-items: center;
+  gap: 0.4rem;
+  color: var(--mc-muted);
+  font-size: 0.72rem;
+  text-align: center;
 }
-.mc-timeline li:last-child {
-  border-color: transparent;
-}
-.mc-timeline li::before {
+/* the line to the step before */
+.mc-incident__track li + li::before {
   position: absolute;
-  inset: 0.2rem auto auto -0.45rem;
-  inline-size: 0.8rem;
-  block-size: 0.8rem;
-  border-radius: 50%;
-  background: var(--mc-glow);
-  box-shadow: 0 0 0 3px var(--mc-stage);
+  inset: 0.95rem 50% auto -50%;
+  block-size: 2px;
+  margin-inline: 1.2rem;
+  border-radius: 2px;
+  background: var(--mc-line);
   content: "";
 }
-.mc-timeline li[data-state="resolved"]::before {
-  background: var(--state-available-fg);
+.mc-incident__track li[data-done] + li[data-done]::before {
+  background: var(--inc);
 }
-.mc-timeline__head {
+.mc-incident__dot {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  inline-size: 1.9rem;
+  block-size: 1.9rem;
+  border-radius: 50%;
+  background: var(--mc-stage);
+  box-shadow: inset 0 0 0 2px var(--mc-line);
+}
+.mc-incident__track li[data-done] .mc-incident__dot {
+  background: color-mix(in oklab, var(--inc) 30%, var(--mc-stage));
+  box-shadow: inset 0 0 0 2px var(--inc);
+  color: color-mix(in oklab, var(--inc) 60%, white);
+}
+.mc-incident__track li[data-current] {
+  color: var(--mc-ink);
+  font-weight: 700;
+}
+.mc-incident__track li[data-current] .mc-incident__dot {
+  background: var(--inc);
+  color: var(--mc-stage);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--inc) 28%, transparent);
+}
+
+.mc-incident .mc-section {
+  gap: 0.65rem;
+}
+.mc-incident__services {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.4rem;
+  gap: 0.45rem;
+  margin: 0;
+  list-style: none;
 }
-.mc-timeline time {
+.mc-incident__services li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.75rem;
+  border-radius: 999px;
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+  font-size: 0.85rem;
+}
+.mc-incident__services li :is(svg) {
+  color: var(--inc);
+}
+
+/* what the team said, the latest first: nodes on a line, each word in a card */
+.mc-incident__timeline {
+  display: grid;
+  gap: 0.7rem;
+  margin: 0;
+  list-style: none;
+}
+.mc-incident__timeline li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.9rem minmax(0, 1fr);
+  gap: 0.7rem;
+}
+.mc-incident__timeline li:not(:last-child)::after {
+  position: absolute;
+  inset: 2rem auto -0.7rem 0.9rem;
+  inline-size: 2px;
+  background: var(--mc-line);
+  content: "";
+}
+.mc-incident__node {
+  display: grid;
+  place-items: center;
+  inline-size: 1.9rem;
+  block-size: 1.9rem;
+  border-radius: 50%;
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
   color: var(--mc-muted);
-  font-size: 0.78rem;
+}
+.mc-incident__timeline li[data-latest] .mc-incident__node {
+  background: color-mix(in oklab, var(--inc) 30%, var(--mc-stage));
+  box-shadow: inset 0 0 0 2px var(--inc);
+  color: color-mix(in oklab, var(--inc) 60%, white);
+}
+.mc-incident__timeline li[data-state="resolved"] .mc-incident__node {
+  color: var(--state-available-fg);
+}
+.mc-incident__update {
+  display: grid;
+  gap: 0.3rem;
+  min-inline-size: 0;
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--mc-radius);
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+}
+.mc-incident__update-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.mc-incident__update-head time,
+.mc-incident__update small {
+  color: var(--mc-muted);
+  font-size: 0.76rem;
+}
+.mc-incident__update p {
+  margin: 0;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mc-incident__hero,
+  .mc-incident__ring {
+    animation: none;
+  }
 }
 .mc-timeline p {
   margin: 0;

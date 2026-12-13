@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
 import { Icon } from "../../../design-system/components/Icon";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
@@ -13,6 +12,7 @@ import {
   useTurn,
 } from "../../../shell/status/signals";
 import { UptimeBars } from "../../services/UptimeBars";
+import { useGo } from "./kit";
 import { BottomSheet } from "./ui";
 
 /**
@@ -75,7 +75,6 @@ function Trace() {
 export function StatusSheet({ signals, onClose }: { signals: PortalSignals; onClose: () => void }) {
   const t = useT();
   const format = useFormat();
-  const navigate = useNavigate();
   const { now, incidents, week, announcements, services, canRead } = signals;
   const top: Signal = signals.signals[0] ?? signals.ok;
   const headline = signals.signals.length ? top.label : t("media:center.status.allGood");
@@ -87,9 +86,11 @@ export function StatusSheet({ signals, onClose }: { signals: PortalSignals; onCl
       a.name.localeCompare(b.name),
   );
   const working = services.filter((s) => s.state === "operational").length;
+  const open = useGo();
+  // issue 620: what the app has a screen for opens in it (an incident, the incidents), the rest on the portal
   const go = (to: string) => {
     onClose();
-    navigate(to);
+    open(to);
   };
   return (
     <BottomSheet

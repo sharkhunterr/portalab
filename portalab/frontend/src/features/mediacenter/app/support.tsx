@@ -9,6 +9,7 @@ import { useT } from "../../../i18n/hooks/useT";
 import { ApiError } from "../../../state/regions";
 import { useMe } from "../../auth/useAuth";
 import { type Incident, useIncident, useIncidents } from "../../support/incidents/api";
+import { useLasting } from "../../support/incidents/IncidentParts";
 import {
   type FieldDef,
   type TicketCard,
@@ -19,7 +20,20 @@ import {
 } from "../../support/tickets/api";
 import { FieldInputs } from "../../support/tickets/FieldInputs";
 import { isActive, stateLabel } from "../../support/tickets/TicketBadges";
-import { Empty, Fab, Ghosts, Group, Item, Pill, Screen, Tile, Tiles, useAgo, useAllowed } from "./kit";
+import {
+  Empty,
+  Fab,
+  Ghosts,
+  Group,
+  Item,
+  Pill,
+  Screen,
+  Section,
+  Tile,
+  Tiles,
+  useAgo,
+  useAllowed,
+} from "./kit";
 import { BottomSheet, Chips } from "./ui";
 import "./content.css";
 
@@ -728,72 +742,127 @@ export function IncidentsView({ scrolled }: { scrolled: boolean }) {
 
 const INCIDENT_STEPS = ["investigating", "identified", "monitoring", "resolved"] as const;
 
+const STEP_ICONS: Record<(typeof INCIDENT_STEPS)[number], string> = {
+  investigating: "search",
+  identified: "target",
+  monitoring: "eye",
+  resolved: "check",
+};
+
+/** Issue 620: an incident in the app — its state in a beacon of its severity's colour, where it stands on its four
+ * steps, the services it touches, and what the team said, the latest first. */
 export function IncidentView({ scrolled }: { scrolled: boolean }) {
   const t = useT();
   const format = useFormat();
+  const ago = useAgo();
+  const lasting = useLasting();
   const { id = "" } = useParams();
   const incident = useIncident(id);
   const data = incident.data;
   const updates = [...(data?.updates ?? [])].sort((a, b) => b.seq - a.seq);
   const current = data ? INCIDENT_STEPS.indexOf(data.state as (typeof INCIDENT_STEPS)[number]) : -1;
+  const resolved = data?.state === "resolved";
   return (
-    <Screen title={data?.reference ?? t("support:incident.title")} scrolled={scrolled} back="/app/incidents">
+    <Screen
+      title={data?.reference ?? t("support:incident.title")}
+      scrolled={scrolled}
+      back="/app/incidents"
+      className="mc-incident"
+    >
       {incident.isPending ? (
         <Ghosts />
       ) : !data ? (
         <Empty page icon="alert" title={t("support:incident.noneHere")} />
       ) : (
         <>
-          <header className="mc-ticket__head mc-pad">
-            <div className="mc-ticket__pills">
-              <Pill tone={SEVERITY_TONE[data.severity]}>{t(`support:severity.${data.severity}`)}</Pill>
-              <Pill tone={data.state === "resolved" ? "success" : "info"}>
+          <section
+            className="mc-incident__hero"
+            data-severity={data.severity}
+            data-resolved={resolved || undefined}
+            aria-label={data.title}
+          >
+            <span className="mc-incident__beacon" aria-hidden="true">
+              {resolved ? null : (
+                <>
+                  <span className="mc-incident__ring" />
+                  <span className="mc-incident__ring" />
+                </>
+              )}
+              <Icon name={resolved ? "check" : "alert"} size={28} />
+            </span>
+            <div className="mc-incident__pills">
+              <span className="mc-incident__pill">{t(`support:severity.${data.severity}`)}</span>
+              <span className="mc-incident__pill" data-state>
                 {t(`support:state.${data.state}`)}
-              </Pill>
+              </span>
             </div>
             <h2>{data.title}</h2>
-            {data.summary ? <p>{data.summary}</p> : null}
-            <p className="mc-muted">{format.dateTime(data.created_at)}</p>
-          </header>
-          <ol
-            className="mc-status__steps mc-incident__steps mc-pad"
-            aria-label={t(`support:state.${data.state}`)}
-          >
+            {data.summary ? <p className="mc-incident__summary">{data.summary}</p> : null}
+            <p className="mc-incident__when">
+              <Icon name="clock" size={14} />
+              <span>
+                {resolved
+                  ? t("support:incident.lasted", { duration: lasting(data.created_at, data.resolved_at) })
+                  : t("support:incident.since", { duration: lasting(data.created_at) })}
+                {` · ${format.dateTime(data.created_at)}`}
+              </span>
+            </p>
+          </section>
+
+          <ol className="mc-incident__track mc-pad" aria-label={t(`support:state.${data.state}`)}>
             {INCIDENT_STEPS.map((step, index) => (
               <li
                 key={step}
                 data-done={index <= current || undefined}
                 data-current={index === current || undefined}
+                aria-current={index === current ? "step" : undefined}
               >
-                {t(`support:state.${step}`)}
+                <span className="mc-incident__dot" aria-hidden="true">
+                  <Icon name={STEP_ICONS[step]} size={14} />
+                </span>
+                <span>{t(`support:state.${step}`)}</span>
               </li>
             ))}
           </ol>
+
           {data.services.length ? (
-            <section className="mc-pad" aria-label={t("support:incident.services")}>
-              <h2 className="mc-row__title mc-row__title--flush">{t("support:incident.services")}</h2>
-              <div className="mc-tags">
+            <Section title={t("support:incident.services")}>
+              <ul className="mc-incident__services mc-pad">
                 {data.services.map((service) => (
-                  <Pill key={service.id}>{service.name}</Pill>
+                  <li key={service.id}>
+                    <Icon name="server" size={14} />
+                    {service.name}
+                  </li>
                 ))}
-              </div>
-            </section>
+              </ul>
+            </Section>
           ) : null}
+
           {updates.length ? (
-            <section aria-label={t("support:incident.timeline")}>
-              <h2 className="mc-row__title">{t("support:incident.timeline")}</h2>
-              <ol className="mc-timeline mc-pad">
-                {updates.map((update) => (
-                  <li key={update.seq} data-state={update.state}>
-                    <span className="mc-timeline__head">
-                      <strong>{t(`support:state.${update.state}`)}</strong>
-                      <time dateTime={update.at}>{format.dateTime(update.at)}</time>
+            <Section title={t("support:incident.timeline")}>
+              <ol className="mc-incident__timeline mc-pad">
+                {updates.map((update, index) => (
+                  <li key={update.seq} data-state={update.state} data-latest={index === 0 || undefined}>
+                    <span className="mc-incident__node" aria-hidden="true">
+                      <Icon
+                        name={STEP_ICONS[update.state as (typeof INCIDENT_STEPS)[number]] ?? "activity"}
+                        size={13}
+                      />
                     </span>
-                    <p>{update.message}</p>
+                    <div className="mc-incident__update">
+                      <span className="mc-incident__update-head">
+                        <strong>{t(`support:state.${update.state}`)}</strong>
+                        <time dateTime={update.at} title={format.dateTime(update.at)}>
+                          {ago(update.at)}
+                        </time>
+                      </span>
+                      {update.message ? <p>{update.message}</p> : null}
+                      <small>{format.dateTime(update.at)}</small>
+                    </div>
                   </li>
                 ))}
               </ol>
-            </section>
+            </Section>
           ) : null}
         </>
       )}

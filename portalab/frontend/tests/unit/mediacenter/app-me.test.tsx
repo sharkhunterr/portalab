@@ -135,7 +135,8 @@ describe("the app's heart", () => {
     const names = [...sheet.querySelectorAll(".mc-status__service-name")].map((n) => n.textContent);
     expect(names[0]).toBe("Plex");
     fireEvent.click(incident);
-    expect(screen.getByTestId("where").textContent).toBe("/incidents/i-1");
+    // issue 620: the incident opens in the app, not on the portal
+    expect(screen.getByTestId("where").textContent).toBe("/app/incidents/i-1");
   });
 });
 
