@@ -44,6 +44,7 @@ class Seerr:
     def __init__(self) -> None:
         self.calls: list[httpx.Request] = []
         self.refuse_user = False
+        self.bare_list = False  # Seerr's list leaves out who wrote each message
         self.pages = [
             [_issue(3, "2026-12-10T10:00:00.000Z"), _issue(2, "2026-12-09T10:00:00.000Z", status=2)],
             [_issue(1, "2026-12-01T10:00:00.000Z")],
@@ -56,7 +57,15 @@ class Seerr:
             skip = int(request.url.params["skip"])
             page = 0 if skip == 0 else 1 if skip == 2 else 9
             results = self.pages[page] if page < len(self.pages) else []
+            if self.bare_list:
+                results = [
+                    {**r, "comments": [{k: v for k, v in c.items() if k != "user"} for c in r["comments"]]}
+                    for r in results
+                ]
             return httpx.Response(200, json={"pageInfo": {"results": 3}, "results": results})
+        if request.method == "GET" and path.startswith("/api/v1/issue/"):
+            number = int(path.rsplit("/", 1)[1])
+            return httpx.Response(200, json=next(r for page in self.pages for r in page if r["id"] == number))
         if path == "/api/v1/movie/603":
             return httpx.Response(200, json={"id": 603, "mediaInfo": {"id": 42}})
         if path == "/api/v1/movie/999":
@@ -93,6 +102,24 @@ async def test_the_changed_problems_are_read_latest_first_until_the_moment_given
     first = server.calls[0].url.params
     assert first["sort"] == "modified" and first["filter"] == "all"
     assert len(await _issues(Seerr()).issues(None)) == 3  # every page when no moment is given
+
+
+async def test_a_problem_whose_messages_come_without_their_author_is_read_again_on_its_own() -> None:
+    server = Seerr()
+    server.bare_list = True
+    issues = await _issues(server).issues(datetime(2026, 12, 5, tzinfo=UTC))
+    assert [c.author for i in issues for c in i.comments] == ["7", "7"]
+    assert [c.url.path for c in server.calls if c.url.path.startswith("/api/v1/issue/")] == [
+        "/api/v1/issue/3",
+        "/api/v1/issue/2",
+    ]
+    server = Seerr()  # authors given: the list is enough
+    await _issues(server).issues(datetime(2026, 12, 5, tzinfo=UTC))
+    assert all(c.url.path == "/api/v1/issue" for c in server.calls)
+
+
+def test_a_problem_s_page_is_named_relative_to_seerr_s_address() -> None:
+    assert _issues(Seerr()).page("9") == "issues/9"
 
 
 async def test_a_problem_is_reported_on_seerr_s_own_media_as_the_member() -> None:

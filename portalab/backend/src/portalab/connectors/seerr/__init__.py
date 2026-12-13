@@ -621,12 +621,23 @@ class _Issues:
                     continue
                 if since is not None and issue.updated_at < since:
                     return found
-                found.append(issue)
+                found.append(await self._whole(issue))
             skip += len(results)
             total = _int((document.get("pageInfo") or {}).get("results"))
             if not results or skip >= total:
                 break
         return found
+
+    async def _whole(self, issue: ExternalIssue) -> ExternalIssue:
+        """The list leaves out who wrote each message: a problem with messages is read again on its own,
+        where Seerr tells their authors."""
+        if all(c.author is not None for c in issue.comments):
+            return issue
+        document = await self.connector.get_json(self.service, f"/api/v1/issue/{safe_id(issue.external_id)}")
+        return map_issue(document) or issue
+
+    def page(self, external_id: str) -> str:
+        return f"issues/{safe_id(external_id)}"
 
     async def _write(
         self, method: str, path: str, body: Mapping[str, Any] | None, as_account: str | None, signed: str

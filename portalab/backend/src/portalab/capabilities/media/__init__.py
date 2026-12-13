@@ -362,6 +362,10 @@ class IssueTracker(Protocol):
         self, external_id: str, resolved: bool, as_account: str | None
     ) -> ExternalIssue: ...
 
+    def page(self, external_id: str) -> str:
+        """Where the problem is seen in the service's own pages, relative to its address."""
+        ...
+
 
 @dataclass(frozen=True, slots=True)
 class TitleIds:

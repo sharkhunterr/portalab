@@ -148,6 +148,8 @@ class TicketDetail(TicketCard):
     people: dict[str, str] = Field(default_factory=dict)
     # 027: the feedback it was made from — its form, when, its answers under their labels
     feedback: dict[str, Any] | None = None
+    # #619: kept in step with a problem in Seerr — the service's name, the problem's number, its page there
+    elsewhere: dict[str, str] | None = None
 
 
 class MediaTicketOut(BaseModel):
@@ -233,6 +235,7 @@ async def shown(module: SupportModule, ticket_id: UUID, principal: Principal) ->
     """A ticket as its viewer sees it; staff also get the names of the people its thread tells (issue 510)
     — a member keeps seeing « the team », never who in it."""
     out = detail(await module.tickets.view(ticket_id, principal))
+    out.elsewhere = await module.issues.elsewhere(out.id)
     if out.staff:
         out.people = await _names(module, _people(out))
     elif await _assignee_named(module):

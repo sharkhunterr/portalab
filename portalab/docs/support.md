@@ -125,6 +125,10 @@ takes media reports) and Seerr's issues are kept in step, both ways, every two m
 - each ticket and message is linked to its counterpart (`support.ticket_links`, `support.ticket_comment_links`),
   so nothing is brought in twice nor echoed back. On the first pass, Seerr issues already resolved before the
   switch are left out.
+- a ticket kept in step says so (« Reported in Seerr », or « Also tracked in Seerr » when opened in the
+  portal) and links to the problem's page in Seerr — at the service's public address (Settings › Services),
+  so no link is shown while Seerr has only an internal plain-http address. Seerr's issue list leaves out who
+  wrote each message: an issue with messages is read again on its own to know their authors.
 
 One Seerr service is kept in step (the first by name when several are configured). The connector side is the
 `request.issues` capability; Media answers which library title and which member through `media.issue_bridge`.

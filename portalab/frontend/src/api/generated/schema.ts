@@ -24106,6 +24106,10 @@ export interface components {
             created_at?: string | null;
             /** Description */
             description: string;
+            /** Elsewhere */
+            elsewhere?: {
+                [key: string]: string;
+            } | null;
             /** Feedback */
             feedback?: {
                 [key: string]: unknown;

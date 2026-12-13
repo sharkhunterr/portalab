@@ -134,4 +134,28 @@ describe("a ticket's thread", () => {
     expect(handed).toContain("Assigned to Sam");
     expect(handed).not.toContain(" by ");
   });
+
+  it("tells a ticket from Seerr and opens its page there (issue 619)", async () => {
+    const history = [
+      {
+        seq: 1,
+        kind: "created",
+        actor_id: null,
+        data: { type: "media_issue", source: "seerr", via: "system" },
+        created_at: "2026-11-19T16:01:00Z",
+      },
+    ];
+    const body = { ...ticket(true, { [URSULA]: "Ursula" }), source: "seerr", history };
+    renderTicket(
+      { ...body, elsewhere: { service: "Seerr", reference: "9", url: "https://requests.example/issues/9" } },
+      true,
+      ME,
+    );
+    await screen.findByRole("heading", { name: "On test" });
+    expect(screen.getByText("Reported in Seerr")).toBeTruthy();
+    const link = screen.getByRole("link", { name: /Open in Seerr/ });
+    expect(link.getAttribute("href")).toBe("https://requests.example/issues/9");
+    expect(link.getAttribute("rel")).toContain("noopener");
+    expect(lines()[0]).toContain("from Seerr");
+  });
 });

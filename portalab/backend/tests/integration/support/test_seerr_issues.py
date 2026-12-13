@@ -6,12 +6,14 @@ sent back where it came from; a title Seerr does not have stays here, tried once
 
 from dataclasses import replace
 from datetime import datetime, timedelta
+from types import SimpleNamespace
 from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
 from sqlalchemy import select
 
+from portalab.capabilities.health import SERVICE_DIRECTORY
 from portalab.capabilities.media import (
     ISSUE_BRIDGE,
     ISSUES,
@@ -108,6 +110,9 @@ class FakeSeerr:
             reporter=old.reporter,
         )
         return self.rows[external_id]
+
+    def page(self, external_id: str) -> str:
+        return f"issues/{external_id}"
 
     async def set_resolved(self, external_id: str, resolved: bool, as_account: str | None) -> ExternalIssue:
         self.writes.append(("resolved", (external_id, resolved)))
@@ -249,11 +254,53 @@ async def test_a_ticket_opened_here_is_reported_in_seerr_as_the_member(
     async with support.full.database.session() as session:
         links = {r.ticket_id: r.external_id for r in (await session.execute(select(TicketLink))).scalars()}
     assert links[sound.id].isdigit() and links[elsewhere.id].startswith("-")  # Seerr has no « Dune »
+    assert await support.module.issues.elsewhere(elsewhere.id) is None  # not there: no page to open
 
     clock.advance(timedelta(minutes=3))
     await support.module.issues.run()  # its own report read back: no new ticket, no new message
     assert len(seerr.writes) == 1 and len(await _tickets(support)) == 3
     assert await _messages(support, sound.id) == []
+
+
+class FakeDirectory:
+    def __init__(self, link: str | None) -> None:
+        self.link = link
+
+    async def services(self) -> list[Any]:
+        return []
+
+    async def service(self, service_id: str) -> Any:
+        return SimpleNamespace(name="Seerr", link=self.link) if service_id == str(SERVICE) else None
+
+
+async def test_a_ticket_kept_in_step_tells_its_page_in_seerr(
+    support: SupportHarness, seerr: FakeSeerr, clock: FixedClock
+) -> None:
+    seerr.put("1", messages=[("7", "Ursula", "No French subtitles")], at=NOW + timedelta(minutes=1))
+    clock.advance(timedelta(minutes=2))
+    await support.module.issues.run()
+    (ticket,) = await _tickets(support)
+    sync = support.module.issues
+    capabilities = support.module.capabilities
+    for registration in capabilities.system_providers(SERVICE_DIRECTORY):
+        capabilities.withdraw(SERVICE_DIRECTORY, registration.instance_ref)
+    assert await sync.elsewhere(ticket.id) is None  # no directory: no address to open it by
+
+    directory = FakeDirectory("https://requests.example/")
+    capabilities.provide(SERVICE_DIRECTORY, directory, instance_ref="connectors", owner="test")
+    assert await sync.elsewhere(ticket.id) == {
+        "service": "Seerr",
+        "reference": "1",
+        "url": "https://requests.example/issues/1",
+    }
+    directory.link = None  # an internal address only: nothing offered
+    assert await sync.elsewhere(ticket.id) is None
+
+    alone = await support.module.tickets.create(
+        support.p("ursula"),
+        TicketRequest(type_key="question", title="How do I?", description=""),
+    )
+    assert await sync.elsewhere(alone.id) is None  # not kept in step
 
 
 async def test_switched_off_nothing_moves(

@@ -25,6 +25,7 @@ from uuid import UUID
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from portalab.capabilities.health import SERVICE_DIRECTORY
 from portalab.capabilities.i18n import RENDERER, RESOLVER, LocaleContext
 from portalab.capabilities.identity_directory import CAPABILITY as DIRECTORY
 from portalab.capabilities.media import ISSUE_BRIDGE, ISSUES, ExternalIssue, IssueKind, TitleIds, unwrap
@@ -118,6 +119,34 @@ class IssueSync:
     def _bridge(self) -> Any:
         providers = self.capabilities.system_providers(ISSUE_BRIDGE)
         return providers[0].provider if providers else None
+
+    async def elsewhere(self, ticket_id: UUID) -> dict[str, str] | None:
+        """Where a ticket kept in step is seen in Seerr — the service's name and the problem's page at the
+        address members open it by (none when it has no such address, or the ticket is not there)."""
+        async with self.database.session() as session:
+            link = await session.get(TicketLink, ticket_id)
+        if link is None or link.external_id.startswith(NOT_THERE):
+            return None
+        tracker = next(
+            (p for p in self.capabilities.system_providers(ISSUES) if p.instance_ref == str(link.service_id)),
+            None,
+        )
+        services = self.capabilities.system_providers(SERVICE_DIRECTORY)
+        if tracker is None or not services:
+            return None
+        try:
+            info = await services[0].provider.service(str(link.service_id))
+            page = tracker.provider.page(link.external_id)
+        except Exception:
+            log.debug("support.seerr_page_unavailable", exc_info=True)
+            return None
+        if info is None or not info.link or not info.link.startswith(("https://", "http://")):
+            return None
+        return {
+            "service": info.name,
+            "reference": link.external_id,
+            "url": f"{info.link.rstrip('/')}/{page.lstrip('/')}",
+        }
 
     async def _media_type(self) -> str | None:
         async with self.database.session() as session:

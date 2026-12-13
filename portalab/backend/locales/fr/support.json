@@ -486,6 +486,8 @@
   "ticket.fromFeedback": "Créé à partir d’un avis « {form} » · {when}",
   "ticket.fromMyFeedback": "Créé à partir de votre avis « {form} » · {when}",
   "ticket.fromSeerr": "Signalé dans Seerr",
+  "ticket.inSeerr": "Suivi aussi dans {service}",
+  "ticket.openIn": "Ouvrir dans {service}",
   "ticket.history": "Historique",
   "ticket.internal": "Note interne",
   "ticket.manage": "Gérer côté équipe",

@@ -34,6 +34,10 @@ const EVENT_ICON: Record<string, string> = {
   incident_linked: "alert",
 };
 
+/** How a step came about; a ticket the Seerr sync opened was made by the portal, from a problem there (issue 619). */
+const via = (data: Record<string, unknown>): string =>
+  data.via === "system" && data.source === "seerr" ? "seerr" : data.via ? String(data.via) : "";
+
 /**
  * Ticket detail (spec 016 T025, 027): the feedback it came from (its answers, a link to it), then one
  * conversation — the messages, internal notes marked for staff, and what happened in between (state
@@ -192,9 +196,24 @@ export function TicketPage({ team = false }: { team?: boolean }) {
             <span className="support-card__ref">{data.reference}</span>
             <StateBadge state={data.state} label={data.state_label} />
             <PriorityBadge priority={data.priority} />
-            {/* issue 619: a problem reported in Seerr, kept in step with it */}
-            {data.source === "seerr" ? (
-              <span className="support-card__ref">{t("support:ticket.fromSeerr")}</span>
+            {/* issue 619: a problem kept in step with Seerr — where it came from, and its page there */}
+            {data.source === "seerr" || data.elsewhere ? (
+              <span className="support-card__ref">
+                {data.source === "seerr"
+                  ? t("support:ticket.fromSeerr")
+                  : t("support:ticket.inSeerr", { service: data.elsewhere?.service ?? "Seerr" })}
+              </span>
+            ) : null}
+            {data.elsewhere?.url ? (
+              <a
+                href={data.elsewhere.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="ticket-origin__link"
+              >
+                {t("support:ticket.openIn", { service: data.elsewhere.service ?? "Seerr" })}
+                <Icon name="link" size={14} />
+              </a>
             ) : null}
             {!team && data.staff ? (
               <Link to={`/support/queue/${data.id}`} className="ticket-origin__link">
@@ -278,7 +297,7 @@ export function TicketPage({ team = false }: { team?: boolean }) {
                 <span>
                   {line.what === "assignment" ? assignment(line) : t(`support:history.${line.what}`)}
                   {line.what === "transition" ? ` → ${stateLabel(t, String(line.data.to))}` : ""}
-                  {line.data.via ? ` · ${t(`support:history.via.${String(line.data.via)}`)}` : ""}
+                  {via(line.data) ? ` · ${t(`support:history.via.${via(line.data)}`)}` : ""}
                 </span>
                 <span className="feedback-event__when">{ago(line.at)}</span>
               </li>
