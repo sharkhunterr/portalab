@@ -983,55 +983,151 @@
   background: color-mix(in oklab, var(--color-border) 30%, transparent);
 }
 
-/* playback: donuts side by side */
-.deep-pair {
+/* playback, issue 620: two breakdowns in one donut — an outer and an inner ring, the touched slice told in the
+   center, a legend per ring (or one with both figures when the rings are two periods) */
+.deep-rings {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
-  gap: var(--space-4);
-}
-
-.deep-pair > [data-previous] {
-  opacity: 0.8;
-}
-
-.deep-pair__title {
-  margin: 0 0 var(--space-1);
-  color: var(--chart-1);
-  font-size: var(--font-size-xs);
-  letter-spacing: 0.16em;
-  text-align: center;
-  text-transform: uppercase;
-}
-
-.deep-donut {
+  gap: var(--space-3);
   margin: 0;
-  display: grid;
-  gap: var(--space-2);
 }
 
-.deep-donut__chart {
+.deep-rings__chart {
   position: relative;
+  inline-size: min(100%, 15.5rem);
+  margin-inline: auto;
 }
 
-.deep-donut__center {
+.deep-rings__svg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  overflow: visible;
+}
+
+.deep-rings__chart g {
+  transform: rotate(-90deg);
+  transform-origin: 100px 100px;
+}
+
+.deep-rings__track {
+  fill: none;
+  stroke: color-mix(in oklab, var(--color-border) 35%, transparent);
+}
+
+.deep-rings__slice {
+  fill: none;
+  cursor: pointer;
+  transition:
+    opacity 160ms ease,
+    stroke-width 160ms ease;
+}
+
+.deep-rings [data-paler] .deep-rings__slice {
+  opacity: 0.5;
+}
+
+.deep-rings__slice[data-dim],
+.deep-rings [data-paler] .deep-rings__slice[data-dim] {
+  opacity: 0.22;
+}
+
+.deep-rings__slice[data-active] {
+  opacity: 1;
+  filter: drop-shadow(0 0 4px color-mix(in oklab, currentColor 40%, transparent));
+}
+
+.deep-rings__center {
   position: absolute;
-  inset: 0;
+  inset: 30%;
   display: grid;
   place-content: center;
+  justify-items: center;
+  min-inline-size: 0;
   text-align: center;
   pointer-events: none;
 }
 
-.deep-donut__center strong {
+.deep-rings__center strong {
   font-family: var(--font-display);
   font-size: var(--font-size-2xl);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
 }
 
-.deep-donut__center span {
+.deep-rings__center span,
+.deep-rings__center small {
   color: var(--color-text-muted);
-  font-size: 0.65rem;
-  letter-spacing: 0.16em;
+  font-size: 0.62rem;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
+}
+
+.deep-rings__center em {
+  max-inline-size: 100%;
+  overflow: hidden;
+  font-size: var(--font-size-xs);
+  font-style: normal;
+  font-weight: var(--font-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.deep-rings__legends {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--space-3);
+}
+
+.deep-rings__legend {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.deep-rings__title,
+.deep-rings__key {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.deep-rings__title span {
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.deep-rings__key {
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+}
+
+.deep-rings__key span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.deep-rings__glyph {
+  inline-size: 1rem;
+  block-size: 1rem;
+  flex: none;
+}
+
+.deep-rings__glyph circle {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+  opacity: 0.45;
+}
+
+.deep-rings__glyph circle[data-on] {
+  stroke-width: 2.4;
+  opacity: 1;
 }
 
 .deep-donut__callouts {
@@ -1044,15 +1140,42 @@
   list-style: none;
 }
 
-.deep-donut__callouts li {
+.deep-donut__callouts button {
   display: inline-flex;
+  align-items: baseline;
   gap: var(--space-2);
+  min-block-size: 2rem;
   padding: 0.15rem var(--space-2);
   border: 1px solid;
   border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
   font-size: var(--font-size-xs);
   letter-spacing: 0.06em;
   text-transform: uppercase;
+  cursor: pointer;
+  transition: opacity 160ms ease;
+}
+
+.deep-donut__callouts button[data-dim] {
+  opacity: 0.45;
+}
+
+.deep-donut__callouts button[aria-pressed="true"] {
+  background: color-mix(in oklab, var(--color-text) 8%, transparent);
+}
+
+.deep-donut__callouts small {
+  color: var(--color-text-muted);
+  font-size: 0.68rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deep-rings__slice,
+  .deep-donut__callouts button {
+    transition: none;
+  }
 }
 
 .deep-note {

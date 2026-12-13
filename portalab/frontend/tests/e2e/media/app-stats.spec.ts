@@ -159,3 +159,74 @@ test("the play streak over the period: mine day by day, the server's members", a
   await expect(server.locator(".mc-streak__columns button")).toHaveCount(30);
   await expectNoOverflow(page, "app-stats-streaks@360");
 });
+
+// Issue 620: players and platforms in one donut (an outer and an inner ring), this period's streams over the
+// previous one's — the slice touched told in the center, nothing floating over the figure
+const BREAKDOWN = (rows: Array<[string, number, number]>) => ({
+  totals: rows.map(([key, count, previous]) => ({ key, count, previous })),
+  series: [],
+});
+const PLAYBACK = {
+  total: 661,
+  total_previous: 540,
+  has_previous: true,
+  unit: "month",
+  buckets: [],
+  streams: BREAKDOWN([
+    ["direct", 420, 330],
+    ["copy", 150, 120],
+    ["transcode", 91, 90],
+  ]),
+  qualities: BREAKDOWN([["1080p", 400, 300]]),
+  devices: [
+    { name: "ION", count: 437 },
+    { name: "MIBOX3", count: 96 },
+    { name: "Pixel 9 Pro XL", count: 34 },
+    { name: "Chrome", count: 22 },
+    { name: "Portalab", count: 8 },
+  ],
+  platforms: [
+    { name: "Android", count: 567 },
+    { name: "Portalab", count: 51 },
+    { name: "Chrome", count: 30 },
+    { name: "PlayStation", count: 5 },
+    { name: "Game Boy Advance", count: 5 },
+    { name: "Game Boy", count: 3 },
+  ],
+};
+
+for (const width of [360, 393]) {
+  test(`players and platforms in one donut at ${width}px`, async ({ page }) => {
+    await openStats(page, width);
+    // registered last, answered first
+    await page.route(/\/api\/v1\/media\/insights\/playback/, (route) => route.fulfill({ json: PLAYBACK }));
+    await page.goto("/app/me/stats?scope=all&category=movies&tab=playback");
+    const support = page.locator(".deep-rings").nth(1);
+    await expect(support.locator(".deep-rings__center strong")).toHaveText("597");
+    await expect(support.getByRole("list", { name: "Players" }).getByRole("button")).toHaveCount(5);
+    await expect(support.getByRole("list", { name: "Platforms" }).getByRole("button")).toHaveCount(6);
+    // the same name, the same colour on both rings
+    const chrome = async (ring: string) =>
+      support
+        .getByRole("list", { name: ring })
+        .getByRole("button", { name: /Chrome/ })
+        .evaluate((el) => getComputedStyle(el).borderColor);
+    expect(await chrome("Players")).toBe(await chrome("Platforms"));
+    await support
+      .getByRole("list", { name: "Platforms" })
+      .getByRole("button", { name: /Android/ })
+      .click();
+    await expect(support.locator(".deep-rings__center")).toContainText("Android");
+    await expect(support.locator(".deep-rings__center strong")).toHaveText("567");
+    await expectNoOverflow(page, `app-stats-rings@${width}`);
+    if (process.env.SHOT_DIR) {
+      await support.screenshot({ path: `${process.env.SHOT_DIR}/rings-${width}.png` });
+      await page
+        .locator(".deep-rings")
+        .first()
+        .screenshot({ path: `${process.env.SHOT_DIR}/streams-${width}.png` });
+    }
+    const scan = await new AxeBuilder({ page }).include(".deep-rings").analyze();
+    expect(scan.violations.map((v) => v.id)).toEqual([]);
+  });
+}

@@ -6,10 +6,7 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  Cell,
   Line,
-  Pie,
-  PieChart,
   PolarAngleAxis,
   PolarGrid,
   Radar,
@@ -278,7 +275,12 @@ export function ClockWheel({ hours }: { hours: number[] }) {
   return (
     <figure className="deep-wheel">
       <figcaption>{t("media:deep.hours")}</figcaption>
-      <svg viewBox="0 0 200 200" role="img" aria-label={t("media:deep.hoursPeak", { hour: peak })}>
+      <svg
+        className="deep-rings__svg"
+        viewBox="0 0 200 200"
+        role="img"
+        aria-label={t("media:deep.hoursPeak", { hour: peak })}
+      >
         {[34, 62, 90].map((r) => (
           <circle key={r} cx="100" cy="100" r={r} className="deep-wheel__ring" />
         ))}
@@ -329,7 +331,7 @@ export function WeekWheel({ weekdays }: { weekdays: number[] }) {
   return (
     <figure className="deep-wheel">
       <figcaption>{t("media:deep.weekdays")}</figcaption>
-      <svg viewBox="0 0 200 200" role="img" aria-label={t("media:deep.weekdays")}>
+      <svg className="deep-rings__svg" viewBox="0 0 200 200" role="img" aria-label={t("media:deep.weekdays")}>
         <circle cx="100" cy="100" r="90" className="deep-wheel__ring" />
         {weekdays.map((count, d) => {
           const a = (((d + 0.5) / 7) * 360 - 90) * (Math.PI / 180);
@@ -688,58 +690,265 @@ export const QUALITY_COLORS: Record<string, string> = {
   unknown: "var(--chart-other)",
 };
 
-/** A donut with its center figure and its slices called out. */
-export function Donut({
-  slices,
-  total,
-  caption,
-  colors,
-  label,
-}: {
+/** One ring of a donut: what it counts, its slices, their colors and names. */
+export interface Ring {
+  key: string;
+  /** what the ring counts (« Players »), told in its legend and in the center */
+  title: string;
   slices: Array<{ key: string; value: number }>;
-  total: number;
-  caption: string;
-  colors: (key: string, i: number) => string;
   label: (key: string) => string;
-}) {
-  const format = useFormat();
-  const shown = slices.filter((s) => s.value > 0);
+  /** a slice's color — by default the same name is the same color on every ring */
+  color?: ((key: string, i: number) => string) | undefined;
+}
+
+const KEPT_SLICES = 6;
+const OTHERS = "__others";
+const GEOMETRY = [
+  { r: 87, width: 18 }, // the outer ring
+  { r: 64, width: 13 }, // the inner ring
+] as const;
+
+/** A ring's slices, the largest first, its smallest folded into « Others » past six. */
+function folded(slices: Ring["slices"]): Ring["slices"] {
+  const shown = slices.filter((s) => s.value > 0).sort((a, b) => b.value - a.value);
+  if (shown.length <= KEPT_SLICES + 1) return shown;
+  const rest = shown.slice(KEPT_SLICES).reduce((sum, s) => sum + s.value, 0);
+  return [...shown.slice(0, KEPT_SLICES), { key: OTHERS, value: rest }];
+}
+
+/** A small glyph of the two rings, the one meant drawn full. */
+function RingGlyph({ index }: { index: number }) {
   return (
-    <figure className="deep-donut">
-      <div className="deep-donut__chart">
-        <ResponsiveContainer width="100%" height={190}>
-          <PieChart>
-            <Pie
-              data={shown.length ? shown : [{ key: "none", value: 1 }]}
-              dataKey="value"
-              nameKey="key"
-              innerRadius="68%"
-              outerRadius="92%"
-              paddingAngle={shown.length > 1 ? 2 : 0}
-              stroke="none"
-              isAnimationActive={false}
-            >
-              {(shown.length ? shown : [{ key: "none", value: 1 }]).map((slice, i) => (
-                <Cell key={slice.key} fill={shown.length ? colors(slice.key, i) : "var(--color-border)"} />
-              ))}
-            </Pie>
-            <Tooltip formatter={(value, name) => [value, label(String(name))]} />
-          </PieChart>
-        </ResponsiveContainer>
-        <span className="deep-donut__center">
-          <strong>{format.number(total)}</strong>
-          <span>{caption}</span>
+    <svg className="deep-rings__glyph" viewBox="0 0 16 16" aria-hidden="true">
+      <circle cx="8" cy="8" r="6.5" data-on={index === 0 || undefined} />
+      <circle cx="8" cy="8" r="3.5" data-on={index === 1 || undefined} />
+    </svg>
+  );
+}
+
+/**
+ * Issue 620: two breakdowns in one donut — an outer and an inner ring (players and platforms, this period and the
+ * one before) rather than two donuts side by side. The same name wears the same color on both rings; a slice
+ * touched, hovered or chosen in the legend is told in the center (no floating tooltip over the figure). With
+ * ``compare``, the rings are the same breakdown at two times: one legend, both figures in it, the inner ring
+ * paler.
+ */
+export function DonutRings({
+  rings,
+  caption,
+  compare = false,
+}: {
+  /** the outer ring first; one or two */
+  rings: Ring[];
+  /** under the center figure (the outer ring's total) */
+  caption: string;
+  compare?: boolean;
+}) {
+  const t = useT();
+  const format = useFormat();
+  const [hovered, setHovered] = useState<string | null>(null);
+  const [pinned, setPinned] = useState<string | null>(null);
+  const shown = rings.slice(0, 2).map((ring) => ({ ...ring, parts: folded(ring.slices) }));
+  // a name keeps its color across the rings (« Chrome » the player and the platform)
+  const colors = new Map<string, string>();
+  for (const ring of shown)
+    for (const part of ring.parts)
+      if (part.key !== OTHERS && !colors.has(part.key))
+        // past the palette, the neutral grey: a hue never stands for two names
+        colors.set(part.key, PALETTE[colors.size] ?? "var(--chart-other)");
+  const colorOf = (ring: (typeof shown)[number], key: string, i: number) =>
+    key === OTHERS ? "var(--chart-other)" : (ring.color?.(key, i) ?? colors.get(key) ?? "var(--chart-other)");
+  const nameOf = (ring: (typeof shown)[number], key: string) =>
+    key === OTHERS ? t("media:deep.others") : ring.label(key);
+  const active = hovered ?? pinned;
+  const [activeRing, activeKey] = active ? active.split("\u0000") : [];
+  const focus = shown.find((ring) => ring.key === activeRing);
+  const focusPart = focus?.parts.find((part) => part.key === activeKey);
+  const totalOf = (ring: (typeof shown)[number]) => ring.parts.reduce((sum, p) => sum + p.value, 0);
+  const percent = (value: number, total: number) =>
+    format.percent(total ? Math.round((value / total) * 100) / 100 : 0);
+  const id = (ring: string, key: string) => `${ring}\u0000${key}`;
+  const choose = (value: string) => setPinned((current) => (current === value ? null : value));
+  const outer = shown[0];
+  return (
+    <figure className="deep-rings" data-compare={compare || undefined}>
+      <div className="deep-rings__chart">
+        <svg
+          className="deep-rings__svg"
+          viewBox="0 0 200 200"
+          role="img"
+          aria-label={shown.map((ring) => ring.title).join(" · ")}
+        >
+          {shown.map((ring, index) => {
+            const { r, width } = GEOMETRY[index] ?? GEOMETRY[1];
+            const length = 2 * Math.PI * r;
+            const total = totalOf(ring);
+            const gap = ring.parts.length > 1 ? 1.6 : 0;
+            let start = 0;
+            return (
+              <g key={ring.key} data-ring={index} data-paler={(compare && index > 0) || undefined}>
+                <circle className="deep-rings__track" cx="100" cy="100" r={r} strokeWidth={width} />
+                {ring.parts.map((part, i) => {
+                  const size = total ? (part.value / total) * length : 0;
+                  const offset = start;
+                  start += size;
+                  const key = id(ring.key, part.key);
+                  return (
+                    // biome-ignore lint/a11y/noStaticElementInteractions: the legend's buttons are the keyboard's way
+                    <circle
+                      key={part.key}
+                      className="deep-rings__slice"
+                      cx="100"
+                      cy="100"
+                      r={r}
+                      strokeWidth={width}
+                      stroke={colorOf(ring, part.key, i)}
+                      strokeDasharray={`${Math.max(size - gap, 0.5)} ${length}`}
+                      strokeDashoffset={-offset}
+                      data-active={active === key || undefined}
+                      data-dim={(active && active !== key) || undefined}
+                      onPointerEnter={(event) => event.pointerType === "mouse" && setHovered(key)}
+                      onPointerLeave={() => setHovered(null)}
+                      onClick={() => choose(key)}
+                    />
+                  );
+                })}
+              </g>
+            );
+          })}
+        </svg>
+        <span className="deep-rings__center" aria-live="polite">
+          {focus && focusPart ? (
+            <>
+              <small>{focus.title}</small>
+              <em>{nameOf(focus, focusPart.key)}</em>
+              <strong>{format.number(focusPart.value)}</strong>
+              <span>{percent(focusPart.value, totalOf(focus))}</span>
+            </>
+          ) : outer ? (
+            <>
+              <strong>{format.number(totalOf(outer))}</strong>
+              <span>{caption}</span>
+            </>
+          ) : null}
         </span>
       </div>
-      <ul className="deep-donut__callouts">
-        {shown.map((slice, i) => (
-          <li key={slice.key} style={{ borderColor: colors(slice.key, i) }}>
-            <span>{label(slice.key)}</span>
-            <strong style={{ color: colors(slice.key, i) }}>{format.number(slice.value)}</strong>
-          </li>
-        ))}
-      </ul>
+      {compare && shown.length > 1 ? (
+        <CompareLegend
+          rings={shown}
+          active={active ?? null}
+          colorOf={colorOf}
+          nameOf={nameOf}
+          id={id}
+          onHover={setHovered}
+          onChoose={choose}
+        />
+      ) : (
+        <div className="deep-rings__legends">
+          {shown.map((ring, index) => (
+            <div key={ring.key} className="deep-rings__legend">
+              {shown.length > 1 ? (
+                <p className="deep-rings__title">
+                  <RingGlyph index={index} />
+                  {ring.title}
+                  <span>{format.number(totalOf(ring))}</span>
+                </p>
+              ) : null}
+              <ul className="deep-donut__callouts" aria-label={ring.title}>
+                {ring.parts.map((part, i) => {
+                  const key = id(ring.key, part.key);
+                  const color = colorOf(ring, part.key, i);
+                  return (
+                    <li key={part.key}>
+                      <button
+                        type="button"
+                        style={{ borderColor: color }}
+                        aria-pressed={pinned === key}
+                        data-dim={(active && active !== key) || undefined}
+                        onPointerEnter={(event) => event.pointerType === "mouse" && setHovered(key)}
+                        onPointerLeave={() => setHovered(null)}
+                        onClick={() => choose(key)}
+                      >
+                        <span>{nameOf(ring, part.key)}</span>
+                        <strong style={{ color }}>{format.number(part.value)}</strong>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </div>
+      )}
     </figure>
+  );
+}
+
+/** The same breakdown at two times: one legend, this period's figure and the one before it. */
+function CompareLegend({
+  rings,
+  active,
+  colorOf,
+  nameOf,
+  id,
+  onHover,
+  onChoose,
+}: {
+  rings: Array<Ring & { parts: Ring["slices"] }>;
+  active: string | null;
+  colorOf: (ring: Ring & { parts: Ring["slices"] }, key: string, i: number) => string;
+  nameOf: (ring: Ring & { parts: Ring["slices"] }, key: string) => string;
+  id: (ring: string, key: string) => string;
+  onHover: (key: string | null) => void;
+  onChoose: (key: string) => void;
+}) {
+  const t = useT();
+  const format = useFormat();
+  const [now, before] = rings;
+  if (!now || !before) return null;
+  const earlier = new Map(before.parts.map((part) => [part.key, part.value]));
+  return (
+    <div className="deep-rings__legends">
+      <p className="deep-rings__key">
+        <span>
+          <RingGlyph index={0} />
+          {now.title}
+        </span>
+        <span>
+          <RingGlyph index={1} />
+          {before.title}
+        </span>
+      </p>
+      <ul className="deep-donut__callouts" aria-label={now.title}>
+        {now.parts.map((part, i) => {
+          const key = id(now.key, part.key);
+          const color = colorOf(now, part.key, i);
+          const previous = earlier.get(part.key) ?? 0;
+          return (
+            <li key={part.key}>
+              <button
+                type="button"
+                style={{ borderColor: color }}
+                aria-pressed={active === key}
+                aria-label={t("media:deep.compareItem", {
+                  name: nameOf(now, part.key),
+                  current: format.number(part.value),
+                  previous: format.number(previous),
+                })}
+                data-dim={(active && active !== key) || undefined}
+                onPointerEnter={(event) => event.pointerType === "mouse" && onHover(key)}
+                onPointerLeave={() => onHover(null)}
+                onClick={() => onChoose(key)}
+              >
+                <span>{nameOf(now, part.key)}</span>
+                <strong style={{ color }}>{format.number(part.value)}</strong>
+                <small>{format.number(previous)}</small>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 

@@ -590,6 +590,7 @@
   "deep.budget": "Budget",
   "deep.byBudget": "Films par budget",
   "deep.byBudgetHint": "Millions de dollars · moyenne {value}",
+  "deep.compareItem": "{name} : {current}, période précédente : {previous}",
   "deep.countries": "Pays de production",
   "deep.countriesHint": "D'où viennent les titres",
   "deep.creators": "Top créateurs",

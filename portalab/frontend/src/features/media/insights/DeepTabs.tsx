@@ -13,7 +13,7 @@ import {
   ClockWheel,
   CompareBars,
   CountryMap,
-  Donut,
+  DonutRings,
   FinanceTiles,
   GenreRadar,
   GenreStack,
@@ -252,30 +252,30 @@ export function PlaybackTab({ scope, category, period }: TabProps) {
         )}
       </AdminSection>
       <AdminSection title={t("media:deep.streamShare")} icon="gauge" span="full">
-        <div className="deep-pair">
-          <div>
-            <p className="deep-pair__title">{t("media:deep.current")}</p>
-            <Donut
-              slices={data.streams.totals.map((s) => ({ key: s.key, value: s.count }))}
-              total={data.total}
-              caption={t("media:deep.playsWord")}
-              colors={(key) => STREAM_COLORS[key] ?? "var(--chart-other)"}
-              label={stream}
-            />
-          </div>
-          {data.has_previous ? (
-            <div data-previous="">
-              <p className="deep-pair__title">{t("media:deep.previous")}</p>
-              <Donut
-                slices={data.streams.totals.map((s) => ({ key: s.key, value: s.previous }))}
-                total={data.total_previous}
-                caption={t("media:deep.playsWord")}
-                colors={() => "var(--chart-previous)"}
-                label={stream}
-              />
-            </div>
-          ) : null}
-        </div>
+        <DonutRings
+          compare
+          caption={t("media:deep.playsWord")}
+          rings={[
+            {
+              key: "now",
+              title: t("media:deep.current"),
+              slices: data.streams.totals.map((s) => ({ key: s.key, value: s.count })),
+              label: stream,
+              color: (key) => STREAM_COLORS[key] ?? "var(--chart-other)",
+            },
+            ...(data.has_previous
+              ? [
+                  {
+                    key: "before",
+                    title: t("media:deep.previousTotal"),
+                    slices: data.streams.totals.map((s) => ({ key: s.key, value: s.previous })),
+                    label: stream,
+                    color: (key: string) => STREAM_COLORS[key] ?? "var(--chart-other)",
+                  },
+                ]
+              : []),
+          ]}
+        />
         {data.total ? (
           <p className="admin-muted deep-note">
             <Icon name="check" size={14} />
@@ -312,30 +312,27 @@ export function PlaybackTab({ scope, category, period }: TabProps) {
         icon="smartphone"
         span="full"
       >
-        <div className="deep-pair">
-          {data.devices ? (
-            <div>
-              <p className="deep-pair__title">{t("media:deep.players")}</p>
-              <Donut
-                slices={data.devices.map((d) => ({ key: d.name, value: d.count }))}
-                total={data.devices.reduce((a, d) => a + d.count, 0)}
-                caption={t("media:deep.players")}
-                colors={(_key, i) => `var(--chart-${(i % 8) + 1})`}
-                label={(key) => key}
-              />
-            </div>
-          ) : null}
-          <div>
-            <p className="deep-pair__title">{t("media:deep.platforms")}</p>
-            <Donut
-              slices={data.platforms.map((d) => ({ key: d.name, value: d.count }))}
-              total={data.platforms.reduce((a, d) => a + d.count, 0)}
-              caption={t("media:deep.platforms")}
-              colors={(_key, i) => `var(--chart-${(i % 8) + 1})`}
-              label={(key) => key}
-            />
-          </div>
-        </div>
+        <DonutRings
+          caption={t(data.devices ? "media:deep.playsWord" : "media:deep.platforms")}
+          rings={[
+            ...(data.devices
+              ? [
+                  {
+                    key: "players",
+                    title: t("media:deep.players"),
+                    slices: data.devices.map((d) => ({ key: d.name, value: d.count })),
+                    label: (key: string) => key,
+                  },
+                ]
+              : []),
+            {
+              key: "platforms",
+              title: t("media:deep.platforms"),
+              slices: data.platforms.map((d) => ({ key: d.name, value: d.count })),
+              label: (key: string) => key,
+            },
+          ]}
+        />
       </AdminSection>
     </AdminGrid>
   );
