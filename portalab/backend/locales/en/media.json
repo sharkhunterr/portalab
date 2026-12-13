@@ -2191,5 +2191,10 @@
   "myRequests.bulk.cancelTitle": "{count, plural, one {Cancel # request?} other {Cancel # requests?}}",
   "myRequests.bulk.cancelHint": "The pending requests you ticked are withdrawn; you can ask for these titles again later.",
   "myRequests.bulk.cancelConfirm": "Withdraw them",
-  "myRequests.bulk.done.cancel": "{count, plural, =0 {Nothing cancelled} one {# request cancelled} other {# requests cancelled}}"
+  "myRequests.bulk.done.cancel": "{count, plural, =0 {Nothing cancelled} one {# request cancelled} other {# requests cancelled}}",
+  "center.stats.streak": "Play streak",
+  "center.stats.streakActive": "days counted",
+  "center.stats.streaks": "Streaks going on",
+  "center.stats.streaksHint": "Each member's streak now — the mark is their record",
+  "center.stats.streakRecord": "{count, plural, one {record # day} other {record # days}}"
 }

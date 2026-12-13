@@ -587,7 +587,8 @@ export function RadarProfile({
   const [outer, room] = useLegendRoom(height, series.length > 1);
   return (
     <ResponsiveContainer ref={room} width="100%" height={outer}>
-      <RadarChart data={data} outerRadius="72%">
+      {/* room on the sides for the axes' names: a narrow screen no longer cuts them (issue 620) */}
+      <RadarChart data={data} outerRadius="72%" margin={{ top: 8, right: 40, bottom: 8, left: 40 }}>
         <PolarGrid />
         <PolarAngleAxis dataKey="axis" />
         <Tooltip formatter={(value, name) => [format(Number(value)), name]} />

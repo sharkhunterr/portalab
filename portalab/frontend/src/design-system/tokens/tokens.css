@@ -317,6 +317,23 @@ body {
   --chart-8: #e5484d;
   --chart-9: #e8c02f;
   --chart-10: #d16bd6;
+  /* issue 620: the phone app's own chart series — always on its dark stage, whatever the portal's theme: eight
+     hues stepped for a dark surface (OKLCH L 0.48–0.67, ≥ 3:1 on the app's cards) and ordered so that
+     neighbours stay apart for colour-blind eyes (worst adjacent CVD ΔE 8.4, normal-vision ΔE 19.3), then two
+     more for long member lists; and its stream states (good / partial / heavy), apart from the series */
+  --app-chart-1: #3987e5;
+  --app-chart-2: #d95926;
+  --app-chart-3: #199e70;
+  --app-chart-4: #c98500;
+  --app-chart-5: #d55181;
+  --app-chart-6: #0ca30c;
+  --app-chart-7: #9085e9;
+  --app-chart-8: #e66767;
+  --app-chart-9: #2a9fc4;
+  --app-chart-10: #b9862f;
+  --app-state-good: #0ca30c;
+  --app-state-partial: #fab219;
+  --app-state-heavy: #ec835a;
 
   --motion-easing-out: cubic-bezier(0.16, 1, 0.3, 1);
   --motion-easing-spring: cubic-bezier(0.34, 1.56, 0.64, 1);

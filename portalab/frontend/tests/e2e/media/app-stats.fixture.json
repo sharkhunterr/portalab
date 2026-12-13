@@ -1,0 +1,973 @@
+{
+  "period": { "key": "30d", "start": "2026-11-14T00:00:00+00:00", "end": "2026-12-14T00:00:00+00:00" },
+  "scope": "all",
+  "category": "all",
+  "totals": {
+    "plays": 529,
+    "completed": 408,
+    "seconds": 649245.2999999999,
+    "active_days": 29,
+    "works": 83,
+    "members": 10
+  },
+  "previous": { "plays": 552, "seconds": 877670.378036763 },
+  "by_kind": [
+    { "kind": "movie", "plays": 87, "seconds": 331883.0 },
+    { "kind": "episode", "plays": 228, "seconds": 262303.0 },
+    { "kind": "live", "plays": 159, "seconds": 25663.0 },
+    { "kind": "audiobook", "plays": 18, "seconds": 24427.2 },
+    { "kind": "game", "plays": 29, "seconds": 3663.0999999999995 },
+    { "kind": "book", "plays": 8, "seconds": 1306.0 }
+  ],
+  "timeline": {
+    "unit": "day",
+    "points": [
+      {
+        "date": "2026-11-14",
+        "seconds": { "game": 1084.4999999999998, "movie": 30718.0 },
+        "plays": 23,
+        "plays_by_kind": { "game": 17, "movie": 6 },
+        "members": {
+          "00000000-0000-7000-8000-000000000001": { "seconds": 813.2999999999998, "plays": 8 },
+          "00000000-0000-7000-8000-000000000002": { "seconds": 271.2, "plays": 9 },
+          "00000000-0000-7000-8000-000000000003": { "seconds": 6407.0, "plays": 2 },
+          "00000000-0000-7000-8000-000000000004": { "seconds": 12926.0, "plays": 2 },
+          "00000000-0000-7000-8000-000000000005": { "seconds": 11385.0, "plays": 2 }
+        }
+      },
+      {
+        "date": "2026-11-15",
+        "seconds": { "episode": 5414.0, "game": 590.7, "movie": 26781.0 },
+        "plays": 12,
+        "plays_by_kind": { "episode": 3, "game": 4, "movie": 5 },
+        "members": {
+          "00000000-0000-7000-8000-000000000001": { "seconds": 116.0, "plays": 3 },
+          "00000000-0000-7000-8000-000000000002": { "seconds": 12114.0, "plays": 2 },
+          "00000000-0000-7000-8000-000000000004": { "seconds": 5599.0, "plays": 1 },
+          "00000000-0000-7000-8000-000000000005": { "seconds": 8881.0, "plays": 1 },
+          "others": { "seconds": 6075.7, "plays": 5 }
+        }
+      },
+      {
+        "date": "2026-11-16",
+        "seconds": { "audiobook": 2562.4, "game": 120.5, "live": 1695.0, "movie": 7977.0 },
+        "plays": 17,
+        "plays_by_kind": { "audiobook": 1, "game": 2, "live": 11, "movie": 3 },
+        "members": {
+          "00000000-0000-7000-8000-000000000001": { "seconds": 2682.9, "plays": 3 },
+          "00000000-0000-7000-8000-000000000006": { "seconds": 1695.0, "plays": 11 },
+          "00000000-0000-7000-8000-000000000007": { "seconds": 7977.0, "plays": 3 }
+        }
+      },
+      {
+        "date": "2026-11-17",
+        "seconds": { "audiobook": 1994.7, "book": 1020.0, "live": 1175.0 },
+        "plays": 12,
+        "plays_by_kind": { "audiobook": 1, "book": 4, "live": 7 },
+        "members": {
+          "00000000-0000-7000-8000-000000000001": { "seconds": 3014.7, "plays": 5 },
+          "00000000-0000-7000-8000-000000000006": { "seconds": 1175.0, "plays": 7 }
+        }
+      },
+      {
+        "date": "2026-11-18",
+        "seconds": { "episode": 7066.0, "game": 1867.3999999999999, "live": 588.0, "movie": 10529.0 },
+        "plays": 15,
+        "plays_by_kind": { "episode": 3, "game": 6, "live": 4, "movie": 2 },
+        "members": {
+          "00000000-0000-7000-8000-000000000001": { "seconds": 1867.3999999999999, "plays": 6 },
+          "00000000-0000-7000-8000-000000000002": { "seconds": 6938.0, "plays": 1 },
+          "00000000-0000-7000-8000-000000000006": { "seconds": 588.0, "plays": 4 },
+          "00000000-0000-7000-8000-000000000007": { "seconds": 9185.0, "plays": 3 },
+          "00000000-0000-7000-8000-000000000008": { "seconds": 1472.0, "plays": 1 }
+        }
+      },
+      {
+        "date": "2026-11-19",
+        "seconds": { "audiobook": 1936.8, "episode": 5725.0, "movie": 5651.0 },
+        "plays": 4,
+        "plays_by_kind": { "audiobook": 1, "episode": 2, "movie": 1 },
+        "members": {
+          "00000000-0000-7000-8000-000000000001": { "seconds": 1936.8, "plays": 1 },
+          "00000000-0000-7000-8000-000000000002": { "seconds": 5725.0, "plays": 2 },
+          "00000000-0000-7000-8000-000000000004": { "seconds": 5651.0, "plays": 1 }
+        }
+      },
+      {
+        "date": "2026-11-20",
+        "seconds": { "episode": 16139.0, "live": 1405.0, "movie": 1655.0 },
+        "plays": 16,
+        "plays_by_kind": { "episode": 6, "live": 9, "movie": 1 },
+        "members": {
+          "00000000-0000-7000-8000-000000000002": { "seconds": 7568.0, "plays": 3 },
+          "00000000-0000-7000-8000-000000000006": { "seconds": 1405.0, "plays": 9 },
+          "00000000-0000-7000-8000-000000000007": { "seconds": 1655.0, "plays": 1 },
+          "00000000-0000-7000-8000-000000000008": { "seconds": 8571.0, "plays": 3 }
+        }
+      },
+      {
+        "date": "2026-11-21",
+        "seconds": { "movie": 22337.0 },
+        "plays": 5,
+        "plays_by_kind": { "movie": 5 },
+        "members": {
+          "00000000-0000-7000-8000-000000000002": { "seconds": 12020.0, "plays": 3 },
+          "00000000-0000-7000-8000-000000000003": { "seconds": 826.0, "plays": 1 },
+          "00000000-0000-7000-8000-000000000005": { "seconds": 9491.0, "plays": 1 }
+        }
+      },
+      {
+        "date": "2026-11-22",
+        "seconds": { "episode": 10315.0, "movie": 13203.0 },
+        "plays": 8,
+        "plays_by_kind": { "episode": 4, "movie": 4 },
+        "members": {
+          "00000000-0000-7000-8000-000000000002": { "seconds": 6507.0, "plays": 2 },
+          "00000000-0000-7000-8000-000000000003": { "seconds": 7123.0, "plays": 2 },
+          "00000000-0000-7000-8000-000000000008": { "seconds": 9888.0, "plays": 4 }
+        }
+      },
+      {
+        "date": "2026-11-23",
+        "seconds": { "audiobook": 1996.9, "movie": 12550.0 },
+        "plays": 7,
+        "plays_by_kind": { "audiobook": 1, "movie": 6 },
+        "members": {
+          "00000000-0000-7000-8000-000000000001": { "seconds": 1996.9, "plays": 1 },
+          "00000000-0000-7000-8000-000000000002": { "seconds": 2521.0, "plays": 1 },
+          "00000000-0000-7000-8000-000000000004": { "seconds": 4530.0, "plays": 3 },
+          "00000000-0000-7000-8000-000000000008": { "seconds": 5499.0, "plays": 2 }
+        }
+      },
+      {
+        "date": "2026-11-24",
+        "seconds": { "audiobook": 1869.0, "episode": 7102.0, "live": 1097.0, "movie": 5264.0 },
+        "plays": 14,
+        "plays_by_kind": { "audiobook": 1, "episode": 3, "live": 7, "movie": 3 },
+        "members": {
+          "00000000-0000-7000-8000-000000000001": { "seconds": 1869.0, "plays": 1 },
+          "00000000-0000-7000-8000-000000000002": { "seconds": 7102.0, "plays": 3 },
+          "00000000-0000-7000-8000-000000000006": { "seconds": 1097.0, "plays": 7 },
+          "00000000-0000-7000-8000-000000000007": { "seconds": 4164.0, "plays": 2 },
+          "00000000-0000-7000-8000-000000000008": { "seconds": 1100.0, "plays": 1 }
+        }
+      },
+      {
+        "date": "2026-11-25",
+        "seconds": { "episode": 6459.0, "live": 3481.0, "movie": 17775.0 },
+        "plays": 28,
+        "plays_by_kind": { "episode": 3, "live": 18, "movie": 7 },
+        "members": {
+          "00000000-0000-7000-8000-000000000002": { "seconds": 12552.0, "plays": 6 },
+          "00000000-0000-7000-8000-000000000006": { "seconds": 3481.0, "plays": 18 },
+          "00000000-0000-7000-8000-000000000008": { "seconds": 6459.0, "plays": 3 },
+          "00000000-0000-7000-8000-000000000005": { "seconds": 5223.0, "plays": 1 }
+        }
+      },
+      {
+        "date": "2026-11-26",
+        "seconds": { "audiobook": 1702.6, "book": 60.0, "episode": 24370.0, "movie": 1793.0 },
+        "plays": 13,
+        "plays_by_kind": { "audiobook": 1, "book": 1, "episode": 10, "movie": 1 },
+        "members": {
+          "00000000-0000-7000-8000-000000000001": { "seconds": 1762.6, "plays": 2 },
+          "00000000-0000-7000-8000-000000000002": { "seconds": 5487.0, "plays": 2 },
+          "00000000-0000-7000-8000-000000000007": { "seconds": 1793.0, "plays": 1 },
+          "00000000-0000-7000-8000-000000000008": { "seconds": 18883.0, "plays": 8 }
+        }
+      },
+      {
+        "date": "2026-11-27",
+        "seconds": { "episode": 16624.0, "live": 5726.0, "movie": 24897.0 },
+        "plays": 48,
+        "plays_by_kind": { "episode": 7, "live": 37, "movie": 4 },
+        "members": {
+          "00000000-0000-7000-8000-000000000002": { "seconds": 8318.0, "plays": 3 },
+          "00000000-0000-7000-8000-000000000006": { "seconds": 5726.0, "plays": 37 },
+          "00000000-0000-7000-8000-000000000007": { "seconds": 16946.0, "plays": 3 },
+          "00000000-0000-7000-8000-000000000008": { "seconds": 8306.0, "plays": 4 },
+          "00000000-0000-7000-8000-000000000005": { "seconds": 7951.0, "plays": 1 }
+        }
+      },
+      {
+        "date": "2026-11-28",
+        "seconds": { "book": 53.0, "episode": 7842.0, "live": 9715.0, "movie": 23533.0 },
+        "plays": 71,
+        "plays_by_kind": { "book": 1, "episode": 3, "live": 62, "movie": 5 },
+        "members": {
+          "00000000-0000-7000-8000-000000000001": { "seconds": 53.0, "plays": 1 },
+          "00000000-0000-7000-8000-000000000006": { "seconds": 9715.0, "plays": 62 },
+          "00000000-0000-7000-8000-000000000004": { "seconds": 6961.0, "plays": 1 },
+          "00000000-0000-7000-8000-000000000007": { "seconds": 406.0, "plays": 1 },
+          "00000000-0000-7000-8000-000000000008": { "seconds": 13751.0, "plays": 4 },
+          "00000000-0000-7000-8000-000000000005": { "seconds": 10257.0, "plays": 2 }
+        }
+      },
+      {
+        "date": "2026-11-29",
+        "seconds": { "book": 41.0, "episode": 13138.0, "movie": 16929.0 },
+        "plays": 11,
+        "plays_by_kind": { "book": 1, "episode": 5, "movie": 5 },
+        "members": {
+          "00000000-0000-7000-8000-000000000001": { "seconds": 41.0, "plays": 1 },
+          "00000000-0000-7000-8000-000000000002": { "seconds": 16734.0, "plays": 6 },
+          "00000000-0000-7000-8000-000000000007": { "seconds": 7071.0, "plays": 2 },
+          "00000000-0000-7000-8000-000000000008": { "seconds": 3527.0, "plays": 1 },
+          "00000000-0000-7000-8000-000000000005": { "seconds": 2735.0, "plays": 1 }
+        }
+      },
+      {
+        "date": "2026-11-30",
+        "seconds": { "audiobook": 2627.8, "episode": 1325.0 },
+        "plays": 4,
+        "plays_by_kind": { "audiobook": 1, "episode": 3 },
+        "members": {
+          "00000000-0000-7000-8000-000000000001": { "seconds": 2627.8, "plays": 1 },
+          "00000000-0000-7000-8000-000000000004": { "seconds": 1325.0, "plays": 3 }
+        }
+      },
+      {
+        "date": "2026-12-01",
+        "seconds": { "audiobook": 1391.5, "episode": 12583.0, "live": 781.0, "movie": 8867.0 },
+        "plays": 16,
+        "plays_by_kind": { "audiobook": 2, "episode": 7, "live": 4, "movie": 3 },
+        "members": {
+          "00000000-0000-7000-8000-000000000001": { "seconds": 1391.5, "plays": 2 },
+          "00000000-0000-7000-8000-000000000002": { "seconds": 11166.0, "plays": 4 },
+          "00000000-0000-7000-8000-000000000006": { "seconds": 781.0, "plays": 4 },
+          "00000000-0000-7000-8000-000000000007": { "seconds": 4921.0, "plays": 2 },
+          "00000000-0000-7000-8000-000000000008": { "seconds": 5363.0, "plays": 4 }
+        }
+      },
+      {
+        "date": "2026-12-02",
+        "seconds": { "movie": 7849.0 },
+        "plays": 3,
+        "plays_by_kind": { "movie": 3 },
+        "members": {
+          "00000000-0000-7000-8000-000000000002": { "seconds": 4248.0, "plays": 2 },
+          "00000000-0000-7000-8000-000000000007": { "seconds": 3601.0, "plays": 1 }
+        }
+      },
+      {
+        "date": "2026-12-03",
+        "seconds": { "audiobook": 2315.9, "episode": 18946.0, "movie": 3752.0 },
+        "plays": 19,
+        "plays_by_kind": { "audiobook": 1, "episode": 16, "movie": 2 },
+        "members": {
+          "00000000-0000-7000-8000-000000000001": { "seconds": 2315.9, "plays": 1 },
+          "00000000-0000-7000-8000-000000000007": { "seconds": 3752.0, "plays": 2 },
+          "00000000-0000-7000-8000-000000000008": { "seconds": 18946.0, "plays": 16 }
+        }
+      },
+      {
+        "date": "2026-12-04",
+        "seconds": { "episode": 13376.0, "movie": 7811.0 },
+        "plays": 21,
+        "plays_by_kind": { "episode": 18, "movie": 3 },
+        "members": {
+          "00000000-0000-7000-8000-000000000002": { "seconds": 2903.0, "plays": 2 },
+          "00000000-0000-7000-8000-000000000006": { "seconds": 2602.0, "plays": 13 },
+          "00000000-0000-7000-8000-000000000008": { "seconds": 4246.0, "plays": 2 },
+          "00000000-0000-7000-8000-000000000005": { "seconds": 11436.0, "plays": 4 }
+        }
+      },
+      {
+        "date": "2026-12-05",
+        "seconds": { "episode": 42671.0, "movie": 19195.0 },
+        "plays": 90,
+        "plays_by_kind": { "episode": 86, "movie": 4 },
+        "members": {
+          "00000000-0000-7000-8000-000000000001": { "seconds": 246.0, "plays": 1 },
+          "00000000-0000-7000-8000-000000000002": { "seconds": 10299.0, "plays": 3 },
+          "00000000-0000-7000-8000-000000000006": { "seconds": 15687.0, "plays": 75 },
+          "00000000-0000-7000-8000-000000000008": { "seconds": 22169.0, "plays": 9 },
+          "00000000-0000-7000-8000-000000000005": { "seconds": 13465.0, "plays": 2 }
+        }
+      },
+      {
+        "date": "2026-12-06",
+        "seconds": { "audiobook": 6.0, "episode": 13821.0, "movie": 6876.0 },
+        "plays": 16,
+        "plays_by_kind": { "audiobook": 1, "episode": 13, "movie": 2 },
+        "members": {
+          "00000000-0000-7000-8000-000000000001": { "seconds": 6.0, "plays": 1 },
+          "00000000-0000-7000-8000-000000000002": { "seconds": 4803.0, "plays": 2 },
+          "00000000-0000-7000-8000-000000000006": { "seconds": 1480.0, "plays": 6 },
+          "00000000-0000-7000-8000-000000000004": { "seconds": 6876.0, "plays": 2 },
+          "00000000-0000-7000-8000-000000000005": { "seconds": 7538.0, "plays": 5 }
+        }
+      },
+      {
+        "date": "2026-12-07",
+        "seconds": { "audiobook": 2263.5, "episode": 2616.0 },
+        "plays": 2,
+        "plays_by_kind": { "audiobook": 1, "episode": 1 },
+        "members": {
+          "00000000-0000-7000-8000-000000000001": { "seconds": 2263.5, "plays": 1 },
+          "00000000-0000-7000-8000-000000000002": { "seconds": 2616.0, "plays": 1 }
+        }
+      },
+      {
+        "date": "2026-12-08",
+        "seconds": { "audiobook": 2175.2, "episode": 2090.0, "movie": 22527.0 },
+        "plays": 7,
+        "plays_by_kind": { "audiobook": 1, "episode": 3, "movie": 3 },
+        "members": {
+          "00000000-0000-7000-8000-000000000001": { "seconds": 2175.2, "plays": 1 },
+          "00000000-0000-7000-8000-000000000002": { "seconds": 9342.0, "plays": 4 },
+          "00000000-0000-7000-8000-000000000007": { "seconds": 9138.0, "plays": 1 },
+          "00000000-0000-7000-8000-000000000008": { "seconds": 6137.0, "plays": 1 }
+        }
+      },
+      {
+        "date": "2026-12-09",
+        "seconds": { "episode": 5831.0, "movie": 7464.0 },
+        "plays": 12,
+        "plays_by_kind": { "episode": 11, "movie": 1 },
+        "members": {
+          "00000000-0000-7000-8000-000000000006": { "seconds": 1237.0, "plays": 6 },
+          "00000000-0000-7000-8000-000000000007": { "seconds": 7621.0, "plays": 2 },
+          "00000000-0000-7000-8000-000000000008": { "seconds": 4437.0, "plays": 4 }
+        }
+      },
+      {
+        "date": "2026-12-10",
+        "seconds": { "audiobook": 1584.9, "book": 132.0, "episode": 5589.0, "movie": 1789.0 },
+        "plays": 9,
+        "plays_by_kind": { "audiobook": 5, "book": 1, "episode": 2, "movie": 1 },
+        "members": {
+          "00000000-0000-7000-8000-000000000001": { "seconds": 1716.9, "plays": 6 },
+          "00000000-0000-7000-8000-000000000007": { "seconds": 1789.0, "plays": 1 },
+          "00000000-0000-7000-8000-000000000008": { "seconds": 5589.0, "plays": 2 }
+        }
+      },
+      {
+        "date": "2026-12-11",
+        "seconds": { "episode": 4947.0, "movie": 5558.0 },
+        "plays": 5,
+        "plays_by_kind": { "episode": 3, "movie": 2 },
+        "members": {
+          "00000000-0000-7000-8000-000000000008": { "seconds": 5271.0, "plays": 4 },
+          "00000000-0000-7000-8000-000000000005": { "seconds": 5234.0, "plays": 1 }
+        }
+      },
+      {
+        "date": "2026-12-12",
+        "seconds": { "episode": 18314.0, "movie": 18603.0 },
+        "plays": 21,
+        "plays_by_kind": { "episode": 16, "movie": 5 },
+        "members": {
+          "00000000-0000-7000-8000-000000000002": { "seconds": 4817.0, "plays": 1 },
+          "00000000-0000-7000-8000-000000000006": { "seconds": 15579.0, "plays": 15 },
+          "00000000-0000-7000-8000-000000000003": { "seconds": 4998.0, "plays": 1 },
+          "00000000-0000-7000-8000-000000000008": { "seconds": 2735.0, "plays": 1 },
+          "00000000-0000-7000-8000-000000000005": { "seconds": 8788.0, "plays": 3 }
+        }
+      },
+      { "date": "2026-12-13", "seconds": {}, "plays": 0, "members": {} }
+    ],
+    "members": [
+      { "key": "00000000-0000-7000-8000-000000000002", "name": "Member 1", "me": false },
+      { "key": "00000000-0000-7000-8000-000000000008", "name": "Member 2", "me": false },
+      { "key": "00000000-0000-7000-8000-000000000005", "name": "Member 3", "me": false },
+      { "key": "00000000-0000-7000-8000-000000000007", "name": "Member 4", "me": false },
+      { "key": "00000000-0000-7000-8000-000000000006", "name": "Member 5", "me": false },
+      { "key": "00000000-0000-7000-8000-000000000004", "name": "Member 6", "me": false },
+      { "key": "00000000-0000-7000-8000-000000000001", "name": "Member 7", "me": true },
+      { "key": "00000000-0000-7000-8000-000000000003", "name": "Member 8", "me": false },
+      { "key": "others", "name": null, "me": false }
+    ]
+  },
+  "heatmap": [
+    { "weekday": 3, "hour": 15, "plays": 4, "seconds": 8915.0 },
+    { "weekday": 3, "hour": 12, "plays": 4, "seconds": 13765.0 },
+    { "weekday": 2, "hour": 23, "plays": 13, "seconds": 5131.0 },
+    { "weekday": 6, "hour": 2, "plays": 14, "seconds": 2262.0 },
+    { "weekday": 6, "hour": 20, "plays": 13, "seconds": 37460.2 },
+    { "weekday": 3, "hour": 18, "plays": 1, "seconds": 1610.0 },
+    { "weekday": 1, "hour": 20, "plays": 15, "seconds": 8841.0 },
+    { "weekday": 6, "hour": 7, "plays": 16, "seconds": 3337.0 },
+    { "weekday": 2, "hour": 4, "plays": 1, "seconds": 142.0 },
+    { "weekday": 1, "hour": 23, "plays": 1, "seconds": 3610.0 },
+    { "weekday": 5, "hour": 16, "plays": 1, "seconds": 189.0 },
+    { "weekday": 2, "hour": 20, "plays": 2, "seconds": 8939.0 },
+    { "weekday": 3, "hour": 9, "plays": 1, "seconds": 250.0 },
+    { "weekday": 4, "hour": 3, "plays": 1, "seconds": 177.0 },
+    { "weekday": 6, "hour": 22, "plays": 8, "seconds": 14725.8 },
+    { "weekday": 6, "hour": 19, "plays": 7, "seconds": 2933.8 },
+    { "weekday": 4, "hour": 7, "plays": 3, "seconds": 2397.3 },
+    { "weekday": 5, "hour": 22, "plays": 25, "seconds": 21445.0 },
+    { "weekday": 2, "hour": 12, "plays": 1, "seconds": 7252.0 },
+    { "weekday": 4, "hour": 17, "plays": 4, "seconds": 5941.0 },
+    { "weekday": 3, "hour": 16, "plays": 6, "seconds": 1731.9 },
+    { "weekday": 5, "hour": 12, "plays": 2, "seconds": 3110.0 },
+    { "weekday": 2, "hour": 10, "plays": 3, "seconds": 2090.0 },
+    { "weekday": 2, "hour": 17, "plays": 1, "seconds": 3971.0 },
+    { "weekday": 4, "hour": 1, "plays": 1, "seconds": 620.0 },
+    { "weekday": 3, "hour": 19, "plays": 7, "seconds": 3875.0 },
+    { "weekday": 7, "hour": 0, "plays": 3, "seconds": 531.0 },
+    { "weekday": 3, "hour": 23, "plays": 4, "seconds": 13503.0 },
+    { "weekday": 2, "hour": 22, "plays": 9, "seconds": 10626.0 },
+    { "weekday": 7, "hour": 22, "plays": 2, "seconds": 5624.0 },
+    { "weekday": 1, "hour": 2, "plays": 2, "seconds": 4367.0 },
+    { "weekday": 7, "hour": 17, "plays": 1, "seconds": 1982.0 },
+    { "weekday": 2, "hour": 7, "plays": 1, "seconds": 566.3 },
+    { "weekday": 1, "hour": 6, "plays": 4, "seconds": 9450.6 },
+    { "weekday": 6, "hour": 1, "plays": 14, "seconds": 2178.0 },
+    { "weekday": 3, "hour": 14, "plays": 2, "seconds": 7054.0 },
+    { "weekday": 2, "hour": 3, "plays": 3, "seconds": 639.0 },
+    { "weekday": 6, "hour": 11, "plays": 4, "seconds": 8033.0 },
+    { "weekday": 3, "hour": 8, "plays": 1, "seconds": 3090.0 },
+    { "weekday": 1, "hour": 0, "plays": 1, "seconds": 875.0 },
+    { "weekday": 6, "hour": 3, "plays": 16, "seconds": 2486.0 },
+    { "weekday": 2, "hour": 11, "plays": 1, "seconds": 1100.0 },
+    { "weekday": 3, "hour": 21, "plays": 5, "seconds": 1293.0 },
+    { "weekday": 6, "hour": 0, "plays": 17, "seconds": 16870.0 },
+    { "weekday": 2, "hour": 21, "plays": 8, "seconds": 18477.0 },
+    { "weekday": 6, "hour": 14, "plays": 7, "seconds": 32960.0 },
+    { "weekday": 1, "hour": 8, "plays": 2, "seconds": 120.5 },
+    { "weekday": 4, "hour": 15, "plays": 2, "seconds": 7675.0 },
+    { "weekday": 6, "hour": 18, "plays": 6, "seconds": 5267.6 },
+    { "weekday": 2, "hour": 19, "plays": 1, "seconds": 193.0 },
+    { "weekday": 1, "hour": 15, "plays": 1, "seconds": 2521.0 },
+    { "weekday": 2, "hour": 6, "plays": 4, "seconds": 6864.099999999999 },
+    { "weekday": 4, "hour": 23, "plays": 3, "seconds": 5913.0 },
+    { "weekday": 6, "hour": 16, "plays": 1, "seconds": 3302.0 },
+    { "weekday": 4, "hour": 21, "plays": 5, "seconds": 14135.0 },
+    { "weekday": 5, "hour": 14, "plays": 1, "seconds": 218.0 },
+    { "weekday": 4, "hour": 0, "plays": 1, "seconds": 3591.0 },
+    { "weekday": 5, "hour": 13, "plays": 1, "seconds": 3223.0 },
+    { "weekday": 1, "hour": 21, "plays": 2, "seconds": 5499.0 },
+    { "weekday": 2, "hour": 18, "plays": 1, "seconds": 3946.0 },
+    { "weekday": 4, "hour": 18, "plays": 2, "seconds": 2310.0 },
+    { "weekday": 6, "hour": 12, "plays": 1, "seconds": 6961.0 },
+    { "weekday": 6, "hour": 5, "plays": 21, "seconds": 6406.0 },
+    { "weekday": 4, "hour": 16, "plays": 5, "seconds": 4793.700000000001 },
+    { "weekday": 7, "hour": 16, "plays": 3, "seconds": 11362.0 },
+    { "weekday": 7, "hour": 20, "plays": 5, "seconds": 11426.0 },
+    { "weekday": 4, "hour": 6, "plays": 3, "seconds": 4081.2 },
+    { "weekday": 7, "hour": 6, "plays": 1, "seconds": 0.0 },
+    { "weekday": 6, "hour": 4, "plays": 19, "seconds": 3065.0 },
+    { "weekday": 6, "hour": 21, "plays": 6, "seconds": 6097.1 },
+    { "weekday": 6, "hour": 17, "plays": 2, "seconds": 7084.0 },
+    { "weekday": 6, "hour": 8, "plays": 9, "seconds": 1886.0 },
+    { "weekday": 3, "hour": 11, "plays": 1, "seconds": 1402.0 },
+    { "weekday": 6, "hour": 13, "plays": 4, "seconds": 15524.0 },
+    { "weekday": 4, "hour": 11, "plays": 1, "seconds": 1431.0 },
+    { "weekday": 4, "hour": 10, "plays": 1, "seconds": 1785.0 },
+    { "weekday": 7, "hour": 14, "plays": 7, "seconds": 25772.0 },
+    { "weekday": 4, "hour": 14, "plays": 2, "seconds": 3118.0 },
+    { "weekday": 5, "hour": 17, "plays": 2, "seconds": 3985.0 },
+    { "weekday": 3, "hour": 6, "plays": 4, "seconds": 588.0 },
+    { "weekday": 6, "hour": 23, "plays": 13, "seconds": 9210.0 },
+    { "weekday": 6, "hour": 6, "plays": 19, "seconds": 5623.0 },
+    { "weekday": 5, "hour": 23, "plays": 20, "seconds": 9193.0 },
+    { "weekday": 6, "hour": 15, "plays": 7, "seconds": 16733.0 },
+    { "weekday": 7, "hour": 23, "plays": 5, "seconds": 6326.0 },
+    { "weekday": 7, "hour": 7, "plays": 6, "seconds": 1480.0 },
+    { "weekday": 4, "hour": 13, "plays": 3, "seconds": 3366.0 },
+    { "weekday": 3, "hour": 20, "plays": 14, "seconds": 3068.5 },
+    { "weekday": 1, "hour": 14, "plays": 3, "seconds": 1325.0 },
+    { "weekday": 5, "hour": 21, "plays": 13, "seconds": 17508.0 },
+    { "weekday": 3, "hour": 22, "plays": 1, "seconds": 3313.0 },
+    { "weekday": 3, "hour": 13, "plays": 2, "seconds": 1860.0 },
+    { "weekday": 5, "hour": 20, "plays": 8, "seconds": 22397.0 },
+    { "weekday": 4, "hour": 20, "plays": 3, "seconds": 2860.0 },
+    { "weekday": 7, "hour": 21, "plays": 5, "seconds": 14355.0 },
+    { "weekday": 7, "hour": 15, "plays": 5, "seconds": 6456.0 },
+    { "weekday": 4, "hour": 22, "plays": 6, "seconds": 14744.0 },
+    { "weekday": 7, "hour": 13, "plays": 6, "seconds": 21456.7 }
+  ],
+  "top_works": [
+    {
+      "id": "00000000-0000-7000-8000-000000000009",
+      "title": "Title 9",
+      "kind": "series",
+      "year": 2021,
+      "plays": 29,
+      "seconds": 66636.0,
+      "members": 1,
+      "last_at": "2026-12-08T09:57:41+00:00",
+      "image_id": "00000000-0000-7000-8000-00000000000a"
+    },
+    {
+      "id": "00000000-0000-7000-8000-00000000000b",
+      "title": "Title 10",
+      "kind": "series",
+      "year": 2021,
+      "plays": 20,
+      "seconds": 46982.0,
+      "members": 1,
+      "last_at": "2026-12-11T22:16:33+00:00",
+      "image_id": "00000000-0000-7000-8000-00000000000c"
+    },
+    {
+      "id": "00000000-0000-7000-8000-00000000000d",
+      "title": "Title 11",
+      "kind": "series",
+      "year": 2025,
+      "plays": 15,
+      "seconds": 32078.0,
+      "members": 1,
+      "last_at": "2026-12-12T19:51:47+00:00",
+      "image_id": "00000000-0000-7000-8000-00000000000e"
+    },
+    {
+      "id": "00000000-0000-7000-8000-00000000000f",
+      "title": "Title 12",
+      "kind": "series",
+      "year": 2011,
+      "plays": 21,
+      "seconds": 26414.0,
+      "members": 1,
+      "last_at": "2026-12-11T23:04:44+00:00",
+      "image_id": "00000000-0000-7000-8000-000000000010"
+    },
+    {
+      "id": null,
+      "title": "Title 13",
+      "kind": "live",
+      "year": null,
+      "plays": 159,
+      "seconds": 25663.0,
+      "members": 1,
+      "last_at": "2026-12-01T03:01:56+00:00",
+      "image_id": null,
+      "poster_ref": null
+    },
+    {
+      "id": "00000000-0000-7000-8000-000000000011",
+      "title": "Title 14",
+      "kind": "movie",
+      "year": 2001,
+      "plays": 8,
+      "seconds": 24222.0,
+      "members": 1,
+      "last_at": "2026-12-10T22:21:50+00:00",
+      "image_id": "00000000-0000-7000-8000-000000000012"
+    },
+    {
+      "id": "00000000-0000-7000-8000-000000000013",
+      "title": "Title 13",
+      "kind": "series",
+      "year": 2005,
+      "plays": 100,
+      "seconds": 21006.0,
+      "members": 1,
+      "last_at": "2026-12-09T18:18:01+00:00",
+      "image_id": "00000000-0000-7000-8000-000000000014"
+    },
+    {
+      "id": "00000000-0000-7000-8000-000000000015",
+      "title": "Title 15",
+      "kind": "movie",
+      "year": 2014,
+      "plays": 8,
+      "seconds": 20563.0,
+      "members": 1,
+      "last_at": "2026-12-12T12:41:02+00:00",
+      "image_id": "00000000-0000-7000-8000-000000000016"
+    },
+    {
+      "id": "00000000-0000-7000-8000-000000000017",
+      "title": "Title 16",
+      "kind": "movie",
+      "year": 2026,
+      "plays": 3,
+      "seconds": 16998.0,
+      "members": 3,
+      "last_at": "2026-12-12T19:43:06+00:00",
+      "image_id": "00000000-0000-7000-8000-000000000018"
+    },
+    {
+      "id": "00000000-0000-7000-8000-000000000019",
+      "title": "Title 17",
+      "kind": "series",
+      "year": 2025,
+      "plays": 9,
+      "seconds": 16044.0,
+      "members": 1,
+      "last_at": "2026-12-06T15:28:28+00:00",
+      "image_id": "00000000-0000-7000-8000-00000000001a"
+    }
+  ],
+  "genres": [
+    { "name": "Mystère", "plays": 91, "seconds": 206796.0, "works": 8 },
+    { "name": "Drame", "plays": 80, "seconds": 197966.0, "works": 19 },
+    { "name": "Action", "plays": 37, "seconds": 136371.0, "works": 23 },
+    { "name": "Comédie", "plays": 146, "seconds": 130744.0, "works": 17 },
+    { "name": "Fantastique", "plays": 34, "seconds": 96295.0, "works": 8 },
+    { "name": "Crime", "plays": 34, "seconds": 81992.0, "works": 3 },
+    { "name": "Adventure", "plays": 23, "seconds": 64292.7, "works": 9 },
+    { "name": "Familial", "plays": 12, "seconds": 39484.0, "works": 6 },
+    { "name": "Horreur", "plays": 17, "seconds": 38347.0, "works": 3 },
+    { "name": "Thriller", "plays": 11, "seconds": 37487.0, "works": 8 }
+  ],
+  "people": [
+    { "name": "Person 63", "plays": 29, "seconds": 66636.0, "works": 1, "image": null },
+    { "name": "Person 64", "plays": 29, "seconds": 66636.0, "works": 1, "image": null },
+    { "name": "Person 65", "plays": 29, "seconds": 66636.0, "works": 1, "image": null },
+    { "name": "Person 66", "plays": 20, "seconds": 46982.0, "works": 1, "image": null },
+    { "name": "Person 67", "plays": 20, "seconds": 46982.0, "works": 1, "image": null },
+    { "name": "Person 68", "plays": 20, "seconds": 46982.0, "works": 1, "image": null },
+    { "name": "Person 69", "plays": 14, "seconds": 40018.0, "works": 3, "image": null },
+    { "name": "Person 70", "plays": 11, "seconds": 38887.0, "works": 2, "image": null },
+    { "name": "Person 71", "plays": 11, "seconds": 38887.0, "works": 2, "image": null },
+    { "name": "Person 72", "plays": 11, "seconds": 38887.0, "works": 2, "image": null }
+  ],
+  "decades": [
+    { "decade": 1960, "plays": 2, "seconds": 6407.0 },
+    { "decade": 1980, "plays": 2, "seconds": 6876.0 },
+    { "decade": 1990, "plays": 22, "seconds": 13398.199999999999 },
+    { "decade": 2000, "plays": 131, "seconds": 89032.9 },
+    { "decade": 2010, "plays": 69, "seconds": 122603.40000000001 },
+    { "decade": 2020, "plays": 143, "seconds": 385211.8 }
+  ],
+  "records": {
+    "longest": {
+      "title": "Title 38",
+      "parent_title": null,
+      "seconds": 9491.0,
+      "at": "2026-11-21T13:20:40+00:00"
+    },
+    "busiest_day": { "date": "2026-12-05", "seconds": 61335.0, "plays": 87 },
+    "best_streak": 29,
+    "completed": 408,
+    "first_at": "2026-11-14T14:30:37+00:00"
+  },
+  "box_office": {
+    "films": 48,
+    "budget": 3110414336.0,
+    "revenue": 11167473003.0,
+    "with_budget": 37,
+    "top": [
+      {
+        "id": "00000000-0000-7000-8000-00000000001b",
+        "title": "Title 39",
+        "revenue": 1453683476.0,
+        "image_id": "00000000-0000-7000-8000-00000000001c"
+      },
+      {
+        "id": "00000000-0000-7000-8000-000000000011",
+        "title": "Title 14",
+        "revenue": 1029374615.0,
+        "image_id": "00000000-0000-7000-8000-000000000012"
+      },
+      {
+        "id": "00000000-0000-7000-8000-00000000001d",
+        "title": "Title 40",
+        "revenue": 1021103568.0,
+        "image_id": "00000000-0000-7000-8000-00000000001e"
+      }
+    ]
+  },
+  "platforms": [
+    { "name": "Android", "plays": 364, "seconds": 456435.0 },
+    { "name": "Tizen", "plays": 49, "seconds": 100805.0 },
+    { "name": "Portalab", "plays": 44, "seconds": 29297.299999999996 },
+    { "name": "vidaa", "plays": 33, "seconds": 5288.0 },
+    { "name": "Chrome", "plays": 13, "seconds": 2360.0 },
+    { "name": "Chromecast", "plays": 10, "seconds": 42543.0 },
+    { "name": "Firefox", "plays": 4, "seconds": 12231.0 },
+    { "name": "Game Boy Advance", "plays": 3, "seconds": 0.0 }
+  ],
+  "recent": [
+    {
+      "title": "Title 49",
+      "parent_title": null,
+      "kind": "movie",
+      "work_id": "00000000-0000-7000-8000-00000000001f",
+      "at": "2026-12-12T21:49:24+00:00",
+      "seconds": 4998.0,
+      "progress": 0.57,
+      "user_id": "00000000-0000-7000-8000-000000000003",
+      "platform": "Firefox",
+      "member": "Member 8",
+      "image_id": "00000000-0000-7000-8000-000000000020"
+    },
+    {
+      "title": "Title 50",
+      "parent_title": "Title 11",
+      "kind": "episode",
+      "work_id": "00000000-0000-7000-8000-00000000000d",
+      "at": "2026-12-12T19:51:47+00:00",
+      "seconds": 2735.0,
+      "progress": 0.88,
+      "user_id": "00000000-0000-7000-8000-000000000008",
+      "platform": "Android",
+      "member": "Member 2",
+      "image_id": "00000000-0000-7000-8000-00000000000e"
+    },
+    {
+      "title": "Title 16",
+      "parent_title": null,
+      "kind": "movie",
+      "work_id": "00000000-0000-7000-8000-000000000017",
+      "at": "2026-12-12T19:43:06+00:00",
+      "seconds": 5490.0,
+      "progress": 0.95,
+      "user_id": "00000000-0000-7000-8000-000000000005",
+      "platform": "Android",
+      "member": "Member 3",
+      "image_id": "00000000-0000-7000-8000-000000000018"
+    },
+    {
+      "title": "Title 51",
+      "parent_title": null,
+      "kind": "movie",
+      "work_id": "00000000-0000-7000-8000-000000000021",
+      "at": "2026-12-12T19:31:43+00:00",
+      "seconds": 611.0,
+      "progress": 0.13,
+      "user_id": "00000000-0000-7000-8000-000000000005",
+      "platform": "Android",
+      "member": "Member 3",
+      "image_id": "00000000-0000-7000-8000-000000000022"
+    },
+    {
+      "title": "Title 52",
+      "parent_title": "Title 53",
+      "kind": "episode",
+      "work_id": "00000000-0000-7000-8000-000000000023",
+      "at": "2026-12-12T19:26:45+00:00",
+      "seconds": 198.0,
+      "progress": 0.15,
+      "user_id": "00000000-0000-7000-8000-000000000006",
+      "platform": "Android",
+      "member": "Member 5",
+      "image_id": "00000000-0000-7000-8000-000000000024"
+    },
+    {
+      "title": "Title 54",
+      "parent_title": "Title 53",
+      "kind": "episode",
+      "work_id": "00000000-0000-7000-8000-000000000023",
+      "at": "2026-12-12T19:03:57+00:00",
+      "seconds": 1353.0,
+      "progress": 1.0,
+      "user_id": "00000000-0000-7000-8000-000000000006",
+      "platform": "Android",
+      "member": "Member 5",
+      "image_id": "00000000-0000-7000-8000-000000000024"
+    },
+    {
+      "title": "Title 55",
+      "parent_title": "Title 53",
+      "kind": "episode",
+      "work_id": "00000000-0000-7000-8000-000000000023",
+      "at": "2026-12-12T18:42:07+00:00",
+      "seconds": 1297.0,
+      "progress": 1.0,
+      "user_id": "00000000-0000-7000-8000-000000000006",
+      "platform": "Android",
+      "member": "Member 5",
+      "image_id": "00000000-0000-7000-8000-000000000024"
+    },
+    {
+      "title": "Title 56",
+      "parent_title": "Title 53",
+      "kind": "episode",
+      "work_id": "00000000-0000-7000-8000-000000000023",
+      "at": "2026-12-12T18:20:15+00:00",
+      "seconds": 1284.0,
+      "progress": 0.99,
+      "user_id": "00000000-0000-7000-8000-000000000006",
+      "platform": "Android",
+      "member": "Member 5",
+      "image_id": "00000000-0000-7000-8000-000000000024"
+    },
+    {
+      "title": "Title 57",
+      "parent_title": "Title 53",
+      "kind": "episode",
+      "work_id": "00000000-0000-7000-8000-000000000023",
+      "at": "2026-12-12T14:45:20+00:00",
+      "seconds": 1296.0,
+      "progress": 1.0,
+      "user_id": "00000000-0000-7000-8000-000000000006",
+      "platform": "Android",
+      "member": "Member 5",
+      "image_id": "00000000-0000-7000-8000-000000000024"
+    },
+    {
+      "title": "Title 58",
+      "parent_title": "Title 53",
+      "kind": "episode",
+      "work_id": "00000000-0000-7000-8000-000000000023",
+      "at": "2026-12-12T14:19:15+00:00",
+      "seconds": 1293.0,
+      "progress": 1.0,
+      "user_id": "00000000-0000-7000-8000-000000000006",
+      "platform": "Android",
+      "member": "Member 5",
+      "image_id": "00000000-0000-7000-8000-000000000024"
+    },
+    {
+      "title": "Title 59",
+      "parent_title": null,
+      "kind": "movie",
+      "work_id": "00000000-0000-7000-8000-000000000025",
+      "at": "2026-12-12T13:34:48+00:00",
+      "seconds": 2687.0,
+      "progress": 0.44,
+      "user_id": "00000000-0000-7000-8000-000000000005",
+      "platform": "Android",
+      "member": "Member 3",
+      "image_id": "00000000-0000-7000-8000-000000000026"
+    },
+    {
+      "title": "Title 60",
+      "parent_title": "Title 53",
+      "kind": "episode",
+      "work_id": "00000000-0000-7000-8000-000000000023",
+      "at": "2026-12-12T13:08:47+00:00",
+      "seconds": 1240.0,
+      "progress": 0.96,
+      "user_id": "00000000-0000-7000-8000-000000000006",
+      "platform": "Android",
+      "member": "Member 5",
+      "image_id": "00000000-0000-7000-8000-000000000024"
+    },
+    {
+      "title": "Title 61",
+      "parent_title": "Title 53",
+      "kind": "episode",
+      "work_id": "00000000-0000-7000-8000-000000000023",
+      "at": "2026-12-12T12:55:33+00:00",
+      "seconds": 577.0,
+      "progress": 1.0,
+      "user_id": "00000000-0000-7000-8000-000000000006",
+      "platform": "Android",
+      "member": "Member 5",
+      "image_id": "00000000-0000-7000-8000-000000000024"
+    },
+    {
+      "title": "Title 15",
+      "parent_title": null,
+      "kind": "movie",
+      "work_id": "00000000-0000-7000-8000-000000000015",
+      "at": "2026-12-12T12:41:02+00:00",
+      "seconds": 4817.0,
+      "progress": 0.95,
+      "user_id": "00000000-0000-7000-8000-000000000002",
+      "platform": "Android",
+      "member": "Member 1",
+      "image_id": "00000000-0000-7000-8000-000000000016"
+    },
+    {
+      "title": "Title 61",
+      "parent_title": "Title 53",
+      "kind": "episode",
+      "work_id": "00000000-0000-7000-8000-000000000023",
+      "at": "2026-12-12T10:58:48+00:00",
+      "seconds": 713.0,
+      "progress": 0.55,
+      "user_id": "00000000-0000-7000-8000-000000000006",
+      "platform": "Android",
+      "member": "Member 5",
+      "image_id": "00000000-0000-7000-8000-000000000024"
+    }
+  ],
+  "members": [
+    {
+      "user_id": "00000000-0000-7000-8000-000000000002",
+      "plays": 62,
+      "seconds": 154051.2,
+      "completed": 44,
+      "active_days": 21,
+      "last_day": "2026-12-12",
+      "name": "Member 1"
+    },
+    {
+      "user_id": "00000000-0000-7000-8000-000000000008",
+      "plays": 74,
+      "seconds": 152349.0,
+      "completed": 52,
+      "active_days": 19,
+      "last_day": "2026-12-12",
+      "name": "Member 2"
+    },
+    {
+      "user_id": "00000000-0000-7000-8000-000000000005",
+      "plays": 24,
+      "seconds": 102384.0,
+      "completed": 18,
+      "active_days": 12,
+      "last_day": "2026-12-12",
+      "name": "Member 3"
+    },
+    {
+      "user_id": "00000000-0000-7000-8000-000000000007",
+      "plays": 25,
+      "seconds": 80019.0,
+      "completed": 9,
+      "active_days": 14,
+      "last_day": "2026-12-10",
+      "name": "Member 4"
+    },
+    {
+      "user_id": "00000000-0000-7000-8000-000000000006",
+      "plays": 274,
+      "seconds": 62248.0,
+      "completed": 267,
+      "active_days": 14,
+      "last_day": "2026-12-12",
+      "name": "Member 5"
+    },
+    {
+      "user_id": "00000000-0000-7000-8000-000000000004",
+      "plays": 13,
+      "seconds": 43868.0,
+      "completed": 7,
+      "active_days": 7,
+      "last_day": "2026-12-06",
+      "name": "Member 6"
+    },
+    {
+      "user_id": "00000000-0000-7000-8000-000000000001",
+      "plays": 46,
+      "seconds": 28896.4,
+      "completed": 5,
+      "active_days": 19,
+      "last_day": "2026-12-10",
+      "name": "Member 7"
+    },
+    {
+      "user_id": "00000000-0000-7000-8000-000000000003",
+      "plays": 6,
+      "seconds": 19354.0,
+      "completed": 4,
+      "active_days": 4,
+      "last_day": "2026-12-12",
+      "name": "Member 8"
+    },
+    {
+      "user_id": "00000000-0000-7000-8000-000000000027",
+      "plays": 3,
+      "seconds": 5414.0,
+      "completed": 2,
+      "active_days": 1,
+      "last_day": "2026-11-15",
+      "name": "Member 62"
+    },
+    {
+      "user_id": "00000000-0000-7000-8000-000000000028",
+      "plays": 2,
+      "seconds": 661.7,
+      "completed": 0,
+      "active_days": 1,
+      "last_day": "2026-11-15",
+      "name": null
+    }
+  ],
+  "requests": {
+    "total": 25,
+    "states": { "approved": 1, "available": 9, "declined": 1, "processing": 14 },
+    "kinds": { "game": 1, "movie": 22, "series": 2 },
+    "available_rate": 0.36
+  },
+  "unattributed": 0,
+  "locked": [],
+  "manager": true
+}

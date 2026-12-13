@@ -905,6 +905,33 @@ button.mc-status__card:focus-visible {
 
 /* --- my statistics -------------------------------------------------------------------------------------------- */
 .mc-stats {
+  /* issue 620: the app's own chart palette (tokens ``--app-chart-*``), not the portal theme's — every chart of
+     the page, the portal's deeper tabs included, reads these */
+  --chart-1: var(--app-chart-1);
+  --chart-2: var(--app-chart-2);
+  --chart-3: var(--app-chart-3);
+  --chart-4: var(--app-chart-4);
+  --chart-5: var(--app-chart-5);
+  --chart-6: var(--app-chart-6);
+  --chart-7: var(--app-chart-7);
+  --chart-8: var(--app-chart-8);
+  --chart-9: var(--app-chart-9);
+  --chart-10: var(--app-chart-10);
+  --chart-other: color-mix(in oklab, white 34%, transparent);
+  --chart-previous: color-mix(in oklab, white 22%, transparent);
+  --stream-direct: var(--app-state-good);
+  --stream-copy: var(--app-state-partial);
+  --stream-transcode: var(--app-state-heavy);
+  --quality-4k: var(--app-chart-7);
+  --quality-1080: var(--app-chart-1);
+  --quality-720: var(--app-chart-3);
+  --quality-sd: var(--chart-other);
+  /* the portal's charts and cards drawn on the app's dark glass, whatever the portal's theme */
+  --color-text: var(--mc-ink);
+  --color-text-muted: var(--mc-muted);
+  --color-border: var(--mc-line);
+  --color-surface: color-mix(in oklab, var(--mc-stage) 88%, white);
+  --color-surface-raised: color-mix(in oklab, var(--mc-stage) 84%, white);
   --kind-movie: var(--chart-1);
   --kind-episode: var(--chart-2);
   --kind-live: var(--chart-3);
@@ -915,6 +942,7 @@ button.mc-status__card:focus-visible {
   --kind-game: var(--chart-8);
   --kind-other: var(--mc-muted);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.1rem;
   padding-block: 0.5rem 7rem;
 }
@@ -997,6 +1025,7 @@ button.mc-status__card:focus-visible {
 }
 .mc-stats__card {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.7rem;
   margin-inline: var(--mc-pad);
   padding: 1rem 1.1rem 1.1rem;
@@ -1142,7 +1171,9 @@ button.mc-status__card:focus-visible {
   font-weight: var(--font-weight-semibold);
 }
 .mc-heat thead th {
+  overflow: visible;
   text-align: start;
+  white-space: nowrap;
 }
 .mc-heat tbody th {
   inline-size: 1.1rem;
@@ -1157,7 +1188,7 @@ button.mc-status__card:focus-visible {
 .mc-heat td[data-on] {
   background: color-mix(
     in oklab,
-    var(--color-accent) calc(var(--mc-heat) * 100%),
+    var(--chart-1) calc(var(--mc-heat) * 100%),
     color-mix(in oklab, white 6%, transparent)
   );
 }
@@ -1256,7 +1287,7 @@ button.mc-status__card:focus-visible {
   display: block;
   block-size: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--color-accent), var(--mc-glow));
+  background: linear-gradient(90deg, var(--chart-1), color-mix(in oklab, var(--chart-1) 55%, white));
 }
 .mc-stats__people {
   margin: 0;
@@ -1369,8 +1400,16 @@ button.mc-status__card:focus-visible {
 }
 
 /* --- statistics: whose figures, a day cut by kind, the portal's deeper tabs (issue 548) --------------------- */
-.mc-stats__scopes {
+/* whose figures: in the page's margins (the shared control has none), never wider than the screen — a fieldset
+   is as wide as its content unless told otherwise */
+.mc-stats .mc-stats__scopes {
+  min-inline-size: 0;
   margin-inline: var(--mc-pad);
+}
+.mc-stats__scopes .mc-segment {
+  flex: 1 1 0;
+  min-inline-size: max-content;
+  padding-inline: 0.6rem;
 }
 .mc-stats__columns button > .mc-stats__column {
   display: flex;
@@ -1435,6 +1474,7 @@ button.mc-status__card:focus-visible {
 }
 .mc-stats__list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.15rem;
   margin: 0;
   padding: 0;
@@ -1476,6 +1516,29 @@ button.mc-status__card:focus-visible {
   gap: 0.1rem;
   min-inline-size: 0;
 }
+/* a member: the name over the figures, never wider than the card */
+.mc-stats__list li > .mc-stats__row {
+  display: grid;
+  gap: 0.15rem;
+}
+/* how the course of the period is drawn: time or plays, by kind or by member — two small controls */
+.mc-stats__toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.mc-stats .mc-stats__toggle {
+  flex: 1 1 9.5rem;
+  min-inline-size: 0;
+}
+.mc-stats__toggle .mc-segment {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  padding: 0.35rem 0.45rem;
+  overflow: hidden;
+  font-size: 0.76rem;
+  text-overflow: ellipsis;
+}
 .mc-stats__row strong,
 .mc-stats__row small {
   overflow: hidden;
@@ -1509,10 +1572,17 @@ button.mc-status__card:focus-visible {
 }
 .mc-stats__deep .admin-section {
   min-inline-size: 0;
-  padding: 1rem;
+  padding: 0.2rem 0 0.4rem;
   border: 0;
   border-radius: var(--mc-radius);
   background: var(--mc-glass);
+}
+/* one padding, not the card's plus the section's: the charts get the width of the card */
+.mc-stats__deep .admin-section__header {
+  padding: 0.9rem 1rem 0.7rem;
+}
+.mc-stats__deep .admin-section__body {
+  padding: 0.8rem 0.6rem;
 }
 .mc-stats__deep .deep-split,
 .mc-stats__deep .deep-wheels {
@@ -1523,4 +1593,178 @@ button.mc-status__card:focus-visible {
 .mc-stats__deep svg {
   max-inline-size: 100%;
   block-size: auto;
+}
+
+/* --- the play streak (issue 620): its fourteen days, its road to the next bonus, the server's streaks ------- */
+.mc-streak {
+  --streak-on: var(--chart-2);
+  --streak-frozen: var(--chart-9);
+}
+.mc-streak__now {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+}
+.mc-streak__now > span:nth-child(2) {
+  display: grid;
+  gap: 0.15rem;
+}
+.mc-streak__now strong {
+  font-size: 1.15rem;
+}
+.mc-streak__now small {
+  color: var(--mc-muted);
+  font-size: 0.8rem;
+}
+.mc-streak__flame {
+  display: grid;
+  place-items: center;
+  inline-size: 2.6rem;
+  block-size: 2.6rem;
+  border-radius: 50%;
+  background: var(--mc-glass);
+  color: var(--mc-muted);
+}
+.mc-streak__flame[data-on] {
+  background: color-mix(in oklab, var(--streak-on) 22%, transparent);
+  box-shadow: 0 0 18px color-mix(in oklab, var(--streak-on) 30%, transparent);
+  color: var(--streak-on);
+}
+.mc-streak__bonus {
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--streak-on) 20%, transparent);
+  color: var(--mc-ink);
+  font-size: 0.8rem;
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+.mc-streak__days {
+  margin: 0;
+}
+.mc-streak__days ol {
+  display: grid;
+  grid-template-columns: repeat(14, minmax(0, 1fr));
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mc-streak__days ol > li {
+  display: grid;
+  justify-items: center;
+  gap: 0.3rem;
+}
+.mc-streak__days ol > li small {
+  color: var(--mc-muted);
+  font-size: 0.6rem;
+  white-space: nowrap;
+}
+.mc-streak__days ol > li:last-child small {
+  color: var(--mc-ink);
+  font-weight: var(--font-weight-bold);
+}
+.mc-streak__day {
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  block-size: 2.2rem;
+  border-radius: 0.4rem;
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+  color: var(--mc-stage);
+}
+[data-state="done"] > .mc-streak__day {
+  background: linear-gradient(to top, var(--streak-on), color-mix(in oklab, var(--streak-on) 70%, white));
+  box-shadow: none;
+}
+[data-state="frozen"] > .mc-streak__day {
+  background: color-mix(in oklab, var(--streak-frozen) 35%, transparent);
+  box-shadow: inset 0 0 0 1px var(--streak-frozen);
+  color: var(--mc-ink);
+}
+[data-state="pending"] > .mc-streak__day {
+  box-shadow: inset 0 0 0 1.5px var(--mc-glow);
+  outline: 1px dashed color-mix(in oklab, var(--mc-glow) 50%, transparent);
+  outline-offset: 2px;
+}
+.mc-streak__key {
+  inline-size: 0.7rem;
+  block-size: 0.7rem;
+  border-radius: 0.2rem;
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+}
+[data-state="done"] > .mc-streak__key {
+  background: var(--streak-on);
+  box-shadow: none;
+}
+[data-state="frozen"] > .mc-streak__key {
+  background: color-mix(in oklab, var(--streak-frozen) 35%, transparent);
+  box-shadow: inset 0 0 0 1px var(--streak-frozen);
+}
+.mc-streak__road {
+  display: grid;
+  gap: 0.35rem;
+}
+.mc-streak__track {
+  position: relative;
+  block-size: 0.5rem;
+  margin-block-start: 0.4rem;
+  border-radius: 999px;
+  background: var(--mc-line);
+}
+.mc-streak__track > span {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--streak-on) 60%, transparent),
+    var(--streak-on)
+  );
+}
+.mc-streak__track > i,
+.mc-streak__board .mc-ranked__bar > i {
+  position: absolute;
+  inset-block: -0.2rem;
+  inline-size: 2px;
+  border-radius: 2px;
+  background: var(--mc-muted);
+  transform: translateX(-1px);
+}
+.mc-streak__track > i[data-reached] {
+  background: var(--mc-ink);
+}
+.mc-streak__tiers {
+  position: relative;
+  block-size: 1rem;
+}
+.mc-streak__tiers small {
+  position: absolute;
+  color: var(--mc-muted);
+  font-size: 0.68rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transform: translateX(-60%);
+}
+.mc-streak__tiers small[data-reached] {
+  color: var(--streak-on);
+  font-weight: var(--font-weight-bold);
+}
+.mc-streak__board .mc-ranked__bar {
+  position: relative;
+  overflow: visible;
+}
+.mc-streak__board .mc-ranked__bar > span {
+  background: linear-gradient(90deg, color-mix(in oklab, var(--chart-2) 60%, transparent), var(--chart-2));
+}
+.mc-streak__board .mc-ranked__bar > i {
+  inset-block: -0.25rem;
+  background: var(--mc-ink);
+}
+.mc-streak__board .mc-ranked__value small {
+  color: var(--mc-muted);
+}
+.mc-streak__tiers small:last-child {
+  transform: translateX(-100%);
 }

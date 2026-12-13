@@ -2191,5 +2191,10 @@
   "myRequests.bulk.cancelTitle": "{count, plural, one {Annuler # demande ?} other {Annuler # demandes ?}}",
   "myRequests.bulk.cancelHint": "Les demandes en attente que vous avez cochées sont retirées ; vous pourrez redemander ces titres plus tard.",
   "myRequests.bulk.cancelConfirm": "Les retirer",
-  "myRequests.bulk.done.cancel": "{count, plural, =0 {Rien n'a été annulé} one {# demande annulée} other {# demandes annulées}}"
+  "myRequests.bulk.done.cancel": "{count, plural, =0 {Rien n'a été annulé} one {# demande annulée} other {# demandes annulées}}",
+  "center.stats.streak": "Série de jours",
+  "center.stats.streakActive": "jours comptés",
+  "center.stats.streaks": "Séries en cours",
+  "center.stats.streaksHint": "La série de chaque membre aujourd'hui — le repère marque son record",
+  "center.stats.streakRecord": "{count, plural, one {record # jour} other {record # jours}}"
 }

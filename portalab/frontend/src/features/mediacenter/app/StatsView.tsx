@@ -27,6 +27,7 @@ import {
 } from "../../media/insights/DeepTabs";
 import { AppTop } from "./home";
 import "../../media/insights/insights.css";
+import { StatsStreaks } from "./streaks";
 import { Chips, useApp } from "./ui";
 
 /**
@@ -192,6 +193,7 @@ export function StatsView({ scrolled }: { scrolled: boolean }) {
               />
             ) : null}
             <Records data={data} />
+            <StatsStreaks server={scope === "all" && Boolean(data.manager)} />
             {data.box_office?.films ? <BoxOffice data={data.box_office} /> : null}
             {data.requests?.total ? <Requests data={data.requests} /> : null}
             {data.members?.length ? <Members rows={data.members} /> : null}
@@ -279,25 +281,66 @@ function Kinds({ data }: { data: Insights }) {
   );
 }
 
-/** The time spent day by day (or week, month), each column cut by what it went to (films, series, books…, the
- * colours of « what it went to »); one touched tells its figures; a table for readers. */
+/** The time spent (or the plays) day by day (or week, month), each column cut by what it went to (films,
+ * series, books…, the colours of « what it went to ») or, for a household or the server, by member (issue 620,
+ * as on the portal); one touched tells its figures; a table for readers. */
 function Timeline({ data }: { data: Insights }) {
   const t = useT();
   const format = useFormat();
   const measures = useMeasures();
   const { locale } = useLocaleContext();
-  const known = (kind: string) => (KIND_ORDER.includes(kind) ? kind : "other");
-  const points = data.timeline.points.map((p) => {
-    const parts = Object.entries(p.seconds)
-      .filter(([, seconds]) => seconds > 0)
-      .sort(([a], [b]) => KIND_ORDER.indexOf(a) - KIND_ORDER.indexOf(b));
-    return { date: p.date, parts, seconds: parts.reduce((sum, [, seconds]) => sum + seconds, 0) };
-  });
+  const [metric, setMetric] = useState<"time" | "plays">("time");
+  const [split, setSplit] = useState<"kind" | "member">("kind");
   const [picked, setPicked] = useState<number | null>(null);
+  const people = data.timeline.members ?? [];
+  const byMember = split === "member" && people.length > 0;
+  const known = (kind: string) => (KIND_ORDER.includes(kind) ? kind : "other");
+  const rank = (kind: string) => {
+    const at = KIND_ORDER.indexOf(kind);
+    return at < 0 ? KIND_ORDER.length : at;
+  };
+  // a series: a kind (its colour by name) or a member (the palette's colours in turn)
+  const series = byMember
+    ? people.map((m, index) => ({
+        key: m.key,
+        label:
+          m.key === "me" || m.key === "others" || m.key === "unattributed"
+            ? t(`media:insights.member.${m.key}`)
+            : (m.name ?? t("media:insights.member.unknown")),
+        color: `var(--chart-${(index % 10) + 1})`,
+        kind: undefined as string | undefined,
+      }))
+    : [...KIND_ORDER, "other"].map((kind) => ({
+        key: kind,
+        label: t(`media:insights.kind.${kind}`),
+        color: `var(--kind-${kind})`,
+        kind: kind as string | undefined,
+      }));
+  type Point = Insights["timeline"]["points"][number];
+  const valuesOf = (p: Point): Record<string, number> => {
+    if (byMember)
+      return Object.fromEntries(
+        Object.entries(p.members ?? {}).map(([key, m]) => [key, metric === "time" ? m.seconds : m.plays]),
+      );
+    const out: Record<string, number> = {};
+    const source = metric === "time" ? p.seconds : (p.plays_by_kind ?? {});
+    for (const [kind, value] of Object.entries(source)) out[known(kind)] = (out[known(kind)] ?? 0) + value;
+    return out;
+  };
+  const points = data.timeline.points.map((p) => {
+    const values = valuesOf(p);
+    const parts = series
+      .filter((s) => (values[s.key] ?? 0) > 0)
+      .map((s) => ({ ...s, value: values[s.key] ?? 0 }));
+    return { date: p.date, parts, total: parts.reduce((sum, part) => sum + part.value, 0) };
+  });
   if (points.length < 2) return null;
-  const max = Math.max(1, ...points.map((p) => p.seconds));
-  const kinds = [...new Set(points.flatMap((p) => p.parts.map(([kind]) => known(kind))))];
-  const label = (kind: string) => t(`media:insights.kind.${known(kind)}`);
+  const amount = (value: number) =>
+    metric === "time" ? measures.duration(value) : t("media:insights.playsCount", { count: value });
+  const max = Math.max(1, ...points.map((p) => p.total));
+  const shownSeries = series
+    .filter((s) => points.some((p) => p.parts.some((part) => part.key === s.key)))
+    .sort((a, b) => (a.kind && b.kind ? rank(a.kind) - rank(b.kind) : 0));
   const when = (date: string) =>
     data.timeline.unit === "month"
       ? new Intl.DateTimeFormat(locale, { month: "short", year: "2-digit", timeZone: "UTC" }).format(
@@ -305,19 +348,62 @@ function Timeline({ data }: { data: Insights }) {
         )
       : format.date(date, "medium");
   const told = (p: (typeof points)[number]) =>
-    p.parts.map(([kind, seconds]) => `${label(kind)} ${measures.duration(seconds)}`).join(" · ");
+    p.parts.map((part) => `${part.label} ${amount(part.value)}`).join(" · ");
   const shown = picked !== null ? points[picked] : null;
   const best = points.reduce(
-    (a, b) => (b.seconds > a.seconds ? b : a),
-    points[0] ?? { date: "", parts: [], seconds: 0 },
+    (a, b) => (b.total > a.total ? b : a),
+    points[0] ?? { date: "", parts: [], total: 0 },
+  );
+  const toggle = <T extends string>(
+    legend: string,
+    value: T,
+    options: T[],
+    label: (o: T) => string,
+    on: (o: T) => void,
+  ) => (
+    <fieldset className="mc-segments mc-stats__toggle">
+      <legend className="mc-sr">{legend}</legend>
+      {options.map((option) => (
+        <button
+          key={option}
+          type="button"
+          className="mc-segment"
+          aria-pressed={value === option}
+          onClick={() => {
+            setPicked(null);
+            on(option);
+          }}
+        >
+          {label(option)}
+        </button>
+      ))}
+    </fieldset>
   );
   return (
     <section className="mc-stats__card">
       <h2 className="mc-row__title">{t(`media:center.stats.course.${data.timeline.unit}`)}</h2>
+      <div className="mc-stats__toggles">
+        {toggle(
+          t("media:insights.chartMetric"),
+          metric,
+          ["time", "plays"],
+          (o) => t(`media:insights.metric.${o}`),
+          setMetric,
+        )}
+        {people.length
+          ? toggle(
+              t("media:insights.chartSplit"),
+              split,
+              ["kind", "member"],
+              (o) => t(`media:insights.split.${o}`),
+              setSplit,
+            )
+          : null}
+      </div>
       <p className="mc-stats__caption" aria-live="polite">
         {shown
-          ? `${when(shown.date)} — ${measures.duration(shown.seconds)}${shown.parts.length > 1 ? ` (${told(shown)})` : ""}`
-          : t("media:center.stats.peak", { when: when(best.date), time: measures.duration(best.seconds) })}
+          ? `${when(shown.date)} — ${amount(shown.total)}${shown.parts.length > 1 ? ` (${told(shown)})` : ""}`
+          : t("media:center.stats.peak", { when: when(best.date), time: amount(best.total) })}
       </p>
       <div className="mc-stats__columns" aria-hidden="true" onPointerLeave={() => setPicked(null)}>
         {points.map((p, i) => (
@@ -331,10 +417,14 @@ function Timeline({ data }: { data: Insights }) {
           >
             <span
               className="mc-stats__column"
-              style={{ blockSize: `${Math.max(p.seconds ? 4 : 0, (p.seconds / max) * 100)}%` }}
+              style={{ blockSize: `${Math.max(p.total ? 4 : 0, (p.total / max) * 100)}%` }}
             >
-              {p.parts.map(([kind, seconds]) => (
-                <span key={kind} data-kind={known(kind)} style={{ flexGrow: seconds }} />
+              {p.parts.map((part) => (
+                <span
+                  key={part.key}
+                  data-kind={part.kind}
+                  style={{ flexGrow: part.value, ...(part.kind ? {} : { background: part.color }) }}
+                />
               ))}
             </span>
           </button>
@@ -344,12 +434,15 @@ function Timeline({ data }: { data: Insights }) {
         <span>{when(points[0]?.date ?? "")}</span>
         <span>{when(points[points.length - 1]?.date ?? "")}</span>
       </div>
-      {kinds.length > 1 ? (
+      {shownSeries.length > 1 ? (
         <ul className="mc-stats__keys" aria-hidden="true">
-          {kinds.map((kind) => (
-            <li key={kind} data-kind={kind}>
-              <span className="mc-stats__swatch" />
-              {label(kind)}
+          {shownSeries.map((s) => (
+            <li key={s.key} data-kind={s.kind}>
+              <span
+                className="mc-stats__swatch"
+                style={s.kind ? undefined : ({ background: s.color } as CSSProperties)}
+              />
+              {s.label}
             </li>
           ))}
         </ul>
@@ -361,7 +454,7 @@ function Timeline({ data }: { data: Insights }) {
             <tr key={p.date}>
               <th scope="row">{when(p.date)}</th>
               <td>
-                {measures.duration(p.seconds)}
+                {amount(p.total)}
                 {p.parts.length > 1 ? ` (${told(p)})` : ""}
               </td>
             </tr>
@@ -514,7 +607,9 @@ function People({ data }: { data: Insights }) {
   return (
     <section className="mc-row" aria-label={t("media:insights.people")}>
       <h2 className="mc-row__title">{t("media:insights.people")}</h2>
-      <ul className="mc-cast__row mc-stats__people">
+      {/* a strip that scrolls sideways: reachable with the keyboard (issue 620) */}
+      {/* biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must take the focus to be scrolled */}
+      <ul className="mc-cast__row mc-stats__people" tabIndex={0} aria-label={t("media:insights.people")}>
         {people.map((person) => {
           const src = person.image ? metadataImage(person.image, "w185") : null;
           return (
