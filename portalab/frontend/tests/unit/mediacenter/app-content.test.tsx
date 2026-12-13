@@ -277,6 +277,7 @@ describe("the agenda's month", () => {
             source_id: "i-1",
             category: "major",
             type: "incident",
+            status: "resolved",
             title: "INC-0020 · RomM is not responding",
             starts_at: new Date(Date.now() - 3 * day).toISOString(),
             ends_at: new Date(Date.now() - 2 * day + 3600_000).toISOString(),
@@ -351,6 +352,33 @@ describe("the agenda's seasons and releases", () => {
             url_ref: "/campaigns/christmas",
           },
           {
+            source_kind: "incident",
+            source_id: "i-2",
+            title: "INC-0022 · Plex is not responding",
+            type: "incident",
+            category: "major",
+            status: "identified",
+            all_day: false,
+            starts_at: new Date(Date.now() - 2 * 3600_000).toISOString(),
+            ends_at: new Date().toISOString(),
+            date: null,
+            reference_tz: null,
+            url_ref: "/incidents/i-2",
+          },
+          {
+            source_kind: "maintenance",
+            source_id: "m-1",
+            title: "NAS disks swap",
+            type: "maintenance",
+            status: "active",
+            all_day: false,
+            starts_at: new Date(Date.now() - 3600_000).toISOString(),
+            ends_at: new Date(Date.now() + 2 * 3600_000).toISOString(),
+            date: null,
+            reference_tz: null,
+            url_ref: "/services",
+          },
+          {
             source_kind: "media_release",
             source_id: "r-2",
             title: "The Institute S02E05",
@@ -375,6 +403,12 @@ describe("the agenda's seasons and releases", () => {
     const now = await screen.findByRole("region", { name: "Happening now" });
     expect(within(now).getByText("Christmas")).toBeTruthy();
     expect(within(now).getByText("Ongoing")).toBeTruthy();
+    // pinned in the sticky top, with the incident still open and the maintenance going on
+    expect(now.closest("header")).toBeTruthy();
+    expect(within(now).getByText("INC-0022 · Plex is not responding")).toBeTruthy();
+    expect(within(now).getByText("Identified")).toBeTruthy();
+    expect(within(now).getByText("NAS disks swap")).toBeTruthy();
+    expect(screen.getAllByText("INC-0022 · Plex is not responding")).toHaveLength(1); // not on its day too
     const show = await screen.findByText("The Institute");
     const row = show.closest("li") as HTMLElement;
     expect(within(row).getByText("S02E05")).toBeTruthy();

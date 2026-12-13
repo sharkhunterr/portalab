@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { Icon } from "../../../design-system/components/Icon";
 import { useFormat } from "../../../i18n/format/useFormat";
@@ -218,6 +218,15 @@ function isSpan(item: CalendarItem): boolean {
   return Date.parse(item.ends_at) - Date.parse(item.starts_at) > 20 * 3600_000;
 }
 
+/** Under way right now (issue 620): a span begun and not over, an incident still open, a maintenance going on. */
+function isLive(item: CalendarItem, now: number): boolean {
+  const start = Date.parse(item.starts_at ?? "");
+  const end = Date.parse(item.ends_at ?? "");
+  if (item.source_kind === "incident") return item.status !== "resolved";
+  if (item.source_kind === "maintenance") return item.status !== "ended" && start <= now && end > now;
+  return isSpan(item) && start <= now && end > now;
+}
+
 /** The local day an item falls on (``YYYY-MM-DD``), from its start or its all-day date. */
 function dayKey(item: CalendarItem): string | null {
   if (item.date) return item.date.slice(0, 10);
@@ -283,15 +292,31 @@ export function AgendaView({ scrolled }: { scrolled: boolean }) {
     return kind === "media" ? MEDIA_CATEGORIES.has(category) : category === kind;
   });
   const present = new Set(all.map((item) => (MEDIA_CATEGORIES.has(kindOf(item)) ? "media" : kindOf(item))));
-  // what runs over several days, has begun and not ended (a season's campaign…): « ongoing » on top, not on its
-  // first day — in this month only
+  // what is under way (a season's campaign, an open incident, a maintenance…): pinned in the sticky top, not on
+  // its first day — in this month only
   const now = Date.now();
-  const ongoing = current
-    ? shown.filter(
-        (item) =>
-          isSpan(item) && Date.parse(item.starts_at ?? "") <= now && Date.parse(item.ends_at ?? "") > now,
-      )
-    : [];
+  // the most pressing first: an open incident, then a maintenance, then the seasons
+  const rank = (item: CalendarItem) => ["incident", "maintenance"].indexOf(item.source_kind) >>> 0;
+  const ongoing = current ? shown.filter((item) => isLive(item, now)).sort((a, b) => rank(a) - rank(b)) : [];
+  const ago = useAgo();
+  // the days' sticky dates and landing sit right under the top, however tall it is (the pinned « ongoing » row)
+  useLayoutEffect(() => {
+    const top = document.querySelector<HTMLElement>(".mc-apptop");
+    if (top) document.documentElement.style.setProperty("--mc-agenda-top", `${top.offsetHeight}px`);
+  });
+  useEffect(() => {
+    const top = document.querySelector<HTMLElement>(".mc-apptop");
+    const root = document.documentElement;
+    if (!top || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() =>
+      root.style.setProperty("--mc-agenda-top", `${top.offsetHeight}px`),
+    );
+    observer.observe(top);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--mc-agenda-top");
+    };
+  }, []);
   const days = groupByDay(shown.filter((item) => !ongoing.includes(item)));
   const dayOf = (iso: string) => {
     const parts = format.dayMonth(new Date(iso));
@@ -376,49 +401,63 @@ export function AgendaView({ scrolled }: { scrolled: boolean }) {
               {t("calendar:today")}
             </button>
           </nav>
+          {ongoing.length ? (
+            <section className="mc-agenda__now" aria-label={t("media:center.agenda.ongoing")}>
+              <ul>
+                {ongoing.map((item) => {
+                  const category = kindOf(item);
+                  const start = Date.parse(item.starts_at ?? "");
+                  const end = Date.parse(item.ends_at ?? "");
+                  const open = item.source_kind === "incident";
+                  const elapsed = Math.min(100, Math.max(2, ((now - start) / (end - start)) * 100));
+                  const sameDay = new Date(end).toDateString() === new Date(now).toDateString();
+                  return (
+                    <li
+                      key={`${item.source_kind}:${item.source_id}`}
+                      className="mc-agenda__item mc-agenda__item--span"
+                      data-category={category}
+                    >
+                      <button
+                        type="button"
+                        className="mc-agenda__main"
+                        disabled={!item.url_ref}
+                        onClick={() => go(item.url_ref)}
+                      >
+                        <span className="mc-agenda__icon" aria-hidden="true">
+                          <Icon name={CATEGORY_ICONS[category] ?? "calendar"} size={16} />
+                        </span>
+                        <span className="mc-item__text">
+                          <span className="mc-item__title">{item.title}</span>
+                          <span className="mc-item__sub">
+                            <span className="mc-agenda__live">
+                              {open
+                                ? t(`support:state.${item.status ?? "investigating"}`)
+                                : item.source_kind === "maintenance"
+                                  ? t("media:center.agenda.ongoing")
+                                  : t("media:center.agenda.continuous")}
+                            </span>
+                            {open
+                              ? ` · ${t("media:center.agenda.opened", { ago: ago(item.starts_at) })}`
+                              : sameDay
+                                ? ` · ${t("media:center.agenda.untilTime", { time: format.time(item.ends_at ?? "") })}`
+                                : ` · ${t("media:center.agenda.until", { date: dayOf(item.ends_at ?? "") })}`}
+                          </span>
+                          {open ? null : (
+                            <span className="mc-agenda__elapsed" aria-hidden="true">
+                              <span style={{ inlineSize: `${elapsed}%` }} />
+                            </span>
+                          )}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ) : null}
         </>
       }
     >
-      {ongoing.length ? (
-        <section className="mc-agenda__ongoing" aria-label={t("media:center.agenda.ongoing")}>
-          <h2 className="mc-row__title">{t("media:center.agenda.ongoing")}</h2>
-          <ul className="mc-agenda__items">
-            {ongoing.map((item) => {
-              const start = Date.parse(item.starts_at ?? "");
-              const end = Date.parse(item.ends_at ?? "");
-              const elapsed = Math.min(100, Math.max(2, ((now - start) / (end - start)) * 100));
-              return (
-                <li
-                  key={`${item.source_kind}:${item.source_id}`}
-                  className="mc-agenda__item mc-agenda__item--span"
-                  data-category={kindOf(item)}
-                >
-                  <button
-                    type="button"
-                    className="mc-agenda__main"
-                    disabled={!item.url_ref}
-                    onClick={() => go(item.url_ref)}
-                  >
-                    <span className="mc-agenda__icon" aria-hidden="true">
-                      <Icon name={CATEGORY_ICONS[kindOf(item)] ?? "calendar"} size={16} />
-                    </span>
-                    <span className="mc-item__text">
-                      <span className="mc-item__title">{item.title}</span>
-                      <span className="mc-item__sub">
-                        <span className="mc-agenda__live">{t("media:center.agenda.continuous")}</span>
-                        {` · ${t("media:center.agenda.until", { date: dayOf(item.ends_at ?? "") })}`}
-                      </span>
-                      <span className="mc-agenda__elapsed" aria-hidden="true">
-                        <span style={{ inlineSize: `${elapsed}%` }} />
-                      </span>
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ) : null}
       {calendar.isPending ? (
         <Ghosts count={6} />
       ) : !days.length && !ongoing.length ? (

@@ -171,8 +171,8 @@
   grid-template-columns: 3.2rem minmax(0, 1fr);
   gap: 0.8rem;
   padding-inline: var(--mc-pad);
-  /* opened on today: clear of the sticky top (title, chips, month) */
-  scroll-margin-top: 10.5rem;
+  /* opened on today: clear of the sticky top (title, chips, month, what is under way) */
+  scroll-margin-top: calc(var(--mc-agenda-top, 10rem) + 0.5rem);
 }
 /* the days gone by: still there, quieter */
 .mc-agenda__day[data-past] .mc-agenda__date {
@@ -200,8 +200,8 @@
 }
 .mc-agenda__date {
   position: sticky;
-  /* under the sticky top: title, chips, the month */
-  top: 11rem;
+  /* under the sticky top: title, chips, the month, what is under way */
+  top: calc(var(--mc-agenda-top, 10rem) + 0.5rem);
   display: grid;
   justify-items: center;
   align-self: start;
@@ -330,15 +330,37 @@
   font-weight: var(--font-weight-semibold);
   font-variant-numeric: tabular-nums;
 }
-/* what runs over days and has begun: « ongoing », a live dot, how far it got */
-.mc-agenda__ongoing {
+/* what is under way, pinned in the sticky top: a live dot, how far it got; side by side when several */
+.mc-agenda__now ul {
   display: grid;
-  gap: 0.2rem;
-  margin-block-end: 0.6rem;
-  padding-inline: var(--mc-pad);
+  grid-auto-columns: minmax(min(86%, 19rem), 1fr);
+  grid-auto-flow: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.55rem var(--mc-pad) 0;
+  overflow-x: auto;
+  list-style: none;
+  scroll-padding-inline: var(--mc-pad);
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
 }
-.mc-agenda__ongoing .mc-row__title {
-  padding-inline: 0;
+.mc-agenda__now ul::-webkit-scrollbar {
+  display: none;
+}
+.mc-agenda__now li {
+  scroll-snap-align: start;
+}
+.mc-agenda__now .mc-agenda__main {
+  padding-block: 0.5rem;
+}
+.mc-agenda__now .mc-item__title,
+.mc-agenda__now .mc-item__sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mc-agenda__now .mc-agenda__elapsed {
+  margin-block-start: 0.35rem;
 }
 .mc-agenda__live {
   display: inline-flex;

@@ -43,6 +43,7 @@ const ITEMS = [
     source_id: "i1",
     category: "critical",
     type: "incident",
+    status: "resolved",
     title: "INC-0021 · Plex is not responding",
     starts_at: at(-4, 4),
     ends_at: at(-4, 5),
@@ -53,6 +54,7 @@ const ITEMS = [
     source_id: "i2",
     category: "major",
     type: "incident",
+    status: "resolved",
     title: "INC-0018 · Hardcover is not responding",
     starts_at: at(-6, 2),
     ends_at: at(-5, 0),
@@ -65,6 +67,28 @@ const ITEMS = [
     starts_at: at(-12, 0),
     ends_at: at(20, 0),
     url_ref: "/campaigns/christmas",
+  }),
+  // under way: an incident still open (until now), a maintenance going on
+  item({
+    source_kind: "incident",
+    source_id: "i3",
+    category: "major",
+    type: "incident",
+    status: "identified",
+    title: "INC-0022 · RomM is not responding",
+    starts_at: new Date(Date.now() - 2 * 3600_000).toISOString(),
+    ends_at: new Date().toISOString(),
+    url_ref: "/incidents/i3",
+  }),
+  item({
+    source_kind: "maintenance",
+    source_id: "m1",
+    type: "maintenance",
+    status: "active",
+    title: "NAS disks swap",
+    starts_at: new Date(Date.now() - 3600_000).toISOString(),
+    ends_at: new Date(Date.now() + 2 * 3600_000).toISOString(),
+    url_ref: "/services",
   }),
   ...Array.from({ length: 8 }, (_, n) =>
     item({
@@ -118,17 +142,39 @@ for (const width of [360, 393]) {
     // « Today » always at hand: back on today from the top of the month
     const todayDay = page.locator(".mc-agenda__date[data-today]");
     await page.getByRole("button", { name: "Today", exact: true }).click();
-    // it lands under the sticky top, not just somewhere on screen
+    // it lands right under the sticky top (and its pinned « ongoing » row), not just somewhere on screen
+    const topEdge = async () => {
+      const box = await page.locator(".mc-apptop").boundingBox();
+      return (box?.y ?? 0) + (box?.height ?? 0);
+    };
     await expect
-      .poll(async () => (await todayDay.boundingBox())?.y ?? 9999, { timeout: 4000 })
-      .toBeLessThan(260);
+      .poll(async () => ((await todayDay.boundingBox())?.y ?? 9999) - (await topEdge()), { timeout: 4000 })
+      .toBeLessThan(40);
+    expect(((await todayDay.boundingBox())?.y ?? 0) - (await topEdge())).toBeGreaterThan(-2);
     if (process.env.SHOT_DIR)
       await page.screenshot({ path: `${process.env.SHOT_DIR}/agenda-today-${width}.png` });
+    // what is under way stays pinned, the month scrolled to its end
+    const pinned = page.getByRole("region", { name: "Happening now" });
+    // the open incident first
+    await expect(pinned.getByText("Identified")).toBeVisible();
+    await expect(pinned.locator("li").first()).toContainText("INC-0022");
+    await page.evaluate(() => {
+      const shell = document.querySelector(".mc");
+      shell?.scrollTo(0, shell.scrollHeight);
+    });
+    await expect(pinned.getByText("INC-0022 · RomM is not responding")).toBeInViewport();
+    await pinned.locator("ul").evaluate((rail) => rail.scrollTo(rail.scrollWidth, 0));
+    await expect(pinned.getByText("Christmas")).toBeInViewport();
+    if (process.env.SHOT_DIR)
+      await page.screenshot({ path: `${process.env.SHOT_DIR}/agenda-pinned-${width}.png` });
     await page.getByRole("button", { name: "Incidents", exact: true }).click();
-    await expect(page.locator(".mc-agenda__item")).toHaveCount(2);
+    // the two over and done on their days, the open one pinned
+    await expect(page.locator(".mc-agenda__day .mc-agenda__item")).toHaveCount(2);
+    await expect(page.locator(".mc-agenda__now .mc-agenda__item")).toHaveCount(1);
     const axe = await new AxeBuilder({ page })
       .include(".mc-agenda__day")
       .include(".mc-agenda__month")
+      .include(".mc-agenda__now")
       .analyze();
     expect(axe.violations).toEqual([]);
   });
