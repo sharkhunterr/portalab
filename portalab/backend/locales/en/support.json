@@ -472,6 +472,7 @@
   "status.subtitle": "How the portal's services are doing, what is being fixed and what is planned.",
   "status.title": "Service status",
   "status.troubled": "{count, plural, one {# service is in trouble} other {# services are in trouble}}",
+  "status.uptime24": "Availability over the last 24 hours: {percent}",
   "status.uptime48": "Availability over the last 48 hours: {percent}",
   "ticket.actions": "Ticket actions",
   "ticket.asInternal": "Internal note (staff only)",

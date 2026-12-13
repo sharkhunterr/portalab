@@ -504,6 +504,20 @@ button.mc-status__card:focus-visible {
   color: var(--mc-muted);
   font-size: 0.72rem;
 }
+/* issue 620: the service's last day under its name, hour by hour */
+.mc-status__service .uptime-bars {
+  grid-column: 1 / -1;
+  gap: 1.5px;
+  block-size: 1rem;
+  margin-block-start: 0.45rem;
+}
+.mc-status__service .uptime-bars > span {
+  min-inline-size: 1px;
+  border-radius: 1.5px;
+}
+.mc-status__service .uptime-bars[data-empty] {
+  background: var(--mc-line);
+}
 
 /* --- the top bar: the greeting opens « me », a page under a tab has its way back -------------------------- */
 .mc[data-variant="app"] button.mc-hello {

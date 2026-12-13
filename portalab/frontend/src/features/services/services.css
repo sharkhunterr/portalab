@@ -125,36 +125,6 @@
   inline-size: 100%;
 }
 /* 027 — the last 48 hours as a battery of micro-bars (one per hour) */
-.uptime-bars {
-  display: flex;
-  gap: 2px;
-  align-items: stretch;
-  block-size: 1.6rem;
-  inline-size: 100%;
-}
-.uptime-bars[data-empty] {
-  border-radius: var(--radius-sm, 0.3rem);
-  background: color-mix(in srgb, var(--color-text) 8%, transparent);
-}
-.uptime-bars > span {
-  flex: 1;
-  min-inline-size: 2px;
-  border-radius: 2px;
-  background: var(--state-available-fg);
-  transition: transform var(--motion-duration-fast, 120ms) ease;
-}
-.uptime-bars > span[data-level="partial"] {
-  background: var(--rarity-legendary);
-}
-.uptime-bars > span[data-level="down"] {
-  background: var(--cal-incident);
-}
-.uptime-bars > span[data-level="none"] {
-  background: color-mix(in srgb, var(--color-text) 14%, transparent);
-}
-.uptime-bars > span:hover {
-  transform: scaleY(1.2);
-}
 .services-page__actions {
   display: flex;
   flex-wrap: wrap;

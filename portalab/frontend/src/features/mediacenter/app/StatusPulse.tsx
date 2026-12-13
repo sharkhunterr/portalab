@@ -12,6 +12,7 @@ import {
   usePortalSignals,
   useTurn,
 } from "../../../shell/status/signals";
+import { UptimeBars } from "../../services/UptimeBars";
 import { BottomSheet } from "./ui";
 
 /**
@@ -287,6 +288,8 @@ function ServiceRow({ service }: { service: ServiceHealth }) {
           ? format.percent(service.availability)
           : t(`media:center.status.state.${STATE_WORDS.includes(service.state) ? service.state : "unknown"}`)}
       </small>
+      {/* issue 620: its last day, hour by hour, as on the portal's services page */}
+      <UptimeBars serviceId={service.id} hours={24} />
     </li>
   );
 }

@@ -472,6 +472,7 @@
   "status.subtitle": "Comment vont les services du portail, ce qui est en cours de réparation et ce qui est prévu.",
   "status.title": "État des services",
   "status.troubled": "{count, plural, one {# service en difficulté} other {# services en difficulté}}",
+  "status.uptime24": "Disponibilité sur les 24 dernières heures : {percent}",
   "status.uptime48": "Disponibilité sur les 48 dernières heures : {percent}",
   "ticket.actions": "Actions sur le ticket",
   "ticket.asInternal": "Note interne (équipe seulement)",
