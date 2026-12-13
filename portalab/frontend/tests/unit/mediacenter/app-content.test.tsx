@@ -245,6 +245,72 @@ describe("the agenda", () => {
   });
 });
 
+describe("the agenda's month", () => {
+  it("shows the news and incidents gone by, filters the incidents and steps to the month before", async () => {
+    const day = 86400_000;
+    const item = (over: Record<string, unknown>) => ({
+      type: "publication",
+      status: "published",
+      all_day: false,
+      ends_at: null,
+      date: null,
+      reference_tz: null,
+      url_ref: null,
+      ...over,
+    });
+    const { asked } = serve({
+      "/api/v1/calendar": {
+        as_of: new Date().toISOString(),
+        lead_options: [60],
+        sources: {},
+        source_states: {},
+        items: [
+          item({
+            source_kind: "news",
+            source_id: "n-1",
+            title: "Releases of the week",
+            starts_at: new Date(Date.now() - 2 * day).toISOString(),
+            url_ref: "/news/releases",
+          }),
+          item({
+            source_kind: "incident",
+            source_id: "i-1",
+            category: "major",
+            type: "incident",
+            title: "INC-0020 · RomM is not responding",
+            starts_at: new Date(Date.now() - 3 * day).toISOString(),
+            ends_at: new Date(Date.now() - 2 * day + 3600_000).toISOString(),
+            url_ref: "/incidents/i-1",
+          }),
+        ],
+      },
+      "/api/v1/me/calendar/reminders": [],
+    });
+    mount([["/app/agenda", <AgendaView key="a" scrolled={false} />]], "/app/agenda");
+    expect(await screen.findByText("Releases of the week")).toBeTruthy();
+    // an incident over and done: on its day, never « ongoing »
+    expect(screen.getByText("INC-0020 · RomM is not responding")).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Happening now" })).toBeNull();
+    // the whole month asked, from its first day
+    const first = new Date();
+    first.setDate(1);
+    first.setHours(0, 0, 0, 0);
+    const calendarAsks = () => asked.filter((u) => u.pathname === "/api/v1/calendar");
+    expect(calendarAsks().some((u) => u.searchParams.get("from") === first.toISOString())).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Incidents" }));
+    expect(screen.queryByText("Releases of the week")).toBeNull();
+    expect(screen.getByText("INC-0020 · RomM is not responding")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Previous" }));
+    const before = new Date(first.getFullYear(), first.getMonth() - 1, 1);
+    await vi.waitFor(() =>
+      expect(calendarAsks().some((u) => u.searchParams.get("from") === before.toISOString())).toBe(true),
+    );
+    expect(screen.getByRole("button", { name: "Today" })).toBeTruthy();
+  });
+});
+
 describe("the agenda's seasons and releases", () => {
   it("tells a begun campaign « ongoing » on top, and a release with its poster, episode and genres", async () => {
     const day = 86400_000;

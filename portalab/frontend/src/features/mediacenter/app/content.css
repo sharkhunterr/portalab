@@ -171,10 +171,33 @@
   grid-template-columns: 3.2rem minmax(0, 1fr);
   gap: 0.8rem;
   padding-inline: var(--mc-pad);
+  /* opened on today: clear of the sticky top (title, chips, month) */
+  scroll-margin-top: 10.5rem;
+}
+/* the days gone by: still there, quieter */
+.mc-agenda__day[data-past] .mc-agenda__date {
+  opacity: 0.6;
+}
+/* the month shown, a step back or forth, back to this one */
+.mc-agenda__month {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem var(--mc-pad) 0;
+}
+.mc-agenda__month strong {
+  min-inline-size: 0;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  text-transform: capitalize;
+}
+.mc-agenda__today {
+  margin-inline-start: auto;
 }
 .mc-agenda__date {
   position: sticky;
-  top: 9rem;
+  /* under the sticky top: title, chips, the month */
+  top: 11rem;
   display: grid;
   justify-items: center;
   align-self: start;

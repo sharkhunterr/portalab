@@ -204,8 +204,7 @@ export function ArticleView({ scrolled }: { scrolled: boolean }) {
 }
 
 // --- agenda ----------------------------------------------------------------------------------------------
-const AGENDA_DAYS = 45;
-const KINDS = ["all", "media", "event", "watchparty", "campaign", "maintenance", "news"] as const;
+const KINDS = ["all", "media", "event", "watchparty", "campaign", "maintenance", "incident", "news"] as const;
 type Kind = (typeof KINDS)[number];
 const MEDIA_CATEGORIES = new Set(["movie", "series", "book"]);
 
@@ -252,15 +251,22 @@ export function AgendaView({ scrolled }: { scrolled: boolean }) {
   const t = useT();
   const format = useFormat();
   const go = useGo();
+  const { locale } = useLocaleContext();
   const [kind, setKind] = useState<Kind>("all");
-  // the period is fixed once (today → 45 days): the query stays the same while the screen is open
-  const [range] = useState(() => {
-    const from = new Date();
-    from.setHours(0, 0, 0, 0);
-    const to = new Date(from);
-    to.setDate(to.getDate() + AGENDA_DAYS);
-    return { from, to };
+  // issue 620: a whole month as the portal's calendar (the news, the incidents gone by included), this one first
+  const [month, setMonth] = useState(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1);
   });
+  const range = useMemo(
+    () => ({ from: month, to: new Date(month.getFullYear(), month.getMonth() + 1, 1) }),
+    [month],
+  );
+  const current = (() => {
+    const now = new Date();
+    return now.getFullYear() === month.getFullYear() && now.getMonth() === month.getMonth();
+  })();
+  const shift = (by: number) => setMonth(new Date(month.getFullYear(), month.getMonth() + by, 1));
   const calendar = useCalendar(range.from, range.to);
   const reminders = useReminders();
   const { add, remove } = useReminderActions();
@@ -277,15 +283,34 @@ export function AgendaView({ scrolled }: { scrolled: boolean }) {
     return kind === "media" ? MEDIA_CATEGORIES.has(category) : category === kind;
   });
   const present = new Set(all.map((item) => (MEDIA_CATEGORIES.has(kindOf(item)) ? "media" : kindOf(item))));
-  // what runs over several days and has begun (a season's campaign…): « ongoing » on top, not on its first day
+  // what runs over several days, has begun and not ended (a season's campaign…): « ongoing » on top, not on its
+  // first day — in this month only
   const now = Date.now();
-  const ongoing = shown.filter((item) => isSpan(item) && Date.parse(item.starts_at ?? "") <= now);
+  const ongoing = current
+    ? shown.filter(
+        (item) =>
+          isSpan(item) && Date.parse(item.starts_at ?? "") <= now && Date.parse(item.ends_at ?? "") > now,
+      )
+    : [];
   const days = groupByDay(shown.filter((item) => !ongoing.includes(item)));
   const dayOf = (iso: string) => {
     const parts = format.dayMonth(new Date(iso));
     return `${parts.day} ${parts.month}`;
   };
-  const today = dayKey({ starts_at: new Date().toISOString() } as CalendarItem);
+  const today = dayKey({ starts_at: new Date().toISOString() } as CalendarItem) ?? "";
+  // this month opens on today (the days gone by above it, a thumb away)
+  const landed = useRef<string | null>(null);
+  const firstAhead = days.find(([day]) => day >= today)?.[0] ?? null;
+  useEffect(() => {
+    if (!current || !firstAhead || calendar.isPending) return;
+    const key = `${month.toISOString()}:${kind}`;
+    if (landed.current === key) return;
+    landed.current = key;
+    document
+      .querySelector(`[data-agenda-day="${firstAhead}"]`)
+      ?.scrollIntoView?.({ block: "start", behavior: "instant" as ScrollBehavior });
+  }, [current, firstAhead, calendar.isPending, month, kind]);
+  const monthName = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(month);
 
   return (
     <Screen
@@ -293,21 +318,55 @@ export function AgendaView({ scrolled }: { scrolled: boolean }) {
       scrolled={scrolled}
       back="/app/community"
       top={
-        <Chips
-          label={t("calendar:filters")}
-          value={kind}
-          onChange={setKind}
-          options={KINDS.filter((k) => k === "all" || present.has(k)).map((k) => ({
-            value: k,
-            label:
-              k === "all"
-                ? t("calendar:showAll")
-                : k === "media"
-                  ? t("nav:nav.media")
-                  : t(`calendar:category.${k}`),
-            icon: k === "all" ? undefined : k === "media" ? "film" : CATEGORY_ICONS[k],
-          }))}
-        />
+        <>
+          <Chips
+            label={t("calendar:filters")}
+            value={kind}
+            onChange={setKind}
+            options={KINDS.filter((k) => k === "all" || present.has(k)).map((k) => ({
+              value: k,
+              label:
+                k === "all"
+                  ? t("calendar:showAll")
+                  : k === "media"
+                    ? t("nav:nav.media")
+                    : t(`calendar:category.${k}`),
+              icon: k === "all" ? undefined : k === "media" ? "film" : CATEGORY_ICONS[k],
+            }))}
+          />
+          <nav className="mc-agenda__month" aria-label={t("calendar:navigation")}>
+            <button
+              type="button"
+              className="mc-icon-button mc-icon-button--small"
+              aria-label={t("calendar:previous")}
+              onClick={() => shift(-1)}
+            >
+              <Icon name="chevron-left" size={18} />
+            </button>
+            <strong aria-live="polite">{monthName}</strong>
+            <button
+              type="button"
+              className="mc-icon-button mc-icon-button--small"
+              aria-label={t("calendar:next")}
+              onClick={() => shift(1)}
+            >
+              <Icon name="chevron-right" size={18} />
+            </button>
+            {current ? null : (
+              <button
+                type="button"
+                className="mc-chip mc-agenda__today"
+                onClick={() => {
+                  const now = new Date();
+                  landed.current = null;
+                  setMonth(new Date(now.getFullYear(), now.getMonth(), 1));
+                }}
+              >
+                {t("calendar:today")}
+              </button>
+            )}
+          </nav>
+        </>
       }
     >
       {ongoing.length ? (
@@ -359,7 +418,13 @@ export function AgendaView({ scrolled }: { scrolled: boolean }) {
           const date = new Date(`${day}T12:00:00`);
           const parts = format.dayMonth(date);
           return (
-            <section key={day} className="mc-agenda__day" aria-label={format.date(date, "long")}>
+            <section
+              key={day}
+              className="mc-agenda__day"
+              aria-label={format.date(date, "long")}
+              data-agenda-day={day}
+              data-past={day < today || undefined}
+            >
               <div className="mc-agenda__date" data-today={day === today || undefined} aria-hidden="true">
                 <small>{format.weekday(date, "short")}</small>
                 <strong>{parts.day}</strong>
@@ -394,11 +459,13 @@ export function AgendaView({ scrolled }: { scrolled: boolean }) {
                           </span>
                           <span className="mc-item__sub">
                             {t(`calendar:category.${category}`)}
-                            {isSpan(item)
+                            {isSpan(item) && dayOf(item.starts_at ?? "") !== dayOf(item.ends_at ?? "")
                               ? ` · ${t("media:center.agenda.span", { from: dayOf(item.starts_at ?? ""), to: dayOf(item.ends_at ?? "") })}`
-                              : item.starts_at && !item.all_day
-                                ? ` · ${format.time(item.starts_at)}`
-                                : ""}
+                              : item.starts_at && item.ends_at && !item.all_day
+                                ? ` · ${format.time(item.starts_at)} – ${format.time(item.ends_at)}`
+                                : item.starts_at && !item.all_day
+                                  ? ` · ${format.time(item.starts_at)}`
+                                  : ""}
                           </span>
                           {item.episode || item.genres?.length ? (
                             <span className="mc-agenda__badges">
