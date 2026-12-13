@@ -1853,16 +1853,17 @@
   display: grid;
   flex: 0 0 auto;
   place-items: center;
-  inline-size: 2.8rem;
-  block-size: 2.8rem;
+  inline-size: 2.3rem;
+  block-size: 2.3rem;
   align-self: center;
+  margin-inline: 0.3rem;
   border: 0;
   border-radius: 50%;
   background: var(
     --xp-gradient,
     linear-gradient(135deg, var(--color-accent), var(--color-accent-alt, var(--color-accent)))
   );
-  box-shadow: 0 6px 16px color-mix(in oklab, black 40%, transparent);
+  box-shadow: 0 2px 8px color-mix(in oklab, black 35%, transparent);
   color: var(--color-accent-contrast, white);
   cursor: pointer;
 }

@@ -142,7 +142,7 @@ export function DockAssistant() {
       title={t("ai:panel.open")}
       onClick={() => ask()}
     >
-      <Icon name="sparkles" size={21} />
+      <Icon name="sparkles" size={17} />
     </button>
   );
 }
