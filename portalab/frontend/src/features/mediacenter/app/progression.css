@@ -211,16 +211,16 @@
   min-block-size: 3px;
   overflow: hidden;
   border-radius: 4px 4px 0 0;
-  opacity: 0.55;
   transform-origin: bottom;
-  transition: opacity 160ms ease;
   animation: mc-play-grow 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 .mc-gain__columns > span[data-empty] {
   background: var(--mc-line);
 }
+/* the day told above: ringed, the others as they are (their colours those of the legend) */
 .mc-gain__columns > span[data-picked] {
-  opacity: 1;
+  outline: 2px solid var(--mc-ink);
+  outline-offset: 1px;
 }
 .mc-gain__columns > span > i {
   flex-basis: 0;
@@ -257,7 +257,8 @@
   padding: 0;
   list-style: none;
 }
-.mc-gain__sources li {
+.mc-gain__sources > li:not(.mc-gain__rest),
+.mc-gain__rest > button {
   display: grid;
   grid-template-columns: 1.6rem minmax(0, 1fr) 3.2rem auto 2.4rem;
   gap: 0.55rem;
@@ -302,9 +303,24 @@
   transform-origin: left;
   animation: mc-gain-grow 800ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
-.mc-gain__more {
-  justify-self: start;
+.mc-gain__rest {
+  display: grid;
+  gap: 0.55rem;
+}
+.mc-gain__rest > button {
+  inline-size: 100%;
   font-size: 0.82rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.mc-gain__rest > ul {
+  padding-inline-start: 0.8rem;
+  border-inline-start: 2px solid var(--mc-line);
 }
 
 /* --- the climb ------------------------------------------------------------------------------------------------ */

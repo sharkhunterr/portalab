@@ -90,9 +90,25 @@ for (const width of [360, 393]) {
     await expect(page.getByText("1,500 XP to level 12")).toBeVisible();
     const gains = page.getByRole("region", { name: "My gains" });
     await expect(gains.locator(".mc-gain__columns > span")).toHaveCount(30);
-    await expect(gains.locator(".mc-gain__sources li")).toHaveCount(5);
-    await gains.getByRole("button", { name: /See 4 more sources/ }).click();
-    await expect(gains.locator(".mc-gain__sources li")).toHaveCount(9);
+    // six sources in colours of their own, the others together in grey — named so in the legend
+    const legend = gains.locator(".mc-gain__sources").first();
+    await expect(legend.locator(":scope > li")).toHaveCount(7);
+    const hues = await legend
+      .locator(":scope > li:not(.mc-gain__rest) .mc-gain__dot")
+      .evaluateAll((dots) => dots.map((dot) => getComputedStyle(dot).backgroundColor));
+    expect(new Set(hues).size).toBe(6);
+    await gains.getByRole("button", { name: /3 other sources/ }).click();
+    await expect(gains.locator("#mc-gain-rest > li")).toHaveCount(3);
+    // every colour in the columns is one of the legend's
+    const legendColours = new Set(
+      await gains
+        .locator(".mc-gain__dot")
+        .evaluateAll((dots) => dots.map((dot) => getComputedStyle(dot).backgroundColor)),
+    );
+    const columnColours = await gains
+      .locator(".mc-gain__columns i")
+      .evaluateAll((parts) => [...new Set(parts.map((part) => getComputedStyle(part).backgroundColor))]);
+    for (const colour of columnColours) expect(legendColours).toContain(colour);
     // a day touched is told above the chart
     const columns = gains.locator(".mc-gain__columns");
     await columns.focus();
