@@ -186,12 +186,16 @@
   padding: 0.5rem var(--mc-pad) 0;
 }
 .mc-agenda__month strong {
+  overflow: hidden;
   min-inline-size: 0;
   font-family: var(--font-display);
   font-size: 1.05rem;
+  text-overflow: ellipsis;
   text-transform: capitalize;
+  white-space: nowrap;
 }
 .mc-agenda__today {
+  flex: none;
   margin-inline-start: auto;
 }
 .mc-agenda__date {

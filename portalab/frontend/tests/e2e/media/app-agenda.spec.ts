@@ -82,7 +82,7 @@ const ITEMS = [
 ];
 
 async function open(page: Page, width: number) {
-  await page.setViewportSize({ width, height: 1400 });
+  await page.setViewportSize({ width, height: 760 });
   await stubTourPortal(page);
   await page.route("**/api/v1/media/apps", (route) => route.fulfill({ json: { enabled: true } }));
   await page.route("**/api/v1/me/permissions", (route) =>
@@ -115,6 +115,15 @@ for (const width of [360, 393]) {
     await page.evaluate(() => document.querySelector(".mc")?.scrollTo(0, 0));
     if (process.env.SHOT_DIR)
       await page.screenshot({ path: `${process.env.SHOT_DIR}/agenda-top-${width}.png` });
+    // « Today » always at hand: back on today from the top of the month
+    const todayDay = page.locator(".mc-agenda__date[data-today]");
+    await page.getByRole("button", { name: "Today", exact: true }).click();
+    // it lands under the sticky top, not just somewhere on screen
+    await expect
+      .poll(async () => (await todayDay.boundingBox())?.y ?? 9999, { timeout: 4000 })
+      .toBeLessThan(260);
+    if (process.env.SHOT_DIR)
+      await page.screenshot({ path: `${process.env.SHOT_DIR}/agenda-today-${width}.png` });
     await page.getByRole("button", { name: "Incidents", exact: true }).click();
     await expect(page.locator(".mc-agenda__item")).toHaveCount(2);
     const axe = await new AxeBuilder({ page })

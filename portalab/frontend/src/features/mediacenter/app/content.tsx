@@ -300,7 +300,12 @@ export function AgendaView({ scrolled }: { scrolled: boolean }) {
   const today = dayKey({ starts_at: new Date().toISOString() } as CalendarItem) ?? "";
   // this month opens on today (the days gone by above it, a thumb away)
   const landed = useRef<string | null>(null);
-  const firstAhead = days.find(([day]) => day >= today)?.[0] ?? null;
+  // today's day, else the next one with something, else the latest gone by
+  const firstAhead = days.find(([day]) => day >= today)?.[0] ?? days.at(-1)?.[0] ?? null;
+  const toToday = (behavior: ScrollBehavior) =>
+    document
+      .querySelector(`[data-agenda-day="${firstAhead}"]`)
+      ?.scrollIntoView?.({ block: "start", behavior });
   useEffect(() => {
     if (!current || !firstAhead || calendar.isPending) return;
     const key = `${month.toISOString()}:${kind}`;
@@ -352,19 +357,24 @@ export function AgendaView({ scrolled }: { scrolled: boolean }) {
             >
               <Icon name="chevron-right" size={18} />
             </button>
-            {current ? null : (
-              <button
-                type="button"
-                className="mc-chip mc-agenda__today"
-                onClick={() => {
-                  const now = new Date();
-                  landed.current = null;
-                  setMonth(new Date(now.getFullYear(), now.getMonth(), 1));
-                }}
-              >
-                {t("calendar:today")}
-              </button>
-            )}
+            {/* always at hand: back to this month, on today */}
+            <button
+              type="button"
+              className="mc-chip mc-agenda__today"
+              data-here={current || undefined}
+              onClick={() => {
+                if (current) {
+                  toToday("smooth");
+                  return;
+                }
+                const now = new Date();
+                landed.current = null;
+                setMonth(new Date(now.getFullYear(), now.getMonth(), 1));
+              }}
+            >
+              <Icon name="calendar" size={15} />
+              {t("calendar:today")}
+            </button>
           </nav>
         </>
       }

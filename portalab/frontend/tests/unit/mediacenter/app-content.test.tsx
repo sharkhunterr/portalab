@@ -298,6 +298,12 @@ describe("the agenda's month", () => {
     const calendarAsks = () => asked.filter((u) => u.pathname === "/api/v1/calendar");
     expect(calendarAsks().some((u) => u.searchParams.get("from") === first.toISOString())).toBe(true);
 
+    // « Today » is always at hand: on this month, it brings today back into view
+    const scrolled = vi.fn();
+    HTMLElement.prototype.scrollIntoView = scrolled;
+    fireEvent.click(screen.getByRole("button", { name: "Today" }));
+    expect(scrolled).toHaveBeenCalledWith({ block: "start", behavior: "smooth" });
+
     fireEvent.click(screen.getByRole("button", { name: "Incidents" }));
     expect(screen.queryByText("Releases of the week")).toBeNull();
     expect(screen.getByText("INC-0020 · RomM is not responding")).toBeTruthy();
@@ -307,7 +313,16 @@ describe("the agenda's month", () => {
     await vi.waitFor(() =>
       expect(calendarAsks().some((u) => u.searchParams.get("from") === before.toISOString())).toBe(true),
     );
-    expect(screen.getByRole("button", { name: "Today" })).toBeTruthy();
+    // from another month, back to this one
+    const asksSoFar = calendarAsks().length;
+    fireEvent.click(screen.getByRole("button", { name: "Today" }));
+    await vi.waitFor(() =>
+      expect(
+        calendarAsks()
+          .slice(asksSoFar)
+          .some((u) => u.searchParams.get("from") === first.toISOString()),
+      ).toBe(true),
+    );
   });
 });
 
