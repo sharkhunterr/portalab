@@ -1,0 +1,494 @@
+/* issue 620: the phone app's Mediacards — the collection's ring and figures, the sealed boosters on a rail
+   (the shop's wrappers, opened on its stage), the sets as posters, a set's binder */
+
+/* --- where the collection stands ------------------------------------------------------------------------ */
+.mc-deck-hero {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(0.7rem, 3vw, 1.1rem);
+  margin: 0.25rem var(--mc-pad) 0.5rem;
+  padding: clamp(0.8rem, 3vw, 1rem);
+  border-radius: var(--mc-radius);
+  background:
+    radial-gradient(
+      120% 90% at 0% 0%,
+      color-mix(in oklab, var(--card-rarity-fill-epic) 30%, transparent),
+      transparent 60%
+    ),
+    radial-gradient(
+      90% 80% at 100% 100%,
+      color-mix(in oklab, var(--card-rarity-fill-legendary) 22%, transparent),
+      transparent 60%
+    ),
+    var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+}
+.mc-deck-hero__ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: clamp(5.4rem, 24vw, 6.6rem);
+  aspect-ratio: 1;
+}
+.mc-deck-hero__ring svg {
+  position: absolute;
+  inset: 0;
+  rotate: -90deg;
+}
+.mc-deck-hero__track,
+.mc-deck-hero__arc {
+  fill: none;
+  stroke-width: 8;
+}
+.mc-deck-hero__track {
+  stroke: color-mix(in oklab, var(--mc-ink) 12%, transparent);
+}
+.mc-deck-hero__arc {
+  stroke: var(--mc-glow);
+  stroke-linecap: round;
+  animation: mc-deck-draw 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes mc-deck-draw {
+  from {
+    stroke-dasharray: 0 999;
+  }
+}
+.mc-deck-hero__share {
+  display: grid;
+  justify-items: center;
+  line-height: 1;
+}
+.mc-deck-hero__share strong {
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.mc-deck-hero__share strong small {
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.mc-deck-hero__share > small {
+  margin-block-start: 0.2rem;
+  color: var(--mc-muted);
+  font-size: 0.68rem;
+  letter-spacing: 0.02em;
+}
+.mc-deck-hero__figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem 0.9rem;
+  margin: 0;
+}
+.mc-deck-hero__figures > div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.1rem;
+  min-inline-size: 0;
+}
+.mc-deck-hero__figures dt {
+  color: var(--mc-muted);
+  font-size: 0.72rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.mc-deck-hero__figures dd {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.mc-deck-hero__figures dd small {
+  color: var(--mc-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+/* --- sealed boosters: a rail of the shop's wrappers ---------------------------------------------------- */
+.mc-deck-packs__hint {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: -0.25rem var(--mc-pad) 0.4rem;
+  color: var(--mc-muted);
+  font-size: 0.8rem;
+}
+.mc-deck-packs__rail {
+  display: flex;
+  gap: 1.4rem;
+  margin: 0;
+  padding: 0.9rem var(--mc-pad) 1rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--mc-pad);
+  scrollbar-width: none;
+  list-style: none;
+}
+.mc-deck-packs__rail::-webkit-scrollbar {
+  display: none;
+}
+.mc-deck-packs__rail > li {
+  display: grid;
+  flex: none;
+  justify-items: center;
+  gap: 0.55rem;
+  inline-size: 8.4rem;
+  scroll-snap-align: start;
+  animation: mc-deck-rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+.mc-deck-packs__rail .booster-pack {
+  inline-size: 8.4rem;
+}
+.mc-deck-packs__rail .cards-boosters__pack {
+  border-radius: 1rem;
+  -webkit-tap-highlight-color: transparent;
+}
+.mc-deck-packs__rail .cards-boosters__pack:active {
+  transform: scale(0.96);
+}
+.mc-deck-packs__rail .cards-boosters__pack:focus-visible {
+  outline: 2px solid var(--mc-glow);
+  outline-offset: 4px;
+}
+.mc-deck-packs__name {
+  display: grid;
+  gap: 0.1rem;
+  inline-size: 100%;
+  text-align: center;
+}
+.mc-deck-packs__name strong {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 0.84rem;
+  line-height: 1.2;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.mc-deck-packs__name small {
+  color: var(--mc-muted);
+  font-size: 0.72rem;
+}
+@keyframes mc-deck-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.8rem);
+  }
+}
+
+/* --- sets: posters with how far each one is ------------------------------------------------------------- */
+.mc-deck-sets .mc-chips {
+  margin-block-end: 0.75rem;
+}
+.mc-deck-sets__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(44%, 9.5rem), 1fr));
+  gap: 1rem 0.8rem;
+  margin: 0;
+  padding: 0 var(--mc-pad);
+  list-style: none;
+}
+.mc-deck-set {
+  display: grid;
+  gap: 0.4rem;
+  inline-size: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mc-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.mc-deck-set:focus-visible {
+  outline: 2px solid var(--mc-glow);
+  outline-offset: 3px;
+  border-radius: calc(var(--mc-radius) - 4px);
+}
+.mc-deck-set__poster {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  aspect-ratio: 2 / 3;
+  border-radius: calc(var(--mc-radius) - 4px);
+  background: var(--mc-glass);
+  box-shadow:
+    inset 0 0 0 1px var(--mc-line),
+    0 10px 24px color-mix(in oklab, black 40%, transparent);
+  color: var(--mc-muted);
+  transition: transform 180ms ease;
+}
+.mc-deck-set:active .mc-deck-set__poster {
+  transform: scale(0.97);
+}
+.mc-deck-set__poster img {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+li:not([data-started]) > .mc-deck-set .mc-deck-set__poster img {
+  filter: grayscale(0.85) brightness(0.7);
+}
+.mc-deck-set__code {
+  position: absolute;
+  inset: auto auto 0.4rem 0.4rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 0.35rem;
+  background: color-mix(in oklab, black 62%, transparent);
+  backdrop-filter: blur(6px);
+  color: white;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+.mc-deck-set__done {
+  position: absolute;
+  inset: 0.4rem 0.4rem auto auto;
+  display: grid;
+  place-items: center;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  border-radius: 50%;
+  background: var(--card-rarity-fill-legendary);
+  color: white;
+  box-shadow: 0 4px 10px color-mix(in oklab, black 45%, transparent);
+}
+.mc-deck-set > strong {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 0.86rem;
+  line-height: 1.2;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.mc-deck-set__meter,
+.mc-deck-head__meter {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.mc-deck-set__meter .mc-progress,
+.mc-deck-head__meter .mc-progress {
+  flex: 1;
+}
+.mc-deck-set__meter small,
+.mc-deck-head__meter small {
+  flex: none;
+  color: var(--mc-muted);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+}
+.mc-deck-sets__more {
+  display: flex;
+  margin: 1rem auto 0;
+}
+
+/* --- a set: its poster over its blurred backdrop, then its binder ---------------------------------------- */
+.mc-deck-head {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: end;
+  gap: 1rem;
+  padding: clamp(4.5rem, 14vh, 7rem) var(--mc-pad) 0.5rem;
+}
+.mc-deck-head__poster {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  inline-size: 6.4rem;
+  aspect-ratio: 2 / 3;
+  border-radius: calc(var(--mc-radius) - 4px);
+  background: var(--mc-glass);
+  box-shadow:
+    inset 0 0 0 1px var(--mc-line),
+    0 18px 40px color-mix(in oklab, black 60%, transparent);
+  color: var(--mc-muted);
+  animation: mc-deck-rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.mc-deck-head__poster img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.mc-deck-head__text {
+  display: grid;
+  gap: 0.35rem;
+  min-inline-size: 0;
+}
+.mc-deck-head__code {
+  color: var(--mc-muted);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.mc-deck-head h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.45rem, 6vw, 2.1rem);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.mc-deck-binder {
+  position: relative;
+  display: grid;
+  gap: 0.9rem;
+  /* clear of the dock floating at the foot */
+  padding: 0.75rem 0 calc(6rem + env(safe-area-inset-bottom, 0px));
+}
+.mc-deck-binder > .mc-chips {
+  margin: 0;
+}
+.mc-deck-binder__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 5.9rem), 1fr));
+  gap: 0.9rem 0.7rem;
+  margin: 0;
+  padding: 0 var(--mc-pad);
+  list-style: none;
+}
+.mc-deck-binder__grid > li {
+  animation: mc-deck-rise 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 22ms);
+}
+.mc-deck-binder__grid button {
+  position: relative;
+  display: block;
+  inline-size: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transition: transform 160ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.mc-deck-binder__grid button:active {
+  transform: scale(0.96);
+}
+.mc-deck-binder__grid button:focus-visible {
+  outline: 2px solid var(--mc-glow);
+  outline-offset: 3px;
+  border-radius: 0.6rem;
+}
+.mc-deck-binder__count {
+  position: absolute;
+  inset: auto -0.3rem -0.35rem auto;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: var(--mc-glow);
+  color: var(--mc-stage);
+  font-size: 0.7rem;
+  font-weight: 800;
+  box-shadow: 0 4px 10px color-mix(in oklab, black 45%, transparent);
+}
+
+/* --- a card, big, and the versions it can be had in ------------------------------------------------------ */
+.mc-deck-sheet {
+  display: grid;
+  gap: 0.8rem;
+}
+.mc-deck-sheet__card {
+  inline-size: min(16rem, 72vw);
+  margin-inline: auto;
+}
+.mc-deck-sheet__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem 0.6rem;
+  margin: 0;
+  color: var(--mc-muted);
+  font-size: 0.82rem;
+}
+.mc-deck-rarity {
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--deck-rarity) 30%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--deck-rarity) 60%, transparent);
+  color: color-mix(in oklab, var(--deck-rarity) 45%, white);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+.mc-deck-rarity[data-rarity="common"] {
+  --deck-rarity: var(--card-rarity-fill-common);
+}
+.mc-deck-rarity[data-rarity="rare"] {
+  --deck-rarity: var(--card-rarity-fill-rare);
+}
+.mc-deck-rarity[data-rarity="epic"] {
+  --deck-rarity: var(--card-rarity-fill-epic);
+}
+.mc-deck-rarity[data-rarity="legendary"] {
+  --deck-rarity: var(--card-rarity-fill-legendary);
+}
+.mc-deck-sheet__title {
+  margin: 0.3rem 0 0;
+  font-size: 0.95rem;
+}
+.mc-deck-sheet__versions {
+  display: flex;
+  gap: 0.7rem;
+  margin: 0;
+  padding: 0.25rem 0.25rem 0.6rem;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  list-style: none;
+}
+.mc-deck-sheet__versions > li {
+  flex: none;
+  inline-size: 5.6rem;
+  scroll-snap-align: start;
+}
+.mc-deck-sheet__versions button {
+  display: grid;
+  gap: 0.3rem;
+  inline-size: 100%;
+  padding: 0.3rem;
+  border: 0;
+  border-radius: 0.7rem;
+  background: none;
+  color: var(--mc-muted);
+  font: inherit;
+  font-size: 0.7rem;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+}
+.mc-deck-sheet__versions button[data-owned] {
+  color: var(--mc-ink);
+}
+.mc-deck-sheet__versions button[aria-pressed="true"] {
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 2px var(--mc-glow);
+}
+.mc-deck-sheet__versions button:focus-visible {
+  outline: 2px solid var(--mc-glow);
+  outline-offset: 2px;
+}
+.mc-deck-sheet__versions small {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.mc-deck-sheet__thumb {
+  display: block;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mc-deck-hero__arc,
+  .mc-deck-packs__rail > li,
+  .mc-deck-head__poster,
+  .mc-deck-binder__grid > li {
+    animation: none;
+  }
+}

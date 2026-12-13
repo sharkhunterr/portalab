@@ -18,6 +18,7 @@ import type { MediaCard } from "../../media/api";
 import { useListen } from "../../media/listen/store";
 import { useRadioPlayback } from "../../media/radio/store";
 import { CATEGORIES, type Category, ROWS, RowView, Sheet } from "../shared";
+import { CardSetView, CardsView } from "./cards";
 import { ChartView } from "./charts";
 import {
   CommunityView,
@@ -48,7 +49,7 @@ import { LiveRow } from "./live";
 import { MediaTabs, RequestsView } from "./mediaTabs";
 import { ProfileView } from "./ProfileView";
 import { PersonScreen } from "./person";
-import { AchievementsView, CardsView, GamesView, PlayView, QuestsView } from "./play";
+import { AchievementsView, GamesView, PlayView, QuestsView } from "./play";
 import { FullPlayer, NowPlaying, PLAYING, RadioCard } from "./players";
 import { ProgressionView } from "./progression";
 import { SearchView } from "./SearchView";
@@ -233,6 +234,7 @@ export function AppShell() {
           <Route path="play/achievements" element={<AchievementsView {...s} />} />
           <Route path="play/progression" element={<ProgressionView {...s} />} />
           <Route path="play/cards" element={<CardsView {...s} />} />
+          <Route path="play/cards/sets/:key" element={<CardSetView {...s} />} />
           <Route path="play/games" element={<GamesView {...s} />} />
           <Route path="shop" element={<ShopView {...s} />} />
           <Route path="shop/owned" element={<OwnedView {...s} />} />

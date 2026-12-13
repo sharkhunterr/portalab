@@ -12,7 +12,7 @@ import { MediaCardView } from "./MediaCardView";
 import "./cards.css";
 
 /** Issue 296: the booster signature frames a card is owned in (their foil first). */
-function signed(card: MediaCard): Variant[] {
+export function signed(card: MediaCard): Variant[] {
   return (Object.keys(card.owned) as Variant[])
     .filter((v) => v.startsWith("signature") && (card.owned[v] ?? 0) > 0)
     .sort((a, b) => b.localeCompare(a));
@@ -26,7 +26,7 @@ export function best(card: MediaCard): Variant | null {
 }
 
 /** Issue 296: a signature frame's name — its scene's, else its look's. */
-function useFrameName(): (look: string) => string {
+export function useFrameName(): (look: string) => string {
   const { locale } = useLocaleContext();
   return (look) => {
     const scene = externalLooks("booster_scene").find((e) => e.look === look);

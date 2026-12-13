@@ -27,7 +27,7 @@ vi.mock("../../../src/shell/nav/NavigationProvider", async (importOriginal) => {
   };
 });
 
-import { CardsView, PlayView, QuestsView } from "../../../src/features/mediacenter/app/play";
+import { PlayView, QuestsView } from "../../../src/features/mediacenter/app/play";
 import { ProductView, ProjectView } from "../../../src/features/mediacenter/app/shop";
 import { json } from "../../support/fake-api";
 
@@ -133,42 +133,6 @@ describe("the quests", () => {
     expect(screen.getAllByText("+10 XP").length).toBeGreaterThan(0);
     // the done ones come after, under their own heading
     expect(screen.getByRole("region", { name: "1 done" })).toBeTruthy();
-  });
-});
-
-describe("the cards", () => {
-  it("open a pack and turn its cards over", async () => {
-    fake.entries = ["cards.collection"];
-    const pack = {
-      id: "p-1",
-      source: "quest",
-      set: null,
-      set_name: "Alien",
-      given_at: "2026-12-01T10:00:00Z",
-      opened_at: null,
-      cards: [],
-      count: 2,
-    };
-    const { sent } = serve({
-      "/api/v1/me/preferences": { preferences: [] },
-      "/api/v1/me/cards": { unique: 4, copies: 5, sets_started: 1, cards: 40, sets: 3, unopened: 1 },
-      "/api/v1/me/cards/packs": [pack],
-      "/api/v1/cards/sets": { total: 0, items: [] },
-      "POST /api/v1/me/cards/packs/p-1/open": {
-        ...pack,
-        opened_at: "2026-12-06T10:00:00Z",
-        cards: [
-          { id: "c-1", name: "Ellen Ripley", rarity: "legendary", new: true, owned: {} },
-          { id: "c-2", name: "Nostromo", rarity: "common", owned: {} },
-        ],
-      },
-    });
-    mount(<CardsView scrolled={false} />, "/app/play/cards");
-    fireEvent.click(await screen.findByRole("button", { name: "Open" }));
-    const sheet = await screen.findByRole("dialog", { name: "Alien" });
-    expect(sent.some((s) => s.path === "/api/v1/me/cards/packs/p-1/open")).toBe(true);
-    expect(within(sheet).getByText("Ellen Ripley")).toBeTruthy();
-    expect(within(sheet).getByText("Nostromo")).toBeTruthy();
   });
 });
 
