@@ -1,0 +1,437 @@
+/* issue 620: « My progression » in the phone app — my level, my gains over a period and where they came from, my
+   climb towards the next level, my plays by kind; on the app's dark stage, thin marks, 2px gaps */
+.mc-gain__hero {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.9rem 1.1rem;
+  align-items: center;
+  margin-inline: var(--mc-pad);
+  padding: 1.1rem;
+  border-radius: calc(var(--mc-radius) * 1.4);
+  background:
+    radial-gradient(
+      120% 110% at 0% 0%,
+      color-mix(in oklab, var(--color-accent) 30%, transparent),
+      transparent 70%
+    ),
+    var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+  animation: mc-screen-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.mc-gain__hero .mc-play__ring {
+  inline-size: 6.4rem;
+  block-size: 6.4rem;
+}
+.mc-gain__hero .mc-play__ring-level strong {
+  font-size: 2.1rem;
+}
+.mc-gain__level {
+  display: grid;
+  gap: 0.45rem;
+  min-inline-size: 0;
+}
+.mc-gain__level > strong {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  line-height: 1.25;
+}
+.mc-gain__level > small {
+  font-size: 0.75rem;
+}
+.mc-gain__span {
+  display: grid;
+  gap: 0.3rem;
+}
+.mc-gain__span small {
+  color: var(--mc-muted);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+}
+.mc-gain__track {
+  display: block;
+  block-size: 0.4rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--mc-line);
+}
+.mc-gain__track > span {
+  display: block;
+  inline-size: max(0.4rem, calc(var(--r) * 100%));
+  block-size: 100%;
+  border-radius: inherit;
+  background: linear-gradient(to right, var(--color-accent), var(--mc-glow));
+  transform-origin: left;
+  animation: mc-gain-grow 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.mc-gain__values {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mc-gain__values li {
+  display: grid;
+  justify-items: start;
+  gap: 0.1rem;
+  min-inline-size: 0;
+  padding: 0.6rem 0.7rem;
+  border-radius: var(--mc-radius);
+  background: color-mix(in oklab, var(--mc-stage) 45%, transparent);
+}
+.mc-gain__values li > svg {
+  color: var(--mc-glow);
+}
+.mc-gain__values li[data-value="coins"] > svg {
+  color: var(--rarity-legendary, var(--chart-4));
+}
+.mc-gain__values li[data-value="contribution"] > svg {
+  color: var(--state-available-fg);
+}
+.mc-gain__values strong {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+}
+.mc-gain__values small {
+  overflow: hidden;
+  max-inline-size: 100%;
+  color: var(--mc-muted);
+  font-size: 0.7rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mc-gain__reserved {
+  display: inline-flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 0.3rem;
+  margin: -0.3rem 0 0;
+  color: var(--mc-muted);
+  font-size: 0.72rem;
+}
+
+/* --- my gains ------------------------------------------------------------------------------------------------ */
+.mc-gain__card {
+  --mc-rest: color-mix(in oklab, white 22%, transparent);
+  gap: 0.85rem;
+}
+.mc-gain__card > .mc-chips {
+  margin: 0;
+  padding: 0;
+}
+.mc-gain__total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.1rem 0.4rem;
+  margin: 0;
+  color: var(--mc-muted);
+}
+.mc-gain__total strong {
+  color: var(--mc-ink);
+  font-family: var(--font-display);
+  font-size: 1.9rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.mc-gain__total small {
+  flex-basis: 100%;
+  font-size: 0.75rem;
+}
+.mc-gain__readout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 0.8rem;
+  min-block-size: 2.9rem;
+  padding: 0.5rem 0.7rem;
+  border-radius: var(--mc-radius);
+  background: color-mix(in oklab, var(--mc-stage) 45%, transparent);
+}
+.mc-gain__readout > span {
+  display: grid;
+}
+.mc-gain__readout > span small {
+  color: var(--mc-muted);
+  font-size: 0.7rem;
+}
+.mc-gain__readout > span strong {
+  font-variant-numeric: tabular-nums;
+}
+.mc-gain__readout ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.65rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.72rem;
+}
+.mc-gain__readout li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--mc-muted);
+}
+.mc-gain__readout li b {
+  color: var(--mc-ink);
+  font-weight: var(--font-weight-semibold);
+}
+.mc-gain__readout i {
+  inline-size: 0.55rem;
+  block-size: 0.55rem;
+  border-radius: 50%;
+}
+.mc-gain__columns {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  block-size: 7.5rem;
+  padding-block-start: 0.2rem;
+  border-block-end: 1px solid var(--mc-line);
+  outline-offset: 4px;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.mc-gain__columns[data-dense] {
+  gap: 2px;
+}
+.mc-gain__columns > span {
+  display: flex;
+  flex: 1;
+  flex-direction: column-reverse;
+  gap: 1px;
+  min-inline-size: 0;
+  block-size: calc(var(--h) * 100%);
+  min-block-size: 3px;
+  overflow: hidden;
+  border-radius: 4px 4px 0 0;
+  opacity: 0.55;
+  transform-origin: bottom;
+  transition: opacity 160ms ease;
+  animation: mc-play-grow 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.mc-gain__columns > span[data-empty] {
+  background: var(--mc-line);
+}
+.mc-gain__columns > span[data-picked] {
+  opacity: 1;
+}
+.mc-gain__columns > span > i {
+  flex-basis: 0;
+  min-block-size: 1px;
+}
+.mc-gain__axis {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: -0.4rem 0 0;
+  color: var(--mc-muted);
+  font-size: 0.68rem;
+}
+.mc-gain__sub {
+  margin: 0.4rem 0 0;
+  font-size: 0.85rem;
+  font-weight: var(--font-weight-semibold);
+}
+.mc-gain__share {
+  display: flex;
+  gap: 2px;
+  block-size: 0.65rem;
+  overflow: hidden;
+  border-radius: 999px;
+}
+.mc-gain__share > i {
+  flex-basis: 0;
+  min-inline-size: 2px;
+}
+.mc-gain__sources {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mc-gain__sources li {
+  display: grid;
+  grid-template-columns: 1.6rem minmax(0, 1fr) 3.2rem auto 2.4rem;
+  gap: 0.55rem;
+  align-items: center;
+  font-size: 0.82rem;
+}
+.mc-gain__sources strong {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.mc-gain__sources small {
+  color: var(--mc-muted);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.mc-gain__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mc-gain__dot {
+  display: grid;
+  place-items: center;
+  inline-size: 1.6rem;
+  block-size: 1.6rem;
+  border-radius: 50%;
+  color: white;
+}
+.mc-gain__bar {
+  display: block;
+  block-size: 0.3rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--mc-line);
+}
+.mc-gain__bar > span {
+  display: block;
+  inline-size: max(3px, calc(var(--w) * 100%));
+  block-size: 100%;
+  border-radius: inherit;
+  transform-origin: left;
+  animation: mc-gain-grow 800ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.mc-gain__more {
+  justify-self: start;
+  font-size: 0.82rem;
+}
+
+/* --- the climb ------------------------------------------------------------------------------------------------ */
+.mc-gain__climb {
+  position: relative;
+  margin: 0.4rem 0 0;
+  block-size: 8.5rem;
+}
+.mc-gain__climb svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+.mc-gain__line {
+  fill: none;
+  stroke: var(--mc-glow);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.mc-gain__goal {
+  stroke: var(--mc-muted);
+  stroke-dasharray: 4 4;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.mc-gain__goal-label {
+  position: absolute;
+  inset-block-start: calc(var(--y) * 100%);
+  inset-inline-end: 0;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  background: var(--mc-stage);
+  color: var(--mc-muted);
+  font-size: 0.66rem;
+  translate: 0 -50%;
+}
+.mc-gain__up {
+  position: absolute;
+  inset-block-start: calc(var(--y) * 100%);
+  inset-inline-start: calc(var(--x) * 100%);
+  display: grid;
+  place-items: center;
+  inline-size: 1.35rem;
+  block-size: 1.35rem;
+  border-radius: 50%;
+  background: var(--color-accent);
+  box-shadow:
+    0 0 0 2px var(--mc-stage),
+    0 0 10px color-mix(in oklab, var(--color-accent) 70%, transparent);
+  color: white;
+  font-size: 0.62rem;
+  font-weight: var(--font-weight-bold);
+  translate: -50% -50%;
+}
+.mc-gain__ups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mc-gain__ups li {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--color-accent) 18%, transparent);
+  font-size: 0.75rem;
+}
+.mc-gain__ups small {
+  color: var(--mc-muted);
+}
+
+/* --- plays by kind -------------------------------------------------------------------------------------------- */
+.mc-gain__plays {
+  display: grid;
+  gap: 0.8rem;
+  margin-block: 0;
+  list-style: none;
+}
+.mc-gain__plays li {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
+  gap: 0.7rem;
+  align-items: center;
+}
+.mc-gain__plays .mc-gain__dot {
+  inline-size: 2rem;
+  block-size: 2rem;
+}
+.mc-gain__kind {
+  display: grid;
+  gap: 0.2rem;
+  min-inline-size: 0;
+}
+.mc-gain__kind small {
+  overflow: hidden;
+  color: var(--mc-muted);
+  font-size: 0.74rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mc-gain__plays .mc-play__delta {
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+@keyframes mc-gain-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mc-gain__hero,
+  .mc-gain__track > span,
+  .mc-gain__bar > span,
+  .mc-gain__columns > span {
+    animation: none;
+    transition: none;
+  }
+}
+:root[data-motion="none"]
+  :is(.mc-gain__hero, .mc-gain__track > span, .mc-gain__bar > span, .mc-gain__columns > span) {
+  animation: none;
+  transition: none;
+}

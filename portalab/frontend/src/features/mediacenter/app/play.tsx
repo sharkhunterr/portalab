@@ -2,7 +2,6 @@ import { useQuery } from "@tanstack/react-query";
 import { type CSSProperties, useState } from "react";
 import { useNavigate } from "react-router";
 import { api } from "../../../api/client";
-import type { components } from "../../../api/generated/schema";
 import { Icon } from "../../../design-system/components/Icon";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
@@ -21,7 +20,6 @@ import { packName } from "../../cards/packBooster";
 import { GAME_ICONS, gamesLeft, type HubGame, useGamesHub } from "../../games/api";
 import { type AchievementView, toQuestItem, useAchievements, useProgression } from "../../gamification/api";
 import { useMyStreak } from "../../gamification/boost";
-import { fillDays, useTimeline } from "../../gamification/progression/GainTimeline";
 import { deadlineOf, ordered, type QuestItem, useQuestText } from "../../gamification/quests/QuestList";
 import { Empty, Ghosts, Group, Item, Pill, Screen, Section, Tile, Tiles, useAgo, useAllowed } from "./kit";
 import { ShopCard, useShopPages } from "./shop";
@@ -35,8 +33,6 @@ import "./play.css";
  * the portal's page (their own full screen). Whoever chose « no game » keeps the shop and the projects only.
  */
 const RING = 2 * Math.PI * 47;
-
-type Operations = components["schemas"]["OperationsOut"];
 
 /** What « no game » leaves: the play gauge's own word. */
 function useGaming() {
@@ -56,7 +52,7 @@ function useMyQuests(enabled: boolean) {
   });
 }
 
-function LevelRing({ ratio, level }: { ratio: number; level: number | null }) {
+export function LevelRing({ ratio, level }: { ratio: number; level: number | null }) {
   const t = useT();
   return (
     <span className="mc-play__ring" style={{ "--mc-level": ratio } as CSSProperties}>
@@ -79,7 +75,7 @@ function LevelRing({ ratio, level }: { ratio: number; level: number | null }) {
   );
 }
 
-function useLevel() {
+export function useLevel() {
   const progression = useProgression();
   const data = typeof progression.data?.level === "number" ? progression.data : undefined;
   const span = data?.next_level_at ? data.next_level_at - data.level_floor : 0;
@@ -574,162 +570,6 @@ function AchievementSheet({ achievement, onClose }: { achievement: AchievementVi
 }
 
 // --- progression ---------------------------------------------------------------------------------------------
-const VALUE_ICONS: Record<string, string> = { xp: "sparkles", coins: "coins", contribution: "handshake" };
-
-export function ProgressionView({ scrolled }: { scrolled: boolean }) {
-  const t = useT();
-  const format = useFormat();
-  const { data, ratio, pending } = useLevel();
-  const streak = useMyStreak().data;
-  const timeline = useTimeline(30);
-  const operations = useQuery({
-    queryKey: ["gamification", "app", "operations", 30],
-    queryFn: async () =>
-      (
-        await api.GET("/api/v1/me/progression/operations", {
-          params: { query: { days: 30, limit: 30 } as never },
-        })
-      ).data as Operations,
-  });
-  const days = fillDays(timeline.data, 29);
-  const max = Math.max(1, ...days.map((d) => d.xp));
-  const total = days.reduce((sum, d) => sum + d.xp, 0);
-  const best = days.reduce((top, d) => (d.xp > top.xp ? d : top), days[0] ?? { day: "", xp: 0 });
-  const recent = streak?.recent?.slice(-14) ?? [];
-  return (
-    <Screen title={t("nav:nav.progression")} scrolled={scrolled} back="/app/play" className="mc-play">
-      {pending ? (
-        <Ghosts count={3} />
-      ) : data ? (
-        <section className="mc-play__level" aria-label={t("gamification:progression.title")}>
-          <LevelRing ratio={ratio} level={data.level} />
-          <strong>
-            {data.next_level_at
-              ? t("gamification:progression.next", {
-                  remaining: Math.max(0, data.next_level_at - data.xp),
-                  next: data.level + 1,
-                })
-              : t("gamification:progression.max")}
-          </strong>
-          <span className="mc-play__figures">
-            <span>
-              <strong>{format.number(data.xp)}</strong>
-              <small>{t("gamification:value.xp")}</small>
-            </span>
-            <span>
-              <strong>{format.number(data.coins)}</strong>
-              <small>{t("gamification:value.coins")}</small>
-            </span>
-            <span>
-              <strong>{format.number(data.contribution)}</strong>
-              <small>{t("gamification:value.contribution")}</small>
-            </span>
-          </span>
-        </section>
-      ) : null}
-
-      <Section title={t("media:center.play.month")}>
-        <div className="mc-play__card mc-pad-card">
-          <p className="mc-muted">
-            {t("media:center.play.monthXp", { xp: format.number(total) })}
-            {best?.xp
-              ? ` · ${t("media:center.play.bestDay", { date: format.date(best.day), xp: format.number(best.xp) })}`
-              : ""}
-          </p>
-          <div className="mc-play__bars" aria-hidden="true">
-            {days.map((d) => (
-              <span
-                key={d.day}
-                style={{ "--h": d.xp / max } as CSSProperties}
-                data-empty={d.xp ? undefined : true}
-              />
-            ))}
-          </div>
-          <table className="mc-sr">
-            <caption>{t("media:center.play.month")}</caption>
-            <tbody>
-              {days
-                .filter((d) => d.xp)
-                .map((d) => (
-                  <tr key={d.day}>
-                    <th scope="row">{format.date(d.day)}</th>
-                    <td>
-                      {t("gamification:quests.reward", { amount: d.xp, value: t("gamification:value.xp") })}
-                    </td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
-        </div>
-      </Section>
-
-      {streak?.enabled ? (
-        <Section title={t("gamification:streak.title", { days: streak.days })}>
-          <div className="mc-play__card mc-pad-card">
-            <p className="mc-muted">
-              {streak.today
-                ? t("gamification:streak.safe")
-                : streak.days
-                  ? t("gamification:streak.atRisk")
-                  : t("gamification:streak.start")}
-            </p>
-            <ol className="mc-streak" aria-label={t("gamification:streak.recent")}>
-              {recent.map((day) => (
-                <li key={day.day} data-state={day.state} title={t(`gamification:streak.state.${day.state}`)}>
-                  <span className="mc-sr">
-                    {format.date(day.day)} — {t(`gamification:streak.state.${day.state}`)}
-                  </span>
-                </li>
-              ))}
-            </ol>
-            <span className="mc-play__chips">
-              <Pill tone="warning">
-                <Icon name="flame" size={12} />
-                {t("gamification:streak.best")} · {t("gamification:streak.days", { count: streak.best })}
-              </Pill>
-              <Pill tone="info">
-                <Icon name="snowflake" size={12} />
-                {t("gamification:streak.freezes")} · {format.number(streak.freezes)}
-              </Pill>
-              {streak.next ? (
-                <Pill tone="success">
-                  {t("gamification:streak.tierDay", { days: streak.next.days })} · ×{streak.next.multiplier}
-                </Pill>
-              ) : null}
-            </span>
-          </div>
-        </Section>
-      ) : null}
-
-      <Section title={t("media:center.play.history")}>
-        {operations.isPending ? (
-          <Ghosts count={4} />
-        ) : !operations.data?.items?.length ? (
-          <Empty icon="sparkles" title={t("media:center.play.noHistory")} />
-        ) : (
-          <Group>
-            {operations.data.items.map((op) => (
-              <Item
-                key={op.id}
-                icon={VALUE_ICONS[op.value] ?? "sparkles"}
-                tone={op.delta < 0 ? "muted" : op.level_up ? "success" : undefined}
-                title={op.label ?? op.title ?? op.name ?? t(`gamification:kind.${op.kind}`)}
-                subtitle={op.reason ?? format.dateTime(op.occurred_at)}
-                meta={
-                  <span className="mc-play__delta" data-negative={op.delta < 0 || undefined}>
-                    {op.delta > 0 ? "+" : ""}
-                    {format.number(op.delta)} {t(`gamification:value.${op.value}`)}
-                  </span>
-                }
-              />
-            ))}
-          </Group>
-        )}
-      </Section>
-    </Screen>
-  );
-}
-
 // --- cards ---------------------------------------------------------------------------------------------------
 function PackFace({ pack, style }: { pack: CardPack; style?: CSSProperties }) {
   const art = cardImage(pack.look?.poster ?? null, "w342");
