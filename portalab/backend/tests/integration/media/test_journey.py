@@ -2,7 +2,7 @@
 downloading (the torrent client tells it is stalled), waiting for a manual import, then available; the
 interactive search runs on demand and is kept a while."""
 
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 import httpx
 from fastapi import FastAPI
@@ -177,6 +177,15 @@ async def test_journey(
     final = (await client.get(path)).json()
     assert final["available"] and final["steps"][-1]["status"] == "done" and final["can_search"] is False
     assert all(s["status"] == "done" for s in final["steps"])
+
+    # issue 620: in the library since the media server added it — not since the portal first saw it
+    added = datetime(2026, 3, 1, 20, 0, tzinfo=UTC)  # long before the portal first saw it (2026-10-01)
+    await media.module.library.upsert(
+        [library_record("h", title="Heat", ids={"tmdb": "949"}, available=True, at=added)], library
+    )
+    media.module.request_insights._queue = None
+    there = (await client.get(path)).json()["steps"][-1]
+    assert there["key"] == "available" and there["at"].startswith("2026-03-01T20:00:00")
 
 
 async def test_downloads_widget(media: MediaHarness, app: FastAPI, clock: FixedClock) -> None:

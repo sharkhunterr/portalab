@@ -17,7 +17,7 @@ from datetime import date, datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from portalab.capabilities.identity_directory import CAPABILITY as DIRECTORY
 from portalab.capabilities.media import (
@@ -34,9 +34,12 @@ from portalab.core.db import Database
 from portalab.core.time import Clock, utc_now
 from portalab.modules.media.common import strong_ids
 from portalab.modules.media.identity.resolver import MediaNotFound
-from portalab.modules.media.models import MediaObject, MediaRequest, ObjectMetadata
+from portalab.modules.media.models import MediaObject, MediaRequest, ObjectMetadata, SourceItem
 from portalab.modules.media.observability import log
 from portalab.modules.media.requests.insights import asked, kind_of
+
+# the download managers: their « added » is when a title was followed there, not when it came into the library
+MANAGERS = ("radarr", "sonarr", "lidarr", "readarr", "whisparr")
 
 SEARCH_TTL = 30 * 60
 SERIES = ("series", "season", "episode")
@@ -168,6 +171,22 @@ class RequestJourney:
         with suppress(ValueError, TypeError):
             return date.fromisoformat(str(raw)[:10]) if raw else None
         return None
+
+    async def _in_library_since(self, object_id: UUID) -> datetime | None:
+        """Issue 620: since when a title is in the library — the media servers' own « added » date (Plex's,
+        Jellyfin's, a book or game library's), the earliest; not a download manager's (when the title was
+        followed there, long before any file perhaps), nor when the portal first saw it (every title already
+        there the day it was installed)."""
+        async with self.database.session() as session:
+            return (
+                await session.execute(
+                    select(func.min(SourceItem.observed_at)).where(
+                        SourceItem.object_id == object_id,
+                        SourceItem.availability == "available",
+                        func.split_part(SourceItem.source_system, ":", 1).not_in(MANAGERS),
+                    )
+                )
+            ).scalar_one_or_none()
 
     async def journey(self, viewer: Principal, object_id: UUID) -> dict[str, Any]:
         view, kind, ids = await self._target(viewer, object_id)
@@ -355,15 +374,16 @@ class RequestJourney:
 
         # 7. in the library
         if available:
-            added = None
+            imported_at = None
             if acquisition is not None:
                 last_import = next((e for e in acquisition.history if e.event == "imported"), None)
-                added = last_import.at if last_import else acquisition.added_at
+                imported_at = last_import.at if last_import else None
+            since = await self._in_library_since(object_id)
             steps.append(
                 _step(
                     "available",
                     "done",
-                    at=_iso(view.first_seen_at or added),
+                    at=_iso(since or imported_at or view.first_seen_at),
                     files=acquisition.files if acquisition else None,
                     expected=acquisition.expected if acquisition and kind == "series" else None,
                     quality=acquisition.quality if acquisition else None,
