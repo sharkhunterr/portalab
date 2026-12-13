@@ -17,12 +17,14 @@ import {
 } from "../../media/api";
 import { metadataImage, useMetadata } from "../../media/detail/Enrichment";
 import { useExtras } from "../../media/detail/Extras";
+import { STAGE_BADGE_TONE, STAGE_ICONS, stageOf, useJourney } from "../../media/detail/Journey";
 import { useReviews } from "../../media/detail/Reviews";
 import { useFollows, useFollowToggle } from "../../media/feed/api";
 import { useJudge, useRecommendations, useVerdict, type Verdict } from "../../media/taste/api";
 import { embeddable, YouTubePlayer } from "../../news/YouTube";
 import { useMediaTickets } from "../../support/tickets/MediaTickets";
 import { CardView, Facts, Track, usePrimary } from "../shared";
+import { TitleJourney } from "./journey";
 import { ReportSheet } from "./ReportSheet";
 import { Progress, useApp } from "./ui";
 
@@ -179,7 +181,7 @@ export function TitlePage({ scrolled }: { scrolled: boolean }) {
             id={id}
             vote={meta?.vote_average ?? null}
             runtime={meta?.runtime_min ?? (info.duration_s ? Math.round(info.duration_s / 60) : null)}
-            age={d.age ?? null}
+            age={d.age_rating?.age ?? d.age ?? null}
           />
         </div>
       </header>
@@ -207,6 +209,7 @@ export function TitlePage({ scrolled }: { scrolled: boolean }) {
         />
         <Actions id={id} title={d.title} onReport={() => setReport(true)} />
         <Tickets id={id} />
+        <TitleJourney id={id} title={d.title} />
       </section>
 
       <div className="mc-segments" role="tablist" aria-label={t("media:center.title.sections")}>
@@ -337,19 +340,41 @@ function PrimaryAction({
   primary: ReturnType<ReturnType<typeof usePrimary>>;
 }) {
   const t = useT();
+  const format = useFormat();
   const { submit } = useRequestActions();
   const [key] = useState(() => requestKey());
+  const journey = useJourney(id, !available).data;
   if (!available) {
-    const asked = requested || submit.isSuccess;
+    // issue 620: asked already (by me or someone else) — where it stands, never a second « Request »
+    const stage = journey?.request || requested || submit.isSuccess ? stageOf(journey) : null;
+    if (stage || requested || submit.isSuccess) {
+      const key = stage?.key ?? "pending";
+      return (
+        <button
+          type="button"
+          className="mc-button mc-button--block mc-button--big mc-title__stage"
+          data-tone={STAGE_BADGE_TONE[key] ?? "requested"}
+          onClick={() => document.getElementById("mc-journey")?.scrollIntoView({ behavior: "smooth" })}
+        >
+          <Icon name={STAGE_ICONS[key] ?? "clock"} size={20} />
+          {key === "awaiting_release" && !stage?.date
+            ? t("media:center.title.requested")
+            : t(`media:myRequests.stage.${key}`, {
+                percent: Math.round((stage?.progress ?? 0) * 100),
+                date: stage?.date ? format.date(stage.date.slice(0, 10), "medium") : "",
+              })}
+        </button>
+      );
+    }
     return (
       <button
         type="button"
         className="mc-button mc-button--primary mc-button--block mc-button--big"
-        disabled={asked || submit.isPending}
+        disabled={submit.isPending}
         onClick={() => submit.mutate({ object_id: id, idempotency_key: key, is4k: false })}
       >
-        <Icon name={asked ? "clock" : "plus"} size={20} />
-        {asked ? t("media:center.title.requested") : t("media:center.title.request")}
+        <Icon name="plus" size={20} />
+        {t("media:center.title.request")}
       </button>
     );
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { stageOf } from "../../../src/features/media/detail/DetailPage";
+import { stageOf } from "../../../src/features/media/detail/Journey";
 
 // Issue 172 — a requested title's badge says the journey's stage, never the request's raw state: a film
 // approved but not out yet is « Out on … », not « Downloading ».

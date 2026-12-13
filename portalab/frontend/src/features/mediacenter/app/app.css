@@ -1645,3 +1645,236 @@
   outline: none;
   transform: none;
 }
+
+/* issue 620: the top bar's round buttons stay readable over any backdrop — a light poster included */
+.mc-title__bar:not([data-scrolled]) .mc-icon-button {
+  border-color: color-mix(in oklab, white 22%, transparent);
+  background: color-mix(in oklab, black 46%, transparent);
+  color: white;
+  backdrop-filter: blur(14px) saturate(1.4);
+  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  box-shadow: 0 4px 14px color-mix(in oklab, black 35%, transparent);
+}
+
+/* issue 620: a title asked already — where it stands instead of « Request » (tapped: its journey) */
+.mc-title__stage {
+  justify-content: center;
+  background: color-mix(in oklab, var(--color-accent) 22%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--mc-glow) 45%, transparent);
+  color: var(--mc-ink);
+}
+.mc-title__stage[data-tone="downloading"] {
+  background: color-mix(in oklab, var(--mc-like) 22%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--mc-like) 50%, transparent);
+}
+.mc-title__stage[data-tone="unavailable"] {
+  background: color-mix(in oklab, var(--mc-nope) 20%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--mc-nope) 45%, transparent);
+}
+
+/* issue 620: « where does this title stand » — one step under the other along a line */
+.mc-journey {
+  display: grid;
+  gap: 0.85rem;
+  padding: 1rem 1rem 1.1rem;
+  border-radius: calc(var(--mc-radius) * 1.2);
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+}
+.mc-journey[data-compact] {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.7rem 0.9rem;
+}
+.mc-journey[data-compact] p {
+  margin: 0;
+  font-size: 0.88rem;
+}
+.mc-journey__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+.mc-journey__head h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  font-size: 1.05rem;
+}
+.mc-journey__steps {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mc-journey__step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.9rem minmax(0, 1fr);
+  gap: 0.75rem;
+  padding-block-end: 0.85rem;
+}
+.mc-journey__step:last-child {
+  padding-block-end: 0;
+}
+/* the line between two steps: lit up to the step reached */
+.mc-journey__step:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  inset-block: 1.9rem 0;
+  inset-inline-start: calc(0.95rem - 1px);
+  inline-size: 2px;
+  border-radius: 999px;
+  background: var(--mc-line);
+}
+.mc-journey__step[data-status="done"]:not(:last-child)::before {
+  background: color-mix(in oklab, var(--mc-like) 70%, transparent);
+}
+.mc-journey__dot {
+  display: grid;
+  place-items: center;
+  inline-size: 1.9rem;
+  block-size: 1.9rem;
+  border-radius: 50%;
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1.5px var(--mc-line);
+  color: var(--mc-muted);
+}
+.mc-journey__dot[data-status="done"] {
+  background: var(--mc-like);
+  box-shadow: none;
+  color: var(--mc-stage);
+}
+.mc-journey__dot[data-status="current"] {
+  background: color-mix(in oklab, var(--color-accent) 30%, transparent);
+  box-shadow:
+    inset 0 0 0 2px var(--mc-glow),
+    0 0 0 5px color-mix(in oklab, var(--mc-glow) 18%, transparent);
+  color: var(--mc-ink);
+}
+.mc-journey__dot[data-status="waiting"] {
+  box-shadow: inset 0 0 0 2px var(--state-partial-fg, var(--mc-glow));
+  color: var(--state-partial-fg, var(--mc-glow));
+}
+.mc-journey__dot:is([data-status="blocked"], [data-status="failed"]) {
+  box-shadow: inset 0 0 0 2px var(--mc-nope);
+  color: var(--mc-nope);
+}
+.mc-journey__text {
+  display: grid;
+  gap: 0.15rem;
+  min-inline-size: 0;
+  padding-block-start: 0.3rem;
+}
+.mc-journey__text strong {
+  font-size: 0.92rem;
+}
+.mc-journey__step[data-status="upcoming"] .mc-journey__text strong {
+  color: var(--mc-muted);
+  font-weight: var(--font-weight-semibold);
+}
+.mc-journey__text small {
+  color: var(--mc-muted);
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+.mc-journey__step[aria-current="step"] .mc-journey__text small {
+  color: var(--mc-ink);
+}
+.mc-journey__text .journey-step__facts {
+  display: block;
+  margin-block-start: 0.15rem;
+  color: var(--mc-muted);
+}
+.mc-journey__transfers {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mc-journey__transfers li {
+  display: grid;
+  gap: 0.3rem;
+}
+.mc-journey__transfers li > span {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.82rem;
+}
+.mc-journey__transfers small {
+  color: var(--mc-muted);
+  font-variant-numeric: tabular-nums;
+}
+.mc-journey__ask {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--color-accent) 18%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--mc-glow) 55%, transparent);
+  color: var(--mc-ink);
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+.mc-journey__ask:active {
+  transform: scale(0.97);
+}
+.mc-journey__ask:focus-visible {
+  outline: 3px solid var(--mc-glow);
+  outline-offset: 2px;
+}
+
+/* issue 620: the assistant from every screen — a round button above the tabs (and above the bar of what
+   plays, and above a screen's own floating button) */
+.mc-ai {
+  position: fixed;
+  inset-inline-end: calc(var(--mc-pad) + 0.1rem);
+  bottom: calc(5.7rem + env(safe-area-inset-bottom));
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  inline-size: 3.25rem;
+  block-size: 3.25rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(
+    --xp-gradient,
+    linear-gradient(135deg, var(--color-accent), var(--color-accent-alt, var(--color-accent)))
+  );
+  box-shadow: 0 12px 28px color-mix(in oklab, black 50%, transparent);
+  color: var(--color-accent-contrast, white);
+  cursor: pointer;
+  transition: bottom 240ms ease;
+}
+.mc-ai:active {
+  transform: scale(0.94);
+}
+.mc-ai:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+.mc:has(.mc-fab) .mc-ai {
+  bottom: calc(9.4rem + env(safe-area-inset-bottom));
+}
+.mc[data-listening] .mc-ai {
+  bottom: calc(10rem + env(safe-area-inset-bottom));
+}
+.mc[data-listening]:has(.mc-fab) .mc-ai {
+  bottom: calc(13.7rem + env(safe-area-inset-bottom));
+}
+/* the assistant's window, opened from the app, over the app (which covers the shell) */
+body:has(.mc) .ai-overlay {
+  z-index: 960;
+}
+body:has(.mc) .ai-modal {
+  z-index: 961;
+}

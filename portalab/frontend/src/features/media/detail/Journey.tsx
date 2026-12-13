@@ -24,7 +24,7 @@ interface Torrent {
   swarm_seeds?: number | null;
   swarm_peers?: number | null;
 }
-interface DownloadItem {
+export interface DownloadItem {
   title: string;
   season: number | null;
   episode: number | null;
@@ -38,7 +38,7 @@ interface DownloadItem {
   size: number | null;
   torrent: Torrent | null;
 }
-interface Step {
+export interface Step {
   key: string;
   status: "done" | "current" | "waiting" | "blocked" | "failed" | "upcoming";
   at?: string;
@@ -67,7 +67,7 @@ interface Release {
   approved: boolean;
   rejections: string[];
 }
-interface Journey {
+export interface Journey {
   kind: string;
   available: boolean;
   request: { state: string; requested_at: string } | null;
@@ -80,7 +80,7 @@ interface Journey {
   route?: string | null;
 }
 
-const ICONS: Record<string, string> = {
+export const ICONS: Record<string, string> = {
   requested: "inbox",
   approved: "check",
   team: "users",
@@ -90,6 +90,72 @@ const ICONS: Record<string, string> = {
   imported: "library",
   available: "play",
 };
+
+interface StageStep {
+  key: string;
+  status: string;
+  detail?: string;
+  cinema?: string;
+  digital?: string;
+  physical?: string;
+  first_aired?: string;
+  items?: Array<{ progress?: number | null }>;
+}
+interface StageJourney {
+  request?: { state?: string } | null;
+  steps?: StageStep[];
+}
+export interface Stage {
+  key: string;
+  progress?: number;
+  date?: string | undefined;
+}
+
+export const STAGE_BADGE_TONE: Record<string, string> = {
+  available: "available",
+  downloading: "downloading",
+  importing: "downloading",
+  import_blocked: "unavailable",
+  declined: "unavailable",
+  failed: "unavailable",
+};
+export const STAGE_ICONS: Record<string, string> = {
+  available: "check",
+  pending: "hourglass",
+  awaiting_release: "calendar",
+  searching: "search",
+  downloading: "package",
+  importing: "package",
+  import_blocked: "blocked",
+  declined: "blocked",
+  failed: "blocked",
+};
+
+/** Issue 172: where a requested title stands, from its journey — the first step not done yet. */
+export function stageOf(journey: StageJourney | undefined): Stage | null {
+  const steps = journey?.steps ?? [];
+  const at = steps.find((step) => step.status !== "done");
+  if (at) {
+    if (at.key === "requested" || at.key === "approved")
+      return at.status === "failed"
+        ? { key: at.detail === "cancelled" ? "cancelled" : at.detail === "failed" ? "failed" : "declined" }
+        : { key: "pending" };
+    if (at.key === "released")
+      return { key: "awaiting_release", date: at.cinema ?? at.digital ?? at.physical ?? at.first_aired };
+    if (at.key === "searched") return { key: "searching" };
+    if (at.key === "downloading") {
+      const progress = at.items?.find((item) => typeof item.progress === "number")?.progress;
+      return progress == null ? { key: "downloading" } : { key: "downloading", progress };
+    }
+    if (at.key === "imported") return { key: at.status === "blocked" ? "import_blocked" : "importing" };
+    if (at.key === "available") return { key: "importing" };
+  }
+  const state = journey?.request?.state; // no journey to tell: the request's own word, never « downloading »
+  if (state === "pending" || state === "approved") return { key: "pending" };
+  if (state === "processing") return { key: "searching" };
+  if (state === "declined" || state === "failed" || state === "cancelled") return { key: state };
+  return null;
+}
 
 /** A size in the locale's own units — empty when unknown. */
 function useSize(): (bytes: number | null | undefined) => string {
@@ -230,7 +296,7 @@ function Transfer({ item }: { item: DownloadItem }) {
   );
 }
 
-function StepText({ step }: { step: Step }) {
+export function StepText({ step }: { step: Step }) {
   const size = useSize();
   const t = useT();
   const format = useFormat();
