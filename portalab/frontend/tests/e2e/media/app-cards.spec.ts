@@ -59,13 +59,7 @@ const SETS = {
   total: 6,
   items: [
     { ...SET, cards: undefined, present: undefined },
-    ...[
-      "Harbour Lights",
-      "A Very Long Title For A Film About Nothing At All",
-      "Kaiju Bay",
-      "Moonfall",
-      "Dust",
-    ].map((name, i) => ({
+    ...["Harbour Lights", "Dunes", "Kaiju Bay", "Moonfall", "Dust"].map((name, i) => ({
       key: `s-${i + 2}`,
       code: `S${i + 2}X`,
       name,
@@ -142,13 +136,24 @@ for (const width of [360, 393]) {
     // the boosters the shop shows: the two alike in one pile
     const rail = page.getByRole("region", { name: "4 packs to open" });
     await expect(rail.locator(".booster-pack")).toHaveCount(3);
-    await expect(page.getByRole("region", { name: "Sets" }).getByRole("listitem")).toHaveCount(6);
+    const sets = page.getByRole("region", { name: "Sets" });
+    await expect(sets.getByRole("listitem")).toHaveCount(6);
+    // the sets take the whole width, their title on the left as every section's (short names too)
+    const box = await sets.boundingBox();
+    expect(box?.x).toBe(0);
+    expect(box?.width).toBe(width);
+    // its chips start where its posters do
+    const chip = await sets.getByRole("button", { name: "My sets" }).boundingBox();
+    const poster = await sets.getByRole("listitem").first().boundingBox();
+    expect(Math.abs((chip?.x ?? 0) - (poster?.x ?? 0))).toBeLessThan(2);
+    await page.getByRole("button", { name: "All sets" }).click();
+    await expect(sets.getByRole("listitem")).toHaveCount(6);
     await expectNoOverflow(page, `app-cards@${width}`);
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/cards-${width}.png` });
     const axe = await new AxeBuilder({ page })
-      .include(".mc-deck-hero")
-      .include(".mc-deck-packs")
-      .include(".mc-deck-sets")
+      .include(".mc-mcards-hero")
+      .include(".mc-mcards-packs")
+      .include(".mc-mcards-sets")
       .analyze();
     expect(axe.violations).toEqual([]);
   });
@@ -175,14 +180,14 @@ for (const width of [360, 393]) {
   test(`a set's binder at ${width}px`, async ({ page }) => {
     await open(page, width, "/app/play/cards/sets/s-1");
     await expect(page.getByRole("heading", { level: 1, name: "The Last Starship" })).toBeVisible();
-    await expect(page.locator(".mc-deck-binder__grid > li")).toHaveCount(16);
+    await expect(page.locator(".mc-mcards-binder__grid > li")).toHaveCount(16);
     await expectNoOverflow(page, `app-card-set@${width}`);
     if (process.env.SHOT_DIR)
       await page.screenshot({ path: `${process.env.SHOT_DIR}/card-set-${width}.png` });
     await page.getByRole("button", { name: "Missing", exact: true }).click();
-    await expect(page.locator(".mc-deck-binder__grid > li")).toHaveCount(6);
+    await expect(page.locator(".mc-mcards-binder__grid > li")).toHaveCount(6);
     await page.getByRole("button", { name: "All", exact: true }).click();
-    await page.locator(".mc-deck-binder__grid button").nth(1).click();
+    await page.locator(".mc-mcards-binder__grid button").nth(1).click();
     const sheet = page.getByRole("dialog", { name: "Crew member 2" });
     await expect(sheet).toBeVisible();
     await expect(sheet.getByRole("button", { pressed: true })).toHaveCount(1);
@@ -190,7 +195,7 @@ for (const width of [360, 393]) {
       await page.waitForTimeout(2000); // the sheet slides up
       await page.screenshot({ path: `${process.env.SHOT_DIR}/card-sheet-${width}.png` });
     }
-    const axe = await new AxeBuilder({ page }).include(".mc-deck-set-page").analyze();
+    const axe = await new AxeBuilder({ page }).include(".mc-mcards-set-page").analyze();
     expect(axe.violations).toEqual([]);
   });
 }

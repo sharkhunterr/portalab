@@ -43,19 +43,19 @@ function Hero({ mine, packs }: { mine: CardsSummary; packs: number }) {
   const format = useFormat();
   const share = mine.cards ? mine.unique / mine.cards : 0;
   return (
-    <section className="mc-deck-hero" aria-label={t("gamification:cards.summary")}>
-      <span className="mc-deck-hero__ring" style={{ "--deck-share": share } as CSSProperties}>
+    <section className="mc-mcards-hero" aria-label={t("gamification:cards.summary")}>
+      <span className="mc-mcards-hero__ring" style={{ "--deck-share": share } as CSSProperties}>
         <svg viewBox="0 0 100 100" aria-hidden="true">
-          <circle cx="50" cy="50" r="44" className="mc-deck-hero__track" />
+          <circle cx="50" cy="50" r="44" className="mc-mcards-hero__track" />
           <circle
             cx="50"
             cy="50"
             r="44"
-            className="mc-deck-hero__arc"
+            className="mc-mcards-hero__arc"
             strokeDasharray={`${RING * share} ${RING}`}
           />
         </svg>
-        <span className="mc-deck-hero__share">
+        <span className="mc-mcards-hero__share">
           <strong>
             {format.number(share < 0.1 ? Math.round(share * 1000) / 10 : Math.round(share * 100))}
             <small> %</small>
@@ -63,7 +63,7 @@ function Hero({ mine, packs }: { mine: CardsSummary; packs: number }) {
           <small>{t("media:center.cards.collected")}</small>
         </span>
       </span>
-      <dl className="mc-deck-hero__figures">
+      <dl className="mc-mcards-hero__figures">
         <div>
           <dt>{t("gamification:cards.stats.cards")}</dt>
           <dd>
@@ -97,11 +97,11 @@ function Boosters({ packs, onOpen }: { packs: CardPack[]; onOpen: (pack: CardPac
   const { locale } = useLocaleContext();
   const lookOf = useBoosterLook();
   return (
-    <Section title={t("gamification:cards.packs", { count: packs.length })} className="mc-deck-packs">
-      <p className="mc-deck-packs__hint">
+    <Section title={t("gamification:cards.packs", { count: packs.length })} className="mc-mcards-packs">
+      <p className="mc-mcards-packs__hint">
         <Icon name="sparkles" size={14} /> {t("media:center.cards.tapToOpen")}
       </p>
-      <ul className="mc-deck-packs__rail">
+      <ul className="mc-mcards-packs__rail">
         {piles(packs).map((pile, i) => {
           const pack = pile[0] as CardPack;
           return (
@@ -124,7 +124,7 @@ function Boosters({ packs, onOpen }: { packs: CardPack[]; onOpen: (pack: CardPac
                   </span>
                 ) : null}
               </button>
-              <span className="mc-deck-packs__name" aria-hidden="true">
+              <span className="mc-mcards-packs__name" aria-hidden="true">
                 <strong>{packName(t, pack)}</strong>
                 <small>{t("gamification:cards.pack.cards", { count: pack.count })}</small>
               </span>
@@ -146,21 +146,21 @@ function SetTile({ set }: { set: CardSetItem }) {
     <li data-started={set.owned > 0 || undefined}>
       <button
         type="button"
-        className="mc-deck-set"
+        className="mc-mcards-set"
         aria-label={`${set.name} — ${t("gamification:cards.setLine", { code: set.code, owned: set.owned, size: set.size })}`}
         onClick={() => go(`/app/play/cards/sets/${encodeURIComponent(set.key)}`)}
       >
-        <span className="mc-deck-set__poster">
+        <span className="mc-mcards-set__poster">
           {poster ? <img src={poster} alt="" loading="lazy" /> : <Icon name="film" size={26} />}
-          <span className="mc-deck-set__code">{set.code}</span>
+          <span className="mc-mcards-set__code">{set.code}</span>
           {done ? (
-            <span className="mc-deck-set__done" role="img" aria-label={t("media:center.cards.complete")}>
+            <span className="mc-mcards-set__done" role="img" aria-label={t("media:center.cards.complete")}>
               <Icon name="check" size={14} />
             </span>
           ) : null}
         </span>
         <strong>{set.name}</strong>
-        <span className="mc-deck-set__meter">
+        <span className="mc-mcards-set__meter">
           <Progress percent={(set.owned / Math.max(1, set.size)) * 100} label={set.name} />
           <small>
             {format.number(set.owned)}/{format.number(set.size)}
@@ -192,7 +192,7 @@ function Sets({ mine }: { mine: CardsSummary | undefined }) {
   const first = useCardSets("", started, 0);
   const total = first.data?.total ?? 0;
   return (
-    <Section title={t("media:center.cards.sets")} className="mc-deck-sets">
+    <Section title={t("media:center.cards.sets")} className="mc-mcards-sets">
       <Chips
         label={t("gamification:cards.view")}
         value={which}
@@ -214,7 +214,7 @@ function Sets({ mine }: { mine: CardsSummary | undefined }) {
         />
       ) : (
         <>
-          <ul className="mc-deck-sets__grid">
+          <ul className="mc-mcards-sets__grid">
             {Array.from({ length: pages }, (_, page) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: a page is its number
               <SetsPage key={page} started={started} page={page} />
@@ -223,7 +223,7 @@ function Sets({ mine }: { mine: CardsSummary | undefined }) {
           {pages * 48 < total ? (
             <button
               type="button"
-              className="mc-button mc-deck-sets__more"
+              className="mc-button mc-mcards-sets__more"
               onClick={() => setPages(pages + 1)}
             >
               {t("media:center.cards.more")}
@@ -244,7 +244,7 @@ export function CardsView({ scrolled }: { scrolled: boolean }) {
   // kept while it is opened: the list loses it as soon as it is
   const [opening, setOpening] = useState<CardPack | null>(null);
   return (
-    <Screen title={t("nav:nav.cards")} scrolled={scrolled} back="/app/play" className="mc-deck">
+    <Screen title={t("nav:nav.cards")} scrolled={scrolled} back="/app/play" className="mc-mcards">
       {summary.data ? (
         <Hero mine={summary.data} packs={packs.length} />
       ) : summary.isPending ? (
@@ -301,12 +301,12 @@ function CardSheet({ card, onClose }: { card: MediaCard; onClose: () => void }) 
     });
   return (
     <BottomSheet label={card.name} title={card.name} onClose={onClose}>
-      <div className="mc-deck-sheet">
-        <div className="mc-deck-sheet__card">
+      <div className="mc-mcards-sheet">
+        <div className="mc-mcards-sheet__card">
           <MediaCardView card={card} variant={variant} missing={!(card.owned[variant] ?? 0)} size="lg" />
         </div>
-        <p className="mc-deck-sheet__line">
-          <span className="mc-deck-rarity" data-rarity={card.rarity}>
+        <p className="mc-mcards-sheet__line">
+          <span className="mc-mcards-rarity" data-rarity={card.rarity}>
             {t(`gamification:cards.rarity.${card.rarity}`)}
           </span>
           <span>
@@ -316,8 +316,8 @@ function CardSheet({ card, onClose }: { card: MediaCard; onClose: () => void }) 
             {copies ? t("media:center.cards.copies", { count: copies }) : t("media:center.cards.notOwned")}
           </span>
         </p>
-        <h3 className="mc-deck-sheet__title">{t("media:center.cards.versions")}</h3>
-        <ul className="mc-deck-sheet__versions">
+        <h3 className="mc-mcards-sheet__title">{t("media:center.cards.versions")}</h3>
+        <ul className="mc-mcards-sheet__versions">
           {versionsOf(card).map((v) => {
             const count = card.owned[v] ?? 0;
             return (
@@ -328,7 +328,7 @@ function CardSheet({ card, onClose }: { card: MediaCard; onClose: () => void }) 
                   data-owned={count > 0 || undefined}
                   onClick={() => setVariant(v)}
                 >
-                  <span className="mc-deck-sheet__thumb" aria-hidden="true">
+                  <span className="mc-mcards-sheet__thumb" aria-hidden="true">
                     <MediaCardView card={card} variant={v} missing={!count} size="sm" />
                   </span>
                   <span>{label(v)}</span>
@@ -372,7 +372,7 @@ export function CardSetView({ scrolled }: { scrolled: boolean }) {
   );
   const share = data.owned / Math.max(1, data.size);
   return (
-    <article className="mc-title mc-deck-set-page" aria-labelledby="mc-deck-set-name">
+    <article className="mc-title mc-mcards-set-page" aria-labelledby="mc-mcards-set-name">
       <TitleBackdrop key={data.key} images={backdrop ? [backdrop] : []} blur />
       <div className="mc-title__bar" data-scrolled={scrolled || undefined}>
         <button type="button" className="mc-icon-button" aria-label={t("media:center.back")} onClick={back}>
@@ -383,17 +383,17 @@ export function CardSetView({ scrolled }: { scrolled: boolean }) {
         </span>
         <span className="mc-title__bar-end" />
       </div>
-      <header className="mc-deck-head">
-        <span className="mc-deck-head__poster">
+      <header className="mc-mcards-head">
+        <span className="mc-mcards-head__poster">
           {poster ? <img src={poster} alt="" /> : <Icon name="film" size={30} />}
         </span>
-        <div className="mc-deck-head__text">
-          <span className="mc-deck-head__code">
+        <div className="mc-mcards-head__text">
+          <span className="mc-mcards-head__code">
             {data.code}
             {data.year ? ` · ${data.year}` : ""}
           </span>
-          <h1 id="mc-deck-set-name">{data.name}</h1>
-          <span className="mc-deck-head__meter">
+          <h1 id="mc-mcards-set-name">{data.name}</h1>
+          <span className="mc-mcards-head__meter">
             <Progress percent={share * 100} label={data.name} />
             <small>
               {t("media:center.cards.owned", {
@@ -404,7 +404,7 @@ export function CardSetView({ scrolled }: { scrolled: boolean }) {
           </span>
         </div>
       </header>
-      <div className="mc-deck-binder">
+      <div className="mc-mcards-binder">
         <Chips
           label={t("gamification:cards.view")}
           value={shown}
@@ -415,7 +415,7 @@ export function CardSetView({ scrolled }: { scrolled: boolean }) {
           }))}
         />
         {cards.length ? (
-          <ul className="mc-deck-binder__grid">
+          <ul className="mc-mcards-binder__grid">
             {cards.map((card, i) => {
               const variant = best(card);
               const copies = copiesOf(card);
@@ -423,7 +423,7 @@ export function CardSetView({ scrolled }: { scrolled: boolean }) {
                 <li key={card.id} style={{ "--i": Math.min(i, 24) } as CSSProperties}>
                   <button type="button" aria-label={card.name} onClick={() => setPicked(card)}>
                     <MediaCardView card={card} variant={variant ?? "normal"} missing={!variant} size="sm" />
-                    {copies > 1 ? <span className="mc-deck-binder__count">×{copies}</span> : null}
+                    {copies > 1 ? <span className="mc-mcards-binder__count">×{copies}</span> : null}
                   </button>
                 </li>
               );
