@@ -701,6 +701,7 @@ function Cast({
 
 function Videos({ id, title }: { id: string; title: string }) {
   const t = useT();
+  const navigate = useNavigate();
   const extras = useExtras(id).data;
   const [playing, setPlaying] = useState<number | null>(null);
   const videos = extras?.videos ?? [];
@@ -712,12 +713,7 @@ function Videos({ id, title }: { id: string; title: string }) {
     <div className="mc-videos">
       {video ? (
         <div className="mc-videos__player">
-          {video.youtube ? (
-            <YouTubePlayer id={video.youtube} title={video.name || title} />
-          ) : video.play ? (
-            // biome-ignore lint/a11y/useMediaCaption: a trailer from the library, its captions are its own
-            <video src={video.play} controls autoPlay playsInline />
-          ) : null}
+          {video.youtube ? <YouTubePlayer id={video.youtube} title={video.name || title} /> : null}
         </div>
       ) : null}
       <div className="mc-videos__list">
@@ -751,7 +747,13 @@ function Videos({ id, title }: { id: string; title: string }) {
               type="button"
               className="mc-videos__item"
               aria-current={v.index === playing || undefined}
-              onClick={() => setPlaying(v.index)}
+              onClick={() =>
+                // a media server's extra plays in the app's player, over the whole screen (``play`` is the
+                // portal's player route, not a video file — issue 620: it showed a broken video)
+                v.play && !v.youtube
+                  ? navigate(`/app${v.play}`, { viewTransition: true })
+                  : setPlaying(v.index)
+              }
             >
               {body}
             </button>
