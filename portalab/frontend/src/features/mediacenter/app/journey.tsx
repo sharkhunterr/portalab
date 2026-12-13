@@ -43,10 +43,11 @@ export function TitleJourney({ id, title }: { id: string; title: string }) {
         </span>
         <p>
           <strong>{t("media:journey.compact.here")}</strong>
-          {arrived ? ` · ${t("media:journey.compact.since", { date: format.date(arrived, "medium") })}` : ""}
+          {arrived ? <span className="mc-journey__since"> · {format.date(arrived, "medium")}</span> : null}
         </p>
         <button type="button" className="mc-link" aria-expanded={false} onClick={() => setOpen(true)}>
-          {t("media:journey.compact.show")}
+          {t("media:journey.compact.more")}
+          <Icon name="chevron-down" size={14} />
         </button>
       </section>
     );

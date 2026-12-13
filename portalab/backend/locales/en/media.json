@@ -1001,6 +1001,7 @@
   "journey.compact.here": "Available",
   "journey.compact.hide": "Fold",
   "journey.compact.show": "See the journey",
+  "journey.compact.more": "Journey",
   "journey.compact.since": "since {date}",
   "journey.details": "Every step",
   "journey.digital": "Digital: {date}",

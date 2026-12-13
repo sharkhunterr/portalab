@@ -75,7 +75,7 @@ describe("a title's journey in the app", () => {
       steps: WAITING.steps.map((s) => ({ ...s, status: "done", at: "2026-12-16T10:00:00Z" })),
     };
     show(<TitleJourney id="m-1" title="Dune" />, here);
-    const more = await screen.findByRole("button", { name: /See the journey|Show/i });
+    const more = await screen.findByRole("button", { name: /Journey/i });
     expect(document.querySelector(".mc-journey__steps")).toBeNull();
     fireEvent.click(more);
     expect(document.querySelectorAll(".mc-journey__step")).toHaveLength(5);

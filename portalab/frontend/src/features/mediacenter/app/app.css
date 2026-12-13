@@ -854,8 +854,8 @@
   font-size: 0.85rem;
 }
 
-/* the page's sections as a segmented control, sticky under the bar */
-.mc-segments {
+/* the page's sections as a segmented control, sticky under the bar, in the page's margins like the rest */
+.mc-title .mc-segments {
   position: sticky;
   top: calc(3.9rem + env(safe-area-inset-top));
   z-index: 2;
@@ -890,8 +890,8 @@
     color 220ms ease;
 }
 .mc-segment[aria-selected="true"] {
-  background: var(--mc-ink);
-  color: var(--mc-stage);
+  background: color-mix(in oklab, white 16%, transparent);
+  color: var(--mc-ink);
 }
 .mc-title__panel {
   padding: 1.1rem var(--mc-pad) 0.4rem;
@@ -1720,11 +1720,34 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.6rem;
-  padding: 0.7rem 0.9rem;
+  padding: 0.3rem 0.4rem 0.3rem 0.3rem;
+  border-radius: 999px;
 }
 .mc-journey[data-compact] p {
   margin: 0;
+  overflow: hidden;
   font-size: 0.88rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mc-journey__since {
+  color: var(--mc-muted);
+}
+.mc-journey[data-compact] .mc-journey__dot {
+  inline-size: 2.1rem;
+  block-size: 2.1rem;
+}
+/* « voir le parcours »: a small pill, like a tab of the control right under it */
+.mc-journey[data-compact] .mc-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.45rem 0.7rem 0.45rem 0.85rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, white 10%, transparent);
+  color: var(--mc-ink);
+  font-size: 0.85rem;
+  white-space: nowrap;
 }
 .mc-journey__head {
   display: flex;
@@ -1877,15 +1900,24 @@
   block-size: 2.3rem;
   align-self: center;
   margin-inline: 0.3rem;
-  border: 0;
+  border: 1.5px solid transparent;
   border-radius: 50%;
-  background: var(
-    --xp-gradient,
-    linear-gradient(135deg, var(--color-accent), var(--color-accent-alt, var(--color-accent)))
-  );
-  box-shadow: 0 2px 8px color-mix(in oklab, black 35%, transparent);
-  color: var(--color-accent-contrast, white);
+  background:
+    linear-gradient(
+      color-mix(in oklab, var(--mc-stage) 82%, var(--color-accent)),
+      color-mix(in oklab, var(--mc-stage) 82%, var(--color-accent))
+    )
+    padding-box,
+    conic-gradient(from 200deg, var(--color-accent), var(--mc-glow), var(--color-accent)) border-box;
+  box-shadow: 0 0 14px color-mix(in oklab, var(--mc-glow) 22%, transparent);
+  color: var(--mc-glow);
   cursor: pointer;
+  transition:
+    transform 160ms ease,
+    box-shadow 200ms ease;
+}
+.mc-dock__ai:hover {
+  box-shadow: 0 0 18px color-mix(in oklab, var(--mc-glow) 35%, transparent);
 }
 .mc-dock__ai:active {
   transform: scale(0.92);

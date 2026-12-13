@@ -1001,6 +1001,7 @@
   "journey.compact.here": "Disponible",
   "journey.compact.hide": "Réduire",
   "journey.compact.show": "Voir le parcours",
+  "journey.compact.more": "Parcours",
   "journey.compact.since": "depuis le {date}",
   "journey.details": "Toutes les étapes",
   "journey.digital": "Numérique : {date}",
