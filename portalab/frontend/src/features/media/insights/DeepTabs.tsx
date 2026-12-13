@@ -312,27 +312,38 @@ export function PlaybackTab({ scope, category, period }: TabProps) {
         icon="smartphone"
         span="full"
       >
-        <DonutRings
-          caption={t(data.devices ? "media:deep.playsWord" : "media:deep.platforms")}
-          rings={[
-            ...(data.devices
-              ? [
+        <div className="deep-pair">
+          {data.devices ? (
+            <div>
+              <p className="deep-pair__title">{t("media:deep.players")}</p>
+              <DonutRings
+                caption={t("media:deep.players")}
+                rings={[
                   {
                     key: "players",
                     title: t("media:deep.players"),
                     slices: data.devices.map((d) => ({ key: d.name, value: d.count })),
                     label: (key: string) => key,
                   },
-                ]
-              : []),
-            {
-              key: "platforms",
-              title: t("media:deep.platforms"),
-              slices: data.platforms.map((d) => ({ key: d.name, value: d.count })),
-              label: (key: string) => key,
-            },
-          ]}
-        />
+                ]}
+              />
+            </div>
+          ) : null}
+          <div>
+            <p className="deep-pair__title">{t("media:deep.platforms")}</p>
+            <DonutRings
+              caption={t("media:deep.platforms")}
+              rings={[
+                {
+                  key: "platforms",
+                  title: t("media:deep.platforms"),
+                  slices: data.platforms.map((d) => ({ key: d.name, value: d.count })),
+                  label: (key: string) => key,
+                },
+              ]}
+            />
+          </div>
+        </div>
       </AdminSection>
     </AdminGrid>
   );

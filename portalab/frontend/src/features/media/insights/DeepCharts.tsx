@@ -727,8 +727,8 @@ function RingGlyph({ index }: { index: number }) {
 }
 
 /**
- * Issue 620: two breakdowns in one donut — an outer and an inner ring (players and platforms, this period and the
- * one before) rather than two donuts side by side. The same name wears the same color on both rings; a slice
+ * Issue 620: a donut of one ring, or of two — this period's breakdown outside, the previous period's inside —
+ * rather than two donuts side by side. The same name wears the same color on both rings; a slice
  * touched, hovered or chosen in the legend is told in the center (no floating tooltip over the figure). With
  * ``compare``, the rings are the same breakdown at two times: one legend, both figures in it, the inner ring
  * paler.
@@ -820,7 +820,7 @@ export function DonutRings({
         <span className="deep-rings__center" aria-live="polite">
           {focus && focusPart ? (
             <>
-              <small>{focus.title}</small>
+              {shown.length > 1 ? <small>{focus.title}</small> : null}
               <em>{nameOf(focus, focusPart.key)}</em>
               <strong>{format.number(focusPart.value)}</strong>
               <span>{percent(focusPart.value, totalOf(focus))}</span>

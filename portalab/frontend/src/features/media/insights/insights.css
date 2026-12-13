@@ -983,7 +983,23 @@
   background: color-mix(in oklab, var(--color-border) 30%, transparent);
 }
 
-/* playback, issue 620: two breakdowns in one donut — an outer and an inner ring, the touched slice told in the
+/* playback: players and platforms side by side */
+.deep-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: var(--space-5) var(--space-4);
+}
+
+.deep-pair__title {
+  margin: 0 0 var(--space-1);
+  color: var(--chart-1);
+  font-size: var(--font-size-xs);
+  letter-spacing: 0.16em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+/* playback, issue 620: this period over the previous one in one donut — an outer and an inner ring, the touched slice told in the
    center, a legend per ring (or one with both figures when the rings are two periods) */
 .deep-rings {
   display: grid;
