@@ -19,6 +19,7 @@ import {
 } from "../../media/listen/store";
 import { coverUrl, useRadio } from "../../media/radio/api";
 import { closeRadio, playRadio, stopRadio, useRadioPlayback } from "../../media/radio/store";
+import { Section } from "./kit";
 import { BottomSheet } from "./ui";
 import "./player.css";
 
@@ -443,26 +444,29 @@ export function RadioCard() {
   const track = radio.current;
   const cover = coverUrl(track);
   return (
-    <button
-      type="button"
-      className="mc-radio"
-      onClick={() => (playback.playing ? stopRadio() : playRadio(true))}
-      aria-label={`${t("media:center.player.radio")} — ${playback.playing ? t("media:listen.pause") : t("media:listen.play")}`}
-    >
-      <span className="mc-radio__cover">
-        {cover ? <img src={cover} alt="" /> : <Icon name="radio" size={24} />}
-      </span>
-      <span className="mc-item__text">
-        <small className="mc-radio__live">
-          <span className="mc-now__live" aria-hidden="true" />
-          {t("media:center.player.onAir", { station: radio.station ?? t("media:center.player.radio") })}
-        </small>
-        <strong className="mc-item__title">{track?.title ?? radio.tagline ?? ""}</strong>
-        {track?.artist ? <span className="mc-item__sub">{track.artist}</span> : null}
-      </span>
-      <span className="mc-radio__play" aria-hidden="true">
-        <Icon name={playback.loading ? "spinner" : playback.playing ? "pause" : "play"} size={22} />
-      </span>
-    </button>
+    // a row of its own, titled as the others (« Radio en direct »), the station on the card
+    <Section title={t("media:center.today.radio")} className="mc-radio-row">
+      <button
+        type="button"
+        className="mc-radio"
+        onClick={() => (playback.playing ? stopRadio() : playRadio(true))}
+        aria-label={`${t("media:center.player.radio")} — ${playback.playing ? t("media:listen.pause") : t("media:listen.play")}`}
+      >
+        <span className="mc-radio__cover">
+          {cover ? <img src={cover} alt="" /> : <Icon name="radio" size={24} />}
+        </span>
+        <span className="mc-item__text">
+          <small className="mc-radio__live">
+            <span className="mc-now__live" aria-hidden="true" />
+            {radio.station ?? t("media:center.player.radio")}
+          </small>
+          <strong className="mc-item__title">{track?.title ?? radio.tagline ?? ""}</strong>
+          {track?.artist ? <span className="mc-item__sub">{track.artist}</span> : null}
+        </span>
+        <span className="mc-radio__play" aria-hidden="true">
+          <Icon name={playback.loading ? "spinner" : playback.playing ? "pause" : "play"} size={22} />
+        </span>
+      </button>
+    </Section>
   );
 }

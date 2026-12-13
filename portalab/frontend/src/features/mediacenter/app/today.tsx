@@ -81,9 +81,6 @@ export function TodayView({ scrolled }: { scrolled: boolean }) {
         ) : null}
 
         {campaigns ? <LiveCampaign /> : null}
-        <RadioCard />
-        {/* issue 553: the live TV channels, as the radio */}
-        <LiveRow variant="app" />
         <QuickActions />
 
         <Section title={t("media:center.row.continue")} className="mc-today__resume">
@@ -96,6 +93,10 @@ export function TodayView({ scrolled }: { scrolled: boolean }) {
             progress={progress}
           />
         </Section>
+        {/* the live radio and TV, each a row, under where I stopped */}
+        <RadioCard />
+        {/* issue 553: the live TV channels, as the radio */}
+        <LiveRow variant="app" />
 
         <TodayQuests />
         <UpNext items={calendarItems} />

@@ -181,6 +181,42 @@
 .mc-live[data-variant="tv"] .mc-row__track > .live-card {
   inline-size: 22rem;
 }
+/* the phone app: smaller cards, about one and a half on a phone's width, the next channel showing */
+.mc-live[data-variant="app"] .mc-row__track > .live-card {
+  inline-size: min(62vw, 15rem);
+}
+.mc-live[data-variant="app"] .live-card__logo {
+  inset-block-start: 0.4rem;
+  inset-inline-start: 0.4rem;
+  gap: 0.3rem;
+  padding: 0.2rem 0.45rem 0.2rem 0.2rem;
+  font-size: 0.72rem;
+}
+.mc-live[data-variant="app"] .live-card__logo img {
+  inline-size: 1.3rem;
+  block-size: 1.3rem;
+}
+.mc-live[data-variant="app"] .live-card__on {
+  inset-block-start: 0.45rem;
+  inset-inline-end: 0.45rem;
+  padding: 0.1rem 0.4rem;
+  font-size: 0.6rem;
+}
+.mc-live[data-variant="app"] .live-card__body {
+  gap: 0.25rem;
+  padding: 0.55rem 0.7rem 0.7rem;
+}
+.mc-live[data-variant="app"] .live-card__title {
+  font-size: 0.95rem;
+}
+.mc-live[data-variant="app"] .live-card__sub,
+.mc-live[data-variant="app"] .live-card__next {
+  font-size: 0.78rem;
+}
+.mc-live[data-variant="app"] .live-card__times {
+  gap: 0.4rem;
+  font-size: 0.72rem;
+}
 .mc-live .live-card:focus-visible {
   outline: 3px solid var(--color-accent);
   outline-offset: 3px;

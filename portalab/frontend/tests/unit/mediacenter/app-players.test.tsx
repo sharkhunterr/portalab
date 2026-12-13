@@ -108,7 +108,11 @@ describe("the radio", () => {
       </>,
       "/app",
     );
-    fireEvent.click(await screen.findByRole("button", { name: /Radio — Play/ }));
+    // a row of its own, titled as the others, the station on its card
+    const row = await screen.findByRole("region", { name: "Live radio" });
+    expect(within(row).getByRole("heading", { name: "Live radio" })).toBeTruthy();
+    expect(within(row).getByText("SUB/WAVE")).toBeTruthy();
+    fireEvent.click(within(row).getByRole("button", { name: /Radio — Play/ }));
     const bar = await screen.findByRole("region", { name: "Radio" });
     expect(within(bar).getByText("Midnight City")).toBeTruthy();
     fireEvent.click(within(bar).getByRole("button", { name: /expand|open/i }));
