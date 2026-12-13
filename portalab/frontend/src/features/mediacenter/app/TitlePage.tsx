@@ -24,6 +24,7 @@ import { useJudge, useRecommendations, useVerdict, type Verdict } from "../../me
 import { embeddable, YouTubePlayer } from "../../news/YouTube";
 import { useMediaTickets } from "../../support/tickets/MediaTickets";
 import { CardView, Facts, Track, usePrimary } from "../shared";
+import { TitleBackdrop } from "./backdrop";
 import { TitleJourney } from "./journey";
 import { ReportSheet } from "./ReportSheet";
 import { Progress, useApp } from "./ui";
@@ -105,7 +106,9 @@ export function TitlePage({ scrolled }: { scrolled: boolean }) {
 
   const card = d as unknown as MediaCard;
   const poster = imageUrl(d.image_id);
-  const backdrop = meta ? metadataImage(meta.backdrop ?? meta.backdrops[0], "w1280") : null;
+  const backdrops = meta
+    ? [meta.backdrop, ...meta.backdrops].flatMap((ref) => metadataImage(ref, "w1280") ?? [])
+    : [];
   const hasEpisodes = d.kind === "series" || d.kind === "season";
   const people = meta?.people ?? [];
   const tabs: Tab[] = [
@@ -121,15 +124,11 @@ export function TitlePage({ scrolled }: { scrolled: boolean }) {
 
   return (
     <article className="mc-title" data-kind={d.kind} aria-labelledby="mc-title-name">
-      <div className="mc-title__backdrop" aria-hidden="true">
-        {backdrop || poster ? (
-          <img
-            src={backdrop ?? poster ?? ""}
-            alt=""
-            data-blur={(!backdrop && d.kind !== "episode") || undefined}
-          />
-        ) : null}
-      </div>
+      <TitleBackdrop
+        key={d.id}
+        images={backdrops.length ? backdrops : poster ? [poster] : []}
+        blur={!backdrops.length && d.kind !== "episode"}
+      />
       <div className="mc-title__bar" data-scrolled={scrolled || undefined}>
         <button type="button" className="mc-icon-button" aria-label={t("media:center.back")} onClick={back}>
           <Icon name="chevron-left" size={22} />

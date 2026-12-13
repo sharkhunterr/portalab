@@ -595,6 +595,26 @@
     mc-fade 600ms ease both,
     mc-drift 30s ease-in-out infinite alternate;
 }
+/* issue 620: a title's backdrops take turns, each fading in over the last */
+.mc-title__backdrop img {
+  position: absolute;
+  inset: 0;
+}
+.mc-title__backdrop img + img {
+  animation: mc-drift 30s ease-in-out infinite alternate;
+}
+.mc-title__backdrop[data-turns] img {
+  transition: opacity 1400ms ease;
+}
+/* the first one's fade-in must not hold its opacity, or it could not fade out */
+.mc-title__backdrop[data-turns] img:first-child {
+  animation:
+    mc-fade 600ms ease backwards,
+    mc-drift 30s ease-in-out infinite alternate;
+}
+.mc-title__backdrop[data-turns] img:not([data-active]) {
+  opacity: 0;
+}
 .mc-title__backdrop img[data-blur] {
   filter: blur(40px) saturate(1.4);
   transform: scale(1.2);
