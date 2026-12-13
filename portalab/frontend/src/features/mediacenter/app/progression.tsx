@@ -26,9 +26,8 @@ type Operations = components["schemas"]["OperationsOut"];
 type Value = "xp" | "coins";
 
 const PERIODS = [7, 30, 90, 365] as const;
-// the sources told each in a colour of its own (the chart's categorical hues, in their order); the others
-// together, one grey — named « Other sources » in the legend
-const TOP = 6;
+// each source wears its own colour, the portal's (``SOURCES``): the same in the columns, the share and the legend
+const KEPT = 6; // the sources the legend tells before « more »
 const VALUE_ICONS: Record<string, string> = { xp: "sparkles", coins: "coins", contribution: "handshake" };
 
 function useSources(value: Value, days: number) {
@@ -193,15 +192,7 @@ function Gains({ days }: { days: number }) {
   const label = (source: string) => t(`gamification:sources.${source}`);
   const sources = data?.sources ?? [];
   const order = sources.map((s) => s.source);
-  const top = order.slice(0, TOP);
-  const rest = sources.slice(TOP);
-  const restTotal = rest.reduce((sum, s) => sum + s.amount, 0);
-  const hue = (source: string) => {
-    const index = top.indexOf(source);
-    return index < 0 ? "var(--mc-rest)" : `var(--chart-${index + 1})`;
-  };
-  const restOf = (amounts: Record<string, number>) =>
-    Object.entries(amounts).reduce((sum, [key, value]) => (top.includes(key) ? sum : sum + value), 0);
+  const listed = open ? sources : sources.slice(0, KEPT);
   const buckets = useMemo<Bucket[]>(() => {
     const known = new Map((data?.days ?? []).map((d) => [d.day, d.amounts]));
     const daily = periodDays(days).map((day) => {
@@ -299,7 +290,7 @@ function Gains({ days }: { days: number }) {
                     .slice(0, 3)
                     .map((key) => (
                       <li key={key}>
-                        <i style={{ background: hue(key) }} aria-hidden="true" />
+                        <i style={{ background: color(key) }} aria-hidden="true" />
                         {label(key)} <b>{format.number(shown.amounts[key] ?? 0)}</b>
                       </li>
                     ))}
@@ -332,19 +323,14 @@ function Gains({ days }: { days: number }) {
                   data-empty={b.total ? undefined : true}
                   style={{ "--h": b.total / max } as CSSProperties}
                 >
-                  {top
+                  {order
                     .filter((key) => b.amounts[key])
                     .map((key) => (
                       <i
                         key={key}
-                        style={{ flexGrow: b.amounts[key], background: hue(key) } as CSSProperties}
+                        style={{ flexGrow: b.amounts[key], background: color(key) } as CSSProperties}
                       />
                     ))}
-                  {restOf(b.amounts) ? (
-                    <i
-                      style={{ flexGrow: restOf(b.amounts), background: "var(--mc-rest)" } as CSSProperties}
-                    />
-                  ) : null}
                 </span>
               ))}
             </div>
@@ -371,13 +357,12 @@ function Gains({ days }: { days: number }) {
 
             <h3 className="mc-gain__sub">{t("media:center.progress.sources")}</h3>
             <div className="mc-gain__share" aria-hidden="true">
-              {sources.slice(0, TOP).map((s) => (
-                <i key={s.source} style={{ flexGrow: s.amount, background: hue(s.source) }} />
+              {sources.map((s) => (
+                <i key={s.source} style={{ flexGrow: s.amount, background: color(s.source) }} />
               ))}
-              {restTotal ? <i style={{ flexGrow: restTotal, background: "var(--mc-rest)" }} /> : null}
             </div>
-            <ul className="mc-gain__sources">
-              {sources.slice(0, TOP).map((s) => (
+            <ul className="mc-gain__sources" id="mc-gain-sources">
+              {listed.map((s) => (
                 <SourceRow
                   key={s.source}
                   icon={SOURCES[s.source]?.icon ?? "sparkles"}
@@ -385,58 +370,23 @@ function Gains({ days }: { days: number }) {
                   amount={s.amount}
                   total={total}
                   most={sources[0]?.amount ?? 1}
-                  color={hue(s.source)}
+                  color={color(s.source)}
                 />
               ))}
-              {rest.length ? (
-                <li className="mc-gain__rest">
-                  <button
-                    type="button"
-                    aria-expanded={open}
-                    aria-controls="mc-gain-rest"
-                    onClick={() => setOpen(!open)}
-                  >
-                    <span
-                      className="mc-gain__dot"
-                      style={{ background: "var(--mc-rest)" }}
-                      aria-hidden="true"
-                    >
-                      <Icon name={open ? "chevron-up" : "chevron-down"} size={13} />
-                    </span>
-                    <span className="mc-gain__name">
-                      {t("media:center.progress.others", { count: rest.length })}
-                    </span>
-                    <span className="mc-gain__bar" aria-hidden="true">
-                      <span
-                        style={
-                          {
-                            "--w": restTotal / Math.max(1, sources[0]?.amount ?? 1),
-                            background: "var(--mc-rest)",
-                          } as CSSProperties
-                        }
-                      />
-                    </span>
-                    <strong>{format.number(restTotal)}</strong>
-                    <small>{format.percent(Math.round((restTotal / total) * 100) / 100)}</small>
-                  </button>
-                  {open ? (
-                    <ul id="mc-gain-rest" className="mc-gain__sources">
-                      {rest.map((s) => (
-                        <SourceRow
-                          key={s.source}
-                          icon={SOURCES[s.source]?.icon ?? "sparkles"}
-                          name={label(s.source)}
-                          amount={s.amount}
-                          total={total}
-                          most={sources[0]?.amount ?? 1}
-                          color="var(--mc-rest)"
-                        />
-                      ))}
-                    </ul>
-                  ) : null}
-                </li>
-              ) : null}
             </ul>
+            {sources.length > KEPT ? (
+              <button
+                type="button"
+                className="mc-link mc-gain__more"
+                aria-expanded={open}
+                aria-controls="mc-gain-sources"
+                onClick={() => setOpen(!open)}
+              >
+                {open
+                  ? t("media:center.progress.fewer")
+                  : t("media:center.progress.moreSources", { count: sources.length - KEPT })}
+              </button>
+            ) : null}
           </>
         )}
       </div>
