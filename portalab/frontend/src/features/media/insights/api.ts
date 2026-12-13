@@ -348,14 +348,32 @@ export function useResync() {
 /** Localized durations and amounts (Intl units: « 12 h », « 45 min », « 1,2 Md $ »). */
 export function useMeasures() {
   const { locale } = useLocaleContext();
-  const unit = (value: number, name: "hour" | "minute" | "day") =>
+  const unit = (
+    value: number,
+    name: "hour" | "minute" | "day" | "week" | "month" | "year",
+    display: "short" | "long" = "short",
+  ) =>
     new Intl.NumberFormat(locale, {
       style: "unit",
       unit: name,
-      unitDisplay: "short",
+      unitDisplay: display,
       maximumFractionDigits: 0,
     }).format(value);
   return {
+    unit,
+    /** Issue 620: a wait in the unit one would say it in (« 45 min », « 3 j », « 2 sem. », « 1 mois »), the
+     *  month and the year spelt out (« 1 m. » reads as a minute). */
+    wait: (hours: number) => {
+      if (hours < 1 / 60) return `< ${unit(1, "minute")}`;
+      const h = hours;
+      if (h < 1) return unit(Math.round(h * 60), "minute");
+      if (h < 48) return unit(Math.round(h), "hour");
+      const days = h / 24;
+      if (days < 14) return unit(Math.round(days), "day");
+      if (days < 30) return unit(Math.round(days / 7), "week");
+      if (days < 730) return unit(Math.round(days / 30.44), "month", "long");
+      return unit(Math.round(days / 365.25), "year", "long");
+    },
     duration: (seconds: number) => {
       if (seconds < 3600) return unit(Math.round(seconds / 60), "minute");
       const hours = seconds / 3600;

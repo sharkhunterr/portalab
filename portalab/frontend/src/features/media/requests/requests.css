@@ -309,7 +309,7 @@
 }
 .requests-acquisition__charts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
   gap: var(--space-4);
 }
 .requests-acquisition__charts figure {
@@ -320,34 +320,141 @@
   font-size: var(--font-size-sm);
   color: var(--color-text-muted);
 }
-.requests-moments {
+/* issue 620: the wait by moment — one row per moment, a dot per request on one wait scale, the median a line */
+.requests-acquisition__charts > figure {
+  min-inline-size: 0;
+}
+.requests-strips {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  gap: var(--space-2) var(--space-4);
+  gap: var(--space-3);
+}
+.requests-strips__hint,
+.requests-strips__tip {
   margin: 0;
-  padding: 0;
-  list-style: none;
+  font-size: var(--font-size-xs, 0.75rem);
+  color: var(--color-text-muted);
 }
-.requests-moments li {
+.requests-strips__tip {
+  min-block-size: 2.6em;
+  color: var(--color-text);
+}
+[data-moment="before"] {
+  --moment: var(--moment-before);
+}
+[data-moment="month"] {
+  --moment: var(--moment-month);
+}
+[data-moment="year"] {
+  --moment: var(--moment-year);
+}
+[data-moment="catalog"] {
+  --moment: var(--moment-catalog);
+}
+[data-moment="unknown"] {
+  --moment: var(--moment-unknown);
+}
+.requests-strips__row {
   display: grid;
-  grid-template-columns: auto 1fr auto auto;
+  gap: var(--space-1, 0.25rem);
+}
+.requests-strips__head {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
+  gap: 0.15rem var(--space-2);
+  font-size: var(--font-size-sm);
 }
-[data-moment="before"] > .requests-swatch {
-  background: var(--moment-before);
+.requests-strips__head > .requests-swatch {
+  background: var(--moment);
+  border-radius: 999px;
 }
-[data-moment="month"] > .requests-swatch {
-  background: var(--moment-month);
+.requests-strips__figures {
+  margin-inline-start: auto;
+  color: var(--color-text-muted);
 }
-[data-moment="year"] > .requests-swatch {
-  background: var(--moment-year);
+.requests-strips__figures strong {
+  color: var(--color-text);
 }
-[data-moment="catalog"] > .requests-swatch {
-  background: var(--moment-catalog);
+.requests-strips__track,
+.requests-strips__axis {
+  position: relative;
+  margin-inline: 0.5rem; /* a dot at either end stays whole */
 }
-[data-moment="unknown"] > .requests-swatch {
-  background: var(--moment-unknown);
+.requests-strips__track {
+  block-size: 1.9rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--color-text) 6%, transparent);
+}
+.requests-strips__grid,
+.requests-strips__median {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: var(--x);
+  inline-size: 1px;
+  background: color-mix(in oklab, var(--color-text) 12%, transparent);
+}
+.requests-strips__median {
+  inset-block: -0.2rem;
+  inline-size: 3px;
+  margin-inline-start: -1px;
+  border-radius: 2px;
+  background: var(--color-text);
+}
+.requests-strips__dot {
+  position: absolute;
+  inset-block-start: calc(50% + var(--lane) * 0.22rem);
+  inset-inline-start: var(--x);
+  inline-size: 0.7rem;
+  block-size: 0.7rem;
+  padding: 0;
+  border: 2px solid var(--color-surface, transparent);
+  border-radius: 999px;
+  background: var(--moment);
+  opacity: 0.85;
+  translate: -50% -50%;
+  cursor: pointer;
+  transition:
+    scale 120ms ease,
+    opacity 120ms ease;
+}
+/* a target bigger than the dot */
+.requests-strips__dot::before {
+  content: "";
+  position: absolute;
+  inset: -0.45rem;
+}
+.requests-strips__dot:hover,
+.requests-strips__dot:focus-visible,
+.requests-strips__dot[data-active] {
+  z-index: 1;
+  opacity: 1;
+  scale: 1.45;
+}
+.requests-strips__dot:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 1px;
+}
+.requests-strips__axis {
+  block-size: 1rem;
+  font-size: var(--font-size-xs, 0.75rem);
+  color: var(--color-text-muted);
+}
+.requests-strips__axis > span {
+  position: absolute;
+  inset-inline-start: var(--x);
+  translate: -50% 0;
+  white-space: nowrap;
+}
+.requests-strips__axis > span[data-edge="start"] {
+  translate: -0.5rem 0;
+}
+.requests-strips__axis > span[data-edge="end"] {
+  translate: calc(-100% + 0.5rem) 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .requests-strips__dot {
+    transition: none;
+  }
 }
 
 /* issue 222: the audience of my requests and the requesters' podiums */

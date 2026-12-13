@@ -941,6 +941,22 @@ button.mc-status__card:focus-visible {
   --kind-radio: var(--chart-7);
   --kind-game: var(--chart-8);
   --kind-other: var(--mc-muted);
+  /* the portal's requests tab: its groups of states, the moments one asked at (fixed order), its bars */
+  --req-available: var(--app-state-good);
+  --req-approved: var(--chart-1);
+  --req-pending: var(--app-state-partial);
+  --req-declined: var(--app-state-bad);
+  --req-bars: var(--chart-1);
+  --moment-before: var(--chart-1);
+  --moment-month: var(--chart-2);
+  --moment-year: var(--chart-3);
+  --moment-catalog: var(--chart-4);
+  --moment-unknown: var(--chart-other);
+  --admin-ok: var(--app-state-good);
+  --admin-warn: var(--app-state-partial);
+  --admin-bad: var(--app-state-bad);
+  --admin-info: var(--chart-1);
+  --admin-neutral: var(--mc-muted);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1.1rem;

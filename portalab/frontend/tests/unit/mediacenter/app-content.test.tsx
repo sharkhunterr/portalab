@@ -26,7 +26,13 @@ vi.mock("../../../src/shell/nav/NavigationProvider", async (importOriginal) => {
   };
 });
 
-import { AgendaView, ArticleView, NewsView } from "../../../src/features/mediacenter/app/content";
+import {
+  AgendaView,
+  ArticleView,
+  NewsView,
+  WikiPageView,
+  WikiView,
+} from "../../../src/features/mediacenter/app/content";
 import {
   FeedbackView,
   NewTicketView,
@@ -532,5 +538,43 @@ describe("my feedback", () => {
       path: "/api/v1/feedback",
       body: { form_key: "survey-2026", values: { mood: "Great" } },
     });
+  });
+});
+
+describe("the wiki", () => {
+  it("asks the pages and their titles in the member's language (the guide is translated)", async () => {
+    const { asked } = serve({
+      "/api/v1/wiki/tree": [
+        {
+          id: "p-1",
+          slug: "guide-membre",
+          title: "Portalab member guide",
+          status: "published",
+          children: [],
+        },
+      ],
+    });
+    mount([["/app/wiki", <WikiView key="w" scrolled={false} />]], "/app/wiki");
+    await screen.findByText("Portalab member guide");
+    const tree = asked.find((url) => url.pathname === "/api/v1/wiki/tree");
+    expect(tree?.searchParams.get("lang")).toBe("en");
+  });
+
+  it("reads a page in the member's language", async () => {
+    const { asked } = serve({
+      "/api/v1/wiki/pages/guide-membre": {
+        id: "p-1",
+        slug: "guide-membre",
+        title: "Portalab member guide",
+        html: "<p>Hello</p>",
+        updated_at: "2026-12-01T10:00:00Z",
+        breadcrumbs: [],
+      },
+      "/api/v1/wiki/tree": [],
+    });
+    mount([["/app/wiki/:slug", <WikiPageView key="p" scrolled={false} />]], "/app/wiki/guide-membre");
+    await screen.findByText("Hello");
+    const page = asked.find((url) => url.pathname === "/api/v1/wiki/pages/guide-membre");
+    expect(page?.searchParams.get("lang")).toBe("en");
   });
 });

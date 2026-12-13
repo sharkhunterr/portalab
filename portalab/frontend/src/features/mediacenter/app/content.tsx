@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router";
 import { Icon } from "../../../design-system/components/Icon";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
+import { useLocaleContext } from "../../../i18n/provider/I18nProvider";
 import { type CalendarItem, useCalendar, useReminderActions, useReminders } from "../../calendar/api";
 import { CATEGORY_ICONS, categoryOf } from "../../calendar/MonthGrid";
 import { type CampaignListItem, useCampaign, useCampaigns } from "../../campaigns/api";
@@ -626,7 +627,7 @@ function findNode(nodes: TreeNode[], slug: string): TreeNode | null {
 export function WikiView({ scrolled }: { scrolled: boolean }) {
   const t = useT();
   const navigate = useNavigate();
-  const tree = useTree();
+  const tree = useTree(useLocaleContext().language); // the titles in the member's language
   const [query, setQuery] = useState("");
   const nodes = (tree.data ?? []).filter((node) => node.status !== "deleted");
   const needle = query.trim().toLowerCase();
@@ -728,8 +729,9 @@ export function WikiPageView({ scrolled }: { scrolled: boolean }) {
   const format = useFormat();
   const navigate = useNavigate();
   const { slug = "" } = useParams();
-  const page = usePage(slug);
-  const tree = useTree();
+  const { language } = useLocaleContext();
+  const page = usePage(slug, language); // the page in the member's language, where it is translated
+  const tree = useTree(language);
   const data = page.data;
   const node = findNode(tree.data ?? [], data?.slug ?? slug);
   const children = node?.children ?? [];
