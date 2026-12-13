@@ -47,6 +47,7 @@ import { LibraryView } from "./LibraryView";
 import { LiveRow } from "./live";
 import { MediaTabs, RequestsView } from "./mediaTabs";
 import { ProfileView } from "./ProfileView";
+import { PersonScreen } from "./person";
 import { AchievementsView, CardsView, GamesView, PlayView, ProgressionView, QuestsView } from "./play";
 import { FullPlayer, NowPlaying, PLAYING, RadioCard } from "./players";
 import { SearchView } from "./SearchView";
@@ -85,7 +86,15 @@ const TABS: Tab[] = [
     key: "media",
     path: "/app/media",
     icon: "film",
-    owns: ["/app/media", "/app/discover", "/app/library", "/app/requests", "/app/title", "/app/search"],
+    owns: [
+      "/app/media",
+      "/app/discover",
+      "/app/library",
+      "/app/requests",
+      "/app/title",
+      "/app/search",
+      "/app/person",
+    ],
   },
   {
     key: "community",
@@ -195,6 +204,7 @@ export function AppShell() {
           <Route path="requests" element={<RequestsView {...s} />} />
           <Route path="search" element={<SearchView {...s} />} />
           <Route path="title/:id" element={<TitlePage {...s} />} />
+          <Route path="person/:name" element={<PersonScreen {...s} />} />
           <Route path="notifications" element={<NotificationsView {...s} />} />
           <Route path="news" element={<NewsView {...s} />} />
           <Route path="news/:slug" element={<ArticleView {...s} />} />

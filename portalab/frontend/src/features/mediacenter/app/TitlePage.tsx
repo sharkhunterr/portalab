@@ -9,7 +9,6 @@ import { useT } from "../../../i18n/hooks/useT";
 import {
   imageUrl,
   type MediaCard,
-  personPath,
   useMediaDetail,
   useRequestActions,
   useSection,
@@ -26,6 +25,7 @@ import { useMediaTickets } from "../../support/tickets/MediaTickets";
 import { CardView, Facts, Track, usePrimary } from "../shared";
 import { TitleBackdrop } from "./backdrop";
 import { TitleJourney } from "./journey";
+import { appPersonPath } from "./person";
 import { ReportSheet } from "./ReportSheet";
 import { Progress, useApp } from "./ui";
 
@@ -579,18 +579,28 @@ function About({
   const t = useT();
   const format = useFormat();
   const [more, setMore] = useState(false);
-  const rows: [string, string][] = [];
-  const add = (key: string, value: string | null | undefined) => {
+  const rows: [string, ReactNode][] = [];
+  const add = (key: string, value: ReactNode) => {
     if (value) rows.push([t(`media:center.about.${key}`), value]);
   };
+  // issue 620: an author, a narrator — their page in the app
+  const people = (names: string[] | undefined) =>
+    names?.length
+      ? names.map((name, index) => (
+          <span key={name}>
+            {index ? ", " : null}
+            <PersonLink name={name} />
+          </span>
+        ))
+      : null;
   const released = meta?.release_date ?? info.released;
   if (released) {
     const date = new Date(released);
     add("released", Number.isNaN(date.getTime()) ? released : format.date(date));
   }
   if (meta?.runtime_min) add("runtime", duration(meta.runtime_min));
-  add("authors", info.authors?.join(", "));
-  add("narrators", info.narrators?.join(", "));
+  add("authors", people(info.authors));
+  add("narrators", people(info.narrators));
   add("publisher", info.publisher);
   add("series", info.series);
   add("platform", info.platform);
@@ -662,7 +672,7 @@ function Cast({
               key={`${person.name}-${person.role ?? ""}`}
               type="button"
               className="mc-person"
-              onClick={() => navigate(personPath(person.name))}
+              onClick={() => navigate(appPersonPath(person.name), { viewTransition: true })}
             >
               <span className="mc-person__face">
                 {person.image ? (
@@ -682,12 +692,28 @@ function Cast({
           {crew.map((person) => (
             <div key={`${person.name}-${person.role ?? ""}`}>
               <dt>{person.role ?? t("media:center.about.crew")}</dt>
-              <dd>{person.name}</dd>
+              <dd>
+                <PersonLink name={person.name} />
+              </dd>
             </div>
           ))}
         </dl>
       ) : null}
     </div>
+  );
+}
+
+/** A name that opens the person's page in the app. */
+function PersonLink({ name }: { name: string }) {
+  const navigate = useNavigate();
+  return (
+    <button
+      type="button"
+      className="mc-link mc-personlink"
+      onClick={() => navigate(appPersonPath(name), { viewTransition: true })}
+    >
+      {name}
+    </button>
   );
 }
 

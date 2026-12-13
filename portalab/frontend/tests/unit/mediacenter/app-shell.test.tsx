@@ -83,6 +83,9 @@ describe("the portal's addresses in the app", () => {
     expect(appPath("/media/abc-123")).toBe("/app/title/abc-123");
     expect(appPath("/media/requests")).toBe("/app/requests");
     expect(appPath("/media/watch-parties")).toBeNull();
+    // issue 620: a person's page, in the app
+    expect(appPath("/media/people/Tom%20Hanks")).toBe("/app/person/Tom%20Hanks");
+    expect(appPath("/media/people")).toBeNull();
     expect(appPath("/news/big-update?lang=fr")).toBe("/app/news/big-update?lang=fr");
     expect(appPath("/news/editions/e-1")).toBeNull();
     expect(appPath("/support/tickets/t-9")).toBe("/app/support/t-9");

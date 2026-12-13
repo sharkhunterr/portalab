@@ -26,6 +26,7 @@ const RULES: Rule[] = [
   [/^\/media\/requests\/?$/, () => "/app/requests"],
   [/^\/media\/insights\/?$/, () => "/app/me/stats"],
   [/^\/statistics\/me\/?$/, () => "/app/me/stats"],
+  [/^\/media\/people\/([^/?#]+)\/?$/, (m) => `/app/person/${m[1]}`], // issue 620: a person's page
   [/^\/media\/([^/?#]+)\/?$/, (m) => (MEDIA_WORDS.has(m[1] ?? "") ? "" : `/app/title/${m[1]}`)],
   [/^\/notifications\/?$/, () => "/app/notifications"],
   [/^\/news\/?$/, () => "/app/news"],

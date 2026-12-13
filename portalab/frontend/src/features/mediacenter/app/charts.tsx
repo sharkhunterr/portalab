@@ -272,7 +272,7 @@ function OutsideCard({ item, onOpen }: { item: ChartItem; onOpen: () => void }) 
 
 /** A title the library lacks: what it is, then asking for it — a book or a game of the team, in one gesture;
  * a film or a series on its page (seasons, quality, the request service's own choices). */
-function AskSheet({ item, onClose }: { item: ChartItem; onClose: () => void }) {
+export function AskSheet({ item, onClose }: { item: ChartItem; onClose: () => void }) {
   const t = useT();
   const format = useFormat();
   const go = useGo();
