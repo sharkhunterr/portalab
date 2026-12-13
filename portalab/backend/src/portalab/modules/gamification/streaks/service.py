@@ -21,6 +21,8 @@ from portalab.modules.gamification.models import StreakDay
 
 MAX_DAYS = 366
 RECENT = 14  # the days a streak's page draws, today last
+PERIOD_MAX = 1830  # issue 620: the longest period a streak's history covers (five years)
+_EARLIEST = date(2000, 1, 1)  # no streak day predates it; the floor keeps date arithmetic in range
 
 
 class Tier(BaseModel):
@@ -201,6 +203,125 @@ class Streaks:
             "best": best,
             "last_day": max(days) if days else None,
             "recent": recent,
+        }
+
+    def span(self, start: date | None, end: date, at: datetime) -> tuple[date, date]:
+        """Issue 620: a period as a streak's history reads it — never past today, at most five years (with
+        no start: the five years before its end, narrowed to the first day counted by the caller)."""
+        end = max(min(end, self._day(at)), _EARLIEST)  # a year-1 date would overflow the look-back
+        if start is None:
+            start = end - timedelta(days=PERIOD_MAX - 1)
+        start = min(max(start, end - timedelta(days=PERIOD_MAX - 1)), end)
+        return start, end
+
+    async def _period_days(
+        self, start: date, end: date, users: Sequence[UUID] | None = None
+    ) -> dict[UUID, dict[date, bool]]:
+        """The counted days up to ``end``, from far enough before ``start`` to know its streak then."""
+        query = select(StreakDay.user_id, StreakDay.day, StreakDay.frozen).where(
+            StreakDay.day <= end, StreakDay.day > start - timedelta(days=PERIOD_MAX)
+        )
+        if users is not None:
+            query = query.where(StreakDay.user_id.in_(users))
+        out: dict[UUID, dict[date, bool]] = {}
+        async with self.database.session() as session:
+            for user, day, frozen in (await session.execute(query)).all():
+                out.setdefault(user, {})[day] = bool(frozen)
+        return out
+
+    def history(self, days: dict[date, bool], start: date, end: date, today: date) -> dict[str, Any]:
+        """Issue 620: a streak over a period, day by day — counted (a freeze's or not), missed or today still
+        to come, and the streak's length that day — with what the period tells: the days counted and frozen,
+        the longest streak reached, the streaks begun and broken, their average length, the days a bonus
+        applied and the best multiplier reached, the counted days by weekday (Monday first)."""
+        config = self.settings()
+        first_tier = min((t.days for t in config.tiers), default=None)
+        length = 0
+        while start - timedelta(days=length + 1) in days:
+            length += 1
+        alive = length > 0
+        out: list[dict[str, Any]] = []
+        counted = frozen = missed = longest = runs = breaks = bonus = 0
+        ended: list[int] = []
+        weekdays = [0] * 7
+        day = start
+        while day <= end:
+            if day in days:
+                if not alive:
+                    runs, length = runs + 1, 0
+                length, alive = length + 1, True
+                counted += 1
+                frozen += int(days[day])
+                if not days[day]:
+                    weekdays[day.isoweekday() - 1] += 1
+                longest = max(longest, length)
+                bonus += int(first_tier is not None and length >= first_tier)
+                out.append({"day": day, "state": "frozen" if days[day] else "done", "length": length})
+            elif day == today:
+                out.append({"day": day, "state": "pending", "length": 0})  # the streak may still go on
+            else:
+                missed += 1
+                if alive:
+                    breaks += 1
+                    ended.append(length)
+                length, alive = 0, False
+                out.append({"day": day, "state": "missed", "length": 0})
+            day += timedelta(days=1)
+        lengths = ended + ([length] if alive else [])
+        return {
+            "enabled": config.enabled,
+            "start": start,
+            "end": end,
+            "days": out,
+            "counted": counted,
+            "frozen": frozen,
+            "missed": missed,
+            "longest": longest,
+            "runs": runs,
+            "breaks": breaks,
+            "average": round(sum(lengths) / len(lengths), 1) if lengths else 0.0,
+            "bonus_days": bonus,
+            "best_multiplier": multiplier_for(config, longest),
+            "weekdays": weekdays,
+            "current": length if alive else 0,
+        }
+
+    async def period(self, user: UUID, start: date | None, end: date, at: datetime) -> dict[str, Any]:
+        """Issue 620: the member's streak over a period (its history) — with no start, from its first day."""
+        since, end = self.span(start, end, at)
+        days = (await self._period_days(since, end, [user])).get(user, {})
+        if start is None:
+            since = max(since, min((d for d in days if d >= since), default=end))
+        return self.history(days, since, end, self._day(at))
+
+    async def period_board(self, start: date | None, end: date, at: datetime) -> dict[str, Any]:
+        """Issue 620: for the administrators, every member's streak over a period (the longest first) and,
+        day by day, how many members kept theirs — with no start, from the first day anyone's counted."""
+        since, end = self.span(start, end, at)
+        today = self._day(at)
+        everyone = await self._period_days(since, end)
+        if start is None:
+            counted = (d for days in everyone.values() for d in days if d >= since)
+            since = max(since, min(counted, default=end))
+        start = since
+        members: list[tuple[UUID, dict[str, Any]]] = []
+        daily: dict[date, int] = {}
+        for user, days in everyone.items():
+            history = self.history(days, start, end, today)
+            if not history["counted"]:
+                continue
+            for entry in history["days"]:
+                if entry["state"] in ("done", "frozen"):
+                    daily[entry["day"]] = daily.get(entry["day"], 0) + 1
+            members.append((user, {k: v for k, v in history.items() if k not in ("days", "weekdays")}))
+        members.sort(key=lambda m: (-m[1]["longest"], -m[1]["counted"]))
+        span = [start + timedelta(days=n) for n in range((end - start).days + 1)]
+        return {
+            "enabled": self.settings().enabled,
+            "start": start,
+            "end": end,
+            "members": members,
+            "days": [{"day": day, "members": daily.get(day, 0)} for day in span],
         }
 
     async def current(self, user: UUID, at: datetime) -> dict[str, Any]:

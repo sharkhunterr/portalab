@@ -193,7 +193,7 @@ export function StatsView({ scrolled }: { scrolled: boolean }) {
               />
             ) : null}
             <Records data={data} />
-            <StatsStreaks server={scope === "all" && Boolean(data.manager)} />
+            <StatsStreaks server={scope === "all" && Boolean(data.manager)} period={data.period} />
             {data.box_office?.films ? <BoxOffice data={data.box_office} /> : null}
             {data.requests?.total ? <Requests data={data.requests} /> : null}
             {data.members?.length ? <Members rows={data.members} /> : null}

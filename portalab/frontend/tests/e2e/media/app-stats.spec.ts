@@ -32,14 +32,50 @@ const STREAK = {
     state: i === 13 ? "pending" : i === 9 ? "frozen" : i < 4 || i === 6 ? "missed" : "done",
   })),
 };
-const BOARD = insights.members.slice(0, 6).map((m, i) => ({
-  ...STREAK,
-  user_id: m.user_id,
-  name: m.name,
-  days: 12 - i * 2,
-  best: 15 - i,
-  recent: [],
-}));
+// the month of the statistics, day by day: a 9-day streak, a freeze, a break, then today's 6 days
+const MONTH = Array.from({ length: 30 }, (_, i) =>
+  new Date(Date.UTC(2026, 10, 14 + i)).toISOString().slice(0, 10),
+);
+const STATES = MONTH.map((_, i) =>
+  i === 29 ? "pending" : i === 5 ? "frozen" : (i >= 2 && i <= 10) || (i >= 23 && i <= 28) ? "done" : "missed",
+);
+let run = 0;
+const PERIOD_DAYS = MONTH.map((day, i) => {
+  const state = STATES[i] as string;
+  run = state === "done" || state === "frozen" ? run + 1 : 0;
+  return { day, state, length: run };
+});
+const PERIOD = {
+  enabled: true,
+  start: MONTH[0],
+  end: MONTH[29],
+  days: PERIOD_DAYS,
+  counted: 15,
+  frozen: 1,
+  missed: 14,
+  longest: 9,
+  runs: 2,
+  breaks: 1,
+  average: 7.5,
+  bonus_days: 11,
+  best_multiplier: 1.25,
+  weekdays: [3, 2, 2, 2, 2, 2, 1],
+  current: 6,
+};
+const BOARD = {
+  enabled: true,
+  start: MONTH[0],
+  end: MONTH[29],
+  members: insights.members.slice(0, 6).map((m, i) => ({
+    ...PERIOD,
+    user_id: m.user_id,
+    name: m.name,
+    longest: 14 - i * 2,
+    counted: 20 - i,
+    current: i % 2 ? 0 : 5 - i,
+  })),
+  days: MONTH.map((day, i) => ({ day, members: (i * 7) % 6 })),
+};
 
 async function openStats(page: Page, width: number, scope = "all") {
   await page.setViewportSize({ width, height: 852 });
@@ -57,7 +93,10 @@ async function openStats(page: Page, width: number, scope = "all") {
     return route.fulfill({ json: insights });
   });
   await page.route("**/api/v1/me/streak", (route) => route.fulfill({ json: STREAK }));
-  await page.route("**/api/v1/admin/gamification/streaks**", (route) => route.fulfill({ json: BOARD }));
+  await page.route("**/api/v1/me/streak/period**", (route) => route.fulfill({ json: PERIOD }));
+  await page.route("**/api/v1/admin/gamification/streaks/period**", (route) =>
+    route.fulfill({ json: BOARD }),
+  );
   await signIn(page);
   await page.goto(`/app/me/stats?scope=${scope}`);
   await expect(page.getByRole("heading", { name: "Members" })).toBeVisible();
@@ -103,18 +142,20 @@ test("the course of the month: by member, in plays, in the app's palette", async
   expect(scan.violations.map((v) => v.id)).toEqual([]);
 });
 
-test("the play streak: mine as fourteen days and a road, the server's beside their records", async ({
-  page,
-}) => {
+test("the play streak over the period: mine day by day, the server's members", async ({ page }) => {
   await openStats(page, 360, "me");
-  const mine = page.getByRole("region", { name: "Streak progress" });
+  const mine = page.getByRole("region", { name: "Play streak" });
   await expect(mine.getByText("6 days in a row")).toBeVisible();
-  await expect(mine.locator(".mc-streak__days ol > li")).toHaveCount(14);
+  await expect(mine.getByText("longest streak")).toBeVisible();
+  await expect(mine.locator(".mc-streak__columns button")).toHaveCount(30); // its length, day by day
+  await expect(mine.locator(".mc-streak__weeks > span")).toHaveCount(30); // the calendar
+  await expect(mine.locator(".mc-streak__weekdays li")).toHaveCount(7);
   await expect(mine.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "6");
   await expectNoOverflow(page, "app-stats-streak@360");
 
   await page.goto("/app/me/stats?scope=all");
   const server = page.getByRole("region", { name: "Streaks going on" });
-  await expect(server.locator("li")).toHaveCount(BOARD.length);
+  await expect(server.locator(".mc-streak__board > li")).toHaveCount(BOARD.members.length);
+  await expect(server.locator(".mc-streak__columns button")).toHaveCount(30);
   await expectNoOverflow(page, "app-stats-streaks@360");
 });

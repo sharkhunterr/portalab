@@ -363,3 +363,72 @@ async def test_a_streak_tells_its_days_its_record_and_its_road(gm: GamHarness, c
     mine = (await client.get("/api/v1/me/streak")).json()
     assert {"tiers", "best", "today", "recent"} <= set(mine)
     assert (await client.get("/api/v1/admin/gamification/streaks")).status_code == 403
+
+
+async def test_a_streak_over_a_period(gm: GamHarness, client: AsyncClient) -> None:
+    """Issue 620: a streak over the statistics' period, day by day (its length each day), with what the
+    period tells — days counted and missed, the longest streak, those begun and broken, the bonus days —; a
+    period begun inside a streak continues it; the administrators see every member's, and only they do."""
+    gm.module.config = replace(gm.module.config, streak=STREAK)
+    await gm.rule("played", RULE)
+    ursula, ulrich = gm.people["ursula"], gm.people["ulrich"]
+    start = gm.clock.now() + timedelta(hours=1)
+    for day in (0, 1, 2, 3, 4, 7, 8):  # five days, two missed, then two days again
+        await gm.emit(ursula, at=start + timedelta(days=day))
+    await gm.emit(ulrich, at=start + timedelta(days=0))
+    await gm.emit(ulrich, at=start + timedelta(days=9))
+    now = start + timedelta(days=9)  # Ursula has not played yet today
+    day = gm.module.streaks._day
+    first, today = day(start), day(now)
+
+    later = today + timedelta(days=30)
+    history = await gm.module.streaks.period(ursula, first - timedelta(days=2), later, now)
+    assert history["start"] == first - timedelta(days=2) and history["end"] == today  # never past today
+    assert [(d["state"], d["length"]) for d in history["days"]] == [
+        ("missed", 0),
+        ("missed", 0),
+        ("done", 1),
+        ("done", 2),
+        ("done", 3),
+        ("done", 4),
+        ("done", 5),
+        ("missed", 0),
+        ("missed", 0),
+        ("done", 1),
+        ("done", 2),
+        ("pending", 0),
+    ]
+    figures = {k: history[k] for k in ("counted", "missed", "longest", "runs", "breaks", "average")}
+    assert figures == {"counted": 7, "missed": 4, "longest": 5, "runs": 2, "breaks": 1, "average": 3.5}
+    assert (history["bonus_days"], history["best_multiplier"], history["current"]) == (5, 2.0, 2)
+    assert sum(history["weekdays"]) == 7
+
+    # begun inside the first streak: its length goes on, and it was not begun in the period
+    inside = await gm.module.streaks.period(ursula, first + timedelta(days=2), today, now)
+    assert [d["length"] for d in inside["days"]][:3] == [3, 4, 5]
+    assert (inside["runs"], inside["longest"]) == (1, 5)
+
+    gm.clock.set(now)  # the endpoints read today from the portal's clock
+    await login(client, "ursula")
+    query = {"start": str(today), "end": str(first)}  # the wrong way round: put right
+    mine = (await client.get("/api/v1/me/streak/period", params=query)).json()
+    assert mine["start"] == str(first) and mine["longest"] == 5 and len(mine["days"]) == 10
+    assert (await client.get("/api/v1/admin/gamification/streaks/period", params=query)).status_code == 403
+    # « all time »: no start — from the first day counted, not years of empty days
+    ever = (await client.get("/api/v1/me/streak/period", params={"end": str(today)})).json()
+    assert ever["start"] == str(first) and ever["counted"] == 7
+    # a nonsense date stays a request, not a server error
+    ancient = await client.get(
+        "/api/v1/me/streak/period", params={"start": "0001-01-01", "end": "0001-01-02"}
+    )
+    assert ancient.status_code == 200 and ancient.json()["counted"] == 0
+
+    await login(client, "boss")
+    board = (await client.get("/api/v1/admin/gamification/streaks/period", params=query)).json()
+    assert [(m["user_id"], m["longest"], m["counted"]) for m in board["members"]] == [
+        (str(ursula), 5, 7),
+        (str(ulrich), 1, 2),
+    ]
+    assert all(m["name"] for m in board["members"])
+    daily = {d["day"]: d["members"] for d in board["days"]}
+    assert (daily[str(first)], daily[str(first + timedelta(days=5))], daily[str(today)]) == (2, 0, 1)

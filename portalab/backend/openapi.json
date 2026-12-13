@@ -15816,6 +15816,99 @@
         "title": "MemberStreakOut",
         "type": "object"
       },
+      "MemberStreakPeriodOut": {
+        "properties": {
+          "average": {
+            "default": 0.0,
+            "title": "Average",
+            "type": "number"
+          },
+          "best_multiplier": {
+            "default": 1.0,
+            "title": "Best Multiplier",
+            "type": "number"
+          },
+          "bonus_days": {
+            "default": 0,
+            "title": "Bonus Days",
+            "type": "integer"
+          },
+          "breaks": {
+            "default": 0,
+            "title": "Breaks",
+            "type": "integer"
+          },
+          "counted": {
+            "default": 0,
+            "title": "Counted",
+            "type": "integer"
+          },
+          "current": {
+            "default": 0,
+            "title": "Current",
+            "type": "integer"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "end": {
+            "format": "date",
+            "title": "End",
+            "type": "string"
+          },
+          "frozen": {
+            "default": 0,
+            "title": "Frozen",
+            "type": "integer"
+          },
+          "longest": {
+            "default": 0,
+            "title": "Longest",
+            "type": "integer"
+          },
+          "missed": {
+            "default": 0,
+            "title": "Missed",
+            "type": "integer"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "runs": {
+            "default": 0,
+            "title": "Runs",
+            "type": "integer"
+          },
+          "start": {
+            "format": "date",
+            "title": "Start",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "enabled",
+          "start",
+          "end",
+          "user_id",
+          "name"
+        ],
+        "title": "MemberStreakPeriodOut",
+        "type": "object"
+      },
       "MembersDetailOut": {
         "properties": {
           "members": {
@@ -16195,6 +16288,97 @@
           "next"
         ],
         "title": "MyStreakOut",
+        "type": "object"
+      },
+      "MyStreakPeriodOut": {
+        "properties": {
+          "average": {
+            "default": 0.0,
+            "title": "Average",
+            "type": "number"
+          },
+          "best_multiplier": {
+            "default": 1.0,
+            "title": "Best Multiplier",
+            "type": "number"
+          },
+          "bonus_days": {
+            "default": 0,
+            "title": "Bonus Days",
+            "type": "integer"
+          },
+          "breaks": {
+            "default": 0,
+            "title": "Breaks",
+            "type": "integer"
+          },
+          "counted": {
+            "default": 0,
+            "title": "Counted",
+            "type": "integer"
+          },
+          "current": {
+            "default": 0,
+            "title": "Current",
+            "type": "integer"
+          },
+          "days": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/StreakPeriodDayOut"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "end": {
+            "format": "date",
+            "title": "End",
+            "type": "string"
+          },
+          "frozen": {
+            "default": 0,
+            "title": "Frozen",
+            "type": "integer"
+          },
+          "longest": {
+            "default": 0,
+            "title": "Longest",
+            "type": "integer"
+          },
+          "missed": {
+            "default": 0,
+            "title": "Missed",
+            "type": "integer"
+          },
+          "runs": {
+            "default": 0,
+            "title": "Runs",
+            "type": "integer"
+          },
+          "start": {
+            "format": "date",
+            "title": "Start",
+            "type": "string"
+          },
+          "weekdays": {
+            "default": [],
+            "items": {
+              "type": "integer"
+            },
+            "title": "Weekdays",
+            "type": "array"
+          }
+        },
+        "required": [
+          "enabled",
+          "start",
+          "end"
+        ],
+        "title": "MyStreakPeriodOut",
         "type": "object"
       },
       "MyTermsOut": {
@@ -23556,6 +23740,66 @@
         "title": "SeenIn",
         "type": "object"
       },
+      "ServerStreakDayOut": {
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "members": {
+            "title": "Members",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "day",
+          "members"
+        ],
+        "title": "ServerStreakDayOut",
+        "type": "object"
+      },
+      "ServerStreakPeriodOut": {
+        "properties": {
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/ServerStreakDayOut"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "end": {
+            "format": "date",
+            "title": "End",
+            "type": "string"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/MemberStreakPeriodOut"
+            },
+            "title": "Members",
+            "type": "array"
+          },
+          "start": {
+            "format": "date",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "enabled",
+          "start",
+          "end",
+          "members",
+          "days"
+        ],
+        "title": "ServerStreakPeriodOut",
+        "type": "object"
+      },
       "ServiceIn": {
         "additionalProperties": false,
         "properties": {
@@ -25325,6 +25569,36 @@
           "multiplier"
         ],
         "title": "StreakNextOut",
+        "type": "object"
+      },
+      "StreakPeriodDayOut": {
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "length": {
+            "title": "Length",
+            "type": "integer"
+          },
+          "state": {
+            "enum": [
+              "done",
+              "frozen",
+              "missed",
+              "pending"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "state",
+          "length"
+        ],
+        "title": "StreakPeriodDayOut",
         "type": "object"
       },
       "StreamMarkerOut": {
@@ -36337,6 +36611,79 @@
           }
         },
         "summary": "Member Streaks",
+        "tags": [
+          "gamification-admin"
+        ]
+      }
+    },
+    "/api/v1/admin/gamification/streaks/period": {
+      "get": {
+        "description": "Issue 620: every member's streak over a period \u2014 the longest first \u2014 and how many kept theirs each\nday.",
+        "operationId": "member_streaks_period_api_v1_admin_gamification_streaks_period_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "end",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "End",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerStreakPeriodOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Member Streaks Period",
         "tags": [
           "gamification-admin"
         ]
@@ -59003,6 +59350,67 @@
           }
         },
         "summary": "My Streak",
+        "tags": [
+          "gamification-admin"
+        ]
+      }
+    },
+    "/api/v1/me/streak/period": {
+      "get": {
+        "description": "Issue 620: the member's streak over a period (the statistics' period), day by day, with its figures \u2014\nwith no start (\u00ab all time \u00bb), from its first day counted.",
+        "operationId": "my_streak_period_api_v1_me_streak_period_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "end",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "End",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyStreakPeriodOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "My Streak Period",
         "tags": [
           "gamification-admin"
         ]

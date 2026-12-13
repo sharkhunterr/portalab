@@ -353,6 +353,87 @@ async def my_streak(principal: Me, module: Module) -> MyStreakOut:
     )
 
 
+class StreakPeriodDayOut(BaseModel):
+    day: date
+    state: Literal["done", "frozen", "missed", "pending"]
+    length: int  # the streak's length that day (0: none)
+
+
+class StreakPeriodFigures(BaseModel):
+    enabled: bool
+    start: date
+    end: date
+    counted: int = 0  # days counted (a freeze's included)
+    frozen: int = 0
+    missed: int = 0
+    longest: int = 0  # the longest streak reached over the period
+    runs: int = 0  # streaks begun in the period
+    breaks: int = 0  # streaks that ended in the period
+    average: float = 0.0  # the average length of the period's streaks
+    bonus_days: int = 0  # days a tier's multiplier applied
+    best_multiplier: float = 1.0
+    current: int = 0  # the streak at the period's end
+
+
+class MyStreakPeriodOut(StreakPeriodFigures):
+    days: list[StreakPeriodDayOut] = []
+    weekdays: list[int] = []  # counted days by weekday, Monday first
+
+
+class MemberStreakPeriodOut(StreakPeriodFigures):
+    user_id: UUID
+    name: str | None
+
+
+class ServerStreakDayOut(BaseModel):
+    day: date
+    members: int  # members whose day counted
+
+
+class ServerStreakPeriodOut(BaseModel):
+    enabled: bool
+    start: date
+    end: date
+    members: list[MemberStreakPeriodOut]
+    days: list[ServerStreakDayOut]
+
+
+@router.get("/me/streak/period", response_model=MyStreakPeriodOut)
+async def my_streak_period(
+    principal: Me, module: Module, end: date, start: date | None = None
+) -> MyStreakPeriodOut:
+    """Issue 620: the member's streak over a period (the statistics' period), day by day, with its figures —
+    with no start (« all time »), from its first day counted."""
+    if start is not None and end < start:
+        start, end = end, start
+    state = await module.streaks.period(_me(principal), start, end, utc_now(module.clock))
+    return MyStreakPeriodOut.model_validate(state)
+
+
+@router.get("/admin/gamification/streaks/period", response_model=ServerStreakPeriodOut)
+async def member_streaks_period(
+    _: Manager,
+    module: Module,
+    end: date,
+    start: date | None = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 10,
+) -> ServerStreakPeriodOut:
+    """Issue 620: every member's streak over a period — the longest first — and how many kept theirs each
+    day."""
+    if start is not None and end < start:
+        start, end = end, start
+    board = await module.streaks.period_board(start, end, utc_now(module.clock))
+    members: list[MemberStreakPeriodOut] = []
+    for user_id, figures in board["members"]:
+        if len(members) >= limit:
+            break
+        name = await _name_of(module, user_id)
+        if name is GONE:
+            continue  # a deleted account leaves the charts
+        members.append(MemberStreakPeriodOut.model_validate({**figures, "user_id": user_id, "name": name}))
+    return ServerStreakPeriodOut.model_validate({**board, "members": members})
+
+
 class MemberStreakOut(StreakOut):
     user_id: UUID
     name: str | None

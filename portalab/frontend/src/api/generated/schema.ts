@@ -1859,6 +1859,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/gamification/streaks/period": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Member Streaks Period
+         * @description Issue 620: every member's streak over a period — the longest first — and how many kept theirs each
+         *     day.
+         */
+        get: operations["member_streaks_period_api_v1_admin_gamification_streaks_period_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/i18n/catalog-entries": {
         parameters: {
             query?: never;
@@ -10290,6 +10311,27 @@ export interface paths {
          * @description The member's play streak today (or yesterday's, still alive), the tiers and the last days.
          */
         get: operations["my_streak_api_v1_me_streak_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/streak/period": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Streak Period
+         * @description Issue 620: the member's streak over a period (the statistics' period), day by day, with its figures —
+         *     with no start (« all time »), from its first day counted.
+         */
+        get: operations["my_streak_period_api_v1_me_streak_period_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -20172,6 +20214,78 @@ export interface components {
              */
             user_id: string;
         };
+        /** MemberStreakPeriodOut */
+        MemberStreakPeriodOut: {
+            /**
+             * Average
+             * @default 0
+             */
+            average: number;
+            /**
+             * Best Multiplier
+             * @default 1
+             */
+            best_multiplier: number;
+            /**
+             * Bonus Days
+             * @default 0
+             */
+            bonus_days: number;
+            /**
+             * Breaks
+             * @default 0
+             */
+            breaks: number;
+            /**
+             * Counted
+             * @default 0
+             */
+            counted: number;
+            /**
+             * Current
+             * @default 0
+             */
+            current: number;
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /**
+             * Frozen
+             * @default 0
+             */
+            frozen: number;
+            /**
+             * Longest
+             * @default 0
+             */
+            longest: number;
+            /**
+             * Missed
+             * @default 0
+             */
+            missed: number;
+            /** Name */
+            name: string | null;
+            /**
+             * Runs
+             * @default 0
+             */
+            runs: number;
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
         /** MembersDetailOut */
         MembersDetailOut: {
             /** Members */
@@ -20324,6 +20438,81 @@ export interface components {
              * @default false
              */
             today: boolean;
+        };
+        /** MyStreakPeriodOut */
+        MyStreakPeriodOut: {
+            /**
+             * Average
+             * @default 0
+             */
+            average: number;
+            /**
+             * Best Multiplier
+             * @default 1
+             */
+            best_multiplier: number;
+            /**
+             * Bonus Days
+             * @default 0
+             */
+            bonus_days: number;
+            /**
+             * Breaks
+             * @default 0
+             */
+            breaks: number;
+            /**
+             * Counted
+             * @default 0
+             */
+            counted: number;
+            /**
+             * Current
+             * @default 0
+             */
+            current: number;
+            /**
+             * Days
+             * @default []
+             */
+            days: components["schemas"]["StreakPeriodDayOut"][];
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /**
+             * Frozen
+             * @default 0
+             */
+            frozen: number;
+            /**
+             * Longest
+             * @default 0
+             */
+            longest: number;
+            /**
+             * Missed
+             * @default 0
+             */
+            missed: number;
+            /**
+             * Runs
+             * @default 0
+             */
+            runs: number;
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /**
+             * Weekdays
+             * @default []
+             */
+            weekdays: number[];
         };
         /** MyTermsOut */
         MyTermsOut: {
@@ -22789,6 +22978,35 @@ export interface components {
             /** Until */
             until?: string | null;
         };
+        /** ServerStreakDayOut */
+        ServerStreakDayOut: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Members */
+            members: number;
+        };
+        /** ServerStreakPeriodOut */
+        ServerStreakPeriodOut: {
+            /** Days */
+            days: components["schemas"]["ServerStreakDayOut"][];
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Members */
+            members: components["schemas"]["MemberStreakPeriodOut"][];
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+        };
         /** ServiceIn */
         ServiceIn: {
             /** Config */
@@ -23401,6 +23619,21 @@ export interface components {
             days: number;
             /** Multiplier */
             multiplier: number;
+        };
+        /** StreakPeriodDayOut */
+        StreakPeriodDayOut: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Length */
+            length: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "done" | "frozen" | "missed" | "pending";
         };
         /** StreamMarkerOut */
         StreamMarkerOut: {
@@ -29150,6 +29383,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MemberStreakOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    member_streaks_period_api_v1_admin_gamification_streaks_period_get: {
+        parameters: {
+            query: {
+                end: string;
+                start?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerStreakPeriodOut"];
                 };
             };
             /** @description Validation Error */
@@ -44797,6 +45063,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MyStreakOut"];
+                };
+            };
+        };
+    };
+    my_streak_period_api_v1_me_streak_period_get: {
+        parameters: {
+            query: {
+                end: string;
+                start?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyStreakPeriodOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
