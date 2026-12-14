@@ -471,7 +471,7 @@
   overflow: hidden;
   border-radius: 0.6rem;
   background: var(--mc-glass);
-  box-shadow: 0 0.5rem 1.4rem rgb(0 0 0 / 0.35);
+  box-shadow: var(--shadow-2);
   color: var(--mc-muted);
 }
 .mc-ticket__poster img {
