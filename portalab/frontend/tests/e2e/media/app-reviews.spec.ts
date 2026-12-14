@@ -216,3 +216,51 @@ test("a ticket shows the title it is about at 360px", async ({ page }) => {
   await card.click();
   await expect(page).toHaveURL(/\/app\/title\/m-2$/);
 });
+
+// Issue 620: in my tickets, one about a title wears its poster; the others keep the ticket's icon
+test("my tickets show the poster of the title they are about at 360px", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 852 });
+  await stubTourPortal(page);
+  await page.route("**/api/v1/media/apps", (route) => route.fulfill({ json: { enabled: true } }));
+  await page.route(/\/api\/v1\/media\/m-2(\?.*)?$/, (route) =>
+    route.fulfill({ json: { ...TITLE, image_id: "img-2" } }),
+  );
+  await page.route(/\/api\/v1\/media\/images\//, (route) =>
+    route.fulfill({
+      contentType: "image/png",
+      body: Buffer.from(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+        "base64",
+      ),
+    }),
+  );
+  const now = new Date().toISOString();
+  const card = (id: string, title: string, media: string | null) => ({
+    id,
+    number: 1,
+    reference: `T-0000${id.slice(2)}`,
+    title,
+    type_key: "media",
+    state: "open",
+    priority: "normal",
+    requester_id: "u-me",
+    assignee_id: null,
+    incident_id: null,
+    service_id: null,
+    updated_at: now,
+    media_id: media,
+  });
+  await page.route("**/api/v1/me/tickets", (route) =>
+    route.fulfill({ json: [card("t-20", "Sound — « Alien »", "m-2"), card("t-19", "My account", null)] }),
+  );
+  await signIn(page);
+  await page.route("**/api/v1/me/permissions", (route) =>
+    route.fulfill({ json: { permissions: ["media.read", "tickets.create"], roles: [] } }),
+  );
+  await page.goto("/app/support");
+  const media = page.getByRole("button", { name: /Sound — « Alien »/ });
+  await expect(media.locator("img.mc-item__art")).toHaveAttribute("src", /img-2/, { timeout: 20000 });
+  await expect(page.getByRole("button", { name: /My account/ }).locator("img")).toHaveCount(0);
+  await expectNoOverflow(page, "app-tickets@360");
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/tickets-360.png` });
+});

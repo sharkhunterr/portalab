@@ -107,20 +107,23 @@ export function SupportView({ scrolled }: { scrolled: boolean }) {
         <Empty icon="ticket" title={t("support:mine.empty")} hint={t("support:mine.subtitle")} />
       ) : (
         <Group>
-          {shown.map((ticket) => (
-            <Item
-              key={ticket.id}
-              icon="ticket"
-              tone={
-                ticket.state === "waiting_user" ? "warning" : isActive(ticket.state) ? undefined : "muted"
-              }
-              unread={ticket.state === "waiting_user"}
-              title={ticket.title}
-              subtitle={`${ticket.reference} · ${ago(ticket.updated_at)}`}
-              meta={<Pill tone={STATE_TONE[ticket.state]}>{stateLabel(t, ticket.state)}</Pill>}
-              onClick={() => to(`/app/support/${ticket.id}`)}
-            />
-          ))}
+          {shown.map((ticket) => {
+            const row = {
+              icon: "ticket",
+              tone:
+                ticket.state === "waiting_user" ? "warning" : isActive(ticket.state) ? undefined : "muted",
+              unread: ticket.state === "waiting_user",
+              title: ticket.title,
+              subtitle: `${ticket.reference} · ${ago(ticket.updated_at)}`,
+              meta: <Pill tone={STATE_TONE[ticket.state]}>{stateLabel(t, ticket.state)}</Pill>,
+              onClick: () => to(`/app/support/${ticket.id}`),
+            };
+            return ticket.media_id ? (
+              <MediaTicketItem key={ticket.id} mediaId={ticket.media_id} {...row} />
+            ) : (
+              <Item key={ticket.id} {...row} />
+            );
+          })}
         </Group>
       )}
       {allowed("support.tickets") ? (
@@ -893,4 +896,10 @@ function TicketTitle({ id }: { id: string }) {
       <Icon name="chevron-right" size={18} />
     </button>
   );
+}
+
+/** A ticket about a title, in the list: the title's poster instead of the ticket's icon (issue 620). */
+function MediaTicketItem({ mediaId, ...row }: { mediaId: string } & Parameters<typeof Item>[0]) {
+  const art = imageUrl(useMediaDetail(mediaId).data?.image_id);
+  return <Item {...row} art={art} />;
 }
