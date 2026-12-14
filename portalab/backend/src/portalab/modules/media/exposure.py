@@ -18,6 +18,7 @@ LABELS = (
     read(f"{A}/media/game", "A game's sheet (#368)", "La fiche d'un jeu"),
     read(f"{A}/media/discover/titles", "Books and games to ask for (#375)", "Livres et jeux à demander"),
     read(f"{A}/media/person/portrait", "A person's portrait", "Le portrait d'une personne"),
+    read(f"{A}/media/person/portrait/of", "A face, by name", "Un visage, par son nom"),
     read(f"{A}/media/upcoming", "What is coming soon", "Ce qui arrive bientôt"),
     read(f"{A}/media/discover/search", "Search titles to request", "Chercher des titres à demander"),
     read(f"{A}/media/discover/shelves/{{name}}", "Titles to discover", "Des titres à découvrir"),

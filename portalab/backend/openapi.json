@@ -62808,6 +62808,60 @@
         ]
       }
     },
+    "/api/v1/media/person/portrait/of": {
+      "get": {
+        "description": "Issue 620: the face of someone the library credits, by their name (a narrator, whom no provider casts\nwith a picture) \u2014 the portrait their page shows; only for a name the library credits.",
+        "operationId": "person_face_api_v1_media_person_portrait_of_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Name",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": "w185",
+              "pattern": "^(w185|h632)$",
+              "title": "Size",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Person Face",
+        "tags": [
+          "media"
+        ]
+      }
+    },
     "/api/v1/media/player/{ticket}/image": {
       "get": {
         "description": "A chapter's picture, or the seek-bar preview at ``at`` seconds (JPEG from the media server).",

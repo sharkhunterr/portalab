@@ -26,6 +26,7 @@ import {
   RequestsTab,
 } from "../../media/insights/DeepTabs";
 import { AppTop } from "./home";
+import { PersonFace } from "./person";
 import "../../media/insights/insights.css";
 import { StatsStreaks } from "./streaks";
 import { Chips, useApp } from "./ui";
@@ -611,20 +612,16 @@ function People({ data }: { data: Insights }) {
       {/* biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must take the focus to be scrolled */}
       <ul className="mc-cast__row mc-stats__people" tabIndex={0} aria-label={t("media:insights.people")}>
         {people.map((person) => {
-          const src = person.image ? metadataImage(person.image, "w185") : null;
+          const initials = person.name
+            .split(/\s+/)
+            .map((w) => w[0])
+            .join("")
+            .slice(0, 2)
+            .toUpperCase();
           return (
             <li key={person.name} className="mc-person">
               <span className="mc-person__face">
-                {src ? (
-                  <img src={src} alt="" loading="lazy" />
-                ) : (
-                  person.name
-                    .split(/\s+/)
-                    .map((w) => w[0])
-                    .join("")
-                    .slice(0, 2)
-                    .toUpperCase()
-                )}
+                <PersonFace name={person.name} image={person.image} fallback={initials} />
               </span>
               <strong>{person.name}</strong>
               <small>{measures.duration(person.seconds)}</small>

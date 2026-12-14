@@ -182,6 +182,15 @@ describe("a title's page", () => {
     expect(await screen.findByText("+2")).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: "Cast" }));
     for (const name of narrators) expect(screen.getByRole("button", { name })).toBeTruthy();
+    // each narrator's face, as their page shows it; the user icon when there is none
+    const lead = narrators[0] as string;
+    const first = screen.getByRole("button", { name: lead });
+    const face = first.querySelector("img") as HTMLImageElement;
+    expect(face.getAttribute("src")).toBe(
+      `/api/v1/media/person/portrait/of?name=${encodeURIComponent(lead)}`,
+    );
+    fireEvent.error(face);
+    expect(first.querySelector("img")).toBeNull();
     // the authors in one row
     const row = screen.getByText("Authors").closest("div") as HTMLElement;
     expect(within(row).getByRole("button", { name: "Dirk Maggs" })).toBeTruthy();

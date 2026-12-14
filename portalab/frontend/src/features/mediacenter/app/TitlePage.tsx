@@ -27,7 +27,7 @@ import { CardView, Facts, Track, usePrimary } from "../shared";
 import { TitleBackdrop } from "./backdrop";
 import { TitleJourney } from "./journey";
 import { useAgo } from "./kit";
-import { appPersonPath } from "./person";
+import { appPersonPath, PersonFace } from "./person";
 import { ReportSheet } from "./ReportSheet";
 import { Progress, useApp } from "./ui";
 
@@ -704,11 +704,11 @@ function Cast({
               onClick={() => navigate(appPersonPath(person.name), { viewTransition: true })}
             >
               <span className="mc-person__face">
-                {person.image ? (
-                  <img src={metadataImage(person.image, "w185") ?? ""} alt="" loading="lazy" />
-                ) : (
-                  <Icon name="user" size={22} />
-                )}
+                <PersonFace
+                  name={person.name}
+                  image={person.image}
+                  fallback={<Icon name="user" size={22} />}
+                />
               </span>
               <strong>{person.name}</strong>
               {person.role ? <small>{person.role}</small> : null}

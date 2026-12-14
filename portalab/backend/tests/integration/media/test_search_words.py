@@ -249,3 +249,12 @@ async def test_a_person_page_is_enriched_by_every_configured_service(
     # someone no service knows: the page is still there, with the library's own titles
     page = (await client.get("/api/v1/media/person", params={"name": "Robin Hobb"})).json()
     assert page["titles"] == 2 and page["filmography"] == []
+    # issue 620: a strip's face by the name alone — the portrait their page shows; none for someone no
+    # service pictures; nothing for a name the library does not credit
+    face = await client.get("/api/v1/media/person/portrait/of", params={"name": "Denis Villeneuve"})
+    assert face.status_code == 200 and face.content == b"\xff\xd8portrait"
+    assert face.headers["cache-control"] == "private, max-age=86400"
+    no_face = await client.get("/api/v1/media/person/portrait/of", params={"name": "Robin Hobb"})
+    assert no_face.status_code == 404
+    stranger = await client.get("/api/v1/media/person/portrait/of", params={"name": "Nobody Here"})
+    assert stranger.status_code == 404

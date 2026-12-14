@@ -11505,6 +11505,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/media/person/portrait/of": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Person Face
+         * @description Issue 620: the face of someone the library credits, by their name (a narrator, whom no provider casts
+         *     with a picture) — the portrait their page shows; only for a name the library credits.
+         */
+        get: operations["person_face_api_v1_media_person_portrait_of_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/media/player/{ticket}/image": {
         parameters: {
             query?: never;
@@ -47076,6 +47097,38 @@ export interface operations {
             query: {
                 service: string;
                 ref: string;
+                size?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    person_face_api_v1_media_person_portrait_of_get: {
+        parameters: {
+            query: {
+                name: string;
                 size?: string;
             };
             header?: never;

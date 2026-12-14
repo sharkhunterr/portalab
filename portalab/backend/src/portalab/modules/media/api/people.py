@@ -12,6 +12,7 @@ from urllib.parse import urlencode
 from uuid import UUID
 
 from fastapi import APIRouter, Query, Response
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
 from sqlalchemy import select
 
@@ -20,6 +21,7 @@ from portalab.core.errors import NotFound, Unavailable
 from portalab.modules.media.api.router import MediaCard, Module, Reader, _asked, _card
 from portalab.modules.media.matching import fold
 from portalab.modules.media.models import ExternalId, MediaObject, MediaRequest
+from portalab.modules.media.people import PersonPage, Profile
 from portalab.modules.media.permissions import MEDIA_REQUEST
 from portalab.modules.media.providers.insight_widgets import posters
 from portalab.modules.media.requests.discovery import OPEN
@@ -355,12 +357,7 @@ async def person(
             for row in (await session.execute(select(MediaObject).where(MediaObject.id.in_(ids)))).scalars()
         }
     images = await posters(module.database, ids)
-    profile = await module.profiles.profile(
-        page.name,
-        {"tmdb": page.ref} if page.ref else {},
-        await module.member_language(principal),
-        books=set(page.roles) <= {"author", "narrator"},
-    )
+    profile = await _profile_of(module, principal, page)
     record = profile.record if profile else None
     filmography: list[FilmCreditOut] = []
     if record is not None:
@@ -418,6 +415,37 @@ async def person(
         filmography=filmography,
         counts=counts,
     )
+
+
+async def _profile_of(module: Module, principal: Reader, page: PersonPage) -> Profile | None:
+    """What the services know of someone the library credits — the same lookup (and cache) as their page."""
+    return await module.profiles.profile(
+        page.name,
+        {"tmdb": page.ref} if page.ref else {},
+        await module.member_language(principal),
+        books=set(page.roles) <= {"author", "narrator"},
+    )
+
+
+@router.get("/media/person/portrait/of")
+async def person_face(
+    principal: Reader,
+    module: Module,
+    name: Annotated[str, Query(min_length=1, max_length=200)],
+    size: Annotated[str, Query(pattern=r"^(w185|h632)$")] = "w185",
+) -> Response:
+    """Issue 620: the face of someone the library credits, by their name (a narrator, whom no provider casts
+    with a picture) — the portrait their page shows; only for a name the library credits."""
+    page = await module.people.page(name)
+    if page is None:
+        raise PersonNotFound(f"no title credits {name[:60]!r}")
+    profile = await _profile_of(module, principal, page)
+    if profile and profile.portrait:
+        return await person_portrait(principal, module, profile.portrait[0], profile.portrait[1], size)
+    if page.portrait:
+        query = urlencode({"ref": page.portrait, "size": size})
+        return RedirectResponse(f"/api/v1/media/metadata-images?{query}", status_code=307)
+    raise PersonNotFound("No portrait.")
 
 
 @router.get("/media/person/portrait")

@@ -1,4 +1,4 @@
-import { type CSSProperties, useMemo, useState } from "react";
+import { type CSSProperties, type ReactNode, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { Icon } from "../../../design-system/components/Icon";
 import { useFormat } from "../../../i18n/format/useFormat";
@@ -26,6 +26,27 @@ const FIRST = 30;
 /** The app's address of a person's page. */
 export function appPersonPath(name: string): string {
   return `/app/person/${encodeURIComponent(name)}`;
+}
+
+/**
+ * A person's face in a strip (issue 620): the picture the metadata provider gives with the credit, else the
+ * portrait their page shows (a narrator, whom no provider casts with a picture), else `fallback`.
+ */
+export function PersonFace({
+  name,
+  image,
+  fallback,
+}: {
+  name: string;
+  image?: string | null | undefined;
+  fallback: ReactNode;
+}) {
+  const [failed, setFailed] = useState(false);
+  const src = image
+    ? metadataImage(image, "w185")
+    : `/api/v1/media/person/portrait/of?name=${encodeURIComponent(name)}`;
+  if (!src || failed) return <>{fallback}</>;
+  return <img src={src} alt="" loading="lazy" onError={() => setFailed(true)} />;
 }
 
 function day(value: string): string {
