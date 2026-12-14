@@ -340,6 +340,15 @@ test("my tickets show the poster of the title they are about at 360px", async ({
   await expectNoOverflow(page, "app-status-sheet@360");
   await page.waitForTimeout(500);
   if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/status-sheet-360.png` });
+  // one line each, at a larger phone's width too
+  await page.setViewportSize({ width: 412, height: 915 });
+  await expectNoOverflow(page, "app-status-sheet@412");
+  for (const button of await page.getByRole("dialog").locator(".mc-bsheet__buttons .mc-button").all()) {
+    const box = await button.boundingBox();
+    expect(box?.height ?? 99).toBeLessThan(56);
+    expect(await button.evaluate((b) => b.scrollWidth <= b.clientWidth)).toBe(true);
+  }
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/status-sheet-412.png` });
   await tickets.click();
   await expect(page).toHaveURL(/\/app\/support$/);
 });

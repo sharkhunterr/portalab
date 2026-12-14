@@ -362,20 +362,21 @@
 .mc-bsheet__buttons[data-count="3"] {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
-/* three side by side on a phone: the icon above its word, the count on the corner */
+/* three side by side on a phone, each on one line: its icon, its word, its count */
+.mc-bsheet__buttons[data-count="3"] {
+  gap: 0.45rem;
+}
 .mc-bsheet__buttons[data-count="3"] .mc-button {
-  position: relative;
-  flex-direction: column;
-  gap: 0.25rem;
-  min-block-size: 3.6rem;
-  padding: 0.5rem 0.4rem;
-  font-size: 0.82rem;
+  gap: 0.35rem;
+  min-inline-size: 0;
+  padding-inline: 0.5rem;
+  font-size: 0.86rem;
   white-space: nowrap;
 }
-.mc-bsheet__buttons[data-count="3"] .mc-bsheet__count {
-  position: absolute;
-  inset-block-start: 0.35rem;
-  inset-inline-end: 0.5rem;
+@media (max-width: 440px) {
+  .mc-bsheet__buttons[data-count="3"] .mc-button > svg {
+    display: none; /* the word and the count first, on the narrowest phones */
+  }
 }
 /* issue 622: how many need attention, on the button */
 .mc-bsheet__count {
