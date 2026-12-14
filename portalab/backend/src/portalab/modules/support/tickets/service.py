@@ -463,6 +463,26 @@ class TicketService:
         shown = still + (done if closed else [])
         return [(t, t.requester_id == me) for t in shown], len(still), len(done), staff, others
 
+    async def shared(self, principal: Principal) -> tuple[list[Ticket], bool, bool]:
+        """Issue 622: the open tickets about a title that other members opened and this member may see (the
+        permission, the setting; the team: all) — the latest first; with whether they see the others' and
+        whether they are of the team."""
+        me = self.user_of(principal)
+        staff, others = await self._media_sight(principal)
+        if not others:
+            return [], False, staff
+        query = select(Ticket).where(
+            Ticket.media_id.is_not(None),
+            Ticket.resolved_at.is_(None),
+            Ticket.closed_at.is_(None),
+            or_(Ticket.requester_id.is_(None), Ticket.requester_id != me),
+        )
+        if not staff:
+            query = query.where(await self._media_seen(me, others))
+        async with self.database.session() as session:
+            rows = (await session.execute(query.order_by(Ticket.updated_at.desc()).limit(50))).scalars()
+            return list(rows), True, staff
+
     async def mine(self, user: UUID) -> list[Ticket]:
         async with self.database.session() as session:
             return list(

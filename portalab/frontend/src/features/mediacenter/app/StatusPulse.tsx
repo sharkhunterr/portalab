@@ -11,7 +11,10 @@ import {
   usePortalSignals,
   useTurn,
 } from "../../../shell/status/signals";
+import { useHasPermission } from "../../authz/useMyPermissions";
 import { UptimeBars } from "../../services/UptimeBars";
+import { useMyTickets, useSharedTickets } from "../../support/tickets/api";
+import { isActive } from "../../support/tickets/TicketBadges";
 import { useGo } from "./kit";
 import { BottomSheet } from "./ui";
 
@@ -87,6 +90,41 @@ export function StatusSheet({ signals, onClose }: { signals: PortalSignals; onCl
   );
   const working = services.filter((s) => s.state === "operational").length;
   const open = useGo();
+  const ticketing = useHasPermission("tickets.create");
+  const mine = useMyTickets(ticketing).data ?? [];
+  const shared = useSharedTickets(ticketing).data?.items ?? [];
+  const buttons = [
+    ...(canRead
+      ? [
+          {
+            to: "/services",
+            icon: "server",
+            label: t("shell:status.services"),
+            count: services.filter(isTroubled).length,
+            said: "shell:health.degraded",
+          },
+        ]
+      : []),
+    ...(ticketing
+      ? [
+          {
+            to: "/support",
+            icon: "ticket",
+            label: t("shell:status.tickets"),
+            count: mine.filter((ticket) => isActive(ticket.state)).length + shared.length,
+            said: "shell:status.open",
+          },
+        ]
+      : []),
+    {
+      to: "/incidents",
+      icon: "list",
+      label: t("shell:status.incidents"),
+      count: incidents.length,
+      said: "shell:incidents",
+      tone: "bad",
+    },
+  ];
   // issue 620: what the app has a screen for opens in it (an incident, the incidents), the rest on the portal
   const go = (to: string) => {
     onClose();
@@ -97,17 +135,31 @@ export function StatusSheet({ signals, onClose }: { signals: PortalSignals; onCl
       label={t("media:center.status.title")}
       onClose={onClose}
       footer={
-        <div className="mc-bsheet__buttons" data-even={canRead || undefined}>
-          {canRead ? (
-            <button type="button" className="mc-button" onClick={() => go("/services")}>
-              <Icon name="server" size={17} />
-              {t("shell:status.services")}
+        // issue 622: the services, the tickets, the incidents — each with how many need attention
+        <div className="mc-bsheet__buttons" data-count={buttons.length}>
+          {buttons.map((button) => (
+            <button
+              key={button.to}
+              type="button"
+              className="mc-button"
+              aria-label={
+                button.count ? `${button.label}, ${t(button.said, { count: button.count })}` : undefined
+              }
+              onClick={() => go(button.to)}
+            >
+              <Icon name={button.icon} size={17} />
+              {button.label}
+              {button.count ? (
+                <span
+                  className="mc-bsheet__count"
+                  data-tone={"tone" in button ? button.tone : undefined}
+                  aria-hidden="true"
+                >
+                  {button.count > 99 ? "99+" : button.count}
+                </span>
+              ) : null}
             </button>
-          ) : null}
-          <button type="button" className="mc-button" onClick={() => go("/incidents")}>
-            <Icon name="list" size={17} />
-            {t("shell:status.incidents")}
-          </button>
+          ))}
         </div>
       }
     >

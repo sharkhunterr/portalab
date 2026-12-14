@@ -24258,6 +24258,90 @@
         "title": "SessionOut",
         "type": "object"
       },
+      "SharedTicketOut": {
+        "description": "Issue 622: another member's open ticket about a title \u2014 its title and state, never who nor what.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "media_id": {
+            "format": "uuid",
+            "title": "Media Id",
+            "type": "string"
+          },
+          "mine": {
+            "title": "Mine",
+            "type": "boolean"
+          },
+          "open": {
+            "title": "Open",
+            "type": "boolean"
+          },
+          "reference": {
+            "title": "Reference",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "reference",
+          "title",
+          "state",
+          "open",
+          "mine",
+          "created_at",
+          "updated_at",
+          "media_id"
+        ],
+        "title": "SharedTicketOut",
+        "type": "object"
+      },
+      "SharedTicketsOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SharedTicketOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "others": {
+            "title": "Others",
+            "type": "boolean"
+          },
+          "staff": {
+            "title": "Staff",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "others",
+          "staff",
+          "items"
+        ],
+        "title": "SharedTicketsOut",
+        "type": "object"
+      },
       "SignInBackgroundOut": {
         "properties": {
           "element": {
@@ -68721,6 +68805,28 @@
           }
         },
         "summary": "Precheck",
+        "tags": [
+          "support"
+        ]
+      }
+    },
+    "/api/v1/tickets/shared": {
+      "get": {
+        "description": "Issue 622: the open tickets other members opened about a title that I may see \u2014 under my own, so a\nproblem already known is not reported twice.",
+        "operationId": "shared_tickets_api_v1_tickets_shared_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SharedTicketsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Shared Tickets",
         "tags": [
           "support"
         ]

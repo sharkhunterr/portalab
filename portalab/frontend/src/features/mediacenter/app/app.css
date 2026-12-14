@@ -356,6 +356,44 @@
 .mc-bsheet__buttons .mc-button {
   justify-content: center;
 }
+.mc-bsheet__buttons[data-count="2"] {
+  grid-template-columns: 1fr 1fr;
+}
+.mc-bsheet__buttons[data-count="3"] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+/* three side by side on a phone: the icon above its word, the count on the corner */
+.mc-bsheet__buttons[data-count="3"] .mc-button {
+  position: relative;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-block-size: 3.6rem;
+  padding: 0.5rem 0.4rem;
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+.mc-bsheet__buttons[data-count="3"] .mc-bsheet__count {
+  position: absolute;
+  inset-block-start: 0.35rem;
+  inset-inline-end: 0.5rem;
+}
+/* issue 622: how many need attention, on the button */
+.mc-bsheet__count {
+  display: grid;
+  place-items: center;
+  min-inline-size: 1.25rem;
+  block-size: 1.25rem;
+  padding-inline: 0.3rem;
+  border-radius: 999px;
+  background: var(--app-state-partial);
+  color: var(--season-ink-dark);
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.mc-bsheet__count[data-tone="bad"] {
+  background: var(--app-state-bad);
+}
 .mc-filter h3 {
   margin: 0 0 0.6rem;
   color: var(--mc-muted);

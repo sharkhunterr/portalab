@@ -13571,6 +13571,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tickets/shared": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Shared Tickets
+         * @description Issue 622: the open tickets other members opened about a title that I may see — under my own, so a
+         *     problem already known is not reported twice.
+         */
+        get: operations["shared_tickets_api_v1_tickets_shared_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tickets/types": {
         parameters: {
             query?: never;
@@ -23220,6 +23241,51 @@ export interface components {
             last_seen_at: string;
             /** Network */
             network: string | null;
+        };
+        /**
+         * SharedTicketOut
+         * @description Issue 622: another member's open ticket about a title — its title and state, never who nor what.
+         */
+        SharedTicketOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Media Id
+             * Format: uuid
+             */
+            media_id: string;
+            /** Mine */
+            mine: boolean;
+            /** Open */
+            open: boolean;
+            /** Reference */
+            reference: string;
+            /** State */
+            state: string;
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** SharedTicketsOut */
+        SharedTicketsOut: {
+            /** Items */
+            items: components["schemas"]["SharedTicketOut"][];
+            /** Others */
+            others: boolean;
+            /** Staff */
+            staff: boolean;
         };
         /** SignInBackgroundOut */
         SignInBackgroundOut: {
@@ -50990,6 +51056,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    shared_tickets_api_v1_tickets_shared_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SharedTicketsOut"];
                 };
             };
         };

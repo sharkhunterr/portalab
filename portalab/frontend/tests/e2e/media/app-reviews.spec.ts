@@ -310,10 +310,36 @@ test("my tickets show the poster of the title they are about at 360px", async ({
   await page.route("**/api/v1/me/permissions", (route) =>
     route.fulfill({ json: { permissions: ["media.read", "tickets.create"], roles: [] } }),
   );
+  // issue 622: the open tickets other members opened about a title, apart below mine
+  await page.route("**/api/v1/tickets/shared", (route) =>
+    route.fulfill({
+      json: {
+        others: true,
+        staff: false,
+        items: [{ ...REPORTS[1], media_id: "m-2" }],
+      },
+    }),
+  );
   await page.goto("/app/support");
+  const others = page.getByRole("region", { name: "Reported by other members" });
+  await expect(others.getByRole("button", { name: /Subtitles — « Alien »/ })).toBeVisible({ timeout: 20000 });
   const media = page.getByRole("button", { name: /Sound — « Alien »/ });
   await expect(media.locator("img.mc-item__art")).toHaveAttribute("src", /img-2/, { timeout: 20000 });
   await expect(page.getByRole("button", { name: /My account/ }).locator("img")).toHaveCount(0);
   await expectNoOverflow(page, "app-tickets@360");
   if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/tickets-360.png` });
+  const axe = await new AxeBuilder({ page }).include(".mc-support__others").analyze();
+  expect(axe.violations).toEqual([]);
+  // the status sheet: « Tickets » beside the services and the incidents, with how many are open
+  await page
+    .getByRole("button", { name: /Service status/ })
+    .first()
+    .click();
+  const tickets = page.getByRole("dialog").getByRole("button", { name: /^Tickets, 3 open$/ });
+  await expect(tickets).toBeVisible();
+  await expectNoOverflow(page, "app-status-sheet@360");
+  await page.waitForTimeout(500);
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/status-sheet-360.png` });
+  await tickets.click();
+  await expect(page).toHaveURL(/\/app\/support$/);
 });

@@ -15,6 +15,7 @@ import {
   type FieldDef,
   type TicketCard,
   useMyTickets,
+  useSharedTickets,
   useTicket,
   useTicketActions,
   useTicketTypes,
@@ -55,6 +56,8 @@ export function SupportView({ scrolled }: { scrolled: boolean }) {
   const ago = useAgo();
   const allowed = useAllowed();
   const tickets = useMyTickets();
+  const sharedData = useSharedTickets().data;
+  const shared = sharedData?.items ?? [];
   const [filter, setFilter] = useState<TicketFilter>("active");
   const all = (tickets.data ?? []) as TicketCard[];
   const shown = all
@@ -120,6 +123,29 @@ export function SupportView({ scrolled }: { scrolled: boolean }) {
           })}
         </Group>
       )}
+      {/* issue 622: below mine, apart, the open tickets other members opened about a title that I may see */}
+      {filter !== "done" && shared.length ? (
+        <section className="mc-settings mc-support__others" aria-label={t("support:mine.others")}>
+          <h2 className="mc-row__title">{t("support:mine.others")}</h2>
+          <p className="mc-muted mc-pad">{t("support:mine.othersHint")}</p>
+          <ul>
+            {shared.map((ticket) => (
+              <MediaTicketItem
+                key={ticket.id}
+                mediaId={ticket.media_id}
+                icon="flag"
+                tone="warning"
+                title={ticket.title}
+                subtitle={ago(ticket.updated_at)}
+                meta={<Pill tone={STATE_TONE[ticket.state]}>{stateLabel(t, ticket.state)}</Pill>}
+                onClick={() =>
+                  to(sharedData?.staff ? `/app/support/${ticket.id}` : `/app/title/${ticket.media_id}`)
+                }
+              />
+            ))}
+          </ul>
+        </section>
+      ) : null}
       {allowed("support.tickets") ? (
         <Fab icon="plus" label={t("support:mine.new")} onClick={() => to("/app/support/new")} />
       ) : null}

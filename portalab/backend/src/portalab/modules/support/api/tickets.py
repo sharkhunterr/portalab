@@ -174,6 +174,18 @@ class MediaTicketsOut(BaseModel):
     others: bool = False  # issue 622: whether the member sees the others' reports (else only their own)
 
 
+class SharedTicketOut(MediaTicketOut):
+    """Issue 622: another member's open ticket about a title — its title and state, never who nor what."""
+
+    media_id: UUID
+
+
+class SharedTicketsOut(BaseModel):
+    others: bool  # whether the member sees the others' tickets at all (the permission)
+    staff: bool  # the team opens them in its queue
+    items: list[SharedTicketOut]
+
+
 class TicketQueueOut(BaseModel):
     items: list[TicketCard]
     next_cursor: str | None
@@ -413,6 +425,32 @@ async def media_tickets(
                 updated_at=t.updated_at,
             )
             for t, mine in items
+        ],
+    )
+
+
+@router.get("/tickets/shared", response_model=SharedTicketsOut)
+async def shared_tickets(principal: Requester, module: Module) -> SharedTicketsOut:
+    """Issue 622: the open tickets other members opened about a title that I may see — under my own, so a
+    problem already known is not reported twice."""
+    rows, others, staff = await module.tickets.shared(principal)
+    return SharedTicketsOut(
+        others=others,
+        staff=staff,
+        items=[
+            SharedTicketOut(
+                id=t.id,
+                reference=f"T-{t.number:06d}",
+                title=t.title,
+                state=t.state,
+                open=True,
+                mine=False,
+                created_at=t.created_at,
+                updated_at=t.updated_at,
+                media_id=t.media_id,
+            )
+            for t in rows
+            if t.media_id is not None
         ],
     )
 

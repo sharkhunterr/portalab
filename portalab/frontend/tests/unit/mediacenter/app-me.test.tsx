@@ -116,6 +116,17 @@ describe("the app's heart", () => {
           { id: "s-3", name: "Radarr", state: "operational", availability: 1 },
         ],
       },
+      // issue 622: my tickets and the others' I may see, counted on the sheet's « Tickets »
+      "/api/v1/me/permissions": { permissions: ["tickets.create"], roles: [] },
+      "/api/v1/me/tickets": [
+        { id: "t-1", state: "open", title: "Sound", updated_at: new Date(NOW).toISOString() },
+        { id: "t-2", state: "closed", title: "Old", updated_at: new Date(NOW).toISOString() },
+      ],
+      "/api/v1/tickets/shared": {
+        others: true,
+        staff: false,
+        items: [{ id: "t-3", state: "open", title: "Subtitles", media_id: "m-1" }],
+      },
     });
     mount(<StatusPulse />);
     const button = await screen.findByRole("button", { name: /1 incident in progress/ });
@@ -134,6 +145,10 @@ describe("the app's heart", () => {
     // the service in trouble comes first
     const names = [...sheet.querySelectorAll(".mc-status__service-name")].map((n) => n.textContent);
     expect(names[0]).toBe("Plex");
+    // issue 622: the services, the tickets, the incidents — how many need attention on each
+    expect(await within(sheet).findByRole("button", { name: "Tickets, 2 open" })).toBeTruthy();
+    expect(within(sheet).getByRole("button", { name: "Services, 1 service in trouble" })).toBeTruthy();
+    expect(within(sheet).getByRole("button", { name: "Incidents, 1 incident in progress" })).toBeTruthy();
     fireEvent.click(incident);
     // issue 620: the incident opens in the app, not on the portal
     expect(screen.getByTestId("where").textContent).toBe("/app/incidents/i-1");

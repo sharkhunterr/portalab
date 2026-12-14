@@ -263,6 +263,8 @@
   "mine.empty": "You have no ticket.",
   "mine.feedback": "Send feedback",
   "mine.new": "Open a ticket",
+  "mine.others": "Reported by other members",
+  "mine.othersHint": "Their title and state: a problem already known needs no new report.",
   "mine.subtitle": "Ask for help and follow your requests.",
   "mine.title": "My tickets",
   "new.before": "Before you open a ticket",

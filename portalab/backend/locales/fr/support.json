@@ -263,6 +263,8 @@
   "mine.empty": "Vous n’avez aucun ticket.",
   "mine.feedback": "Donner votre avis",
   "mine.new": "Ouvrir un ticket",
+  "mine.others": "Signalés par d'autres membres",
+  "mine.othersHint": "Leur titre et leur état : un problème déjà connu n'a pas besoin d'être signalé de nouveau.",
   "mine.subtitle": "Demandez de l'aide et suivez vos demandes.",
   "mine.title": "Mes tickets",
   "new.before": "Avant d’ouvrir un ticket",

@@ -39,10 +39,22 @@ export async function precheck(serviceId: string | undefined, text: string): Pro
   return data as unknown as PrecheckResult;
 }
 
-export function useMyTickets() {
+export function useMyTickets(enabled = true) {
   return useQuery({
     queryKey: [...KEY, "mine"],
+    enabled,
     queryFn: async () => (await api.GET("/api/v1/me/tickets")).data ?? [],
+  });
+}
+
+/** Issue 622: the open tickets other members opened about a title that I may see (none without the permission). */
+export function useSharedTickets(enabled = true) {
+  return useQuery({
+    queryKey: [...KEY, "shared"],
+    enabled,
+    retry: false,
+    staleTime: 60_000,
+    queryFn: async () => (await api.GET("/api/v1/tickets/shared")).data ?? null,
   });
 }
 

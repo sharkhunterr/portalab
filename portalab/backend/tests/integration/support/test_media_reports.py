@@ -139,6 +139,10 @@ async def test_a_media_s_tickets_on_its_page(
         "created_at",
         "updated_at",
     }
+    # issue 622: under my own tickets, the others' I may see — with the title they are about
+    shared = (await client.get("/api/v1/tickets/shared")).json()
+    assert shared["others"] is True and shared["staff"] is False
+    assert [(i["title"], i["media_id"]) for i in shared["items"]] == [("Sound — “Alien”", str(media))]
     # which of the others' tickets: all (the default), the media reports, or the types ticked « visible »
     await shared_on_titles(support, "chosen")  # media_issue is not ticked
     assert (await client.get("/api/v1/media-tickets/open")).json() == {}
@@ -160,7 +164,9 @@ async def test_a_media_s_tickets_on_its_page(
         "others": False,
         "items": [],
     }
-    await login(client, "ursula")  # their own, still
+    none = {"others": False, "staff": False, "items": []}
+    assert (await client.get("/api/v1/tickets/shared")).json() == none
+    await login(client, "ursula")  # their own, still — never among the others'
     assert (await client.get(f"/api/v1/tickets/media/{media}")).json()["open"] == 1
     await login(client, "boss")
     await client.post(
