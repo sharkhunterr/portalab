@@ -730,3 +730,151 @@ span.mc-board__who {
 :root[data-motion="none"] .mc-house__ring .mc-house__ring-fill {
   transition: none;
 }
+
+/* --- who is watching (issue 620): the household's faces, then a profile's code ------------------------------ */
+.mc-who {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  padding-block: 0.4rem 0.6rem;
+}
+.mc-who__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+  gap: 1.1rem 0.6rem;
+  inline-size: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mc-who__grid .mc-house__member {
+  inline-size: 100%;
+  padding-block: 0.5rem;
+}
+.mc-who__grid .mc-house__member[data-active] {
+  cursor: pointer;
+}
+.mc-who__grid .mc-house__member small {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+.mc-who-page {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.6rem;
+  min-block-size: 100dvh;
+  padding: 2rem var(--mc-pad) calc(2rem + env(safe-area-inset-bottom));
+  text-align: center;
+}
+.mc-who__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.9rem;
+}
+.mc-who-page .mc-who {
+  inline-size: min(100%, 26rem);
+  margin-block-start: 1rem;
+}
+.mc-pin {
+  display: grid;
+  justify-items: center;
+  gap: 0.7rem;
+  padding-block: 0.4rem 0.6rem;
+}
+.mc-pin[data-shake] {
+  animation: mc-pin-shake 320ms ease;
+}
+@keyframes mc-pin-shake {
+  25% {
+    transform: translateX(-8px);
+  }
+  50% {
+    transform: translateX(8px);
+  }
+  75% {
+    transform: translateX(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mc-pin[data-shake] {
+    animation: none;
+  }
+}
+.mc-pin__title {
+  margin: 0;
+  font-size: 1.1rem;
+}
+.mc-pin__field input {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  opacity: 0;
+}
+.mc-pin__dots {
+  display: flex;
+  gap: 0.7rem;
+}
+.mc-pin__dots span {
+  inline-size: 0.85rem;
+  block-size: 0.85rem;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--mc-line);
+}
+.mc-pin__dots span[data-optional] {
+  opacity: 0.5;
+}
+.mc-pin__dots span[data-filled] {
+  background: var(--mc-glow);
+  box-shadow: none;
+  opacity: 1;
+}
+.mc-pin__field:focus-within + .mc-pin__dots {
+  outline: 2px solid var(--mc-glow);
+  outline-offset: 6px;
+  border-radius: 999px;
+}
+.mc-pin__hint {
+  margin: 0;
+  font-size: 0.8rem;
+}
+.mc-pin__keys {
+  display: grid;
+  grid-template-columns: repeat(3, 4.2rem);
+  gap: 0.7rem 1.1rem;
+}
+.mc-pin__keys button {
+  display: grid;
+  place-items: center;
+  block-size: 4.2rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+  color: var(--mc-ink);
+  font: inherit;
+  font-size: 1.5rem;
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+.mc-pin__keys button:active {
+  transform: scale(0.94);
+}
+.mc-pin__keys button:focus-visible {
+  outline: 2px solid var(--mc-glow);
+  outline-offset: 2px;
+}
+.mc-pin__keys .mc-pin__open {
+  background: var(--mc-ink);
+  box-shadow: none;
+  color: var(--mc-stage);
+}
+.mc-pin__keys .mc-pin__open:disabled {
+  opacity: 0.4;
+}
+.mc-pin .mc-error,
+.mc-who .mc-error {
+  margin: 0;
+  color: color-mix(in oklab, var(--cal-incident) 55%, white); /* ≥ 4.5:1 on the sheet */
+}

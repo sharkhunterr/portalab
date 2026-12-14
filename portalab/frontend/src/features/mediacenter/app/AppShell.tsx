@@ -51,6 +51,7 @@ import { ProfileView } from "./ProfileView";
 import { PersonScreen } from "./person";
 import { AchievementsView, GamesView, PlayView, QuestsView } from "./play";
 import { FullPlayer, NowPlaying, PLAYING, RadioCard } from "./players";
+import { ProfileSheetHost } from "./profiles";
 import { ProgressionView } from "./progression";
 import { SearchView } from "./SearchView";
 import { StatsView } from "./StatsView";
@@ -258,6 +259,7 @@ export function AppShell() {
         <NowPlaying />
         <Dock />
         {peek ? <Sheet card={peek} variant="app" onClose={() => setPeek(null)} /> : null}
+        <ProfileSheetHost />
       </div>
     </AppContext.Provider>
   );

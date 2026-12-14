@@ -14,7 +14,7 @@ import { usePortalSignals } from "../../../shell/status/signals";
 import { useShellStrings } from "../../../shell/strings";
 import { useLogout, useMe } from "../../auth/useAuth";
 import { useMyStreak } from "../../gamification/boost";
-import { chooseProfile, useHouseholdSession } from "../../household/api";
+import { chooseProfile, type HouseholdSession, useHouseholdSession } from "../../household/api";
 import type { MediaCard } from "../../media/api";
 import { useInsights, useMeasures } from "../../media/insights/api";
 import { posterOf, type RequestCard, useRequestList } from "../../media/requests/api";
@@ -80,6 +80,7 @@ export function ProfileView({ scrolled }: { scrolled: boolean }) {
             ) : null}
           </span>
           <h2 className="mc-me__name">{name}</h2>
+          {others ? <ProfileSwitch session={household.data} /> : null}
           <p className="mc-muted">
             {profile
               ? t("media:center.me.householdProfile")
@@ -140,13 +141,6 @@ export function ProfileView({ scrolled }: { scrolled: boolean }) {
         </SettingsGroup>
 
         <SettingsGroup title={t("media:center.me.account")}>
-          {others ? (
-            <SettingRow
-              icon="switch-account"
-              label={t("media:center.me.switch")}
-              onClick={() => chooseProfile()}
-            />
-          ) : null}
           <SettingRow
             icon="user"
             label={t("media:center.me.editProfile")}
@@ -604,5 +598,33 @@ function Toggle({
       </span>
       <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} />
     </label>
+  );
+}
+
+/**
+ * Issue 620: who else shares the account, by my name — their faces in their colours, a tap opens « who is
+ * watching » (the app's sheet: their code if they have one, and back on this screen as them).
+ */
+function ProfileSwitch({ session }: { session: HouseholdSession | undefined }) {
+  const t = useT();
+  const others = (session?.members ?? []).filter((m) => m.id !== session?.active_id).slice(0, 3);
+  return (
+    <button type="button" className="mc-me__switch" onClick={() => chooseProfile()}>
+      <span className="mc-me__faces" aria-hidden="true">
+        {others.map((member) => (
+          <span key={member.id} style={{ "--house": member.color } as CSSProperties}>
+            <Avatar
+              name={member.display_name}
+              userId={member.id}
+              src={member.has_avatar ? `/api/v1/users/${member.id}/avatar` : null}
+              size="sm"
+              decorative
+            />
+          </span>
+        ))}
+      </span>
+      {t("media:center.me.switch")}
+      <Icon name="chevron-down" size={14} />
+    </button>
   );
 }

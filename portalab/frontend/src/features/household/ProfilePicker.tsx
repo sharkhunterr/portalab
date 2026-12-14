@@ -1,4 +1,4 @@
-import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { type FormEvent, lazy, type ReactNode, Suspense, useEffect, useId, useRef, useState } from "react";
 import { Button } from "../../design-system/components/Button";
 import { Icon } from "../../design-system/components/Icon";
 import { Dialog, DialogActions } from "../../design-system/components/Overlays";
@@ -13,6 +13,10 @@ import {
 } from "./api";
 import "./household.css";
 
+// issue 620: inside the phone app, who is watching is chosen the app's way
+const AppProfileGate = lazy(() => import("../mediacenter/app/profiles"));
+const inApp = () => (globalThis.location?.pathname ?? "").startsWith("/app");
+
 /**
  * « Who's there? » (spec 032): after signing in, an account with profiles chooses who uses the portal; the
  * header's « Switch profile » brings the picker back. The server decides: entering a profile asks its PIN
@@ -24,6 +28,7 @@ export function ProfileGate({ children }: { children: ReactNode }) {
   const [member, setMember] = useState<string | null>(null);
   useEffect(() => {
     const show = (event: Event) => {
+      if (inApp()) return; // the app opens its own sheet
       setMember(event instanceof CustomEvent && typeof event.detail === "string" ? event.detail : null);
       setOpen(true);
     };
@@ -32,6 +37,13 @@ export function ProfileGate({ children }: { children: ReactNode }) {
   }, []);
   if (session.isPending) return null;
   const state = session.data;
+  if (state?.enabled && state.members.length > 1 && state.must_choose && inApp()) {
+    return (
+      <Suspense fallback={null}>
+        <AppProfileGate session={state} />
+      </Suspense>
+    );
+  }
   if (state?.enabled && state.members.length > 1 && (state.must_choose || open)) {
     return (
       <ProfilePicker

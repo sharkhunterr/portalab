@@ -1851,3 +1851,41 @@ button.mc-status__card:focus-visible {
     var(--streak-on)
   );
 }
+
+/* --- who else shares the account, by my name (issue 620) ------------------------------------------------------ */
+.mc-me__switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-block: 0.1rem 0.3rem;
+  padding: 0.3rem 0.8rem 0.3rem 0.35rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+  color: var(--mc-ink);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+.mc-me__switch:active {
+  transform: scale(0.96);
+}
+.mc-me__switch:focus-visible {
+  outline: 2px solid var(--mc-glow);
+  outline-offset: 2px;
+}
+.mc-me__faces {
+  display: flex;
+}
+.mc-me__faces > span {
+  display: grid;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 2px var(--house, var(--mc-line)),
+    0 0 0 4px var(--mc-stage);
+}
+.mc-me__faces > span + span {
+  margin-inline-start: -0.45rem;
+}
