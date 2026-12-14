@@ -26,6 +26,8 @@ function Badge({ level }: { level: number }) {
 const offset = () =>
   Number(document.querySelector(".ring-fill")?.getAttribute("stroke-dashoffset") ?? Number.NaN);
 const RING = 2 * Math.PI * 47;
+// a loaded machine holds frames back: room enough for the count to land
+const SETTLED = { timeout: 3000 };
 
 beforeEach(forgetShownLevel);
 afterEach(cleanup);
@@ -34,29 +36,29 @@ describe("my level, alive", () => {
   it("counts the coins up when the screen loads, and glows when they grew", async () => {
     const first = render(<Coins coins={120} />);
     expect(screen.getByTestId("coins").textContent).toBe("0");
-    await screen.findByText("120");
+    await screen.findByText("120", undefined, SETTLED);
     expect(screen.getByTestId("coins").dataset.rising).toBeUndefined(); // the first figure: no glow
     first.unmount();
     // another screen: counted up again, no glow (the same figure)
     const again = render(<Coins coins={120} />);
     expect(screen.getByTestId("coins").textContent).toBe("0");
-    await screen.findByText("120");
+    await screen.findByText("120", undefined, SETTLED);
     expect(screen.getByTestId("coins").dataset.rising).toBeUndefined();
     again.rerender(<Coins coins={150} />);
     expect(screen.getByTestId("coins").dataset.rising).toBe("true");
-    await screen.findByText("150");
+    await screen.findByText("150", undefined, SETTLED);
     again.unmount();
     // coins earned meanwhile: the next screen glows
     render(<Coins coins={190} />);
     expect(screen.getByTestId("coins").dataset.rising).toBe("true");
-    await screen.findByText("190");
+    await screen.findByText("190", undefined, SETTLED);
   });
 
   it("remembers nothing before the coins are told", async () => {
     const view = render(<Coins coins={null} />);
     expect(screen.getByTestId("coins").textContent).toBe("0");
     view.rerender(<Coins coins={40} />);
-    await screen.findByText("40");
+    await screen.findByText("40", undefined, SETTLED);
   });
 
   it("fills the ring from empty whenever the screen loads", async () => {

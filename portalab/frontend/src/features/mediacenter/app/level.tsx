@@ -99,9 +99,16 @@ export function useCoins(coins: number | null, duration = 1100): { value: number
       if (t < 1) frame = requestAnimationFrame(step);
     };
     frame = requestAnimationFrame(step);
+    // frames held back (a busy or hidden page): the count still ends on the figure, on time
+    const land = window.setTimeout(() => {
+      cancelAnimationFrame(frame);
+      current.current = coins;
+      setValue(coins);
+    }, duration + 80);
     const calm = grew ? window.setTimeout(() => setRising(false), duration + 600) : 0;
     return () => {
       cancelAnimationFrame(frame);
+      window.clearTimeout(land);
       window.clearTimeout(calm);
     };
   }, [coins, duration]);
