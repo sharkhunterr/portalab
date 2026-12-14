@@ -100,8 +100,10 @@ export function StatusSheet({ signals, onClose }: { signals: PortalSignals; onCl
             to: "/services",
             icon: "server",
             label: t("shell:status.services"),
-            count: services.filter(isTroubled).length,
-            said: "shell:health.degraded",
+            // issue 622: every service not working as it should — in trouble or in maintenance
+            count: services.filter((s) => s.state !== "operational" && s.state !== "unknown").length,
+            said: "shell:status.notOperational",
+            tone: services.some((s) => s.state === "unavailable") ? "bad" : undefined,
           },
         ]
       : []),

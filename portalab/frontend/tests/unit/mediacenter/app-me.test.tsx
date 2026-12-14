@@ -147,7 +147,7 @@ describe("the app's heart", () => {
     expect(names[0]).toBe("Plex");
     // issue 622: the services, the tickets, the incidents — how many need attention on each
     expect(await within(sheet).findByRole("button", { name: "Tickets, 2 open" })).toBeTruthy();
-    expect(within(sheet).getByRole("button", { name: "Services, 1 service in trouble" })).toBeTruthy();
+    expect(within(sheet).getByRole("button", { name: "Services, 1 not operational" })).toBeTruthy();
     expect(within(sheet).getByRole("button", { name: "Incidents, 1 incident in progress" })).toBeTruthy();
     fireEvent.click(incident);
     // issue 620: the incident opens in the app, not on the portal

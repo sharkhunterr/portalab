@@ -206,6 +206,7 @@
   "status.maintenance": "Maintenance",
   "status.maintenancePlanned": "{count, plural, one {# maintenance coming up} other {# maintenances coming up}}",
   "status.maintenanceRunning": "{count, plural, one {# maintenance in progress} other {# maintenances in progress}}",
+  "status.notOperational": "{count, plural, one {# not operational} other {# not operational}}",
   "status.open": "{count, plural, one {# open} other {# open}}",
   "status.services": "Services",
   "status.tickets": "Tickets",
