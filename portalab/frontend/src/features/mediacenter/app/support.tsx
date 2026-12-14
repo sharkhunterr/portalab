@@ -8,6 +8,7 @@ import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
 import { ApiError } from "../../../state/regions";
 import { useMe } from "../../auth/useAuth";
+import { imageUrl, useMediaDetail } from "../../media/api";
 import { type Incident, useIncident, useIncidents } from "../../support/incidents/api";
 import { useLasting } from "../../support/incidents/IncidentParts";
 import {
@@ -215,6 +216,7 @@ export function TicketView({ scrolled }: { scrolled: boolean }) {
                 : null}
             </p>
           </header>
+          {data.media_id ? <TicketTitle id={data.media_id} /> : null}
           {/* what the portal's page tells too: who has it, what it is about, its form's answers */}
           <Group title={t("media:center.support.details")}>
             <Item
@@ -231,13 +233,6 @@ export function TicketView({ scrolled }: { scrolled: boolean }) {
                 title={t("support:history.incident_linked")}
                 meta={data.incident_reference}
                 onClick={() => navigate(`/app/incidents/${data.incident_id}`)}
-              />
-            ) : null}
-            {data.media_id ? (
-              <Item
-                icon="film"
-                title={t("media:center.support.media")}
-                onClick={() => navigate(`/app/title/${data.media_id}`)}
               />
             ) : null}
             {data.field_defs
@@ -867,5 +862,35 @@ export function IncidentView({ scrolled }: { scrolled: boolean }) {
         </>
       )}
     </Screen>
+  );
+}
+
+/** The title a ticket is about, as the portal's ticket shows it (issue 620): its poster, title, year and kind —
+ * a card that opens its page in the app. */
+function TicketTitle({ id }: { id: string }) {
+  const t = useT();
+  const navigate = useNavigate();
+  const data = useMediaDetail(id).data;
+  const poster = data ? imageUrl(data.image_id) : null;
+  return (
+    <button
+      type="button"
+      className="mc-ticket__media"
+      onClick={() => navigate(`/app/title/${id}`, { viewTransition: true })}
+    >
+      <span className="mc-ticket__poster">
+        {poster ? <img src={poster} alt="" /> : <Icon name="film" size={24} />}
+      </span>
+      <span className="mc-ticket__about">
+        <small>{t("media:center.support.media")}</small>
+        <strong>{data?.title ?? "…"}</strong>
+        {data ? (
+          <span>
+            {[data.year ? String(data.year) : null, t(`media:kind.${data.kind}`)].filter(Boolean).join(" · ")}
+          </span>
+        ) : null}
+      </span>
+      <Icon name="chevron-right" size={18} />
+    </button>
   );
 }

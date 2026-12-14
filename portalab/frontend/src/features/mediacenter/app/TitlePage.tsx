@@ -212,7 +212,6 @@ export function TitlePage({ scrolled }: { scrolled: boolean }) {
           }
         />
         <Actions id={id} title={d.title} onReport={() => setReport(true)} />
-        <Tickets id={id} />
         <TitleJourney id={id} title={d.title} />
       </section>
 
@@ -415,6 +414,7 @@ function Actions({ id, title, onReport }: { id: string; title: string; onReport:
   const follows = useFollows();
   const follow = useFollowToggle();
   const following = Boolean(follows.data?.some((f) => f.kind === "title" && f.ref === id));
+  const open = useMediaTickets(id).data?.open ?? 0; // the reports still open on it, on the button
   const say = (next: Verdict) => judge.mutate({ objectId: id, verdict: verdict === next ? null : next });
   const items: { key: string; icon: string; on: boolean; label: string; run: () => void }[] = [
     {
@@ -461,23 +461,21 @@ function Actions({ id, title, onReport }: { id: string; title: string; onReport:
         >
           <span className="mc-action__icon">
             <Icon name={item.icon} size={20} />
+            {item.key === "report" && open ? (
+              <span className="mc-action__count" aria-hidden="true">
+                {open > 9 ? "9+" : open}
+              </span>
+            ) : null}
           </span>
-          <span>{item.label}</span>
+          <span>
+            {item.label}
+            {item.key === "report" && open ? (
+              <span className="visually-hidden">, {t("support:media.openBadge", { count: open })}</span>
+            ) : null}
+          </span>
         </button>
       ))}
     </fieldset>
-  );
-}
-
-function Tickets({ id }: { id: string }) {
-  const t = useT();
-  const data = useMediaTickets(id).data;
-  if (!data?.open) return null;
-  return (
-    <p className="mc-title__tickets">
-      <Icon name="lifebuoy" size={16} />
-      {t("support:media.openBadge", { count: data.open })}
-    </p>
   );
 }
 

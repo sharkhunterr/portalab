@@ -474,7 +474,7 @@
 }
 .mc-report__media > svg {
   flex: none;
-  color: var(--state-warning-fg, var(--mc-glow));
+  color: var(--app-state-partial);
 }
 .mc-report__already {
   display: flex;
@@ -884,20 +884,34 @@
 .mc-action[data-key="dislike"][aria-pressed="true"] .mc-action__icon {
   background: var(--mc-nope);
 }
+/* « report »: the warning hue of the app, and the reports still open on the title as a small count */
+.mc-action[data-key="report"] .mc-action__icon {
+  position: relative;
+  background: color-mix(in oklab, var(--app-state-partial) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--app-state-partial) 45%, transparent);
+  color: var(--app-state-partial);
+}
+.mc-action__count {
+  position: absolute;
+  inset-block-start: -0.2rem;
+  inset-inline-end: -0.25rem;
+  display: grid;
+  place-items: center;
+  min-inline-size: 1.15rem;
+  block-size: 1.15rem;
+  padding-inline: 0.25rem;
+  border-radius: 999px;
+  background: var(--app-state-partial);
+  box-shadow: 0 0 0 2px var(--mc-stage);
+  color: var(--season-ink-dark);
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1;
+}
 @keyframes mc-bump {
   50% {
     transform: scale(1.18);
   }
-}
-.mc-title__tickets {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  margin: 0;
-  padding: 0.55rem 0.8rem;
-  border-radius: var(--mc-radius);
-  background: color-mix(in oklab, var(--color-accent) 16%, transparent);
-  font-size: 0.85rem;
 }
 
 /* the page's sections as a segmented control, sticky under the bar, in the page's margins like the rest */

@@ -51,16 +51,21 @@ const REVIEWS = {
   ],
 };
 
-async function open(page: Page, width: number) {
+async function open(page: Page, width: number, permissions = ["media.read"], openReports = 0) {
   await page.setViewportSize({ width, height: 852 });
   await stubTourPortal(page);
   await page.route("**/api/v1/media/apps", (route) => route.fulfill({ json: { enabled: true } }));
-  await page.route("**/api/v1/me/permissions", (route) =>
-    route.fulfill({ json: { permissions: ["media.read"], roles: [] } }),
-  );
   await page.route(/\/api\/v1\/media\/m-2(\?.*)?$/, (route) => route.fulfill({ json: TITLE }));
   await page.route(/\/api\/v1\/media\/m-2\/reviews/, (route) => route.fulfill({ json: REVIEWS }));
   await signIn(page);
+  // after the sign-in's own (the last route registered answers)
+  await page.route("**/api/v1/me/permissions", (route) =>
+    route.fulfill({ json: { permissions, roles: [] } }),
+  );
+  if (openReports)
+    await page.route(/\/api\/v1\/tickets\/media\//, (route) =>
+      route.fulfill({ json: { open: openReports, items: [] } }),
+    );
   await page.goto("/app/title/m-2");
 }
 
@@ -144,4 +149,70 @@ test("the library's cards with their ratings at 360px", async ({ page }) => {
   await expectNoOverflow(page, "app-library-ratings@360");
   if (process.env.SHOT_DIR)
     await page.screenshot({ path: `${process.env.SHOT_DIR}/library-ratings-360.png` });
+});
+
+// Issue 620: « Report » in the app's warning hue, the reports still open on the title as a small count on it
+test("the report button tells the open reports at 360px", async ({ page }) => {
+  await open(page, 360, ["media.read", "tickets.create"], 2);
+  const report = page.getByRole("button", { name: /Report.*2 open reports/ });
+  await expect(report).toBeVisible({ timeout: 20000 });
+  await expect(report.locator(".mc-action__count")).toHaveText("2");
+  await expectNoOverflow(page, "app-report-count@360");
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/report-count-360.png` });
+});
+
+// Issue 620: a ticket about a title shows the title as the portal does — its poster, year and kind — in a card
+// that opens its page in the app
+test("a ticket shows the title it is about at 360px", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 852 });
+  await stubTourPortal(page);
+  await page.route("**/api/v1/media/apps", (route) => route.fulfill({ json: { enabled: true } }));
+  await page.route("**/api/v1/me/permissions", (route) =>
+    route.fulfill({ json: { permissions: ["media.read", "tickets.create"], roles: [] } }),
+  );
+  await page.route(/\/api\/v1\/media\/m-2(\?.*)?$/, (route) => route.fulfill({ json: TITLE }));
+  await page.route("**/api/v1/tickets/types", (route) =>
+    route.fulfill({ json: [{ key: "media", label: "Media issue", media: true, fields: [] }] }),
+  );
+  const now = new Date().toISOString();
+  await page.route(/\/api\/v1\/tickets\/t-1$/, (route) =>
+    route.fulfill({
+      json: {
+        id: "t-1",
+        reference: "T-000020",
+        title: "Sound — « Alien »",
+        state: "open",
+        state_label: null,
+        priority: "normal",
+        type_key: "media",
+        media_id: "m-2",
+        description: "The sound is a bit too low.",
+        requester_id: "u-me",
+        assignee_id: null,
+        assignee_name: null,
+        created_at: now,
+        updated_at: now,
+        fields: {},
+        field_defs: [],
+        tags: [],
+        comments: [],
+        history: [],
+        transitions: [],
+        staff: false,
+        attachments: [],
+      },
+    }),
+  );
+  await signIn(page);
+  await page.goto("/app/support/t-1");
+  const card = page.locator(".mc-ticket__media");
+  await expect(card).toContainText("Alien - The sea of sorrows", { timeout: 20000 });
+  await expect(card).toContainText("2018");
+  await expectNoOverflow(page, "app-ticket-media@360");
+  await page.waitForTimeout(400);
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/ticket-media-360.png` });
+  const axe = await new AxeBuilder({ page }).include(".mc-ticket__media").analyze();
+  expect(axe.violations).toEqual([]);
+  await card.click();
+  await expect(page).toHaveURL(/\/app\/title\/m-2$/);
 });
