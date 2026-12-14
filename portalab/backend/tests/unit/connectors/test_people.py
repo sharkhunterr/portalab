@@ -113,3 +113,22 @@ def test_a_grimmory_audiobook_tells_everything_it_knows() -> None:
     assert payload["authors"] == ["Tim Lebbon", "Dirk Maggs"] and payload["narrators"] == ["Jean Dupont"]
     assert payload["duration_s"] == 21600.0 and payload["rating"] == 8.6
     assert payload["ids"] == {"asin": "B06XXXXXX1"}
+
+
+def test_a_grimmory_audiobook_read_by_a_full_cast() -> None:
+    """Issue 620: Grimmory keeps the narrators in one string — each of a full cast told apart, once."""
+    from portalab.connectors.grimmory import map_book
+
+    _, _, payload = map_book(
+        {
+            "id": 1347,
+            "primaryFile": {"bookType": "AUDIOBOOK"},
+            "metadata": {
+                "title": "Alien - La mer des désolations",
+                "authors": ["James A. Moore"],
+                "narrator": "Arnaud Arbessier, Jean-François Aupied; Serge Biavan,  , Arnaud Arbessier",
+            },
+        }
+    ) or (None, None, {})
+    assert payload["narrators"] == ["Arnaud Arbessier", "Jean-François Aupied", "Serge Biavan"]
+    assert payload["people"] == ["James A. Moore", "Arnaud Arbessier", "Jean-François Aupied", "Serge Biavan"]

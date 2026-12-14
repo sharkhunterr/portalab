@@ -18,6 +18,7 @@ Authentication: a Grimmory username (configuration) and password (secret) exchan
 bearer token (``POST /api/v1/auth/login``), renewed before it expires or when refused.
 """
 
+import re
 import time
 from collections.abc import AsyncIterator, Mapping, Sequence
 from dataclasses import replace
@@ -167,7 +168,8 @@ def map_book(book: Mapping[str, Any]) -> tuple[str, str, dict[str, Any]] | None:
         if value and " " not in str(value).strip():
             ids[scheme] = str(value).strip()[:200]
     authors = _names(meta.get("authors"))
-    narrators = _names([meta["narrator"]]) if meta.get("narrator") else []
+    # Grimmory keeps one string: several readers (a full cast) are listed in it, « A, B; C » (issue 620)
+    narrators = list(dict.fromkeys(_names(re.split(r"[;,]", str(meta.get("narrator") or "")))))
     people = authors + narrators
     subtitle = meta.get("subtitle")
     payload = {

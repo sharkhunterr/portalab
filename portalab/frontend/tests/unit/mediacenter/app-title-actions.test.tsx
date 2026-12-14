@@ -142,4 +142,49 @@ describe("a title's page", () => {
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(sent).toEqual([{ rating: 4, comment: "Gripping, a bit long" }]);
   });
+
+  it("casts an audio drama's narrators, its authors below, and keeps the about short", async () => {
+    const narrators = [
+      "Arnaud Arbessier",
+      "Jean-François Aupied",
+      "Jérémie Bedrune",
+      "Serge Biavan",
+      "Nathalie Bleynie",
+    ];
+    fake.handler = (request) => {
+      const url = new URL(request.url);
+      if (url.pathname === "/api/v1/media/m-3")
+        return json(200, {
+          id: "m-3",
+          kind: "audiobook",
+          title: "The sea of sorrows",
+          year: 2018,
+          available: true,
+          fields: {},
+          sources: [],
+          parent_id: null,
+        });
+      if (url.pathname === "/api/v1/media/m-3/sections/info")
+        return json(200, { name: "info", data: { narrators, authors: ["Dirk Maggs", "James A. Moore"] } });
+      return json(200, url.pathname.endsWith("/list") ? { items: [] } : []);
+    };
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter initialEntries={["/app/title/m-3"]}>
+          <Routes>
+            <Route path="/app/title/:id" element={<TitlePage scrolled={false} />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    // about: the first three, the rest counted
+    expect(await screen.findByText("+2")).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "Cast" }));
+    for (const name of narrators) expect(screen.getByRole("button", { name })).toBeTruthy();
+    // the authors in one row
+    const row = screen.getByText("Authors").closest("div") as HTMLElement;
+    expect(within(row).getByRole("button", { name: "Dirk Maggs" })).toBeTruthy();
+    expect(within(row).getByRole("button", { name: "James A. Moore" })).toBeTruthy();
+  });
 });

@@ -112,7 +112,18 @@ export function TitlePage({ scrolled }: { scrolled: boolean }) {
     ? [meta.backdrop, ...meta.backdrops].flatMap((ref) => metadataImage(ref, "w1280") ?? [])
     : [];
   const hasEpisodes = d.kind === "series" || d.kind === "season";
-  const people = meta?.people ?? [];
+  // issue 620: a book's people when no provider tells a cast — its narrators (a full cast, for an audio drama) as
+  // the cast, its authors below
+  const people = meta?.people?.length
+    ? meta.people
+    : [
+        ...(info.narrators ?? []).map((name) => ({ name, department: "cast" })),
+        ...(info.authors ?? []).map((name) => ({
+          name,
+          department: "writing",
+          role: t("media:center.about.authors"),
+        })),
+      ];
   const tabs: Tab[] = [
     ...(hasEpisodes ? (["episodes"] as Tab[]) : []),
     "about",
@@ -602,7 +613,19 @@ function About({
   }
   if (meta?.runtime_min) add("runtime", duration(meta.runtime_min));
   add("authors", people(info.authors));
-  add("narrators", people(info.narrators));
+  // a full cast: the first few here, everyone under « Cast »
+  const narrators = info.narrators ?? [];
+  add(
+    "narrators",
+    narrators.length > 3 ? (
+      <>
+        {people(narrators.slice(0, 3))}
+        {` +${narrators.length - 3}`}
+      </>
+    ) : (
+      people(narrators)
+    ),
+  );
   add("publisher", info.publisher);
   add("series", info.series);
   add("platform", info.platform);
@@ -664,7 +687,11 @@ function Cast({
   const t = useT();
   const navigate = useNavigate();
   const cast = people.filter((p) => p.department === "cast").slice(0, 24);
-  const crew = people.filter((p) => p.department !== "cast").slice(0, 8);
+  const crew = new Map<string, string[]>();
+  for (const person of people.filter((p) => p.department !== "cast").slice(0, 12)) {
+    const role = person.role ?? t("media:center.about.crew");
+    crew.set(role, [...(crew.get(role) ?? []), person.name]);
+  }
   return (
     <div className="mc-cast">
       {cast.length ? (
@@ -689,13 +716,18 @@ function Cast({
           ))}
         </div>
       ) : null}
-      {crew.length ? (
+      {crew.size ? (
         <dl className="mc-about__facts">
-          {crew.map((person) => (
-            <div key={`${person.name}-${person.role ?? ""}`}>
-              <dt>{person.role ?? t("media:center.about.crew")}</dt>
+          {[...crew].map(([role, names]) => (
+            <div key={role}>
+              <dt>{role}</dt>
               <dd>
-                <PersonLink name={person.name} />
+                {names.map((name, index) => (
+                  <span key={name}>
+                    {index ? ", " : null}
+                    <PersonLink name={name} />
+                  </span>
+                ))}
               </dd>
             </div>
           ))}
