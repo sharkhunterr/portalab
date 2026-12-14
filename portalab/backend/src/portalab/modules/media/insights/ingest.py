@@ -44,6 +44,7 @@ from portalab.modules.media.models import (
     ActivityCursor,
     ActivityDirtyDay,
     ExternalId,
+    LibraryAccess,
     MediaObject,
     MediaRequest,
     PlaybackSession,
@@ -117,19 +118,24 @@ RICHER_RUNNING = timedelta(hours=12)
 PORTAL_ECHO = timedelta(minutes=10)
 
 
-def portal_echo() -> Any:
+def portal_echo(*, told: bool = False) -> Any:
     """Issue 440: another member's sitting in the portal's player recorded this play already — a household
     profile watching, reading, listening or playing with its master's account (or anyone told back to the
     service's own): its echo in that account's history (Plex, Tautulli, RomM, a server's ended sessions) is
-    not the account holder's. Any kind of media: the same catalog object, the same time."""
+    not the account holder's. Any kind of media: the same catalog object, the same time. ``told`` (issue
+    626): the member's own sitting too, when it comes back from the library it was told to (Grimmory's
+    sessions) — the portal counted it already."""
     portal = aliased(Activity)
+    whose = or_(Activity.user_id.is_(None), portal.user_id != Activity.user_id)
+    if told:
+        whose = or_(whose, portal.service_id == Activity.service_id)
     return (
         select(literal(1))
         .where(
             portal.ref.like("portal:%"),
             portal.object_id.is_not(None),
             portal.object_id == Activity.object_id,
-            or_(Activity.user_id.is_(None), portal.user_id != Activity.user_id),
+            whose,
             portal.started_at <= func.coalesce(Activity.stopped_at, Activity.started_at) + PORTAL_ECHO,
             Activity.started_at <= func.coalesce(portal.stopped_at, portal.started_at) + PORTAL_ECHO,
         )
@@ -687,7 +693,7 @@ class ActivityIngestor:
     async def echoes(self) -> None:
         """Issue 440: the rows of no family (a server's ended sessions, Grimmory's) that echo another member's
         sitting in the portal are set aside too — the families' are in :meth:`dedup`."""
-        echo = portal_echo()
+        echo = portal_echo(told=True)
         async with self.database.unit_of_work() as uow:
             changed = (
                 await uow.session.execute(
@@ -744,4 +750,8 @@ class ActivityIngestor:
             state = await self._cursor(uow.session, service_id, "history")
             state.mode, state.cursor, state.watermark, state.items = "backfill", None, None, 0
             state.backfilled_at, state.last_error = None, None
+            # issue 626: the members' own sessions in it are read again from the start too
+            await uow.session.execute(
+                update(LibraryAccess).where(LibraryAccess.service_id == service_id).values(sessions_at=None)
+            )
         await self.progress.set(history_task(service_id), utc_now(self.clock), running=False, done=0)

@@ -24,7 +24,7 @@ from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from portalab.capabilities.media import (
@@ -33,8 +33,10 @@ from portalab.capabilities.media import (
     READING_FORMATS,
     AudioItem,
     AudioPosition,
+    LibrarySitting,
     ReadableBook,
     ReadingPosition,
+    SittingLog,
     StreamBody,
 )
 from portalab.capabilities.registry import CapabilityRegistry
@@ -42,12 +44,15 @@ from portalab.capabilities.results import InvalidPayload, ProviderAuthError, Pro
 from portalab.core.db import Database
 from portalab.core.errors import Forbidden, NotFound, PortalError, Unavailable
 from portalab.core.event_port import EventPublisher, SubjectRef
+from portalab.core.logging import get_logger
 from portalab.core.time import Clock, utc_now
 from portalab.modules.media.books.access import OwnAccessRequired
 from portalab.modules.media.books.tickets import LIFETIME_S, BookTicket, books_key, read, sign
 from portalab.modules.media.links.household import link_holder
-from portalab.modules.media.models import BookPosition, SourceItem, UserLink
+from portalab.modules.media.models import Activity, BookPosition, SourceItem, UserLink
 from portalab.modules.media.settings import MediaConfig
+
+log = get_logger("portalab.media.books")
 
 TIMEOUT_S = 30.0
 STREAM_TIMEOUT_S = 90.0
@@ -58,6 +63,7 @@ IDLE = timedelta(minutes=30)
 HEARD_SLACK_S = 5.0  # #353: a report's own lateness, on top of 3x the time between two reports
 ENDINGS = ("media.playback_finished", "media.playback_abandoned")
 AUDIO_FORMAT = "audio"
+TOLD_MIN_S = 30  # issue 626: a sitting shorter than this is not told (Grimmory's own reader keeps none)
 
 
 class BooksOff(Forbidden):
@@ -661,6 +667,113 @@ class BookService:
                 )
                 ended += 1
             return ended
+
+    # --- issue 626: the portal's sittings told to their library ---------------------------------------------
+    async def tell(self, limit: int = 300) -> int:
+        """Every sitting in the portal's reader or player not told yet goes to its library as a session of the
+        member's own account (Grimmory's ``reading-sessions``): another portal reading that library sees it,
+        and Grimmory's statistics count it. Only when the account the portal writes as is the member's (their
+        own access, or the service's account when it is theirs); a household profile's sittings stay in the
+        portal (they would be its master's). Those of a member without such an account wait: told once they
+        sign in. Past sittings are told too."""
+        audio, reading = self._providers(AUDIO), self._providers(READING)
+        if not audio and not reading:
+            return 0
+        async with self.database.session() as session:
+            pairs = (
+                await session.execute(
+                    select(Activity.user_id, Activity.service_id, Activity.kind)
+                    .where(
+                        Activity.told_at.is_(None),
+                        Activity.ref.like("portal:%"),
+                        Activity.kind.in_(("book", "audiobook")),
+                        Activity.user_id.is_not(None),
+                    )
+                    .group_by(Activity.user_id, Activity.service_id, Activity.kind)
+                )
+            ).all()
+        told = 0
+        for user, service_id, kind in pairs:
+            if told >= limit:
+                break
+            capability, providers = (AUDIO, audio) if kind == "audiobook" else (READING, reading)
+            if user is None or str(service_id) not in providers:
+                continue
+            if await link_holder(self.capabilities, user) != user:
+                continue  # 032: a profile reads with its master's account — not its master's sitting
+            try:
+                told += await self._tell(user, service_id, kind, capability, limit - told)
+            except Exception as exc:  # one library away never stops the others
+                log.warning("sittings not told: %s", type(exc).__name__, extra={"service": str(service_id)})
+        return told
+
+    async def _tell(self, user: UUID, service_id: UUID, kind: str, capability: str, limit: int) -> int:
+        account = await self._account(user, service_id)
+        channel = self._channel(capability, service_id, account, await self._token(user, service_id))
+        if not isinstance(channel, SittingLog):
+            return 0
+        async with self.database.session() as session:
+            rows = (
+                await session.execute(
+                    select(Activity, SourceItem.external_id)
+                    .join(
+                        SourceItem,
+                        (SourceItem.object_id == Activity.object_id)
+                        & (SourceItem.service_id == Activity.service_id),
+                    )
+                    .where(
+                        Activity.told_at.is_(None),
+                        Activity.ref.like("portal:%"),
+                        Activity.kind == kind,
+                        Activity.user_id == user,
+                        Activity.service_id == service_id,
+                        Activity.stopped_at.is_not(None),
+                    )
+                    .order_by(Activity.started_at)
+                    .limit(limit)
+                )
+            ).all()
+            formats = await self._formats(session, user, {row.object_id for row, _ in rows})
+        told = 0
+        for row, external_id in rows:
+            if row.watched_s >= TOLD_MIN_S and row.stopped_at is not None:
+                sitting = LibrarySitting(
+                    kind=row.kind,
+                    started_at=row.started_at,
+                    ended_at=row.stopped_at,
+                    seconds=round(row.watched_s),
+                    percent=row.progress,
+                    format=formats.get(row.object_id) if row.kind == "book" else None,
+                )
+                try:
+                    written = await asyncio.wait_for(channel.record(external_id, sitting), TIMEOUT_S)
+                except ProviderNotFound:
+                    written = True  # the book is gone from the library: nothing to tell any more
+                if not written:
+                    break  # not the member's account there (or their access refused): later
+            async with self.database.unit_of_work() as uow:
+                await uow.session.execute(
+                    update(Activity).where(Activity.id == row.id).values(told_at=utc_now(self.clock))
+                )
+            told += 1
+        await self._refused(user, service_id, channel)
+        return told
+
+    async def _formats(self, session: Any, user: UUID, objects: set[UUID | None]) -> dict[UUID, str]:
+        """The format each book was last read in, in the portal (a session tells Grimmory which file)."""
+        wanted = [o for o in objects if o is not None]
+        if not wanted:
+            return {}
+        rows = await session.execute(
+            select(BookPosition.object_id, BookPosition.format)
+            .where(
+                BookPosition.user_id == user,
+                BookPosition.object_id.in_(wanted),
+                BookPosition.format.in_(READING_FORMATS),
+            )
+            .order_by(BookPosition.updated_at)
+        )
+        return {object_id: name for object_id, name in rows.tuples().all()}
 
     def _event(self, state: str, seq: int, last: datetime | None, now: datetime) -> str | None:
         """The activity a report means: started once, progress at most every so often, then paused,

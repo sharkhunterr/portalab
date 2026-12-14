@@ -814,6 +814,9 @@ class MediaModule:
         async def watch_parties() -> None:  # spec 033: reminders, and the parties whose screening came
             await self.watch_parties.tick()
 
+        async def told_sittings() -> None:  # issue 626: the portal's sittings, told to their library
+            await self.books.tell()
+
         async def member_sessions() -> None:  # issue 586: what members read in the library as themselves
             if await self.access.sync_sessions(self.ingestor.store):
                 await self.ingestor.echoes()
@@ -877,6 +880,15 @@ class MediaModule:
             ),
             register_periodic(
                 jobs, self.database, "media.books_sweep", timedelta(minutes=5), sittings, owner=OWNER
+            ),
+            register_periodic(
+                jobs,
+                self.database,
+                "media.sittings_told",
+                timedelta(minutes=5),
+                told_sittings,
+                owner=OWNER,
+                timeout_seconds=900,
             ),
             register_periodic(
                 jobs,

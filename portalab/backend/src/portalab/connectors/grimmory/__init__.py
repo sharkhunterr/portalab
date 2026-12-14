@@ -292,13 +292,15 @@ def sittings(
 def window(
     found: Sequence[SourceActivity], since: datetime | None, progress: float | None
 ) -> list[SourceActivity]:
-    """The sittings since the last run. A book moved on without a sitting of its own (finished in another
-    portal, marked read in Grimmory) gives its progress to its latest sitting, older than the run: that one is
-    sent again (same ref, its progress updated) — else the portal's « Continue » keeps a book already read."""
+    """The sittings since the last run — those that ended (or go on) since: issue 626, a long sitting told by
+    another portal once it was over began well before. A book moved on without a sitting of its own (finished
+    in another portal, marked read in Grimmory) gives its progress to its latest sitting, older than the run:
+    that one is sent again (same ref, its progress updated) — else the portal's « Continue » keeps a book
+    already read."""
     if since is None:
         return list(found)
-    out = [a for a in found if a.started_at >= since]
-    if progress is not None and found and found[-1].started_at < since and found[-1].progress == progress:
+    out = [a for a in found if a.started_at >= since or a.stopped_at is None or a.stopped_at >= since]
+    if progress is not None and found and found[-1] not in out and found[-1].progress == progress:
         out.insert(0, found[-1])
     return out
 

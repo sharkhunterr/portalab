@@ -10,6 +10,8 @@ Grimmory reveals and keeps the progress of the signed-in account only. A member'
 written back to Grimmory as them when they gave the portal their own access (issue 586: their token), or when
 their linked Grimmory account *is* the one configured on the service; otherwise it stays in the portal
 (``POST /api/v1/books/progress`` with a ``fileProgress``: a percent from 0 to 100, the position as text).
+Issue 626: each sitting in the portal is told too, as a session of the same account
+(``POST /api/v1/reading-sessions``) — Grimmory's statistics and another portal reading them see it.
 """
 
 from collections.abc import AsyncIterator, Mapping
@@ -22,6 +24,7 @@ from portalab.capabilities.media import (
     AudioPosition,
     AudioTrack,
     BookFormat,
+    LibrarySitting,
     ReadableBook,
     ReadingPosition,
     StreamBody,
@@ -177,6 +180,33 @@ def audio_item(book: Mapping[str, Any], info: Mapping[str, Any], *, own: bool) -
     )
 
 
+def _spoken(seconds: int) -> str:
+    """As Grimmory's own reader writes a session's length: ``1h 2m 3s``, ``2m 3s``, ``3s``."""
+    hours, rest = divmod(max(0, seconds), 3600)
+    minutes, secs = divmod(rest, 60)
+    if hours:
+        return f"{hours}h {minutes}m {secs}s"
+    return f"{minutes}m {secs}s" if minutes else f"{secs}s"
+
+
+def session_body(external_id: str, sitting: LibrarySitting) -> dict[str, Any]:
+    """Issue 626: a portal sitting as Grimmory's ``ReadingSessionRequest`` (progress in percent)."""
+    book_id = safe_id(external_id)
+    kind = "AUDIOBOOK" if sitting.kind == "audiobook" else TYPES.get(sitting.format or "")
+    body: dict[str, Any] = {
+        "bookId": int(book_id) if book_id.isdigit() else book_id,
+        "startTime": sitting.started_at.isoformat(),
+        "endTime": sitting.ended_at.isoformat(),
+        "durationSeconds": max(0, sitting.seconds),
+        "durationFormatted": _spoken(sitting.seconds),
+    }
+    if kind:
+        body["bookType"] = kind
+    if sitting.percent is not None:
+        body["endProgress"] = round(min(100.0, max(0.0, sitting.percent * 100)), 2)
+    return body
+
+
 class _Account:
     """Whose position this channel reads and writes: the member's own (issue 586: ``token``, their own access
     to Grimmory), or the service's configured account's when the member *is* that account. The files always
@@ -229,6 +259,24 @@ class _Account:
                 chunks=response.chunks,
                 content_range=response.headers.get("content-range"),
             )
+
+    async def record(self, external_id: str, sitting: LibrarySitting) -> bool:
+        """Issue 626: the sitting as a session of the member's own account — none when the channel's account
+        is not theirs (it would be someone else's reading)."""
+        if not await self.own():
+            return False
+        body = session_body(external_id, sitting)
+        if self.token:
+            try:
+                await self.connector.member_request(
+                    self.service, self.token, "POST", "/api/v1/reading-sessions", json_body=body
+                )
+            except ProviderAuthError:
+                self.refused = True  # their access is gone: told once they sign in again
+                return False
+            return True
+        await self.connector.request(self.service, "POST", "/api/v1/reading-sessions", json_body=body)
+        return True
 
     async def _book(self, external_id: str) -> Mapping[str, Any]:
         path = f"/api/v1/books/{safe_id(external_id)}"

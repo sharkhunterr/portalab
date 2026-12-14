@@ -2,7 +2,8 @@
 
 The statistics read ``media.activity``, the services' own histories. A sitting in the portal's reader or
 player is in none of them: Grimmory records the sessions of its own reader only (the progress the portal
-writes back creates none). This consumer turns each ended portal sitting (``media.playback_finished`` /
+writes back creates none; issue 626: the sitting is told to it afterwards, ``BookService.tell``). This
+consumer turns each ended portal sitting (``media.playback_finished`` /
 ``media.playback_abandoned``) into an activity row of the member's: the time spent, how far they got, the
 work. The row is marked rewarded at once — the sitting's own events gave its XP (:mod:`.rewards` never
 publishes it again). A new consumer reads the retained events from the start: past sittings count too."""

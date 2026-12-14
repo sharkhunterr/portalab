@@ -28,6 +28,7 @@ from portalab.capabilities.media import (
     AudioPosition,
     BookFormat,
     LibraryPayload,
+    LibrarySitting,
     MediaExtras,
     MediaPlayback,
     MemberGrant,
@@ -467,6 +468,13 @@ class FakeAudioChannel:
         if self.account == "owner":
             self.owner.calls.append((self.account, "report", (item.file_ref, position.position_s)))
 
+    async def record(self, external_id: str, sitting: LibrarySitting) -> bool:
+        """Issue 626: kept as ``owner``'s sessions only."""
+        if self.account != "owner":
+            return False
+        self.owner.calls.append((self.account, "record", (external_id, sitting)))
+        return True
+
 
 @dataclass
 class FakeReading:
@@ -532,6 +540,13 @@ class FakeReadingChannel:
     async def report(self, book: ReadableBook, position: ReadingPosition) -> None:
         if self.account == "owner":
             self.owner.calls.append((self.account, "report", (position.format, position.position)))
+
+    async def record(self, external_id: str, sitting: LibrarySitting) -> bool:
+        """Issue 626: kept as ``owner``'s sessions only."""
+        if self.account != "owner":
+            return False
+        self.owner.calls.append((self.account, "record", (external_id, sitting)))
+        return True
 
 
 # --- issue 586: a member's own access to a library ---------------------------------------------------------

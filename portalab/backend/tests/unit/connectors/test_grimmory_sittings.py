@@ -97,3 +97,12 @@ def test_old_sittings_stay_out_when_the_book_did_not_move():
     found = sittings([newer, *MORNING], BOOK, "9", since + timedelta(hours=2), 0.4)
     assert [a.ref for a in window(found, since, 0.4)] == ["90"]  # the new sitting carries it
     assert [a.ref for a in window(found, None, 0.4)] == ["76", "90"]  # a first run: all of them
+
+
+def test_a_long_sitting_told_once_over_is_read_by_its_end():
+    """Issue 626: another portal tells a sitting once it is over — begun well before the last run."""
+    since = datetime(2026, 11, 9, 6, 30, tzinfo=UTC)
+    told = piece(91, "2026-11-09T07:00:00Z", 4000, start="2026-11-09T05:53:20Z")
+    found = sittings([told], BOOK, "9", NOW)
+    assert [a.ref for a in window(found, since, None)] == ["91"]
+    assert window(found, NOW, None) == []  # read already: ended before the run

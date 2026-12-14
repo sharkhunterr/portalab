@@ -664,6 +664,13 @@ class Activity(MediaBase):
         Index("ix_activity_work", "work_id", "started_at"),
         Index("ix_activity_family", "family", "priority", "started_at"),
         Index("ix_activity_external_user", "service_id", "external_user_id"),
+        # issue 626: the portal's sittings not told to their library yet
+        Index(
+            "ix_activity_untold",
+            "user_id",
+            "service_id",
+            postgresql_where=text("told_at IS NULL AND ref LIKE 'portal:%'"),
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=new_id)
@@ -697,6 +704,8 @@ class Activity(MediaBase):
     # #94: when this play was turned into the progression's ``media.playback_finished`` (the live watch
     # missed it) — at most once
     rewarded_at: Mapped[datetime | None] = mapped_column(TZDateTime)
+    # issue 626: when this portal sitting was told to its library as a session of the member's (Grimmory)
+    told_at: Mapped[datetime | None] = mapped_column(TZDateTime)
 
 
 class ActivityCursor(MediaBase):

@@ -3,6 +3,7 @@ relayed with the member's byte range, a book's formats and a comic's pages; the 
 written back to Grimmory only for the account configured on the service (whose progress Grimmory keeps)."""
 
 import json
+from datetime import UTC, datetime
 from uuid import UUID
 
 import httpx
@@ -10,7 +11,14 @@ import pytest
 
 from portalab.capabilities.connector_http import ConnectorHttpClient
 from portalab.capabilities.connector_sdk import ServiceHandle
-from portalab.capabilities.media import AUDIO, READING, AudioPosition, ReadableBook, ReadingPosition
+from portalab.capabilities.media import (
+    AUDIO,
+    READING,
+    AudioPosition,
+    LibrarySitting,
+    ReadableBook,
+    ReadingPosition,
+)
 from portalab.capabilities.results import ProviderNotFound
 from portalab.connectors.grimmory import GrimmoryConnector
 from portalab.connectors.grimmory.books import audio_item, parse_ref
@@ -81,7 +89,18 @@ class _Server:
             return httpx.Response(200, content=b"\xff\xd8", headers={"content-type": "image/jpeg"})
         if path == "/api/v1/books/progress":
             return httpx.Response(200)
+        if path == "/api/v1/reading-sessions":
+            if request.headers["authorization"] == "Bearer gone":
+                return httpx.Response(401)
+            return httpx.Response(202)
         return httpx.Response(404)
+
+    def told(self) -> list[tuple[str, dict[str, object]]]:
+        return [
+            (r.headers["authorization"], json.loads(r.content))
+            for r in self.requests
+            if r.url.path == "/api/v1/reading-sessions"
+        ]
 
     def progress(self) -> list[dict[str, object]]:
         return [json.loads(r.content) for r in self.requests if r.url.path == "/api/v1/books/progress"]
@@ -186,3 +205,42 @@ def test_file_references() -> None:
     for bad in ("12", "12.exe", ".epub", "x.mp3"):
         with pytest.raises(ProviderNotFound):
             parse_ref(bad)
+
+
+START = datetime(2026, 12, 14, 9, 0, tzinfo=UTC)
+HEARD = LibrarySitting(
+    kind="audiobook",
+    started_at=START,
+    ended_at=datetime(2026, 12, 14, 10, 1, 5, tzinfo=UTC),
+    seconds=3665,
+    percent=0.5432,
+)
+
+
+async def test_a_sitting_is_told_as_a_session_of_the_members_account(server: _Server) -> None:
+    """Issue 626: a portal sitting becomes a Grimmory session, as Grimmory's own reader writes them."""
+    assert await _provider(server, AUDIO).channel("1").record("7", HEARD) is True  # the configured account
+    (who, body) = server.told()[-1]
+    assert who == "Bearer tok"
+    assert body == {
+        "bookId": 7,
+        "bookType": "AUDIOBOOK",
+        "startTime": "2026-12-14T09:00:00+00:00",
+        "endTime": "2026-12-14T10:01:05+00:00",
+        "durationSeconds": 3665,
+        "durationFormatted": "1h 1m 5s",
+        "endProgress": 54.32,
+    }
+    read = LibrarySitting(kind="book", started_at=START, ended_at=START, seconds=125, format="epub")
+    assert await _provider(server, READING).channel(None, "theirs").record("9", read) is True  # their own
+    (who, body) = server.told()[-1]
+    assert who == "Bearer theirs" and body["bookType"] == "EPUB" and body["durationFormatted"] == "2m 5s"
+    assert "endProgress" not in body
+
+
+async def test_a_sitting_is_never_told_as_someone_else(server: _Server) -> None:
+    assert await _provider(server, AUDIO).channel("2").record("7", HEARD) is False  # another account
+    assert await _provider(server, AUDIO).channel(None).record("7", HEARD) is False  # nobody's
+    assert server.told() == []
+    gone = _provider(server, AUDIO).channel(None, "gone")
+    assert await gone.record("7", HEARD) is False and gone.refused is True  # their access was revoked

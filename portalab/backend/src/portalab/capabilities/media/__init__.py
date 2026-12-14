@@ -1716,6 +1716,29 @@ class MediaReading(Protocol):
         ...
 
 
+@dataclass(frozen=True, slots=True)
+class LibrarySitting:
+    """Issue 626: one sitting in the portal's reader or player, told to the library as a session of its own —
+    so another portal reading the library's sessions sees it too."""
+
+    kind: str  # book | audiobook
+    started_at: datetime
+    ended_at: datetime
+    seconds: int
+    percent: float | None = None  # 0..1, how far the member got
+    format: str | None = None  # epub | pdf | cbx (a book); none for an audiobook
+
+
+@runtime_checkable
+class SittingLog(Protocol):
+    """Issue 626: a listening or reading channel that keeps sessions (Grimmory's statistics)."""
+
+    async def record(self, external_id: str, sitting: LibrarySitting) -> bool:
+        """The sitting, written as the channel's account — False when that account is not the member's
+        (nothing written: it would be someone else's)."""
+        ...
+
+
 # --- issue 586: a member's own access to a library ----------------------------------------------------------
 @dataclass(frozen=True, slots=True)
 class MemberGrant:
