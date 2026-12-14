@@ -338,7 +338,9 @@ class MediaModule:
         # 027: Telemetra-style statistics, metadata enrichment and release calendars
         self.ingestor = ActivityIngestor(database, capabilities, clock=clock)
         self.aggregator = ActivityAggregator(database)
-        self.enricher = MetadataEnricher(database, capabilities, self.language, blobs=blobs, clock=clock)
+        self.enricher = MetadataEnricher(
+            database, capabilities, self.language, blobs=blobs, clock=clock, lookups=self.lookups
+        )
         self.gate.briefs = self.enricher  # issue 478: titles outside the library rated too
         self.insights = InsightsQuery(database, clock=clock)
         self.deep_insights = DeepInsights(database, clock=clock)  # 027: the statistics' tabs

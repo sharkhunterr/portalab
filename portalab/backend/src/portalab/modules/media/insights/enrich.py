@@ -22,6 +22,7 @@ from portalab.core.db import Database
 from portalab.core.time import Clock, utc_now
 from portalab.modules.media.insights.image_cache import MetadataImageCache
 from portalab.modules.media.insights.progress import Progress
+from portalab.modules.media.lookups import Lookups
 from portalab.modules.media.models import Activity, ExternalId, MediaObject, ObjectMetadata
 from portalab.modules.media.observability import log, metrics
 
@@ -58,10 +59,12 @@ class MetadataEnricher:
         *,
         blobs: BlobStore | None = None,
         clock: Clock | None = None,
+        lookups: Lookups | None = None,
     ) -> None:
         self.database = database
         self.capabilities = capabilities
         self.language = language
+        self.lookups = lookups  # issue 625: a title outside the library, kept as the administrator chose
         self.blobs = blobs
         self.clock = clock
         # issue 571: which stored picture is which, kept in the database (it was lost at every restart)
@@ -266,15 +269,18 @@ class MetadataEnricher:
         if found is None or kind not in KINDS or not title:
             return empty
         key = (kind, tuple(sorted(ids.items())), title.casefold(), year)
-        if key in self._posters:
+        if self.lookups is None and key in self._posters:
             return self._posters[key]
         brief = empty
         try:
-            record = unwrap(
-                await asyncio.wait_for(
-                    found[1].lookup(kind, ids, title, year, await self.language()), timeout=TIMEOUT
+            language = await self.language()
+            if self.lookups is not None:  # issue 625: kept, refreshed as it ages; a failure is not kept
+                service = str(found[0])
+                record = await self.lookups.ask("title", service, kind, dict(ids), title, year, language)
+            else:
+                record = unwrap(
+                    await asyncio.wait_for(found[1].lookup(kind, ids, title, year, language), timeout=TIMEOUT)
                 )
-            )
             if record is not None:
                 brief = {
                     "poster": record.poster,
@@ -296,6 +302,8 @@ class MetadataEnricher:
                 }
         except Exception:  # noqa: S110 — nothing known is fine
             pass
+        if self.lookups is not None:
+            return brief
         if len(self._posters) > 5000:
             self._posters.clear()
         self._posters[key] = brief

@@ -1,7 +1,9 @@
 """Issues 624, 625: what the metadata services tell — a saga's films (TMDB), a book series' volumes and a
 book's sheet (Hardcover), a game franchise's games and a game's sheet (IGDB), a person (TMDB, Seerr, the
 media servers, Grimmory…), a title's videos and extra pictures — kept as the administrator chose
-(``media.metadataCache.*``):
+(``media.metadataCache.*``). The library's own films and series are not
+kept here: their sheets (cast, overview, genres, keywords…) are stored with them and refreshed monthly by
+the enrichment (``insights/enrich.py``); a title outside the library is (``title``):
 
 - ``off``: every page asks the services;
 - ``short``: kept in memory, lost when the portal restarts;
@@ -40,6 +42,7 @@ from portalab.capabilities.media import (
     GameDetails,
     GameFranchise,
     MediaExtras,
+    MetadataRecord,
     OwnedBook,
     PersonCredit,
     PersonRecord,
@@ -105,6 +108,15 @@ KINDS: dict[str, Kind] = {
         GAME_DATABASE, "franchise", TypeAdapter(tuple[str, list[str]]), TypeAdapter(GameFranchise | None)
     ),
     "game": Kind(GAME_DATABASE, "game", TypeAdapter(tuple[str]), TypeAdapter(GameDetails | None)),
+    # a film's or a series' sheet the library may not have (a request, an upcoming release): issue 625
+    "title": Kind(
+        METADATA,
+        "lookup",
+        TypeAdapter(tuple[str, dict[str, str], str, int | None, str]),
+        TypeAdapter(MetadataRecord | None),
+        none_is_answer=True,
+        timeout=20,
+    ),
     "person": Kind(
         PEOPLE,
         "person",

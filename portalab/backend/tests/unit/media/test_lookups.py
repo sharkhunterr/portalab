@@ -154,3 +154,22 @@ async def test_a_database_out_of_reach_leaves_the_page_served() -> None:
     assert await lookups.ask("book", "s-1", "42") == book
     assert await lookups.ask("book", "s-1", "42") == book
     assert service.asked == 1  # kept in memory all the same
+
+
+@pytest.mark.asyncio
+async def test_a_title_outside_the_library_is_kept() -> None:
+    from portalab.capabilities.media import MetadataRecord
+
+    class Tmdb:
+        asked = 0
+
+        async def lookup(self, kind: str, ids: Any, title: str, year: Any, language: str) -> MetadataRecord:
+            Tmdb.asked += 1
+            return MetadataRecord(ids={"tmdb": "1"}, title=title, genres=["Drama"], keywords=["sea"])
+
+    registration = SimpleNamespace(instance_ref="tmdb-1", provider=Tmdb())
+    capabilities = SimpleNamespace(system_providers=lambda capability: [registration])
+    lookups = Lookups(capabilities, None, lambda: Policy(mode="short"))  # type: ignore[arg-type]
+    first = await lookups.ask("title", "tmdb-1", "movie", {"tmdb": "1"}, "Dune", 2021, "fr")
+    again = await lookups.ask("title", "tmdb-1", "movie", {"tmdb": "1"}, "Dune", 2021, "fr")
+    assert first.keywords == ["sea"] and again is first and Tmdb.asked == 1
