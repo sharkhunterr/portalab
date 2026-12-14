@@ -2,7 +2,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type CSSProperties, type ReactNode, useState } from "react";
 import { useNavigate } from "react-router";
 import { api } from "../../../api/client";
-import { usePreferences } from "../../../design-system/a11y/PreferencesProvider";
 import { Avatar } from "../../../design-system/components/Avatar";
 import { Icon } from "../../../design-system/components/Icon";
 import { useFormat } from "../../../i18n/format/useFormat";
@@ -24,7 +23,7 @@ import { AppTop } from "./home";
 import { useAllowed } from "./kit";
 import { LevelRing, useCoins, useLevel, useLevelGained } from "./level";
 import { StatusSheet } from "./StatusPulse";
-import { BottomSheet, Chips, useApp } from "./ui";
+import { BottomSheet, useApp } from "./ui";
 
 /**
  * « Me » in the phone app (issue 548): who I am (my level round my face, my streak), my month in three
@@ -47,7 +46,7 @@ export function ProfileView({ scrolled }: { scrolled: boolean }) {
   const household = useHouseholdSession();
   const signals = usePortalSignals();
   const logout = useLogout();
-  const [sheet, setSheet] = useState<"language" | "display" | "status" | null>(null);
+  const [sheet, setSheet] = useState<"language" | "status" | null>(null);
   const profile = Boolean(me?.profile_of);
   const ratio = level?.ratio ?? 0;
   const days = gaming && streak.data?.enabled ? (streak.data.days ?? 0) : 0;
@@ -129,7 +128,7 @@ export function ProfileView({ scrolled }: { scrolled: boolean }) {
           <SettingRow
             icon="palette"
             label={t("media:center.me.display")}
-            onClick={() => setSheet("display")}
+            onClick={() => inside("/app/me/settings/appearance")}
           />
           <SettingRow
             icon={signals.signals[0]?.icon ?? "heart"}
@@ -225,7 +224,6 @@ export function ProfileView({ scrolled }: { scrolled: boolean }) {
         </button>
       </main>
       {sheet === "language" ? <LanguageSheet onClose={() => setSheet(null)} /> : null}
-      {sheet === "display" ? <DisplaySheet onClose={() => setSheet(null)} /> : null}
       {sheet === "status" ? <StatusSheet signals={signals} onClose={() => setSheet(null)} /> : null}
     </>
   );
@@ -539,68 +537,6 @@ function LanguageSheet({ onClose }: { onClose: () => void }) {
 }
 
 /** How the app looks and moves: the animations, the badges on the thumbnails, the sounds. */
-function DisplaySheet({ onClose }: { onClose: () => void }) {
-  const t = useT();
-  const { preferences, setPreference } = usePreferences();
-  return (
-    <BottomSheet label={t("media:center.me.display")} title={t("media:center.me.display")} onClose={onClose}>
-      <section className="mc-filter">
-        <h3>{t("media:center.me.animations")}</h3>
-        <Chips<"all" | "discreet" | "none">
-          wrap
-          label={t("media:center.me.animations")}
-          value={preferences.animations}
-          onChange={(value) => setPreference("animations", value)}
-          options={(["all", "discreet", "none"] as const).map((value) => ({
-            value,
-            label: t(`media:center.me.motion.${value}`),
-          }))}
-        />
-      </section>
-      <Toggle
-        label={t("media:center.me.ageBadge")}
-        hint={t("media:center.me.ageBadgeHint")}
-        checked={preferences.cardAgeBadge}
-        onChange={(on) => setPreference("cardAgeBadge", on)}
-      />
-      <Toggle
-        label={t("media:center.me.actorBadge")}
-        hint={t("media:center.me.actorBadgeHint")}
-        checked={preferences.cardActorBadge}
-        onChange={(on) => setPreference("cardActorBadge", on)}
-      />
-      <Toggle
-        label={t("media:center.me.sounds")}
-        hint={t("media:center.me.soundsHint")}
-        checked={preferences.soundEnabled}
-        onChange={(on) => setPreference("soundEnabled", on)}
-      />
-    </BottomSheet>
-  );
-}
-
-function Toggle({
-  label,
-  hint,
-  checked,
-  onChange,
-}: {
-  label: string;
-  hint: string;
-  checked: boolean;
-  onChange: (on: boolean) => void;
-}) {
-  return (
-    <label className="mc-switch">
-      <span>
-        <strong>{label}</strong>
-        <small>{hint}</small>
-      </span>
-      <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} />
-    </label>
-  );
-}
-
 /**
  * Issue 620: who else shares the account, by my name — their faces in their colours, a tap opens « who is
  * watching » (the app's sheet: their code if they have one, and back on this screen as them).

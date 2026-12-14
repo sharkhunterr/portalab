@@ -1,5 +1,22 @@
 /* --- the portal's settings pages inside the phone app (issue 548) ------------------------------------------- */
 .mc-portal__page {
+  /* issue 620: the portal's pages speak the app's colours whatever the member's theme — a light theme's white
+     cards and dark ink would otherwise sit on the app's dark stage under its light ink */
+  --color-bg: var(--mc-stage);
+  --color-background: var(--mc-stage);
+  --color-surface: color-mix(in oklab, white 6%, var(--mc-stage));
+  --color-surface-raised: color-mix(in oklab, white 10%, var(--mc-stage));
+  --color-surface-sunken: var(--mc-stage);
+  --color-text: var(--mc-ink);
+  --color-text-muted: color-mix(in oklab, white 66%, var(--mc-stage));
+  --color-border: color-mix(in oklab, white 16%, var(--mc-stage));
+  --color-border-strong: color-mix(in oklab, white 30%, var(--mc-stage));
+  --color-accent: var(--mc-glow);
+  --color-accent-text: var(--mc-glow);
+  --color-accent-contrast: var(--mc-stage);
+  --color-on-accent: var(--mc-stage);
+  --color-focus: var(--mc-glow);
+  color-scheme: dark;
   display: grid;
   gap: 1rem;
   min-inline-size: 0;
@@ -180,7 +197,7 @@
   color: var(--mc-muted);
   font-size: 0.8rem;
 }
-.mc-portal__page .ds-field :is(input, select) {
+.mc-portal__page .ds-field :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select) {
   min-block-size: 2.75rem;
   border: 0;
   font-size: 0.95rem;
@@ -189,7 +206,7 @@
   box-shadow: inset 0 0 0 1px var(--mc-line);
   color: var(--mc-ink);
 }
-.mc-portal__page .ds-field :is(input, select):focus {
+.mc-portal__page .ds-field :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select):focus {
   outline: none;
   box-shadow: inset 0 0 0 2px var(--mc-glow);
 }
@@ -442,4 +459,76 @@
 }
 .mc-portal__page .settings-card__body > .newsletter-group {
   padding: 0;
+}
+
+/* --- display (issue 620): each part a glass group, its title above as the app's sections are ----------------- */
+.mc-portal__page .appearance-page {
+  gap: 1.4rem;
+}
+.mc-portal__page :is(.appearance-card, .looks, .appearance-page > section:not(.settings-card)) {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.95rem;
+  border: 0;
+  border-radius: calc(var(--mc-radius) * 1.2);
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+}
+.mc-portal__page .appearance-page :is(h3, h4) {
+  margin: 0;
+  color: var(--mc-ink);
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: var(--font-weight-semibold);
+}
+.mc-portal__page .appearance-page .ds-page-header__context {
+  margin: 0;
+  color: var(--mc-muted);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+.mc-portal__page .theme-gallery__list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+.mc-portal__page .theme-card {
+  gap: 0.3rem;
+  padding: 0.45rem;
+  border: 0;
+  border-radius: var(--mc-radius);
+  background: color-mix(in oklab, var(--mc-ink) 5%, transparent);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+  color: var(--mc-ink);
+}
+.mc-portal__page .theme-card[aria-pressed="true"],
+.mc-portal__page .theme-card[aria-current="true"],
+.mc-portal__page .theme-card[data-current] {
+  box-shadow: inset 0 0 0 2px var(--mc-glow);
+}
+.mc-portal__page .theme-card__name {
+  font-size: 0.84rem;
+}
+.mc-portal__page .theme-card__meta {
+  color: var(--mc-muted);
+  font-size: 0.72rem;
+}
+.mc-portal__page .ds-check {
+  align-items: center;
+  gap: 0.6rem;
+}
+.mc-portal__page input[type="checkbox"],
+.mc-portal__page input[type="radio"],
+.mc-portal__page input[type="range"] {
+  accent-color: var(--mc-glow);
+}
+.mc-portal__page .ds-field__hint {
+  color: var(--mc-muted);
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+/* a rarity's words read on the dark glass (their colour, lightened) */
+.mc-portal__page .ambient-row__rarity {
+  color: color-mix(in oklab, var(--rarity) 55%, white);
 }
