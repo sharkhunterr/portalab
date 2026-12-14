@@ -55,6 +55,44 @@
 
 ---
 
+# v1.23.0
+
+## Portalab v1.23.0 — the phone app grows up
+
+Portalab's phone app (the `/app` web app, installable from the browser) now does most of what the portal does, without sending you back to it. The mini games, your settings, your household profiles and your feedback all open inside the app, in its own look. Support also gets two features: Seerr problem reports and Portalab tickets stay in step, and members can see the problems others have already reported on a title.
+
+<p>
+<img src="https://raw.githubusercontent.com/sharkhunterr/portalab/v1.23.0/assets/screenshots/phone-games.jpg" alt="The phone app's Games screen: the wheel of the day, the title of the day and every game as a tile" width="260">
+<img src="https://raw.githubusercontent.com/sharkhunterr/portalab/v1.23.0/assets/screenshots/phone-bingo.jpg" alt="The month's bingo card played inside the phone app, two squares ticked" width="260">
+<img src="https://raw.githubusercontent.com/sharkhunterr/portalab/v1.23.0/assets/screenshots/phone-feedback.jpg" alt="One feedback opened in the phone app: what was sent, the team's reply, the reward and the ticket it became" width="260">
+</p>
+
+### Highlights
+- **Every mini game inside the app.** The Games screen shows today's wheel, the Advent calendar in December and the title of the day. Below come every game, the month's bingo and the week's challenges with your progress, a field to type a party's code, and the boards. Solo games, the title of the day, the bingo, the challenges and parties with friends all play under the app's own top bar.
+- **A title page that tells everything.** It shows where your request stands, the provider's and the members' ratings, your review and everyone else's, and the full cast with audiobook narrators and their faces. You can report a problem from the page and follow your tickets about the title, poster included.
+- **Your settings, the app's way.** Linked accounts, privacy (your data named in your language), notifications and display are now app screens, readable with every theme. Display has a single entry, under « Me ».
+- **Household profiles in the app.** Pick who is watching from the faces, with the PIN keypad when there is one, and switch from « Me » with one tap.
+- **More of the portal, without leaving the app.** The app now has a person's page, the calendar by month with news, incidents and maintenances, and the incident pages. It also has Mediacards search with the real booster opening, a fuller « My progression », statistics with play streaks, genres as tiles across every kind, and live radio and TV under « Continue ». The assistant's button sits in the tabs, and the service status sheet shows each service's last day, hour by hour.
+- **Feedback in your language, and what became of it.** The built-in feedback forms read in your language, on the portal and in the app. Open any feedback you sent to see your answers, the team's replies, the reward and the ticket it turned into.
+- **Seerr problems and Portalab tickets kept in step.** A problem reported in Seerr opens a media ticket for the member on the right title. A media ticket opened in Portalab is reported in Seerr under the member's account. Public messages and resolutions go both ways; internal notes never leave Portalab.
+- **See what others already reported.** A title's page lists the problems other members opened on it, so the same issue is not reported twice. A permission (members by default) and a setting (everyone's tickets by default) decide who sees them.
+
+### Closed issues
+
+#### Fixed
+- `bug` The built-in feedback forms were shown in English whatever the member's language, and a member could not open a feedback they had sent to see what was done with it. Forms now read in the member's language, and each feedback opens with its answers and its follow-up.
+
+#### New
+- `feat` Problems reported in Seerr and Portalab's media tickets are kept in step, both ways, with their messages and resolutions.
+- `feat` A title's page shows the problems other members already reported on it, under a permission and a setting.
+- `feat` The phone app's title page tells where a request stands, with a readable top bar, the ratings, the request's journey and the assistant at hand. From there, the whole app follows the portal: games, settings, profiles, calendar, incidents, people, Mediacards and progression.
+
+### Upgrading
+- `docker compose pull && docker compose up -d` (the migrations run before Portalab restarts).
+- Keeping Seerr problems and tickets in step is off by default. Turn on **Keep reported problems in step with Seerr** in the support settings (`support.seerr.sync`) once a Seerr service is set up and members have linked their Seerr account.
+
+---
+
 # v1.22.1
 
 ## Portalab v1.22.1 — no more « QueuePool » errors, weekly challenge pictures back
