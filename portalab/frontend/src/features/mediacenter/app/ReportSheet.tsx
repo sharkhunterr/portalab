@@ -6,8 +6,8 @@ import { useT } from "../../../i18n/hooks/useT";
 import { ApiError } from "../../../state/regions";
 import { type FieldDef, useTicketActions, useTicketTypes } from "../../support/tickets/api";
 import { FieldInputs } from "../../support/tickets/FieldInputs";
-import { useMediaTickets } from "../../support/tickets/MediaTickets";
 import { PROBLEM_FIELD, useProblems } from "../../support/tickets/ReportMedia";
+import { TitleReports } from "./reports";
 import { BottomSheet } from "./ui";
 
 /**
@@ -33,7 +33,6 @@ export function ReportSheet({
   const navigate = useNavigate();
   const client = useQueryClient();
   const types = useTicketTypes();
-  const open = useMediaTickets(objectId);
   const { create } = useTicketActions("");
   const [kind, setKind] = useState("");
   const [text, setText] = useState("");
@@ -97,7 +96,6 @@ export function ReportSheet({
       </BottomSheet>
     );
 
-  const already = open.data?.items.filter((item) => item.open) ?? [];
   return (
     <BottomSheet
       label={t("support:media.report")}
@@ -125,22 +123,7 @@ export function ReportSheet({
         </span>
         <Icon name="warning" size={20} />
       </div>
-      {already.length ? (
-        <div className="mc-report__already">
-          <Icon name="info" size={18} />
-          <div>
-            <strong>{t("support:media.openBadge", { count: already.length })}</strong>
-            <ul>
-              {already.slice(0, 3).map((item) => (
-                <li key={item.id}>
-                  {item.title}
-                  {item.mine ? <em>{t("support:media.mine")}</em> : null}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      ) : null}
+      <TitleReports id={objectId} className="mc-reports--flush" />
       {types.isPending ? (
         <p className="mc-muted">…</p>
       ) : !type ? (

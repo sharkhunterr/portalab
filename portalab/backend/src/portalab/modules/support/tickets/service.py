@@ -14,6 +14,7 @@ from uuid import UUID
 from sqlalchemy import and_, delete, func, literal, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from portalab.capabilities.config import CAPABILITY as CONFIG
 from portalab.capabilities.notifications.layout import excerpt
 from portalab.capabilities.registry import CapabilityRegistry
 from portalab.capabilities.search.fts import decode_cursor, encode_cursor
@@ -36,7 +37,8 @@ from portalab.modules.support.models import (
     TicketTag,
     TicketType,
 )
-from portalab.modules.support.settings import SupportConfig
+from portalab.modules.support.permissions import TICKETS_MEDIA_OTHERS
+from portalab.modules.support.settings import SHARED_ON_TITLES, SupportConfig
 from portalab.modules.support.tickets.notify import ASSIGNMENT, STATUS, SupportNotifier
 from portalab.modules.support.workflow.engine import available, check
 from portalab.modules.support.workflow.types import FieldDef, parse_fields, validate_values, visible_fields
@@ -399,41 +401,67 @@ class TicketService:
             return True
         return utc_now(self.clock) - ticket.resolved_at <= timedelta(days=max(0, config.reopen_window_days))
 
+    async def _media_sight(self, principal: Principal) -> tuple[bool, bool]:
+        """Whether the member is of the team (every report), and whether they see the others' (issue 622)."""
+        if await self.allowed(principal, TICKETS_MANAGE):
+            return True, True
+        return False, await self.allowed(principal, TICKETS_MEDIA_OTHERS)
+
+    async def _shared_on_titles(self) -> str:
+        """Issue 622: which of the others' tickets about a title are shown — all (default), media, chosen."""
+        providers = self.capabilities.system_providers(CONFIG)
+        try:
+            value = str((await providers[0].provider.get(SHARED_ON_TITLES)).value) if providers else "all"
+        except Exception:  # unreadable: the default
+            value = "all"
+        return value if value in ("all", "media", "chosen") else "all"
+
+    async def _media_seen(self, me: UUID | None, others: bool) -> Any:
+        """The tickets about a title a member sees: theirs; with ``tickets.media.others`` (the role User's by
+        default), the other members' too — all of them, the media reports or the types the Admin chose, as
+        ``support.tickets.sharedOnTitles`` says (issue 622)."""
+        if not others:
+            return Ticket.requester_id == me
+        scope = await self._shared_on_titles()
+        if scope == "all":
+            return literal(True)
+        flag = TicketType.media if scope == "media" else TicketType.public
+        shared = select(TicketType.key).where(flag.is_(True))
+        return or_(Ticket.requester_id == me, Ticket.type_key.in_(shared))
+
     async def open_on_media(self, principal: Principal) -> dict[UUID, int]:
-        """#354: per media, how many open tickets about it this member may see (theirs, a public type's; the
-        team: all) — the warning badge on the posters."""
-        me = self.user_of(principal)
-        staff = await self.allowed(principal, TICKETS_MANAGE)
+        """#354: per media, how many open tickets about it this member may see (theirs; the others' with issue
+        622's permission; the team: all) — the warning badge on the posters."""
         query = (
             select(Ticket.media_id, func.count())
             .where(Ticket.media_id.is_not(None), Ticket.resolved_at.is_(None), Ticket.closed_at.is_(None))
             .group_by(Ticket.media_id)
         )
+        staff, others = await self._media_sight(principal)
         if not staff:
-            public = select(TicketType.key).where(TicketType.public.is_(True))
-            query = query.where(or_(Ticket.requester_id == me, Ticket.type_key.in_(public)))
+            query = query.where(await self._media_seen(self.user_of(principal), others))
         async with self.database.session() as session:
             return {media: int(count) for media, count in (await session.execute(query)).all() if media}
 
     async def about_media(
         self, principal: Principal, media_id: UUID, *, closed: bool = False
-    ) -> tuple[list[tuple[Ticket, bool]], int, int, bool]:
-        """#354: the tickets about a media this member may see — theirs, and those of a public type (the team:
-        all) — open first; with how many are open and closed. Each with whether it is the member's."""
+    ) -> tuple[list[tuple[Ticket, bool]], int, int, bool, bool]:
+        """#354: the tickets about a media this member may see — theirs; the others' with issue 622's
+        permission (the team: all) — open first; with how many are open and closed. Each with whether it is
+        the member's."""
         me = self.user_of(principal)
-        staff = await self.allowed(principal, TICKETS_MANAGE)
+        staff, others = await self._media_sight(principal)
         async with self.database.session() as session:
             query = select(Ticket).where(Ticket.media_id == media_id)
             if not staff:
-                public = select(TicketType.key).where(TicketType.public.is_(True))
-                query = query.where(or_(Ticket.requester_id == me, Ticket.type_key.in_(public)))
+                query = query.where(await self._media_seen(me, others))
             rows = list(
                 (await session.execute(query.order_by(Ticket.updated_at.desc()).limit(100))).scalars()
             )
         still = [t for t in rows if t.resolved_at is None and t.closed_at is None]
         done = [t for t in rows if t not in still]
         shown = still + (done if closed else [])
-        return [(t, t.requester_id == me) for t in shown], len(still), len(done), staff
+        return [(t, t.requester_id == me) for t in shown], len(still), len(done), staff, others
 
     async def mine(self, user: UUID) -> list[Ticket]:
         async with self.database.session() as session:

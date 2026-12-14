@@ -317,7 +317,7 @@
 }
 .mc-pill[data-tone="info"] {
   background: color-mix(in oklab, var(--color-accent) 26%, transparent);
-  color: var(--mc-glow);
+  color: color-mix(in oklab, var(--mc-glow) 75%, white); /* ≥ 4.5:1 on a sheet's darker glass (issue 622) */
 }
 .mc-fab {
   position: fixed;

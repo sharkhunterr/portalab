@@ -171,6 +171,7 @@ class MediaTicketsOut(BaseModel):
     closed: int
     staff: bool  # the team opens any of them in its queue
     items: list[MediaTicketOut]
+    others: bool = False  # issue 622: whether the member sees the others' reports (else only their own)
 
 
 class TicketQueueOut(BaseModel):
@@ -392,13 +393,14 @@ async def open_media_tickets(principal: Requester, module: Module) -> dict[str, 
 async def media_tickets(
     principal: Requester, media_id: UUID, module: Module, closed: bool = False
 ) -> MediaTicketsOut:
-    """#354: the tickets about a media I may see — mine, and those of a public type (the team: all); the open
-    ones, and the closed ones too on demand."""
-    items, still, done, staff = await module.tickets.about_media(principal, media_id, closed=closed)
+    """#354: the tickets about a media I may see — mine, and with ``tickets.media.others`` the other members'
+    (issue 622; the team: all); the open ones, and the closed ones too on demand."""
+    items, still, done, staff, others = await module.tickets.about_media(principal, media_id, closed=closed)
     return MediaTicketsOut(
         open=still,
         closed=done,
         staff=staff,
+        others=others,
         items=[
             MediaTicketOut(
                 id=t.id,

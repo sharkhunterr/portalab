@@ -440,6 +440,28 @@
 
 /* --- report a problem ---------------------------------------------------------------------------------------- */
 /* the title reported: a glass card, its poster, a warning sign aside */
+/* issue 622: the reports already open, in a sheet or a panel — their margins, not the page's; a title may
+   take two lines */
+.mc-settings.mc-reports--flush > .mc-row__title {
+  padding-inline: 0;
+}
+.mc-settings.mc-reports--flush > ul {
+  margin-inline: 0;
+}
+.mc-reports .mc-item__title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.3;
+  white-space: normal;
+}
+.mc-reports .mc-item__meta {
+  flex: none;
+}
+.mc-title__reports {
+  margin-block-start: 1.5rem;
+}
 .mc-report__media {
   display: flex;
   align-items: center;
@@ -475,25 +497,6 @@
 .mc-report__media > svg {
   flex: none;
   color: var(--app-state-partial);
-}
-.mc-report__already {
-  display: flex;
-  gap: 0.7rem;
-  padding: 0.8rem 0.9rem;
-  border-radius: var(--mc-radius);
-  background: color-mix(in oklab, var(--color-accent) 18%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-accent) 35%, transparent);
-  font-size: 0.88rem;
-}
-.mc-report__already ul {
-  margin: 0.3rem 0 0;
-  padding-inline-start: 1rem;
-  color: var(--mc-muted);
-}
-.mc-report__already em {
-  margin-inline-start: 0.4rem;
-  color: var(--mc-glow);
-  font-style: normal;
 }
 /* what is wrong: rows of two, an icon in its bubble, the one picked lit and ticked */
 .mc-report__kinds {

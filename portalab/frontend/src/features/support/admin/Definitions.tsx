@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
+import { Link } from "react-router";
 import { api } from "../../../api/client";
 import {
   AdminEmpty,
@@ -418,14 +419,17 @@ function TypeEditor({
         checked={Boolean(draft.media)}
         onChange={(e) => patch({ media: e.target.checked })}
       />
-      {draft.media ? (
-        <CheckboxField
-          label={t("support:types.public")}
-          hint={t("support:types.publicHint")}
-          checked={Boolean(draft.public)}
-          onChange={(e) => patch({ public: e.target.checked })}
-        />
-      ) : null}
+      {/* issue 622: shown to the other members on a title's page — when the setting says « the types ticked »;
+          who sees them is the permission tickets.media.others */}
+      <CheckboxField
+        label={t("support:types.public")}
+        hint={t("support:types.publicHint")}
+        checked={Boolean(draft.public)}
+        onChange={(e) => patch({ public: e.target.checked })}
+      />
+      <p className="admin-muted">
+        {t("support:types.others")} <Link to="/admin/roles">{t("support:types.othersLink")}</Link>
+      </p>
       {draft.media ? <MediaProblems fields={draft.fields} onChange={(fields) => patch({ fields })} /> : null}
       {save.isError ? (
         <p role="alert" className="services-admin__ko">

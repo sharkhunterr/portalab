@@ -81,6 +81,7 @@ function GrantForm({
           {permissions.map((item) => (
             <option key={item.key} value={item.key}>
               {item.key}
+              {item.description ? ` — ${item.description}` : ""}
               {item.reserved ? ` — ${t.reserved}` : ""}
               {item.sensitive ? ` — ${t.sensitive}` : ""}
             </option>
@@ -167,7 +168,16 @@ function GrantList({ holder, name }: { holder: { kind: "role" | "group"; id: str
                 key: "permission",
                 header: t.permissionField,
                 primary: true,
-                render: (grant) => <code>{grant.permission_key}</code>,
+                // issue 622: what the permission allows, beside its key — a permission is found by what it does
+                render: (grant) => {
+                  const about = permissions.data?.find((p) => p.key === grant.permission_key)?.description;
+                  return (
+                    <span className="admin-grant">
+                      <code>{grant.permission_key}</code>
+                      {about ? <span className="admin-muted">{about}</span> : null}
+                    </span>
+                  );
+                },
               },
               {
                 key: "effect",

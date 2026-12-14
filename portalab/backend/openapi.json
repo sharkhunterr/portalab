@@ -15580,6 +15580,11 @@
             "title": "Open",
             "type": "integer"
           },
+          "others": {
+            "default": false,
+            "title": "Others",
+            "type": "boolean"
+          },
           "staff": {
             "title": "Staff",
             "type": "boolean"
@@ -68626,7 +68631,7 @@
     },
     "/api/v1/tickets/media/{media_id}": {
       "get": {
-        "description": "#354: the tickets about a media I may see \u2014 mine, and those of a public type (the team: all); the open\nones, and the closed ones too on demand.",
+        "description": "#354: the tickets about a media I may see \u2014 mine, and with ``tickets.media.others`` the other members'\n(issue 622; the team: all); the open ones, and the closed ones too on demand.",
         "operationId": "media_tickets_api_v1_tickets_media__media_id__get",
         "parameters": [
           {

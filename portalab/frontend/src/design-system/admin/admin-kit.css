@@ -611,6 +611,11 @@
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
 }
+/* issue 622: a permission's key with what it allows below */
+.admin-grant {
+  display: grid;
+  gap: 0.15rem;
+}
 .admin-mono {
   font-family: ui-monospace, monospace;
   font-size: var(--font-size-xs);

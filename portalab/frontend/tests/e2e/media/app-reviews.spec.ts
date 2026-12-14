@@ -51,6 +51,30 @@ const REVIEWS = {
   ],
 };
 
+// issue 622: the reports open on the title — mine, and another member's (title and state only)
+const REPORTS = [
+  {
+    id: "t-20",
+    reference: "T-000020",
+    title: "Sound — « Alien »",
+    state: "in_progress",
+    open: true,
+    mine: true,
+    created_at: new Date(Date.now() - 3600_000).toISOString(),
+    updated_at: new Date(Date.now() - 600_000).toISOString(),
+  },
+  {
+    id: "t-21",
+    reference: "T-000021",
+    title: "Subtitles — « Alien »",
+    state: "open",
+    open: true,
+    mine: false,
+    created_at: new Date(Date.now() - 86_400_000).toISOString(),
+    updated_at: new Date(Date.now() - 86_400_000).toISOString(),
+  },
+];
+
 async function open(page: Page, width: number, permissions = ["media.read"], openReports = 0) {
   await page.setViewportSize({ width, height: 852 });
   await stubTourPortal(page);
@@ -64,7 +88,15 @@ async function open(page: Page, width: number, permissions = ["media.read"], ope
   );
   if (openReports)
     await page.route(/\/api\/v1\/tickets\/media\//, (route) =>
-      route.fulfill({ json: { open: openReports, items: [] } }),
+      route.fulfill({
+        json: {
+          open: openReports,
+          closed: 0,
+          staff: false,
+          others: true,
+          items: REPORTS.slice(0, openReports),
+        },
+      }),
     );
   await page.goto("/app/title/m-2");
 }
@@ -159,6 +191,27 @@ test("the report button tells the open reports at 360px", async ({ page }) => {
   await expect(report.locator(".mc-action__count")).toHaveText("2");
   await expectNoOverflow(page, "app-report-count@360");
   if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/report-count-360.png` });
+  // issue 622: under « About », the reports — mine opens my ticket, another member's opens nothing
+  const list = page.getByRole("region", { name: "2 open reports" });
+  await expect(list.getByRole("button", { name: /Sound — « Alien »/ })).toBeVisible();
+  await expect(list.getByText("Subtitles — « Alien »")).toBeVisible();
+  await expect(list.getByRole("button", { name: /Subtitles/ })).toHaveCount(0);
+  await list.scrollIntoViewIfNeeded();
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/reports-about-360.png` });
+  // and first thing in the sheet, so nobody reports twice
+  await page.route("**/api/v1/tickets/types", (route) =>
+    route.fulfill({ json: [{ key: "media", label: "Media", media: true, fields: [] }] }),
+  );
+  await report.click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByRole("region", { name: "2 open reports" })).toBeVisible();
+  await expectNoOverflow(page, "app-report-sheet-list@360");
+  await page.waitForTimeout(500);
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/reports-sheet-360.png` });
+  const axe = await new AxeBuilder({ page }).include(".mc-bsheet__panel").analyze();
+  expect(axe.violations).toEqual([]);
+  await sheet.getByRole("button", { name: /Sound — « Alien »/ }).click();
+  await expect(page).toHaveURL(/\/app\/support\/t-20$/);
 });
 
 // Issue 620: a ticket about a title shows the title as the portal does — its poster, year and kind — in a card

@@ -29,6 +29,7 @@ import { TitleJourney } from "./journey";
 import { useAgo } from "./kit";
 import { appPersonPath, PersonFace } from "./person";
 import { ReportSheet } from "./ReportSheet";
+import { TitleReports } from "./reports";
 import { Progress, useApp } from "./ui";
 
 /**
@@ -238,6 +239,9 @@ export function TitlePage({ scrolled }: { scrolled: boolean }) {
             info={info}
             warnings={d.age_rating?.warnings ?? []}
           />
+        ) : null}
+        {current === "about" ? (
+          <TitleReports id={id} className="mc-reports--flush mc-title__reports" />
         ) : null}
         {current === "cast" ? <Cast people={people} /> : null}
         {current === "videos" ? <Videos id={id} title={d.title} /> : null}

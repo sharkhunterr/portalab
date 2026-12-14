@@ -12,6 +12,10 @@ INCIDENTS_ON = "support.incidents.enabled"
 # issue 511: whom a requester reads their ticket was assigned to — « the team » (default) or the person's name
 ASSIGNEE_SHOWN = "support.tickets.assigneeShownToRequester"
 AssigneeShown = Literal["team", "name"]
+# issue 622: which tickets about a title the other members see on its page (with ``tickets.media.others``) —
+# all of them (default), the media reports only, or the types the Admin ticked « visible to the others »
+SHARED_ON_TITLES = "support.tickets.sharedOnTitles"
+SharedOnTitles = Literal["all", "media", "chosen"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -84,6 +88,15 @@ def declare_support_settings(catalog: SettingCatalog = default_catalog) -> None:
             default="team",
             owner=OWNER,
             description="team: a requester reads « assigned to the team »; name: the assignee's name.",
+        )
+    if SHARED_ON_TITLES not in known:
+        declare(
+            scope="global",
+            key=SHARED_ON_TITLES,
+            schema=SharedOnTitles,
+            default="all",
+            owner=OWNER,
+            description="Tickets about a title other members see on its page: all, media, chosen types.",
         )
 
 

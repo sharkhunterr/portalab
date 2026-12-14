@@ -9,10 +9,21 @@ import pytest
 from sqlalchemy import text
 
 from portalab.capabilities.media_core import TECHNICAL_SHEETS
+from portalab.core.authz_port import Principal
+from portalab.modules.administration.config.service import Change
 from tests.integration.identity.helpers import login
 from tests.integration.support.conftest import SupportHarness
 
 pytestmark = pytest.mark.integration
+
+
+async def shared_on_titles(support: SupportHarness, value: str) -> None:
+    """Issue 622: which of the others' tickets about a title a member sees on its page."""
+    admin = Principal(user_id=support.people["boss"])
+    await support.full.administration.config.apply(
+        [Change("support.tickets.sharedOnTitles", value)], admin, reason="test"
+    )
+
 
 PROBLEM = {
     "key": "what",
@@ -109,25 +120,12 @@ async def test_a_media_s_tickets_on_its_page(
     mine = (await client.get(f"/api/v1/tickets/media/{media}")).json()
     assert mine["open"] == 1 and mine["items"][0]["mine"] is True and mine["staff"] is False
 
-    await login(client, "ulrich")  # a private type: another member sees nothing of it
-    assert (await client.get("/api/v1/media-tickets/open")).json() == {}
-    assert (await client.get(f"/api/v1/tickets/media/{media}")).json() == {
-        "open": 0,
-        "closed": 0,
-        "staff": False,
-        "items": [],
-    }
-    await login(client, "boss")
-    shared = await client.put(
-        "/api/v1/admin/support/types/media_issue",
-        json={"label": "A problem with a media", "media": True, "public": True},
-    )
-    assert shared.json()["public"] is True
-    await login(client, "ulrich")
+    await login(client, "ulrich")  # issue 622: another member sees it — the role User's default permission
     assert (await client.get("/api/v1/media-tickets/open")).json() == {str(media): 1}
     seen = (await client.get(f"/api/v1/tickets/media/{media}")).json()
     assert (
         seen["open"] == 1
+        and seen["others"] is True
         and seen["items"][0]["title"] == "Sound — “Alien”"
         and seen["items"][0]["mine"] is False
     )
@@ -141,6 +139,34 @@ async def test_a_media_s_tickets_on_its_page(
         "created_at",
         "updated_at",
     }
+    # which of the others' tickets: all (the default), the media reports, or the types ticked « visible »
+    await shared_on_titles(support, "chosen")  # media_issue is not ticked
+    assert (await client.get("/api/v1/media-tickets/open")).json() == {}
+    await shared_on_titles(support, "media")
+    assert (await client.get("/api/v1/media-tickets/open")).json() == {str(media): 1}
+    await shared_on_titles(support, "all")
+    # the Admin withholds it from the role User: each member sees only their own again
+    await login(client, "boss")
+    roles = {r["key"]: r["id"] for r in (await client.get("/api/v1/roles")).json()}
+    grants = (await client.get(f"/api/v1/roles/{roles['user']}/grants")).json()
+    grant = next(g for g in grants if g["permission_key"] == "tickets.media.others")
+    assert (await client.delete(f"/api/v1/grants/{grant['id']}")).status_code in (200, 204)
+    await login(client, "ulrich")
+    assert (await client.get("/api/v1/media-tickets/open")).json() == {}
+    assert (await client.get(f"/api/v1/tickets/media/{media}")).json() == {
+        "open": 0,
+        "closed": 0,
+        "staff": False,
+        "others": False,
+        "items": [],
+    }
+    await login(client, "ursula")  # their own, still
+    assert (await client.get(f"/api/v1/tickets/media/{media}")).json()["open"] == 1
+    await login(client, "boss")
+    await client.post(
+        f"/api/v1/roles/{roles['user']}/grants",
+        json={"permission_key": "tickets.media.others", "effect": "allow", "scope_kind": "global"},
+    )
 
     await login(client, "sam")  # the team: all, and resolves it
     assert (await client.get(f"/api/v1/tickets/media/{media}")).json()["staff"] is True

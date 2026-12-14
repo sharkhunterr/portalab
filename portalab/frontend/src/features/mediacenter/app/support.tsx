@@ -35,6 +35,7 @@ import {
   useAgo,
   useAllowed,
 } from "./kit";
+import { STATE_TONE } from "./reports";
 import { BottomSheet, Chips } from "./ui";
 import "./content.css";
 
@@ -44,13 +45,6 @@ import "./content.css";
  * ones I am asked first, then what I sent and the team's replies) and the incidents (what is wrong, where it
  * stands, update after update).
  */
-
-const STATE_TONE: Record<string, string | undefined> = {
-  open: "info",
-  in_progress: "info",
-  waiting_user: "warning",
-  resolved: "success",
-};
 
 // --- my tickets ------------------------------------------------------------------------------------------
 type TicketFilter = "active" | "done" | "all";

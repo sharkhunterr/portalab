@@ -13542,8 +13542,8 @@ export interface paths {
         };
         /**
          * Media Tickets
-         * @description #354: the tickets about a media I may see — mine, and those of a public type (the team: all); the open
-         *     ones, and the closed ones too on demand.
+         * @description #354: the tickets about a media I may see — mine, and with ``tickets.media.others`` the other members'
+         *     (issue 622; the team: all); the open ones, and the closed ones too on demand.
          */
         get: operations["media_tickets_api_v1_tickets_media__media_id__get"];
         put?: never;
@@ -20181,6 +20181,11 @@ export interface components {
             items: components["schemas"]["MediaTicketOut"][];
             /** Open */
             open: number;
+            /**
+             * Others
+             * @default false
+             */
+            others: boolean;
             /** Staff */
             staff: boolean;
         };
