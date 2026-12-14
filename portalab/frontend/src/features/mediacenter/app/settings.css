@@ -71,7 +71,7 @@
   background: var(--mc-glass);
   box-shadow: inset 0 0 0 1px var(--mc-line);
 }
-.mc-portal__page .settings-card__body > :not(.settings-list) {
+.mc-portal__page .settings-card__body > :not(.settings-list, .privacy-data) {
   padding: 0.9rem;
 }
 .mc-portal__page .settings-card__body > * + * {
@@ -198,8 +198,13 @@
   color: var(--mc-ink);
   font-size: 0.88rem;
 }
+.mc-portal__page .ds-button--danger:not(.ds-button--icon) {
+  background: color-mix(in oklab, var(--state-error-fg) 30%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--state-error-fg) 45%, transparent);
+  color: var(--mc-ink);
+}
 .mc-portal__page .ds-button--primary:not(.ds-button--icon),
-.mc-portal__page .settings-actions .ds-button {
+.mc-portal__page .settings-actions .ds-button:not(.ds-button--danger) {
   background: var(--mc-ink);
   box-shadow: none;
   color: var(--mc-stage);
@@ -240,4 +245,120 @@
 .mc-portal__page .onboarding-chip svg {
   inline-size: 1rem;
   block-size: 1rem;
+}
+
+/* --- privacy (issue 620): who sees what, as glass tiles two by two; each datum a row, its choice read whole --- */
+.mc-portal__page .privacy-summary {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+.mc-portal__page .privacy-summary li {
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.15rem 0.55rem;
+  padding: 0.75rem 0.85rem;
+  border: 0;
+  border-radius: calc(var(--mc-radius) * 1.2);
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+}
+.mc-portal__page .privacy-summary .ds-icon {
+  grid-row: auto;
+  color: var(--mc-glow);
+}
+.mc-portal__page .privacy-summary strong {
+  color: var(--mc-ink);
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+}
+.mc-portal__page .privacy-summary span {
+  grid-column: 1 / -1;
+  color: var(--mc-muted);
+  font-size: 0.76rem;
+  line-height: 1.3;
+}
+.mc-portal__page .privacy-datum {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0.45rem 0.7rem;
+  padding: 0.75rem 0.9rem;
+  border-block-start: 1px solid var(--mc-line);
+}
+.mc-portal__page .privacy-datum:first-child {
+  border-block-start: 0;
+}
+.mc-portal__page .privacy-datum__level {
+  border-radius: 0.6rem;
+  background: var(--mc-glass);
+  color: var(--mc-muted);
+}
+.mc-portal__page .privacy-datum:is([data-level="public"], [data-level="community"]) .privacy-datum__level {
+  background: color-mix(in oklab, var(--color-accent) 22%, transparent);
+  color: var(--mc-glow);
+}
+.mc-portal__page .privacy-datum__text strong {
+  color: var(--mc-ink);
+  font-size: 0.9rem;
+  font-weight: var(--font-weight-semibold);
+}
+.mc-portal__page .privacy-datum__badges .ds-badge {
+  padding: 0.1rem 0.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--mc-glass);
+  color: var(--mc-muted);
+  font-size: 0.72rem;
+}
+.mc-portal__page :is(.privacy-datum__lock, .privacy-datum__saved) {
+  color: var(--mc-muted);
+  font-size: 0.76rem;
+}
+.mc-portal__page :is(.privacy-datum__select, .privacy-datum__fixed) {
+  grid-column: 2;
+  justify-self: start;
+}
+.mc-portal__page .privacy-datum__select {
+  max-inline-size: 100%;
+  min-block-size: 2.5rem;
+  padding: 0.4rem 0.8rem;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--mc-ink) 8%, transparent);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+  color: var(--mc-ink);
+  font-size: 0.86rem;
+  font-weight: var(--font-weight-semibold);
+}
+.mc-portal__page .privacy-datum__select:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--mc-glow);
+}
+.mc-portal__page .privacy-datum__select option {
+  background: var(--mc-stage);
+  color: var(--mc-ink);
+}
+.mc-portal__page .privacy-datum__fixed {
+  padding: 0.2rem 0.65rem;
+  background: var(--mc-glass);
+  color: var(--mc-muted);
+  font-size: 0.76rem;
+}
+.mc-portal__page .privacy-mine {
+  gap: 0.35rem;
+  margin-block-start: 0.6rem;
+}
+.mc-portal__page .privacy-mine > h3 {
+  padding-inline: 0.2rem;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: var(--font-weight-semibold);
+}
+.mc-portal__page .privacy-mine > .ds-page-header__context {
+  padding-inline: 0.2rem;
+  margin-block-end: 0.6rem;
+  color: var(--mc-muted);
+  font-size: 0.82rem;
+}
+.mc-portal__page .settings-card[data-tone="danger"] .settings-card__icon {
+  background: color-mix(in oklab, var(--state-error-fg) 26%, transparent);
+  color: color-mix(in oklab, var(--cal-incident) 65%, white);
 }

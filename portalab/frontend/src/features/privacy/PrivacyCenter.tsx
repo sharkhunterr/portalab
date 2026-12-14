@@ -4,6 +4,7 @@ import { api } from "../../api/client";
 import type { components } from "../../api/generated/schema";
 import { Icon } from "../../design-system/components/Icon";
 import { PageHeader } from "../../design-system/components/PageHeader";
+import { useT } from "../../i18n/hooks/useT";
 import { DataRegion } from "../../state/regions";
 import { SettingsCard, SettingsGrid } from "../account/SettingsKit";
 import { DeletionSection, ExportSection } from "../auth/AccountPage";
@@ -38,6 +39,7 @@ const ownerOf = (item: Datum) => item.owner.replace(/^module:/, "");
 /** One datum: what it is, how long it is kept, and who sees it — chosen here when the member may. */
 function DatumRow({ item }: { item: Datum }) {
   const t = usePrivacyStrings();
+  const translate = useT();
   const queryClient = useQueryClient();
   const [message, setMessage] = useState<string | null>(null);
   const change = useMutation({
@@ -53,7 +55,10 @@ function DatumRow({ item }: { item: Datum }) {
     onError: () => setMessage(t.genericError),
   });
   const level = item.effective_level as LevelKey;
-  const name = item.description || item.datum_class;
+  // the datum in the member's language; a class the catalogs do not know yet keeps its own description
+  const id = `privacy.datums.${item.datum_class}`;
+  const said = translate(`account:${id}`);
+  const name = said !== id ? said : item.description || item.datum_class;
   return (
     <li className="privacy-datum" data-level={level}>
       <span className="privacy-datum__level" aria-hidden="true">
