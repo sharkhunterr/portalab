@@ -7,9 +7,15 @@
   padding-block-end: 2rem;
   color: var(--mc-ink);
 }
-/* the screen says the title already */
+/* the screen says the title already: the page's own heading stays for screen readers only, so the cards'
+   headings keep their order (issue 620) */
 .mc-portal__page .ds-page-header {
-  display: none;
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .mc-portal__page :is(.settings-home__card, .ds-card, .ds-panel, .admin-section) {
   border-radius: var(--mc-radius);
@@ -17,4 +23,221 @@
 .mc-portal__page img,
 .mc-portal__page svg {
   max-inline-size: 100%;
+}
+
+/* --- the portal's settings cards dressed like the app (issue 620) ---------------------------------------------- */
+/* one column; a card is a section title over a glass group, as the app's own settings are */
+.mc-portal__page .settings-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.6rem;
+}
+.mc-portal__page .settings-card {
+  gap: 0.6rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.mc-portal__page .settings-card__head {
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding-inline: 0.2rem;
+}
+.mc-portal__page .settings-card__icon {
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border-radius: 0.55rem;
+  background: color-mix(in oklab, var(--color-accent) 22%, transparent);
+  color: var(--mc-glow);
+}
+.mc-portal__page .settings-card__icon svg {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+.mc-portal__page .settings-card__title :is(h2, h3) {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: var(--font-weight-semibold);
+}
+.mc-portal__page .settings-card__title p,
+.mc-portal__page .settings-muted {
+  color: var(--mc-muted);
+  font-size: 0.8rem;
+}
+.mc-portal__page .settings-card__body {
+  gap: 0;
+  overflow: hidden;
+  border-radius: calc(var(--mc-radius) * 1.2);
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+}
+.mc-portal__page .settings-card__body > :not(.settings-list) {
+  padding: 0.9rem;
+}
+.mc-portal__page .settings-card__body > * + * {
+  border-block-start: 1px solid var(--mc-line);
+}
+.mc-portal__page .settings-list:empty {
+  display: none;
+}
+/* the chips stand on their own, no group around them */
+.mc-portal__page .settings-card__body:has(> .onboarding-chips) {
+  overflow: visible;
+  background: none;
+  box-shadow: none;
+}
+.mc-portal__page .settings-card__body > .onboarding-chips {
+  padding: 0;
+}
+
+/* a row: its icon, what it is, its remove on one line; its state under its name; anything more (a code, a
+   form) below */
+.mc-portal__page .settings-list > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.55rem 0.7rem;
+  padding: 0.7rem 0.9rem;
+  border-block-end: 1px solid var(--mc-line);
+}
+.mc-portal__page .settings-list > li:last-child {
+  padding-block-end: 0.7rem;
+  border-block-end: 0;
+}
+.mc-portal__page .settings-list > li:first-child {
+  padding-block-start: 0.7rem;
+}
+.mc-portal__page .settings-list > li > .linked-service {
+  align-self: start;
+}
+.mc-portal__page .settings-list > li > .ds-button--icon {
+  grid-row: 1;
+  grid-column: 3;
+}
+.mc-portal__page .settings-list > li > .settings-pill {
+  grid-column: 2;
+  justify-self: start;
+  margin-block-start: -0.25rem;
+}
+.mc-portal__page
+  .settings-list
+  > li
+  > :not(.linked-service, .settings-list__text, .settings-pill, .ds-button--icon) {
+  grid-column: 2 / -1;
+}
+/* a code to type: the field and its button side by side */
+.mc-portal__page .settings-list > li > .settings-fields {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0.5rem;
+}
+.mc-portal__page .settings-list > li > .ds-button:not(.ds-button--icon) {
+  justify-self: start;
+}
+.mc-portal__page .settings-list__text strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mc-portal__page .settings-list__text span {
+  overflow: hidden;
+  color: var(--mc-muted);
+  font-size: 0.8rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mc-portal__page .linked-service {
+  inline-size: 2rem;
+  block-size: 2rem;
+  border-radius: 0.6rem;
+  background: color-mix(in oklab, var(--color-accent) 22%, transparent);
+  color: var(--mc-glow);
+}
+.mc-portal__page .settings-pill {
+  padding: 0.12rem 0.55rem;
+  border-radius: 999px;
+  background: var(--mc-glass);
+  color: var(--mc-ink);
+  font-size: 0.74rem;
+  white-space: nowrap;
+}
+.mc-portal__page .settings-pill[data-tone="ok"] {
+  background: color-mix(in oklab, var(--state-available-fg) 24%, transparent);
+  color: color-mix(in oklab, var(--state-available-fg) 60%, white);
+}
+.mc-portal__page .settings-pill[data-tone="wait"] {
+  background: color-mix(in oklab, var(--rarity-legendary) 24%, transparent);
+  color: color-mix(in oklab, var(--rarity-legendary) 60%, white);
+}
+
+/* the fields and the buttons, the app's */
+.mc-portal__page .ds-field label {
+  color: var(--mc-muted);
+  font-size: 0.8rem;
+}
+.mc-portal__page .ds-field :is(input, select) {
+  min-block-size: 2.75rem;
+  border: 0;
+  font-size: 0.95rem;
+  border-radius: var(--mc-radius);
+  background: color-mix(in oklab, var(--mc-ink) 6%, transparent);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+  color: var(--mc-ink);
+}
+.mc-portal__page .ds-field :is(input, select):focus {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--mc-glow);
+}
+.mc-portal__page .ds-button:not(.ds-button--icon) {
+  min-block-size: 2.75rem;
+  padding: 0.5rem 1.1rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+  color: var(--mc-ink);
+  font-size: 0.88rem;
+}
+.mc-portal__page .ds-button--primary:not(.ds-button--icon),
+.mc-portal__page .settings-actions .ds-button {
+  background: var(--mc-ink);
+  box-shadow: none;
+  color: var(--mc-stage);
+}
+.mc-portal__page .settings-actions .ds-button {
+  inline-size: 100%;
+  justify-content: center;
+}
+.mc-portal__page .ds-button--icon {
+  border-radius: 999px;
+  color: var(--mc-muted);
+}
+
+/* what I'm here for: the app's chips */
+.mc-portal__page .onboarding-chips {
+  gap: 0.5rem;
+}
+.mc-portal__page .onboarding-chip {
+  gap: 0.4rem;
+  min-block-size: 2.5rem;
+  padding: 0.45rem 0.95rem;
+  border: 0;
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+  color: var(--mc-ink);
+  font-size: 0.86rem;
+  font-weight: var(--font-weight-semibold);
+}
+.mc-portal__page .onboarding-chip:active {
+  transform: scale(0.95);
+}
+.mc-portal__page .onboarding-chip[data-on] {
+  background: var(--mc-ink);
+  box-shadow: none;
+  color: var(--mc-stage);
+  transform: none;
+}
+.mc-portal__page .onboarding-chip svg {
+  inline-size: 1rem;
+  block-size: 1rem;
 }
