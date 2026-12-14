@@ -37,14 +37,30 @@ const PREVIOUS = "var(--chart-previous)";
 const PALETTE = Array.from({ length: 8 }, (_, i) => `var(--chart-${i + 1})`);
 
 /** A bucket's label: « Jan » for months, a short date otherwise. */
-export function useBucketLabel(unit: "day" | "week" | "month") {
+/**
+ * A bucket's name on the axis, and in full in the tooltip. Over several years (« since always »…) the axis
+ * tells the year too, or the months would read as one year jumbled up (issue 620).
+ */
+export function useBucketLabel(unit: "day" | "week" | "month", buckets: readonly string[] = []) {
   const { locale } = useLocaleContext();
-  const options: Intl.DateTimeFormatOptions =
+  const years = new Set(buckets.map((iso) => new Date(iso).getUTCFullYear()));
+  const year: Intl.DateTimeFormatOptions = years.size > 1 ? { year: "2-digit" } : {};
+  const short = new Intl.DateTimeFormat(
+    locale,
     unit === "month"
-      ? { month: "short", timeZone: "UTC" }
-      : { day: "numeric", month: "short", timeZone: "UTC" };
-  const formatter = new Intl.DateTimeFormat(locale, options);
-  return (iso: string) => formatter.format(new Date(iso));
+      ? { month: "short", ...year, timeZone: "UTC" }
+      : { day: "numeric", month: "short", ...year, timeZone: "UTC" },
+  );
+  const long = new Intl.DateTimeFormat(
+    locale,
+    unit === "month"
+      ? { month: "long", year: "numeric", timeZone: "UTC" }
+      : { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" },
+  );
+  return {
+    tick: (iso: string) => short.format(new Date(iso)),
+    full: (iso: string) => long.format(new Date(iso)),
+  };
 }
 
 export function Legend({
@@ -72,7 +88,7 @@ export function Legend({
 
 export function ActivityCompare({ data, metric }: { data: Profile; metric: "plays" | "completed" }) {
   const t = useT();
-  const label = useBucketLabel(data.unit);
+  const label = useBucketLabel(data.unit, data.buckets);
   const rows = data.buckets.map((bucket, i) => ({
     bucket,
     now: data.activity[i]?.[metric] ?? 0,
@@ -99,10 +115,10 @@ export function ActivityCompare({ data, metric }: { data: Profile; metric: "play
             </linearGradient>
           </defs>
           <CartesianGrid stroke="var(--color-border)" strokeDasharray="2 6" vertical={false} />
-          <XAxis dataKey="bucket" tickFormatter={label} {...AXIS} minTickGap={18} />
+          <XAxis dataKey="bucket" tickFormatter={label.tick} {...AXIS} minTickGap={18} />
           <YAxis {...AXIS} allowDecimals={false} />
           <Tooltip
-            labelFormatter={(v) => label(String(v))}
+            labelFormatter={(v) => label.full(String(v))}
             formatter={(value, name) => [
               value,
               name === "now" ? t("media:deep.current") : t("media:deep.previous"),
@@ -226,7 +242,7 @@ export function GenreRadar({ data }: { data: Profile }) {
 
 export function GenreStack({ data }: { data: Profile }) {
   const t = useT();
-  const label = useBucketLabel(data.unit);
+  const label = useBucketLabel(data.unit, data.buckets);
   const keys = [...data.genre_series, ...(data.genre_buckets.some((b) => b.other) ? ["other"] : [])];
   const rows = data.buckets.map((bucket, i) => ({ bucket, ...data.genre_buckets[i] }));
   if (!keys.length) return <AdminEmpty icon="palette" title={t("media:insights.none")} />;
@@ -244,10 +260,10 @@ export function GenreStack({ data }: { data: Profile }) {
       <ResponsiveContainer width="100%" height={260}>
         <BarChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: -18 }}>
           <CartesianGrid stroke="var(--color-border)" strokeDasharray="2 6" vertical={false} />
-          <XAxis dataKey="bucket" tickFormatter={label} {...AXIS} minTickGap={12} />
+          <XAxis dataKey="bucket" tickFormatter={label.tick} {...AXIS} minTickGap={12} />
           <YAxis {...AXIS} allowDecimals={false} />
           <Tooltip
-            labelFormatter={(v) => label(String(v))}
+            labelFormatter={(v) => label.full(String(v))}
             formatter={(value, name) => [value, name === "other" ? t("media:deep.others") : String(name)]}
           />
           {keys.map((key, i) => (
@@ -969,7 +985,7 @@ export function BreakdownBars({
   label: (key: string) => string;
 }) {
   const t = useT();
-  const bucketLabel = useBucketLabel(unit);
+  const bucketLabel = useBucketLabel(unit, buckets);
   const keys = data.totals.map((x) => x.key);
   const rows = buckets.map((bucket, i) => ({
     bucket,
@@ -988,10 +1004,10 @@ export function BreakdownBars({
       <ResponsiveContainer width="100%" height={240}>
         <BarChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: -18 }} barGap={2}>
           <CartesianGrid stroke="var(--color-border)" strokeDasharray="2 6" vertical={false} />
-          <XAxis dataKey="bucket" tickFormatter={bucketLabel} {...AXIS} minTickGap={12} />
+          <XAxis dataKey="bucket" tickFormatter={bucketLabel.tick} {...AXIS} minTickGap={12} />
           <YAxis {...AXIS} allowDecimals={false} />
           <Tooltip
-            labelFormatter={(v) => bucketLabel(String(v))}
+            labelFormatter={(v) => bucketLabel.full(String(v))}
             formatter={(value, name) => [
               value,
               name === "previous" ? t("media:deep.previousTotal") : label(String(name)),

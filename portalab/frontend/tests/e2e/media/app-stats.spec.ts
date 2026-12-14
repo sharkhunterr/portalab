@@ -224,3 +224,47 @@ for (const width of [360, 393]) {
     expect(scan.violations.map((v) => v.id)).toEqual([]);
   });
 }
+
+// Issue 620: « since always » spans years — the activity's axis tells the year, or the months read as one year
+// jumbled up
+const MONTHS = Array.from({ length: 71 }, (_, n) =>
+  new Date(Date.UTC(2021, 1 + n, 1)).toISOString().slice(0, 10),
+);
+const PROFILE = {
+  has_previous: false,
+  unit: "month",
+  buckets: MONTHS,
+  genres: [],
+  summary: { new: [], rising: [], always: [], gone: [] },
+  genre_series: [],
+  genre_buckets: MONTHS.map(() => ({})),
+  activity: MONTHS.map((_, n) => ({
+    plays: 100 + ((n * 37) % 500),
+    completed: 50,
+    previous_plays: 0,
+    previous_completed: 0,
+  })),
+  hours: Array(24).fill(1),
+  weekdays: Array(7).fill(1),
+};
+
+test("the activity since always tells the years on its axis", async ({ page }) => {
+  await openStats(page, 393);
+  await page.route(/\/api\/v1\/media\/insights\/profile/, (route) => route.fulfill({ json: PROFILE }));
+  await page.goto("/app/me/stats?scope=all&category=movies&period=all&tab=profile");
+  const figure = page.locator(".deep-figure").first();
+  await expect(figure.locator("svg").first()).toBeVisible();
+  const ticks = figure.locator(".recharts-xAxis-tick-labels .recharts-cartesian-axis-tick-value");
+  await expect(ticks.first()).toBeVisible();
+  const labels = await ticks.allTextContents();
+  // every tick with its year, the years in order
+  const years = labels.map((label) => Number(label.match(/(\d{2})$/)?.[1]));
+  expect(years.every((year) => year >= 21 && year <= 26)).toBe(true);
+  expect(new Set(years).size).toBeGreaterThan(2);
+  expect([...years].sort((a, b) => a - b)).toEqual(years);
+  if (process.env.SHOT_DIR)
+    await page
+      .locator(".deep-figure")
+      .first()
+      .screenshot({ path: `${process.env.SHOT_DIR}/activity-years.png` });
+});
