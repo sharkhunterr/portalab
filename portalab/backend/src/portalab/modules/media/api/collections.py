@@ -10,7 +10,6 @@ a query parameter: a series' name may hold a slash."""
 
 import logging
 from collections import Counter
-from collections.abc import Callable
 from functools import partial
 from typing import Annotated, Any, Literal
 from urllib.parse import urlencode
@@ -154,11 +153,6 @@ async def _series(module: Module, name: str) -> tuple[str | None, list[MediaObje
     return (spellings.most_common(1)[0][0] if spellings else None), rows
 
 
-async def _unwrapped(ask: Callable[..., Any], *args: Any) -> Any:
-    """#624: a service's answer as told, for ``module.lookups`` to keep."""
-    return unwrap(await ask(*args))
-
-
 async def _parts(module: Module, saga_id: str, language: str) -> list[FilmCreditOut] | None:
     """Every film of a saga as the metadata provider knows it (TMDB), with its standing in the library."""
     for registration in module.capabilities.system_providers(METADATA):
@@ -166,10 +160,7 @@ async def _parts(module: Module, saga_id: str, language: str) -> list[FilmCredit
         if saga is None:
             continue
         try:
-            credits = await module.lookups.kept(
-                ("saga", registration.instance_ref, saga_id, language),
-                partial(_unwrapped, saga, saga_id, language),
-            )
+            credits = await module.lookups.ask("saga", str(registration.instance_ref), saga_id, language)
         except Exception as exc:
             log.info("saga lookup failed: %s: %s", type(exc).__name__, exc)
             return None  # the saga's page still shows the library's films
@@ -179,6 +170,56 @@ async def _parts(module: Module, saga_id: str, language: str) -> list[FilmCredit
         parts.sort(key=lambda part: (part.year is None, part.year or 0, part.title))
         return parts
     return None
+
+
+AHEAD_BUDGET = 60  # issue 625: services asked at most per run of the « complete » walk
+
+
+async def ahead(module: Any) -> bool:
+    """Issue 625, « complete »: every saga, book series and game franchise of the library asked ahead, as
+    their pages ask them (what is kept and fresh asks no service) — ``AHEAD_BUDGET`` services asked at most
+    per run; answers whether the walk got through the whole library."""
+    start = module.lookups.calls
+    language = await module.language()
+    async with module.database.session() as session:
+        sagas = sorted(
+            {
+                str(saga_id)
+                for saga_id in (
+                    await session.execute(
+                        select(ObjectMetadata.data["collection"]["id"].astext)
+                        .join(MediaObject, ObjectMetadata.object_id == MediaObject.id)
+                        .where(ObjectMetadata.status == "found", MediaObject.status == "active")
+                        .distinct()
+                    )
+                ).scalars()
+                if saga_id and str(saga_id).isdigit()
+            }
+        )
+        names = sorted(
+            {
+                str(name)
+                for name in (
+                    await session.execute(
+                        select(func.lower(MediaObject.effective["series"].astext))
+                        .where(MediaObject.status == "active", MediaObject.kind.in_([*BOOK_KINDS, "game"]))
+                        .distinct()
+                    )
+                ).scalars()
+                if name and str(name).strip()
+            }
+        )
+    for saga_id in sagas:
+        if module.lookups.calls - start >= AHEAD_BUDGET:
+            return False
+        await _parts(module, saga_id, language)
+    for name in names:
+        if module.lookups.calls - start >= AHEAD_BUDGET:
+            return False
+        found, rows = await _series(module, name)
+        if found is not None and rows:
+            await _volumes(module, found, rows) or await _games(module, found, rows)
+    return True
 
 
 def _numbered(row: MediaObject, order: dict[str, int]) -> float | None:
@@ -209,11 +250,7 @@ async def _volumes(module: Module, name: str, rows: list[MediaObject]) -> list[F
         service = registration.instance_ref
         known, _ = await _identify(module, service, [row.id for row in books])
         try:
-            found = await module.lookups.kept(
-                ("series", service, fold(name), tuple(sorted(known))),
-                partial(_unwrapped, registration.provider.series, name, sorted(known)),
-                told=lambda value: isinstance(value, BookSeries),
-            )
+            found = await module.lookups.ask("series", str(service), name, sorted(known))
         except Exception as exc:
             log.info("book series lookup failed: %s: %s", type(exc).__name__, exc)
             continue
@@ -326,11 +363,7 @@ async def book_sheet(
     if provider is None:
         raise CollectionNotFound("No such book database.")
     try:
-        book = await module.lookups.kept(
-            ("book", service, ref),
-            partial(_unwrapped, provider.book, ref),
-            told=lambda value: isinstance(value, BookDetails),
-        )
+        book = await module.lookups.ask("book", service, ref)
     except Exception as exc:
         raise Unavailable("The book cannot be told right now.", code="media.book_unavailable") from exc
     if not isinstance(book, BookDetails):
@@ -413,11 +446,7 @@ async def _games(module: Module, name: str, rows: list[MediaObject]) -> list[Fil
     for registration in module.capabilities.system_providers(GAME_DATABASE):
         service = registration.instance_ref
         try:
-            found = await module.lookups.kept(
-                ("franchise", service, fold(name), tuple(sorted(by_id))),
-                partial(_unwrapped, registration.provider.franchise, name, sorted(by_id)),
-                told=lambda value: isinstance(value, GameFranchise),
-            )
+            found = await module.lookups.ask("franchise", str(service), name, sorted(by_id))
         except Exception as exc:
             log.info("game franchise lookup failed: %s: %s", type(exc).__name__, exc)
             continue
@@ -505,11 +534,7 @@ async def game_sheet(
     if provider is None:
         raise CollectionNotFound("No such game database.")
     try:
-        game = await module.lookups.kept(
-            ("game", service, ref),
-            partial(_unwrapped, provider.game, ref),
-            told=lambda value: isinstance(value, GameDetails),
-        )
+        game = await module.lookups.ask("game", service, ref)
     except Exception as exc:
         raise Unavailable("The game cannot be told right now.", code="media.game_unavailable") from exc
     if not isinstance(game, GameDetails):

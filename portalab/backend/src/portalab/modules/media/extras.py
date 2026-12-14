@@ -33,13 +33,15 @@ from portalab.capabilities.registry import CapabilityRegistry
 from portalab.core.blobstore import BlobStore
 from portalab.core.db import Database
 from portalab.modules.media.images.service import InvalidImage, normalize_image
+from portalab.modules.media.lookups import Lookups
 from portalab.modules.media.models import ExternalId, MediaObject, SourceItem
 from portalab.modules.media.observability import log, metrics
 
 KINDS = ("movie", "series", "game")
 TIMEOUT_S = 10  # each service's answer
 IMAGE_TIMEOUT_S = 20
-KEPT_S = 6 * 3600  # what the services told of a title
+KEPT_S = 15 * 60  # a title's extras as gathered (its pictures are asked by index); each service's answer is
+# kept longer by ``lookups`` (issue 625)
 KEPT_AFTER_FAILURE_S = 5 * 60  # … when one of them did not answer: asked again sooner
 KEPT_TITLES = 500
 KEPT_PICTURES = 2000
@@ -141,10 +143,12 @@ class MediaExtrasService:
         *,
         blobs: BlobStore | None = None,
         now: Callable[[], float] = time.monotonic,
+        lookups: Lookups | None = None,
     ) -> None:
         self.database = database
         self.capabilities = capabilities
         self.blobs = blobs
+        self.lookups = lookups  # issue 625: each service's answer kept as the administrator chose
         self.now = now
         self._titles: OrderedDict[tuple[UUID | str, str], tuple[float, TitleExtras]] = OrderedDict()
         self._pictures: OrderedDict[tuple[str, ...], str] = OrderedDict()
@@ -231,8 +235,13 @@ class MediaExtrasService:
             nonlocal complete
             service = str(registration.instance_ref)
             try:
-                asked = registration.provider.extras(kind, ids, held.get(service), language)
-                told = unwrap(await asyncio.wait_for(asked, timeout=TIMEOUT_S))
+                if self.lookups is not None:
+                    told = await self.lookups.ask(
+                        "extras", service, kind, dict(ids), held.get(service), language
+                    )
+                else:
+                    asked = registration.provider.extras(kind, ids, held.get(service), language)
+                    told = unwrap(await asyncio.wait_for(asked, timeout=TIMEOUT_S))
             except Exception as exc:
                 complete = False
                 metrics.increment("media.extras.error")

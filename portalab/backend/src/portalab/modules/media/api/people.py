@@ -16,7 +16,7 @@ from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
 from sqlalchemy import select
 
-from portalab.capabilities.media import BOOK_SERIES, OwnedBook, PersonCredit, PersonRecord, unwrap
+from portalab.capabilities.media import BOOK_SERIES, OwnedBook, PersonCredit, PersonRecord
 from portalab.core.errors import NotFound, Unavailable
 from portalab.modules.media.api.router import MediaCard, Module, Reader, _asked, _card
 from portalab.modules.media.matching import fold
@@ -227,10 +227,10 @@ async def _identify(
             authors=tuple(str(a) for a in (row.effective.get("authors") or [])[:10] if a),
             ids=ids.get(row.id, {}),
         )
-        for row in rows
+        for row in sorted(rows, key=lambda row: str(row.id))  # the same books, the same lookup (#625)
     ]
     try:
-        found = unwrap(await provider.identify(owned))
+        found = await module.lookups.ask("identify", str(service), owned)
     except Exception as exc:
         log.info("book identification failed: %s: %s", type(exc).__name__, exc)
         return {}, []

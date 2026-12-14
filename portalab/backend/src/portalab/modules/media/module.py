@@ -4,7 +4,7 @@ import contextlib
 import os
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
-from datetime import timedelta
+from datetime import datetime, timedelta
 from functools import partial
 from typing import Any
 from uuid import UUID
@@ -122,7 +122,7 @@ from portalab.modules.media.links.accounts import AccountMatching
 from portalab.modules.media.links.service import UserLinkService
 from portalab.modules.media.live_sittings import LiveSittings
 from portalab.modules.media.livetv import LiveTv
-from portalab.modules.media.lookups import Lookups
+from portalab.modules.media.lookups import MODES, Lookups, Policy
 from portalab.modules.media.mentions import LibraryMentions
 from portalab.modules.media.models import MatchCandidate, PlaybackSession, SourceItem
 from portalab.modules.media.observability import log, metrics
@@ -305,8 +305,11 @@ class MediaModule:
         self.catalog = CatalogQuery(database, authorizer, self.gate)
         self.catalog_port = CatalogPort(self.catalog)
         self.people = People(database)  # #92: the people behind the titles
-        self.profiles = Profiles(capabilities)  # #92: what the services know of them
-        self.lookups = Lookups()  # #624: what the services tell of a collection, kept and refreshed
+        # #624, #625: what the metadata services tell (sagas, series, people, sheets, extras), kept as the
+        # administrator chose
+        self.lookups = Lookups(capabilities, database, self._lookup_policy, clock=clock)
+        self.profiles = Profiles(capabilities, self.lookups)  # #92: what the services know of them
+        self._ahead_at: datetime | None = None  # #625: when the library's collections were last asked ahead
         self.availability = AvailabilityService(database, capabilities, clock=clock)
         self.sections = Sections(
             database,
@@ -363,7 +366,9 @@ class MediaModule:
             sections=self.sections,
         )
         # 027 (#2): the portal's player (its stream tickets are signed with a key of the portal's secret)
-        self.extras = MediaExtrasService(database, capabilities, blobs=blobs)  # issue 465
+        self.extras = MediaExtrasService(
+            database, capabilities, blobs=blobs, lookups=self.lookups
+        )  # issue 465
         self.live_sittings = LiveSittings(database, clock)  # issue 558: the portal's live TV, watched now
         self.player = PlayerService(
             database,
@@ -491,6 +496,32 @@ class MediaModule:
             return value if value > 0 else None
         media_type = self.types.get(kind)
         return media_type.finished_threshold if media_type is not None else 0.9
+
+    def _lookup_policy(self) -> Policy:
+        """Issue 625: how the metadata services' answers are kept, as the administrator chose."""
+        mode = self.config.metadata_cache_mode
+        return Policy(
+            mode=mode if mode in MODES else "long",
+            refresh_hours=self.config.metadata_cache_refresh_hours,
+            keep_days=self.config.metadata_cache_keep_days,
+        )
+
+    async def _lookups_ahead(self) -> None:
+        """Issue 625, « complete »: the library's sagas, series and franchises asked ahead, once a refresh
+        period (six hours at least) — a budget of service calls per run, the walk carried on at the next."""
+        policy = self._lookup_policy()
+        if policy.mode != "complete":
+            return
+        now = utc_now(self.clock)
+        if self._ahead_at is not None and now - self._ahead_at < timedelta(
+            hours=max(policy.refresh_hours, 6)
+        ):
+            return
+        # the collection pages' own lookups (the API layer imports this module: imported when run)
+        from portalab.modules.media.api.collections import ahead
+
+        if await ahead(self):
+            self._ahead_at = now
 
     async def refresh_config(self) -> None:
         reader = self._config_reader()
@@ -748,6 +779,13 @@ class MediaModule:
             while await self.untangler.run():
                 pass
 
+        async def lookups_ahead() -> None:  # issue 625, « complete »: due answers, then the library's own
+            await self.lookups.refresh_due()
+            await self._lookups_ahead()
+
+        async def lookups_sweep() -> None:  # issue 625: answers nobody opened for long go
+            await self.lookups.sweep()
+
         async def metadata_pictures() -> None:
             if self.enricher.pictures is not None:
                 await self.enricher.pictures.sweep()
@@ -810,6 +848,18 @@ class MediaModule:
                 untangle,
                 owner=OWNER,
                 timeout_seconds=1800,
+            ),
+            register_periodic(
+                jobs,
+                self.database,
+                "media.lookups_refresh",
+                timedelta(minutes=15),
+                lookups_ahead,
+                owner=OWNER,
+                timeout_seconds=900,
+            ),
+            register_periodic(
+                jobs, self.database, "media.lookups_sweep", timedelta(days=1), lookups_sweep, owner=OWNER
             ),
             register_periodic(  # issue 571: the metadata pictures unused for long, and orphan files, go
                 jobs,

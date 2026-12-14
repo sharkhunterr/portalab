@@ -11,6 +11,7 @@ import { SignInBackgroundPicker, UNSHOWN } from "../appearance/SignInBackgroundP
 import { CommunicationPolicy } from "./communication/CommunicationPolicy";
 import { EMAIL_KEYS, EmailSettings, SMTP_PASSWORD } from "./communication/EmailSettings";
 import { LiveChannelsSettings } from "./media/LiveChannelsSettings";
+import { METADATA_CACHE_KEYS, MetadataCacheSettings } from "./media/MetadataCacheSettings";
 import { ProviderSetup } from "./ProviderSetup";
 import META from "./settings-meta.json";
 import { Toggles } from "./Toggles";
@@ -466,6 +467,7 @@ function SettingsExplorer({
   const visible = portal.filter(
     (item) =>
       item.key !== SIGN_IN_BACKGROUND &&
+      !METADATA_CACHE_KEYS.has(item.key) && // issue 625: set in their own section (« Media »)
       (advanced || (!isAdvanced(item.key) && !item.user_overridable && !TRANSPORT.has(item.key))),
   );
   const signIn = portal.find((item) => item.key === SIGN_IN_BACKGROUND);
@@ -529,6 +531,8 @@ function SettingsExplorer({
         {!needle && tab === "communication" && !advanced ? <CommunicationPolicy /> : null}
         {/* issue 553: the live TV channels members are offered */}
         {!needle && tab === "media" && !advanced && liveOn ? <LiveChannelsSettings /> : null}
+        {/* issue 625: how the metadata services' answers are kept */}
+        {!needle && tab === "media" ? <MetadataCacheSettings settings={portal} /> : null}
         {!needle && tab === "general" && signIn ? <SignInBackgroundSetting item={signIn} /> : null}
         {!needle && tab === "authentication" && shown.length ? (
           AUTHENTICATION.map(([section, keys]) => {

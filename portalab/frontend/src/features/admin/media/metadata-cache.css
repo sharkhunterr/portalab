@@ -1,0 +1,78 @@
+/* issue 625: how the metadata services' answers are kept — four ways side by side, then what that way uses */
+.metadata-cache > h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.metadata-cache__modes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-2);
+  margin-block: var(--space-3);
+}
+.metadata-cache__mode {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 0.3rem;
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  cursor: pointer;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+.metadata-cache__mode:hover {
+  border-color: color-mix(in oklab, var(--color-accent) 45%, var(--color-border));
+}
+.metadata-cache__mode[data-checked] {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 1px var(--color-accent);
+}
+.metadata-cache__mode:has(input:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.metadata-cache__mode input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.metadata-cache__mode-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--font-size-sm);
+}
+.metadata-cache__mode[data-checked] .metadata-cache__mode-title svg {
+  color: var(--color-accent);
+}
+.metadata-cache__recommended {
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--color-accent) 14%, transparent);
+  color: var(--color-accent);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+}
+.metadata-cache__mode-hint {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+.metadata-cache__content {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  margin-block-start: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+.metadata-cache__content p {
+  margin: 0;
+}

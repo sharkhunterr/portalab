@@ -527,6 +527,25 @@ class MetadataImage(MediaBase):
     used_at: Mapped[datetime] = mapped_column(TZDateTime, nullable=False)
 
 
+class Lookup(MediaBase):
+    """Issue 625: an answer of a metadata service (a saga, a book series, a person, a title's extras…), kept
+    as the administrator chose (``media.metadataCache.mode``): ``args`` how it was asked (the worker asks
+    it again with them), ``answer`` what the service told (``told``: an answer, not the lack of one),
+    ``seen_at`` when a page last showed it (to the day) — nothing of a member."""
+
+    __tablename__ = "lookups"
+    __table_args__ = (Index("ix_lookups_seen", "seen_at"), Index("ix_lookups_asked", "asked_at"))
+
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)  # sha256 of kind, service, args
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)
+    service: Mapped[str] = mapped_column(String(64), nullable=False)
+    args: Mapped[Any] = mapped_column(JSONB, nullable=False)
+    answer: Mapped[Any] = mapped_column(JSONB, nullable=True)
+    told: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    asked_at: Mapped[datetime] = mapped_column(TZDateTime, nullable=False)
+    seen_at: Mapped[datetime] = mapped_column(TZDateTime, nullable=False)
+
+
 class TasteVerdict(MediaBase):
     """Issue 190: what a member said of a work — ``like``, ``dislike`` (not for me) or ``later`` (to watch,
     read or play later). One per member and work (a film, a series, a book, a game…: an episode's goes to its

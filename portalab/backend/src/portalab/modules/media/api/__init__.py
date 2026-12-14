@@ -9,6 +9,7 @@ from portalab.modules.media.api.collections import router as collections_router
 from portalab.modules.media.api.extras import router as extras_router
 from portalab.modules.media.api.feed import router as feed_router
 from portalab.modules.media.api.livetv import router as livetv_router
+from portalab.modules.media.api.lookups import router as lookups_router
 from portalab.modules.media.api.people import router as people_router
 from portalab.modules.media.api.player import router as player_router
 from portalab.modules.media.api.radio import router as radio_router
@@ -28,6 +29,7 @@ def routers() -> list[APIRouter]:
         charts_router,  # issue 549
         apps_router,  # issue 548
         livetv_router,  # issue 553
+        lookups_router,  # issue 625
         radio_router,
         taste_router,
         watchparty_router,  # spec 033

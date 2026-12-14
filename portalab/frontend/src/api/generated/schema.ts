@@ -2606,6 +2606,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/media/metadata-cache": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Metadata Cache */
+        get: operations["metadata_cache_api_v1_admin_media_metadata_cache_get"];
+        put?: never;
+        post?: never;
+        /** Clear Metadata Cache */
+        delete: operations["clear_metadata_cache_api_v1_admin_media_metadata_cache_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/media/objects/{object_id}/metadata/refresh": {
         parameters: {
             query?: never;
@@ -20465,6 +20483,23 @@ export interface components {
             /** Value */
             value: string;
         };
+        /** MetadataCacheOut */
+        MetadataCacheOut: {
+            /** Bytes */
+            bytes: number;
+            /** Kinds */
+            kinds: {
+                [key: string]: number;
+            };
+            /** Memory */
+            memory: number;
+            /** Mode */
+            mode: string;
+            /** Oldest */
+            oldest: string | null;
+            /** Stored */
+            stored: number;
+        };
         /** MfaCode */
         MfaCode: {
             /** Challenge */
@@ -31023,6 +31058,44 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    metadata_cache_api_v1_admin_media_metadata_cache_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetadataCacheOut"];
+                };
+            };
+        };
+    };
+    clear_metadata_cache_api_v1_admin_media_metadata_cache_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -875,6 +875,18 @@
     "advanced": true,
     "group": "media"
   },
+  "media.metadataCache.keepDays": {
+    "advanced": false,
+    "group": "media"
+  },
+  "media.metadataCache.mode": {
+    "advanced": false,
+    "group": "media"
+  },
+  "media.metadataCache.refreshHours": {
+    "advanced": false,
+    "group": "media"
+  },
   "media.playback.pollActiveSeconds": {
     "advanced": true,
     "group": "media"

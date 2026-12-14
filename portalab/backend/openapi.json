@@ -16134,6 +16134,55 @@
         "title": "MembersProgressOut",
         "type": "object"
       },
+      "MetadataCacheOut": {
+        "properties": {
+          "bytes": {
+            "title": "Bytes",
+            "type": "integer"
+          },
+          "kinds": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Kinds",
+            "type": "object"
+          },
+          "memory": {
+            "title": "Memory",
+            "type": "integer"
+          },
+          "mode": {
+            "title": "Mode",
+            "type": "string"
+          },
+          "oldest": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oldest"
+          },
+          "stored": {
+            "title": "Stored",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "mode",
+          "stored",
+          "bytes",
+          "memory",
+          "oldest",
+          "kinds"
+        ],
+        "title": "MetadataCacheOut",
+        "type": "object"
+      },
       "MfaCode": {
         "additionalProperties": false,
         "properties": {
@@ -39108,6 +39157,39 @@
           }
         },
         "summary": "Merge",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/admin/media/metadata-cache": {
+      "delete": {
+        "operationId": "clear_metadata_cache_api_v1_admin_media_metadata_cache_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Clear Metadata Cache",
+        "tags": [
+          "media"
+        ]
+      },
+      "get": {
+        "operationId": "metadata_cache_api_v1_admin_media_metadata_cache_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetadataCacheOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Metadata Cache",
         "tags": [
           "media"
         ]

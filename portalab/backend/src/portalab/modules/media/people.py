@@ -4,7 +4,6 @@ read, played in…). An episode or a season counts as its series, a track as its
 
 import asyncio
 import logging
-import time
 from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass, field
@@ -17,6 +16,7 @@ from sqlalchemy.orm import aliased
 from portalab.capabilities.media import PEOPLE, PersonRecord, SourceUnavailable, unwrap
 from portalab.capabilities.registry import CapabilityRegistry
 from portalab.core.db import Database
+from portalab.modules.media.lookups import Lookups
 from portalab.modules.media.matching import escaped, found, whole
 from portalab.modules.media.models import Credit, MediaObject
 
@@ -160,8 +160,6 @@ log = logging.getLogger(__name__)
 # whose word comes first when services tell different things (the richest sources first)
 PREFERENCE = ("tmdb", "seerr", "jellyfin", "emby", "plex", "grimmory", "hardcover")
 BOOKS_FIRST = ("grimmory", "hardcover")  # an author or a narrator: the book services know them best
-PROFILE_TTL = 6 * 3600
-SHORT_TTL = 10 * 60  # issue 602: a profile some service could not give right now is asked again sooner
 TIMEOUT = 15
 
 
@@ -190,9 +188,9 @@ class Profiles:
     """#92 — every service providing ``media.people`` (TMDB, Seerr, Jellyfin, Grimmory…) asked at once;
     whichever are configured, the page is as rich as they make it — and still there with none."""
 
-    def __init__(self, capabilities: CapabilityRegistry) -> None:
+    def __init__(self, capabilities: CapabilityRegistry, lookups: Lookups | None = None) -> None:
         self.capabilities = capabilities
-        self._kept: dict[tuple[str, str, str, str], tuple[float, Profile | None]] = {}  # (until, profile)
+        self.lookups = lookups  # #625: each service's answer kept as the administrator chose
 
     def _providers(self, books: bool = False) -> list[tuple[Source, Any]]:
         try:
@@ -215,6 +213,8 @@ class Profiles:
         """The service's record, None when it does not know them, ``_FAILED`` when it could not answer (the
         provider guard already logged why: here only a debug line, not one more per person)."""
         try:
+            if self.lookups is not None:
+                return await self.lookups.ask("person", source.service_id, name, dict(ids), language)
             return unwrap(await asyncio.wait_for(provider.person(name, ids, language), timeout=TIMEOUT))
         except SourceUnavailable as exc:
             if exc.state == "not_found":
@@ -229,11 +229,6 @@ class Profiles:
         self, name: str, ids: dict[str, str], language: str, *, books: bool = False
     ) -> Profile | None:
         """``books``: someone the library credits on books only (an author, a narrator)."""
-        key = (name.casefold(), ids.get("tmdb", ""), language, str(books))
-        kept = self._kept.get(key)
-        now = time.monotonic()
-        if kept is not None and now < kept[0]:
-            return kept[1]
         providers = self._providers(books)
         if not providers:
             return None
@@ -243,12 +238,7 @@ class Profiles:
             for (source, _), record in zip(providers, answers, strict=True)
             if isinstance(record, PersonRecord)
         ]
-        merged = _merge(name, found, books) if found else None
-        if len(self._kept) > 500:
-            self._kept.clear()
-        ttl = SHORT_TTL if any(answer is _FAILED for answer in answers) else PROFILE_TTL
-        self._kept[key] = (now + ttl, merged)
-        return merged
+        return _merge(name, found, books) if found else None
 
     async def portrait(self, service_id: str, ref: str, size: str) -> bytes:
         for source, provider in self._providers():

@@ -3,7 +3,9 @@
 ``plex:<id>``); an empty list means "no preference"."""
 
 from dataclasses import dataclass, field
-from typing import Literal
+from typing import Annotated, Any, Literal
+
+from pydantic import Field
 
 from portalab.capabilities.media_core import BASELINE
 from portalab.core.config_declaration import SettingCatalog, declare_setting, default_catalog
@@ -51,6 +53,10 @@ class MediaConfig:
     # opens them
     livetv_enabled: bool = False
     livetv_hidden: list[str] = field(default_factory=list)  # issue 553: channels members are not offered
+    # issue 625: how the metadata services' answers are kept (``lookups.py``) — in the database by default
+    metadata_cache_mode: str = "long"
+    metadata_cache_refresh_hours: int = 24
+    metadata_cache_keep_days: int = 30
 
 
 SETTINGS: dict[str, str] = {
@@ -74,6 +80,14 @@ SETTINGS: dict[str, str] = {
     "apps_enabled": "media.apps.enabled",
     "livetv_enabled": "media.livetv.enabled",
     "livetv_hidden": "media.livetv.hiddenChannels",
+    "metadata_cache_mode": "media.metadataCache.mode",
+    "metadata_cache_refresh_hours": "media.metadataCache.refreshHours",
+    "metadata_cache_keep_days": "media.metadataCache.keepDays",
+}
+_SCHEMAS: dict[str, Any] = {
+    "metadata_cache_mode": Literal["off", "short", "long", "complete"],
+    "metadata_cache_refresh_hours": Annotated[int, Field(ge=0, le=720)],
+    "metadata_cache_keep_days": Annotated[int, Field(ge=1, le=365)],
 }
 
 _DESCRIPTIONS = {
@@ -111,6 +125,12 @@ _DESCRIPTIONS = {
     "livetv_enabled": "Members who may play can watch the media server's live TV channels in the portal, the "
     "phone app and the TV app (Plex Live TV, its tuner such as Tunarr), as the server's own account.",
     "livetv_hidden": "The live TV channels members are not offered (their ids in the media server's guide).",
+    "metadata_cache_mode": "How the metadata services' answers (sagas, series, people, sheets, extras) are "
+    "kept: off (every page asks them), short (in memory, lost at a restart), long (in the database too) or "
+    "complete (long, and the library's sagas and series asked ahead and refreshed on schedule).",
+    "metadata_cache_refresh_hours": "Hours after which a kept answer is asked again, behind the page that "
+    "shows it (0: at every visit).",
+    "metadata_cache_keep_days": "Days a kept answer nobody opened stays in the database (long and complete).",
 }
 
 
@@ -124,7 +144,7 @@ def declare_media_settings(catalog: SettingCatalog = default_catalog) -> None:
             declare(
                 scope="global",
                 key=key,
-                schema=type(default),
+                schema=_SCHEMAS.get(name, type(default)),
                 default=default,
                 owner=OWNER,
                 description=_DESCRIPTIONS[name],

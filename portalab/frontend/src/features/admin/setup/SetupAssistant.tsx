@@ -9,6 +9,7 @@ import { useT } from "../../../i18n/hooks/useT";
 import { PortalFeatures } from "../arrival/FeaturesPicker";
 import { SettingCard, type SettingItem } from "../ConfigEditor";
 import { EmailSettings } from "../communication/EmailSettings";
+import { MetadataCacheSettings } from "../media/MetadataCacheSettings";
 import { RequestQuotaDefaults } from "../media/RequestQuotasAdmin";
 import { ServiceAccountsPanel } from "../members/ServiceAccountsPanel";
 import { AddServiceWizard } from "../services/ServicesAdmin";
@@ -63,7 +64,13 @@ function StepBody({ step, settings }: { step: Step; settings: SettingItem[] }) {
         <SiteIdentityAdmin embedded />
       </>
     ),
-    services: <AddServiceWizard />,
+    services: (
+      <>
+        <AddServiceWizard />
+        {/* issue 625: how what those services tell is kept (long term by default) */}
+        <MetadataCacheSettings settings={settings} content={false} />
+      </>
+    ),
     features: <PortalFeatures />,
     members: <ServiceAccountsPanel />,
     communication: <EmailSettings />,

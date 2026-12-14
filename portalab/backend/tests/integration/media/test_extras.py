@@ -158,6 +158,7 @@ async def test_only_the_title_its_episodes_or_its_extras_play_through_it(
     assert (await client.get(f"/api/v1/media/{series}/player", params={"item": "e2"})).status_code == 200
     # the film's extra, once the media server tells it is one
     media.module.extras._titles.clear()
+    await media.module.lookups.clear()  # #625: the services' answers are kept too
     extras.told = MediaExtras(videos=[ExtraVideo(site="service", key="c1", kind="trailer")])
     info = await client.get(f"/api/v1/media/{film}/player", params={"item": "c1"})
     assert info.status_code == 200, info.text
