@@ -1,3 +1,3 @@
 """Portalab — personal extensible portal (backend)."""
 
-__version__ = "1.22.1"
+__version__ = "1.23.0"

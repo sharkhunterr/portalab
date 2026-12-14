@@ -3,6 +3,68 @@
 All notable changes to Portalab. The release pages (GitLab, GitHub) show the curated notes of
 [GITHUB_RELEASES.md](GITHUB_RELEASES.md); this file is generated from the commits by `npm run release`.
 
+## [1.23.0](https://github.com/sharkhunterr/portalab/compare/v1.22.1...v1.23.0) (2026-12-14)
+
+
+### Features
+
+* **app:** « Report » in the warning hue with its open count; a ticket shows its title as a card ([fdb709e](https://github.com/sharkhunterr/portalab/commit/fdb709ed56764b8569fcd1f9ed9af1ad594d4f4f))
+* **app:** « report a problem » in the app's look ([79a435d](https://github.com/sharkhunterr/portalab/commit/79a435d430ec0b5669615fb0ac742392489f6243))
+* **app:** « Tickets » in the status sheet, every button with its count; the others' open tickets below mine ([addf583](https://github.com/sharkhunterr/portalab/commit/addf58372883d096b6f52d89c9295110281ce4b7))
+* **app:** a person's page inside the phone app ([a1b66fb](https://github.com/sharkhunterr/portalab/commit/a1b66fb967dee6e47560d37f0ecc7eba7f203ff8))
+* **app:** a richer « My progression » screen in the phone app ([28f20a7](https://github.com/sharkhunterr/portalab/commit/28f20a785cf92b9b5b884ddf0011ca9971df380b))
+* **app:** a title page tells where its request stands, with the assistant at hand on every screen ([f156196](https://github.com/sharkhunterr/portalab/commit/f1561960f8274050e23245a2cdf3c6098b3e3dc6))
+* **app:** a title's reviews — mine as a card, the average on top, the members' with their faces ([0e7a824](https://github.com/sharkhunterr/portalab/commit/0e7a824e2080d9952ecec14601fc3281442503b6))
+* **app:** an audiobook's full cast — every narrator, under « Cast » ([eb018be](https://github.com/sharkhunterr/portalab/commit/eb018be47478f042f7839c9abede2884b2f60516))
+* **app:** calendar by month as the portal's, news and incidents included ([c047679](https://github.com/sharkhunterr/portalab/commit/c047679d7d05d191964efadf2dc81287b65c9151))
+* **app:** calendar pins what is under way, open incidents and maintenances included ([8ea83c7](https://github.com/sharkhunterr/portalab/commit/8ea83c7a4af65eacc25fce6c09e5623cbae9ae67))
+* **app:** calendar Today button always at hand ([adbc15a](https://github.com/sharkhunterr/portalab/commit/adbc15afd499eec7196eb41ae085dfd1292cdbb6))
+* **app:** household profiles chosen the app's way ([0e2f7f2](https://github.com/sharkhunterr/portalab/commit/0e2f7f2a43fddafbcad430cc8ea1e98fc554deb3))
+* **app:** incidents open in the app; modern incident page ([27cad67](https://github.com/sharkhunterr/portalab/commit/27cad676e840e02e6ed65223d7108727b8b817bb))
+* **app:** linked accounts page dressed like the app ([7aadd15](https://github.com/sharkhunterr/portalab/commit/7aadd1558cbfdd363e28864e09def5a18b2d2f37))
+* **app:** my tickets about a title show its poster ([906fe25](https://github.com/sharkhunterr/portalab/commit/906fe252847d45c8c9e783d87aea267f61705e72))
+* **app:** narrators' faces in « Cast » — the portrait their page shows, by name ([9e3c9bc](https://github.com/sharkhunterr/portalab/commit/9e3c9bc50c519d63702663fb75e627616bceb92f))
+* **app:** notification settings dressed like the app ([2bc04f2](https://github.com/sharkhunterr/portalab/commit/2bc04f27bb29c2076c7c119cb27720b8b7990257))
+* **app:** one display screen, the portal's pages in the app's colours ([b706b3f](https://github.com/sharkhunterr/portalab/commit/b706b3ff3ef85b0ccb0d8f89a7e319b09663ebaa))
+* **app:** privacy page dressed like the app, its data named in French ([48b78b8](https://github.com/sharkhunterr/portalab/commit/48b78b8dd365b9093d8c30cce74b29c0f12763b0))
+* **app:** rework Mediacards screen with the real booster opening ([ad1b621](https://github.com/sharkhunterr/portalab/commit/ad1b6212c855fa10d5e1b9a0f2329865f314dfc4))
+* **app:** search the Mediacards; fix broken posters in the app search ([842efe8](https://github.com/sharkhunterr/portalab/commit/842efe821b09dc6bee67054a3eedc9deb94f73e7))
+* **app:** the assistant's button sits in the tabs ([67b206b](https://github.com/sharkhunterr/portalab/commit/67b206b64c3f547205c1b16b692714416735c515))
+* **app:** the games inside the phone app — today, every game, bingo and challenges, playing together, the boards ([e1dfb43](https://github.com/sharkhunterr/portalab/commit/e1dfb434ef0568b33cb62d10be2280f1db23d7e2))
+* **app:** the services' state sheet shows each service's last day, hour by hour ([fd193d8](https://github.com/sharkhunterr/portalab/commit/fd193d87a1b8b0268f894fdbf8792a9c4535f992))
+* **feedback:** forms in the member's language, one feedback opened with its follow-up ([e687a48](https://github.com/sharkhunterr/portalab/commit/e687a484f4ed818dba9561ff70d7c6c4c1529d85))
+* **insights:** two breakdowns in one double-ring donut ([abc6c68](https://github.com/sharkhunterr/portalab/commit/abc6c6855c3ca54e1126966f9fe870f33b802256))
+* **media-app:** a kind's « Continue », « See all » to the library, titles alike ([c9d56c0](https://github.com/sharkhunterr/portalab/commit/c9d56c0d925550241588f49904f26e2df4e20460))
+* **media-app:** genres as tiles over every kind, whole lists, my level in the top bar ([236e727](https://github.com/sharkhunterr/portalab/commit/236e727d08465942beb5a1d59d4e01645e02eb27))
+* **media-app:** live radio and TV as titled rows under "Continue" ([cc29141](https://github.com/sharkhunterr/portalab/commit/cc29141e545ea849223c5b586fd504e5ab03c7b5))
+* **media-app:** my level and coins come alive when a screen loads ([266e0dd](https://github.com/sharkhunterr/portalab/commit/266e0ddb1f788737a9efa0b367da55faec978586))
+* **media-app:** play streak over the statistics' period ([d7408c8](https://github.com/sharkhunterr/portalab/commit/d7408c8df93a47f37b23ca8af44528721f735916))
+* **mediacenter:** a title's backdrops take turns with a crossfade in the app ([3099cff](https://github.com/sharkhunterr/portalab/commit/3099cff3bee59141f8c1328befb9e5d42be7cb55))
+* **mediacenter:** app statistics in the app's own palette, within the screen, with streaks ([e717cdb](https://github.com/sharkhunterr/portalab/commit/e717cdb57a8f689efb44554da29b4cb54118e5a2))
+* **media:** the cards tell their ratings — the provider's on the poster, the members' by the year ([7f8c42a](https://github.com/sharkhunterr/portalab/commit/7f8c42a841563ac759967fb8d41939d1a610adf0))
+* **support:** a ticket kept in step with Seerr links to its problem there, and Seerr's messages keep their authors ([396fa8b](https://github.com/sharkhunterr/portalab/commit/396fa8bc461a728c9b0ac785ccfcf5403cd7227b))
+* **support:** keep media problem tickets and Seerr issues in step, both ways ([6b892ad](https://github.com/sharkhunterr/portalab/commit/6b892add2ac5a32d9d24c100b6f65018ea85ca0a))
+* **support:** who sees the others' tickets on a title — a permission (User by default) and a setting (all by default); the app lists them ([c7de022](https://github.com/sharkhunterr/portalab/commit/c7de0224b52204b68c5909983b14df03c64bba8a))
+
+
+### Bug Fixes
+
+* **app:** « Services » counts every service not operational, maintenance included ([fdc3013](https://github.com/sharkhunterr/portalab/commit/fdc3013c41756a18fa303fa2ca830f46a2e3b314))
+* **app:** every gain source its own colour, as on the portal ([60399e4](https://github.com/sharkhunterr/portalab/commit/60399e42bf8a0ff374656bed75b053d06350766f))
+* **app:** gains chart colours match their legend ([c941bd9](https://github.com/sharkhunterr/portalab/commit/c941bd9837ec683212a1a3da840ff363fe198f61))
+* **app:** leaderboards no longer run past the right edge ([dd5c715](https://github.com/sharkhunterr/portalab/commit/dd5c715a0476f97833771d0b65e19b595954c3fe))
+* **app:** Mediacards sets centred by the Discover deck's class ([dda5907](https://github.com/sharkhunterr/portalab/commit/dda5907bab0a68306a52ef464350208bf92ad855))
+* **app:** the status sheet's three buttons on one line each — the icons give way on a phone ([d6eb2a4](https://github.com/sharkhunterr/portalab/commit/d6eb2a4c90bbfe3fb3b8d4d5987d9a2b7bb3d97d))
+* **app:** the ticket's poster casts the token shadow ([b04ef0a](https://github.com/sharkhunterr/portalab/commit/b04ef0a20bdbd1bcee15ed20636cac91c6b825b6))
+* **insights:** double ring only for the previous period ([eee2572](https://github.com/sharkhunterr/portalab/commit/eee2572ce91e76f01bf506e3adb4f69150253338))
+* **media-app:** « Coming up » leaves out what is here, tells a film in cinemas ([d9f8e34](https://github.com/sharkhunterr/portalab/commit/d9f8e344dc31b3e07d5f1eafbf05f070b8b06df0))
+* **media-app:** a media server's extra plays in the app's player ([07eeca0](https://github.com/sharkhunterr/portalab/commit/07eeca079cfd5ffe2deb8276b0b0425ecc6f8eca))
+* **media-app:** readable request waits; the wiki in the member's language ([4fb9f9c](https://github.com/sharkhunterr/portalab/commit/4fb9f9c5b6e8ab5cf9afb4246e0858bc91c4eec5))
+* **media:** a title is in the library since its media server added it ([c7bc371](https://github.com/sharkhunterr/portalab/commit/c7bc37183baa039111e04a53c65a68287caef4b3))
+* **mediacenter:** one consistent pill language on the app's title page and dock ([c95dce7](https://github.com/sharkhunterr/portalab/commit/c95dce773108c8dee2ed1a98fa2f1199067d25fa))
+* **mediacenter:** smaller assistant button in the app dock ([45c0876](https://github.com/sharkhunterr/portalab/commit/45c0876b7aa311b521e57329f953040f27f2cb9c))
+* **stats:** the detailed charts tell the year once the period spans several ([4d17591](https://github.com/sharkhunterr/portalab/commit/4d175919335cf065ccbc659847e9721c39237039))
+
 ### [1.22.1](https://github.com/sharkhunterr/portalab/compare/v1.22.0...v1.22.1) (2026-12-12)
 
 
