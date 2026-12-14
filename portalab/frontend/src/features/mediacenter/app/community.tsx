@@ -228,7 +228,7 @@ function PodiumCard() {
               aria-pressed={value === period}
               onClick={() => setPeriod(value)}
             >
-              {t(`community:leaderboards.period.${value}`)}
+              {t(`community:leaderboards.periodShort.${value}`)}
             </button>
           ))}
         </fieldset>
@@ -542,7 +542,7 @@ export function LeaderboardsView({ scrolled }: { scrolled: boolean }) {
                 aria-pressed={value === period}
                 onClick={() => setPeriod(value)}
               >
-                {t(`community:leaderboards.period.${value}`)}
+                {t(`community:leaderboards.periodShort.${value}`)}
               </button>
             ))}
           </fieldset>
