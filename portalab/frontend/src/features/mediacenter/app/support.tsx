@@ -9,6 +9,7 @@ import { useT } from "../../../i18n/hooks/useT";
 import { ApiError } from "../../../state/regions";
 import { useMe } from "../../auth/useAuth";
 import { imageUrl, useMediaDetail } from "../../media/api";
+import { fieldLabel, formLabel, localizeForm } from "../../support/feedback/words";
 import { type Incident, useIncident, useIncidents } from "../../support/incidents/api";
 import { useLasting } from "../../support/incidents/IncidentParts";
 import {
@@ -20,7 +21,7 @@ import {
   useTicketActions,
   useTicketTypes,
 } from "../../support/tickets/api";
-import { FieldInputs } from "../../support/tickets/FieldInputs";
+import { FieldInputs, optionLabel } from "../../support/tickets/FieldInputs";
 import { isActive, stateLabel } from "../../support/tickets/TicketBadges";
 import {
   Empty,
@@ -575,13 +576,17 @@ const FEEDBACK_TONE: Record<string, string | undefined> = {
 export function FeedbackView({ scrolled }: { scrolled: boolean }) {
   const t = useT();
   const ago = useAgo();
+  const navigate = useNavigate();
+  // issue 620: the built-in forms in the member's language
   const forms = useQuery({
     queryKey: [...FEEDBACK, "forms"],
     queryFn: async () => ((await api.GET("/api/v1/feedback/forms")).data ?? []) as Form[],
+    select: (list) => list.map((form) => localizeForm(t, form)),
   });
   const requests = useQuery({
     queryKey: [...FEEDBACK, "requests"],
     queryFn: async () => ((await api.GET("/api/v1/me/feedback/requests")).data ?? []) as FeedbackRequest[],
+    select: (list) => list.map((r) => ({ ...r, form: localizeForm(t, r.form) })),
   });
   const mine = useQuery({
     queryKey: [...FEEDBACK, "mine"],
@@ -639,13 +644,14 @@ export function FeedbackView({ scrolled }: { scrolled: boolean }) {
             <Item
               key={item.id}
               icon={FORM_ICONS[item.kind] ?? "message"}
-              title={item.form_label ?? item.form_key}
+              title={item.form_label ? formLabel(t, item.form_key, item.form_label) : item.form_key}
               subtitle={
                 item.reply ? `${t("support:feedback.teamReply")} — ${item.reply}` : ago(item.created_at)
               }
               meta={
                 <Pill tone={FEEDBACK_TONE[item.status]}>{t(`support:feedback.status.${item.status}`)}</Pill>
               }
+              onClick={() => navigate(`/app/feedback/${item.id}`)}
             />
           ))
         )}
@@ -656,6 +662,139 @@ export function FeedbackView({ scrolled }: { scrolled: boolean }) {
 }
 
 /** One form filled in a sheet; sent, it thanks and the lists refresh. */
+type MyFeedback = components["schemas"]["MyFeedbackDetail"];
+const FEEDBACK_EVENT_ICON: Record<string, string> = {
+  read: "eye",
+  closed: "check",
+  reopened: "retry",
+  rewarded: "gift",
+  converted: "ticket",
+};
+
+/** An answer as the member gave it: the stars, the choice's words, the text. */
+type Answer = NonNullable<MyFeedback["answers"]>[number];
+function answerText(t: ReturnType<typeof useT>, answer: Answer): string {
+  const value = answer.value;
+  if (answer.type === "rating" && typeof value === "number") return t("support:rating.value", { value });
+  if (Array.isArray(value)) return value.map((v) => optionLabel(t, String(v))).join(", ");
+  if (typeof value === "boolean") return t(`support:option.${value ? "yes" : "no"}`);
+  if (answer.options?.length) return optionLabel(t, String(value));
+  return String(value);
+}
+
+/**
+ * Issue 620: one feedback I sent — my answers beside their questions, then what the team did about it (its
+ * replies as messages, its reading, its closing, its reward, the ticket it became).
+ */
+export function FeedbackDetailView({ scrolled }: { scrolled: boolean }) {
+  const t = useT();
+  const ago = useAgo();
+  const format = useFormat();
+  const navigate = useNavigate();
+  const { id = "" } = useParams();
+  const item = useQuery({
+    queryKey: [...FEEDBACK, "one", id],
+    enabled: Boolean(id),
+    retry: false,
+    queryFn: async () =>
+      (await api.GET("/api/v1/me/feedback/{feedback_id}", { params: { path: { feedback_id: id } } }))
+        .data as MyFeedback,
+  });
+  const data = item.data;
+  const answers = data?.answers ?? [];
+  const history = data?.history ?? [];
+  // the ticket it became, the member's own: opened from here
+  const ticket = history
+    .map((event) => (event.detail ?? {}) as Record<string, unknown>)
+    .find((detail) => detail.target === "ticket" && detail.id)?.id;
+  const title = data?.form_label ? formLabel(t, data.form_key, data.form_label) : t("support:feedback.title");
+  return (
+    <Screen title={title} scrolled={scrolled} back="/app/feedback" className="mc-ticket">
+      {item.isPending ? (
+        <Ghosts count={4} />
+      ) : !data ? (
+        <Empty page icon="message" title={t("support:feedback.notFound")} />
+      ) : (
+        <>
+          <header className="mc-ticket__head mc-pad">
+            <div className="mc-ticket__pills">
+              <Pill tone={FEEDBACK_TONE[data.status]}>{t(`support:feedback.status.${data.status}`)}</Pill>
+              {(data.rewards ?? []).map((reward) => (
+                <Pill key={reward} tone="success">
+                  <Icon name="gift" size={12} />
+                  {reward}
+                </Pill>
+              ))}
+            </div>
+            <p className="mc-muted">
+              {t("support:feedback.sentOn", { when: format.date(data.created_at, "long") })}
+            </p>
+          </header>
+          {answers.length ? (
+            <section className="mc-settings mc-answers" aria-label={t("support:feedback.sentWords")}>
+              <h2 className="mc-row__title">{t("support:feedback.sentWords")}</h2>
+              <dl>
+                {answers.map((answer) => (
+                  <div key={answer.key} className="mc-answer">
+                    <dt>{fieldLabel(t, data.form_key, answer.key, answer.label)}</dt>
+                    <dd>{answerText(t, answer)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          ) : null}
+          <h2 className="mc-row__title">{t("support:feedback.followUp")}</h2>
+          <ol className="mc-thread mc-pad" aria-label={t("support:feedback.followUp")}>
+            <li className="mc-thread__event">
+              <Icon name="send" size={13} />
+              <span>{t("support:feedback.event.sent")}</span>
+              <small>{ago(data.created_at)}</small>
+            </li>
+            {history.map((event) => {
+              const detail = (event.detail ?? {}) as Record<string, unknown>;
+              if (event.kind === "replied")
+                return (
+                  <li key={`${event.kind}-${event.at}`} className="mc-bubble">
+                    <span className="mc-bubble__who">
+                      {t("support:feedback.event.replied")} · {ago(event.at)}
+                    </span>
+                    <p>{event.text}</p>
+                  </li>
+                );
+              const target = String(detail.target ?? "");
+              const words =
+                event.kind === "converted"
+                  ? t(`support:feedback.event.converted.${target}`, { label: String(detail.label ?? "") })
+                  : event.kind === "rewarded"
+                    ? t("support:feedback.event.rewarded", { what: String(detail.label ?? "") })
+                    : t(`support:feedback.event.${event.kind}`);
+              return (
+                <li key={`${event.kind}-${event.at}`} className="mc-thread__event">
+                  <Icon name={FEEDBACK_EVENT_ICON[event.kind] ?? "check"} size={13} />
+                  <span>{words}</span>
+                  <small>{ago(event.at)}</small>
+                </li>
+              );
+            })}
+          </ol>
+          {ticket ? (
+            <div className="mc-ticket__actions mc-pad">
+              <button
+                type="button"
+                className="mc-chip"
+                onClick={() => navigate(`/app/support/${String(ticket)}`)}
+              >
+                <Icon name="ticket" size={14} />
+                {t("support:feedback.openTicket")}
+              </button>
+            </div>
+          ) : null}
+        </>
+      )}
+    </Screen>
+  );
+}
+
 function AnswerSheet({ form, onClose }: { form: Form; onClose: () => void }) {
   const t = useT();
   const client = useQueryClient();

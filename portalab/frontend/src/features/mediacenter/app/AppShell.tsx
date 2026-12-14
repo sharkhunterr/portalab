@@ -56,7 +56,15 @@ import { SearchView } from "./SearchView";
 import { StatsView } from "./StatsView";
 import { SettingsScreen } from "./settings";
 import { OwnedView, ProductView, ProjectsView, ProjectView, ShopView } from "./shop";
-import { FeedbackView, IncidentsView, IncidentView, NewTicketView, SupportView, TicketView } from "./support";
+import {
+  FeedbackDetailView,
+  FeedbackView,
+  IncidentsView,
+  IncidentView,
+  NewTicketView,
+  SupportView,
+  TicketView,
+} from "./support";
 import { TitlePage } from "./TitlePage";
 import { TodayView } from "./today";
 import { type AppActions, AppContext, Chips, useApp, useOpenTitle, useProgress } from "./ui";
@@ -219,6 +227,7 @@ export function AppShell() {
           <Route path="support/new" element={<NewTicketView {...s} />} />
           <Route path="support/:id" element={<TicketView {...s} />} />
           <Route path="feedback" element={<FeedbackView {...s} />} />
+          <Route path="feedback/:id" element={<FeedbackDetailView {...s} />} />
           <Route path="incidents" element={<IncidentsView {...s} />} />
           <Route path="incidents/:id" element={<IncidentView {...s} />} />
           <Route path="household" element={<HouseholdView {...s} />} />

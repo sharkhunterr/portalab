@@ -8802,6 +8802,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/feedback/{feedback_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My One
+         * @description Issue 620: one feedback I sent — my answers beside their questions, the team's replies and what was
+         *     done (read, closed, rewarded, turned into a ticket).
+         */
+        get: operations["my_one_api_v1_me_feedback__feedback_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/fundings": {
         parameters: {
             query?: never;
@@ -20513,6 +20534,67 @@ export interface components {
             enabled: boolean;
             /** Key */
             key: string;
+        };
+        /**
+         * MyFeedbackAnswerOut
+         * @description One answer of mine, with the question it answered (the form's words today).
+         */
+        MyFeedbackAnswerOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Options */
+            options?: string[] | null;
+            /** Type */
+            type: string;
+            /** Value */
+            value: unknown;
+        };
+        /**
+         * MyFeedbackDetail
+         * @description Issue 620: what I sent and what the team did about it — its replies, its reading, its closing, its
+         *     reward, the ticket it became — never who did it.
+         */
+        MyFeedbackDetail: {
+            /** Answers */
+            answers?: components["schemas"]["MyFeedbackAnswerOut"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Form Key */
+            form_key: string;
+            /** Form Label */
+            form_label?: string | null;
+            /** Form Version */
+            form_version: number;
+            /** History */
+            history?: components["schemas"]["FeedbackEventOut"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Payload */
+            payload: {
+                [key: string]: unknown;
+            };
+            /** Replied At */
+            replied_at?: string | null;
+            /** Reply */
+            reply?: string | null;
+            /** Rewards */
+            rewards?: string[];
+            /** Status */
+            status: string;
+            /** Submitter Id */
+            submitter_id: string | null;
+            /** Submitter Name */
+            submitter_name?: string | null;
         };
         /** MyMediaRequests */
         MyMediaRequests: {
@@ -42662,6 +42744,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FeedbackRequestOut"][];
+                };
+            };
+        };
+    };
+    my_one_api_v1_me_feedback__feedback_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                feedback_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyFeedbackDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

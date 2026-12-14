@@ -976,3 +976,34 @@
   text-transform: uppercase;
   white-space: nowrap;
 }
+
+/* --- one feedback I sent (issue 620): my answers beside their questions, then what was done ------------------- */
+.mc-answers dl {
+  display: grid;
+  margin: 0 var(--mc-pad);
+  overflow: hidden;
+  border-radius: calc(var(--mc-radius) * 1.2);
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+}
+.mc-answer {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.75rem 0.9rem;
+}
+.mc-answer + .mc-answer {
+  border-block-start: 1px solid var(--mc-line);
+}
+.mc-answer dt {
+  color: var(--mc-muted);
+  font-size: 0.78rem;
+}
+.mc-answer dd {
+  margin: 0;
+  color: var(--mc-ink);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.mc-answers + .mc-row__title {
+  margin-block-start: 1.4rem;
+}

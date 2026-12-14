@@ -75,3 +75,44 @@ async def test_closing_its_ticket_closes_the_feedback(
     assert feedback["status"] == "dismissed"
     closed = [e for e in feedback["history"] if e["kind"] == "closed"]
     assert closed and closed[0]["detail"]["ticket"].startswith("T-")
+
+
+async def test_a_member_reads_their_feedback_and_what_was_done(
+    client: httpx.AsyncClient, support: SupportHarness, people: dict[str, UUID]
+) -> None:
+    """Issue 620: my answers beside their questions, the team's replies, the reward, the ticket it became —
+    without who did it; anyone else's feedback is « not found »."""
+    await login(client, "ursula")
+    sent = await client.post(
+        "/api/v1/feedback",
+        json={"form_key": "bug_report", "values": {"what": "The player stops", "page": "/app/title/1"}},
+    )
+    fid = sent.json()["id"]
+    listed = next(f for f in (await client.get("/api/v1/me/feedback")).json() if f["id"] == fid)
+    assert listed["form_label"] == "Report a bug"  # its form's name, not its key
+
+    await login(client, "boss")
+    base = f"/api/v1/support/feedback/{fid}"
+    assert (await client.post(f"{base}/reply", json={"text": "Looking into it."})).status_code == 200
+    await client.post(f"{base}/rewarded", json={"value": "xp", "amount": 50, "label": "50 XP"})
+    assert (await client.post(f"{base}/convert", json={"target_kind": "ticket"})).status_code == 200
+
+    await login(client, "ursula")
+    mine = await client.get(f"/api/v1/me/feedback/{fid}")
+    assert mine.status_code == 200
+    body = mine.json()
+    assert body["form_label"] == "Report a bug"
+    assert [(a["key"], a["label"], a["value"]) for a in body["answers"]] == [
+        ("what", "What went wrong?", "The player stops"),
+        ("page", "Page", "/app/title/1"),
+    ]
+    assert [e["kind"] for e in body["history"]] == ["replied", "rewarded", "converted"]
+    assert body["history"][0]["text"] == "Looking into it."
+    converted = body["history"][2]["detail"]
+    assert converted["target"] == "ticket" and converted["label"].startswith("T-") and converted["id"]
+    assert "ref" not in converted  # the portal's internal link stays the staff's
+    assert body["rewards"] == ["50 XP"]
+    assert "actor" not in str(body)
+
+    await login(client, "ulrich")  # another member's: not found
+    assert (await client.get(f"/api/v1/me/feedback/{fid}")).status_code == 404

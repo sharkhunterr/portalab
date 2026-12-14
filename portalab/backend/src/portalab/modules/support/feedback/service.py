@@ -231,6 +231,27 @@ class FeedbackService:
                 .all()
             )
 
+    async def mine_one(
+        self, principal: Principal, feedback_id: UUID
+    ) -> tuple[FeedbackItem, list[FeedbackEvent]]:
+        """Issue 620: one feedback I sent, with what the team did about it (its history, without who did it).
+        Anyone else's is « not found », never « forbidden »."""
+        user = principal.acting_for or principal.user_id
+        async with self.database.session() as session:
+            item = await session.get(FeedbackItem, feedback_id)
+            if item is None or item.submitter_id is None or item.submitter_id != user:
+                raise FeedbackNotFound("This feedback does not exist.")
+            events = list(
+                (
+                    await session.execute(
+                        select(FeedbackEvent)
+                        .where(FeedbackEvent.feedback_id == feedback_id)
+                        .order_by(FeedbackEvent.at, FeedbackEvent.id)
+                    )
+                ).scalars()
+            )
+        return item, events
+
     async def history(self, viewer: Principal, feedback_id: UUID) -> list[FeedbackEvent]:
         if not await self._allowed(viewer, FEEDBACK_READ):
             raise Forbidden("You cannot review feedback.")

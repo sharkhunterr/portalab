@@ -133,6 +133,29 @@ class FeedbackDetail(FeedbackOut):
     history: list[FeedbackEventOut] = Field(default_factory=list)
 
 
+class MyFeedbackAnswerOut(BaseModel):
+    """One answer of mine, with the question it answered (the form's words today)."""
+
+    key: str
+    label: str
+    type: str
+    value: Any
+    options: list[str] | None = None
+
+
+class MyFeedbackDetail(FeedbackOut):
+    """Issue 620: what I sent and what the team did about it — its replies, its reading, its closing, its
+    reward, the ticket it became — never who did it."""
+
+    answers: list[MyFeedbackAnswerOut] = Field(default_factory=list)
+    history: list[FeedbackEventOut] = Field(default_factory=list)
+
+
+# what a member reads of a feedback's history, and of each line's detail
+MEMBER_EVENTS = {"replied", "read", "closed", "reopened", "rewarded", "converted"}
+MEMBER_DETAIL = {"target", "label", "id", "value", "amount"}
+
+
 class FeedbackConvertIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     target_kind: Literal["ticket", "contribution", "feature_proposal", "community_project"]
@@ -172,7 +195,45 @@ async def my_requests(principal: Submitter, module: Module) -> list[FeedbackRequ
 @router.get("/me/feedback", response_model=list[FeedbackOut])
 async def my_feedback(principal: Submitter, module: Module) -> list[FeedbackOut]:
     """027: what I sent, its status and the staff reply."""
-    return await _rewarded(module, [out(i) for i in await module.feedback.mine(principal)])
+    return await _rewarded(
+        module, await _labelled(module, [out(i) for i in await module.feedback.mine(principal)])
+    )
+
+
+@router.get("/me/feedback/{feedback_id}", response_model=MyFeedbackDetail)
+async def my_one(principal: Submitter, feedback_id: UUID, module: Module) -> MyFeedbackDetail:
+    """Issue 620: one feedback I sent — my answers beside their questions, the team's replies and what was
+    done (read, closed, rewarded, turned into a ticket)."""
+    item, events = await module.feedback.mine_one(principal, feedback_id)
+    [row] = await _rewarded(module, await _labelled(module, [out(item)]))
+    form = next(
+        (f for f in await module.definitions.forms(enabled_only=False) if f.key == item.form_key), None
+    )
+    defs = {str(d.get("key")): d for d in (form.fields if form else []) if isinstance(d, dict)}
+    answers = [
+        MyFeedbackAnswerOut(
+            key=key,
+            label=str(defs.get(key, {}).get("label") or key),
+            type=str(defs.get(key, {}).get("type") or "text"),
+            value=value,
+            options=defs.get(key, {}).get("options"),
+        )
+        # in the form's order (the stored answers keep none), then any question the form no longer asks
+        for key in [*[k for k in defs if k in item.payload], *[k for k in item.payload if k not in defs]]
+        if (value := item.payload[key]) not in (None, "", [])
+        and defs.get(key, {}).get("visibility") != "staff_only"
+    ]
+    history = [
+        FeedbackEventOut(
+            kind=e.kind,
+            text=e.text,
+            detail={k: v for k, v in (e.detail or {}).items() if k in MEMBER_DETAIL},
+            at=e.at,
+        )
+        for e in events
+        if e.kind in MEMBER_EVENTS
+    ]
+    return MyFeedbackDetail(**row.model_dump(), answers=answers, history=history)
 
 
 @router.post("/feedback", response_model=FeedbackOut, status_code=status.HTTP_201_CREATED)
@@ -202,6 +263,14 @@ async def _rewarded(module: Any, rows: list[FeedbackOut]) -> list[FeedbackOut]:
     given = await module.feedback.rewards([row.id for row in rows])
     for row in rows:
         row.rewards = given.get(row.id, [])
+    return rows
+
+
+async def _labelled(module: Any, rows: list[FeedbackOut]) -> list[FeedbackOut]:
+    """Issue 620: each feedback with its form's name (the member's list showed the form's key)."""
+    labels = {f.key: f.label for f in await module.definitions.forms(enabled_only=False)}
+    for row in rows:
+        row.form_label = labels.get(row.form_key)
     return rows
 
 

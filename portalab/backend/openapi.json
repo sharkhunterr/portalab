@@ -16295,6 +16295,174 @@
         "title": "ModuleToggleIn",
         "type": "object"
       },
+      "MyFeedbackAnswerOut": {
+        "description": "One answer of mine, with the question it answered (the form's words today).",
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "options": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Options"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "type",
+          "value"
+        ],
+        "title": "MyFeedbackAnswerOut",
+        "type": "object"
+      },
+      "MyFeedbackDetail": {
+        "description": "Issue 620: what I sent and what the team did about it \u2014 its replies, its reading, its closing, its\nreward, the ticket it became \u2014 never who did it.",
+        "properties": {
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/MyFeedbackAnswerOut"
+            },
+            "title": "Answers",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "form_key": {
+            "title": "Form Key",
+            "type": "string"
+          },
+          "form_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Form Label"
+          },
+          "form_version": {
+            "title": "Form Version",
+            "type": "integer"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/FeedbackEventOut"
+            },
+            "title": "History",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "payload": {
+            "additionalProperties": true,
+            "title": "Payload",
+            "type": "object"
+          },
+          "replied_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replied At"
+          },
+          "reply": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reply"
+          },
+          "rewards": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Rewards",
+            "type": "array"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "submitter_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitter Id"
+          },
+          "submitter_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitter Name"
+          }
+        },
+        "required": [
+          "id",
+          "form_key",
+          "form_version",
+          "kind",
+          "status",
+          "payload",
+          "submitter_id",
+          "created_at"
+        ],
+        "title": "MyFeedbackDetail",
+        "type": "object"
+      },
       "MyMediaRequests": {
         "properties": {
           "items": {
@@ -56006,6 +56174,50 @@
           }
         },
         "summary": "My Requests",
+        "tags": [
+          "support"
+        ]
+      }
+    },
+    "/api/v1/me/feedback/{feedback_id}": {
+      "get": {
+        "description": "Issue 620: one feedback I sent \u2014 my answers beside their questions, the team's replies and what was\ndone (read, closed, rewarded, turned into a ticket).",
+        "operationId": "my_one_api_v1_me_feedback__feedback_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "feedback_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Feedback Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyFeedbackDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "My One",
         "tags": [
           "support"
         ]

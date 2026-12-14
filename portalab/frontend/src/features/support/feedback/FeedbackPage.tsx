@@ -10,6 +10,7 @@ import { useT } from "../../../i18n/hooks/useT";
 import { ApiError } from "../../../state/regions";
 import type { FieldDef } from "../tickets/api";
 import { FieldInputs } from "../tickets/FieldInputs";
+import { formLabel, localizeForm } from "./words";
 import "../support.css";
 
 type Form = components["schemas"]["FeedbackFormOut"];
@@ -25,16 +26,20 @@ const KIND_ICONS: Record<string, string> = {
 const KEY = ["support", "feedback-me"] as const;
 
 function useForms() {
+  const t = useT();
   return useQuery({
     queryKey: [...KEY, "forms"],
     queryFn: async () => ((await api.GET("/api/v1/feedback/forms")).data ?? []) as Form[],
+    select: (forms) => forms.map((form) => localizeForm(t, form)), // issue 620: in the member's language
   });
 }
 
 function useRequests() {
+  const t = useT();
   return useQuery({
     queryKey: [...KEY, "requests"],
     queryFn: async () => ((await api.GET("/api/v1/me/feedback/requests")).data ?? []) as Request[],
+    select: (requests) => requests.map((r) => ({ ...r, form: localizeForm(t, r.form) })),
   });
 }
 
@@ -200,7 +205,9 @@ function MyFeedback({
           const first = Object.values(item.payload).find((v) => typeof v === "string" && v.trim()) as
             | string
             | undefined;
-          const label = item.form_label ?? labels.get(item.form_key) ?? item.form_key;
+          const label = item.form_label
+            ? formLabel(t, item.form_key, item.form_label)
+            : (labels.get(item.form_key) ?? item.form_key);
           return (
             <li key={item.id} className="feedback-mine__item" data-kind={item.kind}>
               <div className="feedback-mine__mine">
