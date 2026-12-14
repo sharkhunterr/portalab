@@ -410,6 +410,21 @@
 .mc-card__rate--badge[data-under] {
   inset-block-end: 0.85rem;
 }
+/* issue 624: a title's place in its series, saga or franchise — the figure, top left of the poster */
+.mc-card__place {
+  position: absolute;
+  inset: 0.4rem auto auto 0.4rem;
+  min-inline-size: 1.5rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, black 62%, transparent);
+  color: white;
+  font-size: 0.72rem;
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  backdrop-filter: blur(8px);
+}
 .mc-card__title {
   overflow: hidden;
   color: var(--mc-muted);

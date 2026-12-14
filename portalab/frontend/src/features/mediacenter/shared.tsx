@@ -259,6 +259,7 @@ export function CardView({
   onPeek,
   percent,
   sub: told,
+  place,
 }: {
   card: MediaCard;
   variant: Variant;
@@ -269,6 +270,8 @@ export function CardView({
   percent?: number | undefined;
   /** the line under its title, when the row tells more than its year (« Continue ») */
   sub?: string | undefined;
+  /** issue 624: its number in its series or saga — the figure on the poster, the words said for it */
+  place?: { figure: string; label: string } | undefined;
 }) {
   const t = useT();
   const format = useFormat();
@@ -301,6 +304,12 @@ export function CardView({
         {percent ? (
           <span className="mc-card__progress" aria-hidden="true">
             <span style={{ inlineSize: `${Math.min(100, Math.max(2, percent))}%` }} />
+          </span>
+        ) : null}
+        {place ? (
+          <span className="mc-card__place">
+            <span aria-hidden="true">{place.figure}</span>
+            <span className="visually-hidden">{place.label}</span>
           </span>
         ) : null}
         {/* issue 620: its provider's rating (out of 10), a small badge on the poster */}

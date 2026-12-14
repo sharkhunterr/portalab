@@ -122,6 +122,7 @@ from portalab.modules.media.links.accounts import AccountMatching
 from portalab.modules.media.links.service import UserLinkService
 from portalab.modules.media.live_sittings import LiveSittings
 from portalab.modules.media.livetv import LiveTv
+from portalab.modules.media.lookups import Lookups
 from portalab.modules.media.mentions import LibraryMentions
 from portalab.modules.media.models import MatchCandidate, PlaybackSession, SourceItem
 from portalab.modules.media.observability import log, metrics
@@ -305,6 +306,7 @@ class MediaModule:
         self.catalog_port = CatalogPort(self.catalog)
         self.people = People(database)  # #92: the people behind the titles
         self.profiles = Profiles(capabilities)  # #92: what the services know of them
+        self.lookups = Lookups()  # #624: what the services tell of a collection, kept and refreshed
         self.availability = AvailabilityService(database, capabilities, clock=clock)
         self.sections = Sections(
             database,

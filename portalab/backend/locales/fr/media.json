@@ -617,6 +617,7 @@
   "collection.games": "Les jeux de la franchise",
   "collection.inLibrary": "{count, plural, one {# titre} other {# titres}} dans la bibliothèque",
   "collection.notFound": "Cette collection n'a aucun titre dans la bibliothèque.",
+  "collection.number": "N° {number}",
   "collection.open.franchise": "Voir la franchise",
   "collection.open.saga": "Voir la saga",
   "collection.open.series": "Voir la série",

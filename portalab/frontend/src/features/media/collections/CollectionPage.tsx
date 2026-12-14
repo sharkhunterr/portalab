@@ -108,7 +108,7 @@ function CollectionView({ headingId, data }: { headingId: string; data: Collecti
           <MediaGrid
             items={others}
             label={data.name}
-            note={(item) => note(item as (typeof others)[number])}
+            note={(item) => note(item as (typeof others)[number], word)}
           />
         </section>
       ) : null}

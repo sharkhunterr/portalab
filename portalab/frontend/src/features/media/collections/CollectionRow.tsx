@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { Icon } from "../../../design-system/components/Icon";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
-import { type Collection, collectionPath, imageUrl, type MediaCard, useTitleCollection } from "../api";
+import { type Collection, collectionPath, imageUrl, type MediaCard, useNumberedCollection } from "../api";
 import { metadataImage } from "../detail/Enrichment";
 import { MediaGrid, Poster } from "../MediaGrid";
 import "./collections.css";
@@ -34,26 +34,31 @@ export function collectionCover(collection: Collection): string | null {
   );
 }
 
-/** What a title's card says of its place: its volume, a game's platform. */
-export function useItemNote(): (item: Item) => string | null {
+/** Issue 624: a title's number in its collection, said for it — a series' volume, a saga's or a franchise's
+ * « No. 2 »; ``null`` when it has none. */
+export function usePlaceLabel(): (word: Word, position: number | null | undefined) => string | null {
   const t = useT();
   const format = useFormat();
-  return (item) =>
-    [
-      item.position !== null && item.position !== undefined
-        ? t("media:collection.volume", { number: format.number(item.position) })
-        : null,
-      item.platform ?? null,
-    ]
-      .filter(Boolean)
-      .join(" · ") || null;
+  return (word, position) =>
+    position === null || position === undefined
+      ? null
+      : t(word === "series" ? "media:collection.volume" : "media:collection.number", {
+          number: format.number(position),
+        });
+}
+
+/** What a title's card says of its place: its number, a game's platform. */
+export function useItemNote(): (item: Item, word?: Word) => string | null {
+  const place = usePlaceLabel();
+  return (item, word = "series") =>
+    [place(word, item.position), item.platform ?? null].filter(Boolean).join(" · ") || null;
 }
 
 export function CollectionRow({ objectId }: { objectId: string }) {
   const t = useT();
   const headingId = useId();
   const note = useItemNote();
-  const found = useTitleCollection(objectId).data;
+  const found = useNumberedCollection(objectId);
   if (!found?.name || !Array.isArray(found.items)) return null;
   const word = wordOf(found);
   const index = Math.max(
@@ -64,7 +69,7 @@ export function CollectionRow({ objectId }: { objectId: string }) {
   const shown = found.items.slice(start, start + AROUND);
   const mine = found.items[index];
   const facts = [
-    mine && mine.id === objectId ? note(mine) : null,
+    mine && mine.id === objectId ? note(mine, word) : null,
     t("media:collection.inLibrary", { count: found.items.length }),
   ].filter(Boolean);
   const cover = collectionCover(found);
@@ -97,7 +102,7 @@ export function CollectionRow({ objectId }: { objectId: string }) {
           items={shown as MediaCard[]}
           label={found.name}
           rail
-          note={(item) => (item.id === objectId ? t("media:collection.this") : note(item as Item))}
+          note={(item) => (item.id === objectId ? t("media:collection.this") : note(item as Item, word))}
         />
       ) : null}
     </section>

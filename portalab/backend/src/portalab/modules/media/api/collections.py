@@ -10,6 +10,7 @@ a query parameter: a series' name may hold a slash."""
 
 import logging
 from collections import Counter
+from collections.abc import Callable
 from functools import partial
 from typing import Annotated, Any, Literal
 from urllib.parse import urlencode
@@ -88,8 +89,15 @@ def _order(row: MediaObject) -> tuple[Any, ...]:
     return (position is None, position or 0, row.year is None, row.year or 0, row.sort_title, str(row.id))
 
 
-async def _items(module: Module, rows: list[MediaObject]) -> list[CollectionItemOut]:
-    rows = sorted(rows, key=_order)
+async def _items(
+    module: Module, rows: list[MediaObject], order: dict[str, int] | None = None
+) -> list[CollectionItemOut]:
+    """The collection's titles in the library, in order — each with its number in it: its volume in a series,
+    a film's place in its saga (``order``, the saga's every film counted, those the library lacks too)."""
+    order = order or {}
+    rows = sorted(
+        rows, key=lambda row: (order.get(str(row.id)) is None, order.get(str(row.id), 0), *_order(row))
+    )
     images = await posters(module.database, [row.id for row in rows])
     cards = await _asked(
         module, [_card(row, UUID(images[row.id]) if row.id in images else None) for row in rows]
@@ -97,7 +105,7 @@ async def _items(module: Module, rows: list[MediaObject]) -> list[CollectionItem
     return [
         CollectionItemOut(
             **card.model_dump(),
-            position=_position(row.effective.get("series_position")),
+            position=_numbered(row, order),
             platform=str(row.effective["platform"])[:80] if row.effective.get("platform") else None,
         )
         for card, row in zip(cards, rows, strict=True)
@@ -146,6 +154,11 @@ async def _series(module: Module, name: str) -> tuple[str | None, list[MediaObje
     return (spellings.most_common(1)[0][0] if spellings else None), rows
 
 
+async def _unwrapped(ask: Callable[..., Any], *args: Any) -> Any:
+    """#624: a service's answer as told, for ``module.lookups`` to keep."""
+    return unwrap(await ask(*args))
+
+
 async def _parts(module: Module, saga_id: str, language: str) -> list[FilmCreditOut] | None:
     """Every film of a saga as the metadata provider knows it (TMDB), with its standing in the library."""
     for registration in module.capabilities.system_providers(METADATA):
@@ -153,7 +166,10 @@ async def _parts(module: Module, saga_id: str, language: str) -> list[FilmCredit
         if saga is None:
             continue
         try:
-            credits = unwrap(await saga(saga_id, language))
+            credits = await module.lookups.kept(
+                ("saga", registration.instance_ref, saga_id, language),
+                partial(_unwrapped, saga, saga_id, language),
+            )
         except Exception as exc:
             log.info("saga lookup failed: %s: %s", type(exc).__name__, exc)
             return None  # the saga's page still shows the library's films
@@ -163,6 +179,17 @@ async def _parts(module: Module, saga_id: str, language: str) -> list[FilmCredit
         parts.sort(key=lambda part: (part.year is None, part.year or 0, part.title))
         return parts
     return None
+
+
+def _numbered(row: MediaObject, order: dict[str, int]) -> float | None:
+    """A title's number in its collection: its volume when told (a prologue's 0 too), else its saga place."""
+    position = _position(row.effective.get("series_position"))
+    return position if position is not None else order.get(str(row.id))
+
+
+def _saga_numbers(parts: list[FilmCreditOut] | None) -> dict[str, int]:
+    """Issue 624: each library film's place in its saga — every film of it counted, in release order."""
+    return {part.object_id: index + 1 for index, part in enumerate(parts or []) if part.object_id}
 
 
 def _cover_url(service: str, ref: str | None) -> str | None:
@@ -182,7 +209,11 @@ async def _volumes(module: Module, name: str, rows: list[MediaObject]) -> list[F
         service = registration.instance_ref
         known, _ = await _identify(module, service, [row.id for row in books])
         try:
-            found = unwrap(await registration.provider.series(name, sorted(known)))
+            found = await module.lookups.kept(
+                ("series", service, fold(name), tuple(sorted(known))),
+                partial(_unwrapped, registration.provider.series, name, sorted(known)),
+                told=lambda value: isinstance(value, BookSeries),
+            )
         except Exception as exc:
             log.info("book series lookup failed: %s: %s", type(exc).__name__, exc)
             continue
@@ -295,7 +326,11 @@ async def book_sheet(
     if provider is None:
         raise CollectionNotFound("No such book database.")
     try:
-        book = unwrap(await provider.book(ref))
+        book = await module.lookups.kept(
+            ("book", service, ref),
+            partial(_unwrapped, provider.book, ref),
+            told=lambda value: isinstance(value, BookDetails),
+        )
     except Exception as exc:
         raise Unavailable("The book cannot be told right now.", code="media.book_unavailable") from exc
     if not isinstance(book, BookDetails):
@@ -378,7 +413,11 @@ async def _games(module: Module, name: str, rows: list[MediaObject]) -> list[Fil
     for registration in module.capabilities.system_providers(GAME_DATABASE):
         service = registration.instance_ref
         try:
-            found = unwrap(await registration.provider.franchise(name, sorted(by_id)))
+            found = await module.lookups.kept(
+                ("franchise", service, fold(name), tuple(sorted(by_id))),
+                partial(_unwrapped, registration.provider.franchise, name, sorted(by_id)),
+                told=lambda value: isinstance(value, GameFranchise),
+            )
         except Exception as exc:
             log.info("game franchise lookup failed: %s: %s", type(exc).__name__, exc)
             continue
@@ -466,7 +505,11 @@ async def game_sheet(
     if provider is None:
         raise CollectionNotFound("No such game database.")
     try:
-        game = unwrap(await provider.game(ref))
+        game = await module.lookups.kept(
+            ("game", service, ref),
+            partial(_unwrapped, provider.game, ref),
+            told=lambda value: isinstance(value, GameDetails),
+        )
     except Exception as exc:
         raise Unavailable("The game cannot be told right now.", code="media.game_unavailable") from exc
     if not isinstance(game, GameDetails):
@@ -669,7 +712,7 @@ async def collection(
             source="saga",
             name=name or "",
             poster=poster,
-            items=await _items(module, await module.gate.keep(principal, rows)),
+            items=await _items(module, await module.gate.keep(principal, rows), _saga_numbers(parts)),
             parts=parts or [],
             askable=askable,
         )

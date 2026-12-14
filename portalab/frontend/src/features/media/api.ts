@@ -139,10 +139,27 @@ export function useTitleCollection(objectId: string) {
   });
 }
 
+/**
+ * Issue 624: a title's collection, each title with its number in it — a book's volume as the library tells it,
+ * a film's place in its whole saga from the saga's page (the metadata provider's every film), asked after:
+ * the title's page itself asks no service.
+ */
+export function useNumberedCollection(objectId: string): Collection | null | undefined {
+  const own = useTitleCollection(objectId).data;
+  const saga = useCollection(own?.source === "saga" ? own.ref : "").data;
+  if (!own || !saga) return own;
+  const places = new Map(saga.items.map((item) => [item.id, item.position]));
+  return {
+    ...own,
+    items: own.items.map((item) => ({ ...item, position: item.position ?? places.get(item.id) ?? null })),
+  };
+}
+
 export function useCollection(ref: string) {
   return useQuery({
     queryKey: [...KEY, "collection", ref],
     retry: false,
+    staleTime: 5 * 60_000,
     enabled: ref !== "",
     queryFn: async () => {
       const { data, error, response } = await api.GET("/api/v1/media/collection", {

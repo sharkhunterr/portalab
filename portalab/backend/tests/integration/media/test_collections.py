@@ -182,3 +182,14 @@ async def test_a_film_s_saga_and_its_page(
         ("No Way Home", "missing", None),
     ]
     assert len(page["items"]) == 2
+    # issue 624: each film of the library numbered by its place in the whole saga (one TMDB lacks: none)
+    assert [(i["title"], i["position"]) for i in page["items"]] == [
+        ("Spider-Man: Homecoming", 1),
+        ("Spider-Man: Far From Home", None),
+    ]
+    # the title's page still asks no service: its films unnumbered there
+    assert [i["position"] for i in saga["items"]] == [None, None]
+    # issue 624: the saga's page opened again asks TMDB no more — its answer kept (refreshed as it ages)
+    again = (await client.get("/api/v1/media/collection", params={"ref": "tmdb:531241"})).json()
+    assert tmdb.asked == ["531241"]
+    assert again["parts"] == page["parts"]

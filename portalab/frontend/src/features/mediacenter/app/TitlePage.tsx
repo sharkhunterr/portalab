@@ -11,10 +11,12 @@ import {
   imageUrl,
   type MediaCard,
   useMediaDetail,
+  useNumberedCollection,
   useRequestActions,
   useSection,
   useTitleCollection,
 } from "../../media/api";
+import { usePlaceLabel, wordOf } from "../../media/collections/CollectionRow";
 import { metadataImage, useMetadata } from "../../media/detail/Enrichment";
 import { useExtras } from "../../media/detail/Extras";
 import { STAGE_BADGE_TONE, STAGE_ICONS, stageOf, useJourney } from "../../media/detail/Journey";
@@ -234,6 +236,7 @@ export function TitlePage({ scrolled }: { scrolled: boolean }) {
         {current === "episodes" ? <Episodes id={id} kind={d.kind} info={info} /> : null}
         {current === "about" ? (
           <About
+            id={id}
             overview={meta?.overview ?? d.overview ?? ""}
             meta={meta}
             info={info}
@@ -581,11 +584,13 @@ function EpisodeList({ seasonId, own }: { seasonId: string; own?: Child[] | unde
 }
 
 function About({
+  id,
   overview,
   meta,
   info,
   warnings,
 }: {
+  id: string;
   overview: string;
   meta: ReturnType<typeof useMetadata>["data"];
   info: Info;
@@ -594,6 +599,10 @@ function About({
   const t = useT();
   const format = useFormat();
   const [more, setMore] = useState(false);
+  const placeLabel = usePlaceLabel();
+  const collection = useNumberedCollection(id);
+  const word = collection ? wordOf(collection) : "series";
+  const ownPlace = collection?.items.find((item) => item.id === id)?.position;
   const rows: [string, ReactNode][] = [];
   const add = (key: string, value: ReactNode) => {
     if (value) rows.push([t(`media:center.about.${key}`), value]);
@@ -629,7 +638,9 @@ function About({
     ),
   );
   add("publisher", info.publisher);
-  add("series", info.series);
+  // issue 624: its own number in its series or saga, beside the series' name
+  const place = placeLabel(word, ownPlace);
+  add("series", info.series ? (place ? `${info.series} · ${place}` : info.series) : null);
   add("platform", info.platform);
   if (info.pages) add("pages", format.number(info.pages));
   add("studios", (meta?.studios ?? []).slice(0, 3).join(", "));
@@ -1015,20 +1026,28 @@ function ReviewsPanel({ id }: { id: string }) {
 // --- after the panels: its saga, titles like it ----------------------------------------------------------
 function Saga({ id }: { id: string }) {
   const { open } = useApp();
-  const collection = useTitleCollection(id).data;
-  const items = ((collection?.items ?? []) as unknown as MediaCard[]).filter((c) => c.id && c.id !== id);
+  const format = useFormat();
+  const placeLabel = usePlaceLabel();
+  const collection = useNumberedCollection(id);
+  const items = (collection?.items ?? []).filter((c) => c.id && c.id !== id);
   if (!collection || !items.length) return null;
+  const word = wordOf(collection);
   return (
     <Track title={collection.name}>
-      {items.map((c) => (
-        <CardView
-          key={c.id}
-          card={c}
-          variant="app"
-          onFocus={() => {}}
-          onOpen={(card, el) => open(card, el)}
-        />
-      ))}
+      {items.map((c) => {
+        // issue 624: which one comes first — its number in the series or the saga, on its poster
+        const label = placeLabel(word, c.position);
+        return (
+          <CardView
+            key={c.id}
+            card={c as unknown as MediaCard}
+            variant="app"
+            place={label && c.position != null ? { figure: format.number(c.position), label } : undefined}
+            onFocus={() => {}}
+            onOpen={(card, el) => open(card, el)}
+          />
+        );
+      })}
     </Track>
   );
 }
