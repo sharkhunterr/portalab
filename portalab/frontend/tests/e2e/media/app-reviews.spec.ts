@@ -85,3 +85,25 @@ for (const width of [360, 393]) {
     expect(axe.violations).toEqual([]);
   });
 }
+
+// Issue 620: « report a problem » as the app's: the title in a glass card, what is wrong in rows of two (an icon in
+// its bubble, the one picked ticked), a word if need be
+test("the report sheet at 360px", async ({ page }) => {
+  await open(page, 360);
+  await page.route("**/api/v1/tickets/types", (route) =>
+    route.fulfill({ json: [{ key: "media", label: "Media", media: true, fields: [] }] }),
+  );
+  await page.route(/\/api\/v1\/tickets\/media\//, (route) => route.fulfill({ json: { items: [] } }));
+  await page.getByRole("button", { name: "Report" }).click({ timeout: 20000 });
+  const sheet = page.getByRole("dialog");
+  const kinds = sheet.locator(".mc-report__kind");
+  await expect(kinds.first()).toBeVisible();
+  await kinds.nth(1).click();
+  await expect(kinds.nth(1)).toHaveAttribute("aria-pressed", "true");
+  await expect(sheet.getByRole("button", { name: /Send/ })).toBeEnabled();
+  await expectNoOverflow(page, "app-report@360");
+  await page.waitForTimeout(600);
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/report-360.png` });
+  const axe = await new AxeBuilder({ page }).include(".mc-bsheet__panel").analyze();
+  expect(axe.violations).toEqual([]);
+});

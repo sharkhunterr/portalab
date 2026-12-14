@@ -439,23 +439,42 @@
 }
 
 /* --- report a problem ---------------------------------------------------------------------------------------- */
+/* the title reported: a glass card, its poster, a warning sign aside */
 .mc-report__media {
   display: flex;
   align-items: center;
   gap: 0.8rem;
+  padding: 0.6rem 0.9rem 0.6rem 0.6rem;
+  border-radius: var(--mc-radius);
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
 }
 .mc-report__media img {
-  inline-size: 3.2rem;
+  flex: none;
+  inline-size: 2.8rem;
   aspect-ratio: 2 / 3;
-  border-radius: 0.5rem;
+  border-radius: 0.45rem;
   object-fit: cover;
 }
 .mc-report__media span {
   display: grid;
+  flex: 1;
   gap: 0.15rem;
+  min-inline-size: 0;
+}
+.mc-report__media strong {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.25;
 }
 .mc-report__media small {
   color: var(--mc-muted);
+}
+.mc-report__media > svg {
+  flex: none;
+  color: var(--state-warning-fg, var(--mc-glow));
 }
 .mc-report__already {
   display: flex;
@@ -476,47 +495,74 @@
   color: var(--mc-glow);
   font-style: normal;
 }
+/* what is wrong: rows of two, an icon in its bubble, the one picked lit and ticked */
 .mc-report__kinds {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.55rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
   margin: 0;
   padding: 0;
   border: 0;
 }
-.mc-report__kinds legend {
+.mc-report__kinds legend,
+.mc-report__words > span {
   margin-block-end: 0.6rem;
+  color: var(--mc-ink);
   font-weight: var(--font-weight-semibold);
 }
 .mc-report__kind {
-  display: grid;
-  justify-items: center;
-  align-content: center;
-  gap: 0.45rem;
-  min-block-size: 5.2rem;
-  padding: 0.7rem 0.4rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-block-size: 3.4rem;
+  padding: 0.5rem 0.7rem 0.5rem 0.5rem;
   border: 0;
-  border-radius: var(--mc-radius);
+  border-radius: 1.2rem;
   background: var(--mc-glass);
   box-shadow: inset 0 0 0 1px var(--mc-line);
   color: var(--mc-ink);
   font: inherit;
-  font-size: 0.8rem;
-  text-align: center;
+  font-size: 0.84rem;
+  line-height: 1.2;
+  text-align: start;
   cursor: pointer;
   transition:
     background 180ms ease,
+    box-shadow 180ms ease,
     transform 150ms ease;
 }
+.mc-report__kind > span:not(.mc-report__icon) {
+  flex: 1;
+  min-inline-size: 0;
+}
+.mc-report__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2.3rem;
+  block-size: 2.3rem;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--color-accent) 22%, transparent);
+  color: var(--mc-glow);
+}
 .mc-report__kind:active {
-  transform: scale(0.95);
+  transform: scale(0.96);
 }
 .mc-report__kind[aria-pressed="true"] {
-  background: color-mix(in oklab, var(--color-accent) 35%, transparent);
-  box-shadow: inset 0 0 0 2px var(--mc-glow);
+  background: color-mix(in oklab, var(--color-accent) 32%, var(--mc-glass));
+  box-shadow: inset 0 0 0 1.5px var(--mc-glow);
 }
-.mc-report__kind svg {
+.mc-report__kind[aria-pressed="true"] .mc-report__icon {
+  background: var(--mc-glow);
+  color: var(--mc-stage);
+}
+.mc-report__kind > svg {
+  flex: none;
   color: var(--mc-glow);
+}
+.mc-report__words textarea {
+  min-block-size: 5.5rem;
+  border-radius: 1.1rem;
 }
 .mc-report__fields {
   display: grid;

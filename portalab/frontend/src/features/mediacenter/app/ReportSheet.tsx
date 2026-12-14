@@ -123,6 +123,7 @@ export function ReportSheet({
           <strong>{title}</strong>
           <small>{facts}</small>
         </span>
+        <Icon name="warning" size={20} />
       </div>
       {already.length ? (
         <div className="mc-report__already">
@@ -156,12 +157,15 @@ export function ReportSheet({
                 aria-pressed={problem.value === kind}
                 onClick={() => setKind(problem.value)}
               >
-                <Icon name={problem.icon} size={22} />
+                <span className="mc-report__icon" aria-hidden="true">
+                  <Icon name={problem.icon} size={18} />
+                </span>
                 <span>{problem.label}</span>
+                {problem.value === kind ? <Icon name="check" size={16} /> : null}
               </button>
             ))}
           </fieldset>
-          <label className="mc-field" htmlFor={`${id}-text`}>
+          <label className="mc-field mc-report__words" htmlFor={`${id}-text`}>
             <span>{t("support:media.problem")}</span>
             <textarea
               id={`${id}-text`}
