@@ -1,6 +1,6 @@
-"""Issue 620 — « Discover »'s genres: one vocabulary over every kind (« Comédie », « Comedy » and « Humour » one
-genre; « Science-Fiction & Fantastique » two; a game's platform none), each with its count, its kinds and a
-few posters of every kind in turn; the library filtered on one of them; a list seen whole (« See all »)."""
+"""Issue 620 — « Discover »'s genres: one vocabulary over every kind (« Comédie », « Comedy » and « Humour »
+one genre; « Science-Fiction & Fantastique » two; a game's platform none), each with its count, its kinds and
+a few posters of every kind in turn; the library filtered on one of them; a list seen whole (« See all »)."""
 
 from uuid import uuid4
 

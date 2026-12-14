@@ -75,7 +75,9 @@ describe("authz admin page", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Manage Editor" }));
     expect(await screen.findByText("No permission granted yet.")).toBeInTheDocument();
     const select = await screen.findByLabelText("Permission");
-    expect(screen.getByRole("option", { name: /users.admin.transfer — Admin only/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole("option", { name: /users.admin.transfer — Transfer — Admin only/ }),
+    ).toBeInTheDocument();
     fireEvent.change(select, { target: { value: "users.admin.transfer" } });
     fireEvent.click(screen.getByRole("button", { name: "Add the permission" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("reserved to the Admin");

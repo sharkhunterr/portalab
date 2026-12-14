@@ -81,8 +81,6 @@ export function useGenreLabel() {
   return (genre: string) => (genre in HUE ? t(`media:center.discover.genre.${genre}`) : genre);
 }
 
-export const isGenreKey = (genre: string) => genre in HUE;
-
 /** The genres as tiles, the first ``first`` of them and the others on demand. */
 export function GenreTiles({ kind, first = 10 }: { kind?: string | undefined; first?: number }) {
   const t = useT();
