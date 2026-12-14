@@ -266,7 +266,7 @@ export function ChallengeCard({ item }: { item: ChallengeItem }) {
   );
 }
 
-function Challenges() {
+export function Challenges() {
   const t = useT();
   const challenge = useChallenge();
   const items = challenge.data?.items ?? [];
@@ -280,6 +280,16 @@ function Challenges() {
         ))}
       </ul>
     </section>
+  );
+}
+
+/** Issue 620: today's part for the phone app — the Advent calendar in its season, the wheel of the day. */
+export function GamesToday() {
+  return (
+    <>
+      <Advent />
+      <Wheel />
+    </>
   );
 }
 

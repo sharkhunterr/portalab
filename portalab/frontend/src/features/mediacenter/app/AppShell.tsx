@@ -39,6 +39,7 @@ import {
   WikiView,
 } from "./content";
 import { DiscoverView } from "./DiscoverView";
+import { GameScreen, GamesView } from "./games";
 import { AppHero, AppTop } from "./home";
 import { HouseholdView } from "./household";
 import { NotificationsView } from "./inbox";
@@ -49,7 +50,7 @@ import { LiveRow } from "./live";
 import { MediaTabs, RequestsView } from "./mediaTabs";
 import { ProfileView } from "./ProfileView";
 import { PersonScreen } from "./person";
-import { AchievementsView, GamesView, PlayView, QuestsView } from "./play";
+import { AchievementsView, PlayView, QuestsView } from "./play";
 import { FullPlayer, NowPlaying, PLAYING, RadioCard } from "./players";
 import { ProfileSheetHost } from "./profiles";
 import { ProgressionView } from "./progression";
@@ -246,6 +247,7 @@ export function AppShell() {
           <Route path="play/cards" element={<CardsView {...s} />} />
           <Route path="play/cards/sets/:key" element={<CardSetView {...s} />} />
           <Route path="play/games" element={<GamesView {...s} />} />
+          <Route path="play/games/*" element={<GameScreen {...s} />} />
           <Route path="shop" element={<ShopView {...s} />} />
           <Route path="shop/owned" element={<OwnedView {...s} />} />
           <Route path="shop/product/:key" element={<ProductView {...s} />} />

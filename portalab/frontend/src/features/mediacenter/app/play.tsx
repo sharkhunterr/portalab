@@ -8,11 +8,10 @@ import { useT } from "../../../i18n/hooks/useT";
 import { useShellPreference } from "../../../shell/preferences";
 import { type CardPack, cardImage, usePacks } from "../../cards/api";
 import { useCollectsCards } from "../../cards/collects";
-import { GAME_ICONS, gamesLeft, type HubGame, useGamesHub } from "../../games/api";
 import { type AchievementView, toQuestItem, useAchievements, useProgression } from "../../gamification/api";
 import { useMyStreak } from "../../gamification/boost";
 import { deadlineOf, ordered, type QuestItem, useQuestText } from "../../gamification/quests/QuestList";
-import { Empty, Ghosts, Group, Item, Pill, Screen, Section, Tile, Tiles, useAgo, useAllowed } from "./kit";
+import { Empty, Ghosts, Pill, Screen, Section, Tile, Tiles, useAgo, useAllowed } from "./kit";
 import { ShopCard, useShopPages } from "./shop";
 import { BottomSheet, Chips, Progress } from "./ui";
 import "./play.css";
@@ -20,8 +19,8 @@ import "./play.css";
 /**
  * « Play » in the phone app (issue 548): my level, my coins and my streak at the top, the ways in (quests,
  * achievements, progression, cards, games, the shop, the projects — those my menu holds), today's quests, my
- * card packs waiting, what the shop puts forward; then each part a screen of its own. The games themselves open
- * the portal's page (their own full screen). Whoever chose « no game » keeps the shop and the projects only.
+ * card packs waiting, what the shop puts forward; then each part a screen of its own — the games too, played
+ * inside the app (issue 620, ./games.tsx). Whoever chose « no game » keeps the shop and the projects only.
  */
 const RING = 2 * Math.PI * 47;
 
@@ -568,86 +567,5 @@ function PackFace({ pack, style }: { pack: CardPack; style?: CSSProperties }) {
     <span className="mc-pack" style={style} data-family={pack.look?.family ?? undefined}>
       {art ? <img src={art} alt="" loading="lazy" /> : <Icon name="layers" size={28} />}
     </span>
-  );
-}
-
-// --- games ---------------------------------------------------------------------------------------------------
-function gamePath(game: HubGame): string {
-  if (game.key === "cinemot") return "/games/cinemot";
-  if (game.solo) return `/games/play/${game.key}`;
-  return `/games/party?game=${game.key}`;
-}
-
-export function GamesView({ scrolled }: { scrolled: boolean }) {
-  const t = useT();
-  const navigate = useNavigate();
-  const hub = useGamesHub();
-  const data = hub.data;
-  const live = (data?.parties ?? []).filter((p) => p.status === "lobby" || p.status === "playing");
-  return (
-    <Screen title={t("nav:nav.games")} scrolled={scrolled} back="/app/play" className="mc-play">
-      {hub.isPending ? (
-        <Ghosts count={4} />
-      ) : !data?.enabled ? (
-        <Empty page icon="gamepad" title={t("media:center.play.gamesOff")} />
-      ) : (
-        <>
-          {data.cinemot ? (
-            <button type="button" className="mc-play__cinemot" onClick={() => navigate("/games/cinemot")}>
-              <span className="mc-play__cinemot-icon" aria-hidden="true">
-                <Icon name={data.cinemot.won ? "check" : "type"} size={26} />
-              </span>
-              <span>
-                <strong>{t("gamification:games.game.cinemot.name")}</strong>
-                <small>
-                  {data.cinemot.won
-                    ? t("media:center.play.cinemotWon")
-                    : t("gamification:games.game.cinemot.pitch")}
-                </small>
-              </span>
-              <Icon name="external" size={16} />
-            </button>
-          ) : null}
-          <Tiles label={t("nav:nav.games")}>
-            {data.games
-              .filter((game) => game.key !== "cinemot")
-              .map((game) => {
-                const quota = gamesLeft(game);
-                return (
-                  <Tile
-                    key={game.key}
-                    icon={GAME_ICONS[game.key] ?? "gamepad"}
-                    tone="play"
-                    label={t(`gamification:games.game.${game.key}.name`)}
-                    hint={quota ? t("gamification:games.today.short", quota) : undefined}
-                    onClick={() => navigate(gamePath(game))}
-                  />
-                );
-              })}
-          </Tiles>
-          {data.party ? (
-            <Group title={t("gamification:games.party.title")}>
-              {live.map((party) => (
-                <Item
-                  key={party.code}
-                  icon={GAME_ICONS[party.game] ?? "users"}
-                  title={t(`gamification:games.game.${party.game}.name`)}
-                  subtitle={`${t("gamification:games.party.codeIs", { code: party.code })} · ${t(`gamification:games.party.status.${party.status}`)}`}
-                  meta={party.host ? t("gamification:games.party.hosting") : undefined}
-                  external
-                  onClick={() => navigate(`/games/party/${party.code}`)}
-                />
-              ))}
-              <Item
-                icon="plus"
-                title={t("gamification:games.party.open")}
-                external
-                onClick={() => navigate("/games/party")}
-              />
-            </Group>
-          ) : null}
-        </>
-      )}
-    </Screen>
   );
 }

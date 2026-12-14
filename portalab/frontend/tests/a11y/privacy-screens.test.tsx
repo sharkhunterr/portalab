@@ -57,7 +57,8 @@ describe("privacy screens", () => {
         deletion_endpoint: "/api/v1/me/deletion",
       });
     const { container } = render(withClient(<PrivacyCenter />));
-    expect(await screen.findByText("Optional profile fields")).toBeInTheDocument();
+    // issue 620: the class is named in the member's language (the server's words only for a class unknown here)
+    expect(await screen.findByText("Optional profile fields (bio, city, …)")).toBeInTheDocument();
     expect(screen.queryByRole("combobox")).toBeNull(); // locked by the administrator: no choice offered
     expect(screen.getByText(/your own choice is kept/)).toBeInTheDocument();
     await expectAccessible(container);

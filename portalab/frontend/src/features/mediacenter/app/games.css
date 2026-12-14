@@ -1,0 +1,208 @@
+/* Issue 620: the games in the phone app — the games screen and a game played inside the app. */
+
+/* a wide part (the wheel's stage) never widens the screen past the phone */
+.mc-games,
+.mc-game {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* --- today: the Advent calendar, the wheel (portal parts on the app's palette), the day's title ---------- */
+.mc-games__today {
+  display: grid;
+  gap: 0.75rem;
+}
+.mc-games__portal:empty {
+  display: none;
+}
+.mc-games__portal {
+  display: grid;
+  gap: 0.75rem;
+  padding-inline: var(--mc-pad);
+}
+.mc-games__portal .advent,
+.mc-games__portal .games-today__card {
+  margin: 0;
+  border: 0;
+  border-radius: calc(var(--mc-radius) * 1.3);
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+}
+.mc-games__portal .games-today__card {
+  display: grid;
+  gap: 0.6rem;
+  padding: 1rem;
+}
+.mc-games__portal .games-today__card h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 1rem;
+}
+.mc-games__today .mc-play__cinemot {
+  inline-size: auto;
+  text-align: start;
+}
+.mc-play__cinemot[data-state="won"] .mc-play__cinemot-icon {
+  background: color-mix(in oklab, var(--chart-3) 40%, transparent);
+}
+
+/* --- playing together: a code to join, on one line ------------------------------------------------------ */
+.mc-games__join form {
+  display: flex;
+  flex: 1;
+  min-inline-size: 0;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.55rem 0.9rem;
+}
+.mc-games__join input {
+  flex: 1;
+  /* no width of its own: the row (and the card) never grows past the screen */
+  inline-size: 0;
+  min-inline-size: 0;
+  padding: 0.55rem 0.8rem;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--mc-ink) 8%, transparent);
+  color: var(--mc-ink);
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.mc-games__join input::placeholder {
+  color: var(--mc-muted);
+  font-weight: normal;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.mc-games__join input:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--mc-glow);
+}
+.mc-games__join .mc-chip:not(:disabled) {
+  background: var(--mc-ink);
+  box-shadow: none;
+  color: var(--mc-stage);
+}
+.mc-games__join .mc-chip:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* --- the boards: a game picked with the chips, its board in a glass card ---------------------------------- */
+.mc-games__boards {
+  display: grid;
+  gap: 0.75rem;
+}
+.mc-games__boards > .mc-chips {
+  margin-inline: 0;
+}
+.mc-games__board {
+  padding-inline: var(--mc-pad);
+}
+.mc-portal__page .games-board {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0.9rem 1rem;
+  border: 0;
+  border-radius: calc(var(--mc-radius) * 1.3);
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+}
+.mc-portal__page .games-board > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.mc-portal__page .games-board h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  font-size: 0.95rem;
+}
+.mc-portal__page .games-periods {
+  display: flex;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.mc-portal__page .games-periods button {
+  padding: 0.3rem 0.7rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+  color: var(--mc-ink);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.mc-portal__page .games-periods button[aria-pressed="true"] {
+  background: var(--mc-ink);
+  box-shadow: none;
+  color: var(--mc-stage);
+}
+.mc-portal__page .games-board ol {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mc-portal__page .games-board li {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0;
+  border-block-start: 1px solid var(--mc-line);
+}
+.mc-portal__page .games-board li:first-child {
+  border-block-start: 0;
+}
+.mc-portal__page .games-board li[data-me] {
+  color: var(--mc-glow);
+  font-weight: var(--font-weight-semibold);
+}
+.mc-portal__page .games-board__rank {
+  color: var(--mc-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* --- a game played inside the app: the portal's game on the app's palette, its own title hidden ------------ */
+.mc-game .mc-portal__page {
+  padding-inline: var(--mc-pad);
+}
+.mc-game .games-page {
+  padding: 0;
+}
+.mc-game .games-panel,
+.mc-game .games-bingo,
+.mc-game .games-challenge {
+  border: 0;
+  border-radius: calc(var(--mc-radius) * 1.3);
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+}
+.mc-game .games-challenges {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mc-game section[aria-labelledby="games-week"] > h2 {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

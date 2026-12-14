@@ -16,6 +16,7 @@ import {
   useParty,
   usePartyAction,
 } from "./api";
+import { useGamesPath } from "./base";
 import { QuestionView, RevealView, useRemaining } from "./QuestionView";
 import "./games.css";
 
@@ -23,6 +24,7 @@ import "./games.css";
 export function PartyHome() {
   const t = useT();
   const navigate = useNavigate();
+  const games = useGamesPath();
   const [search] = useSearchParams();
   const hub = useGamesHub();
   const choices = (hub.data?.games ?? []).filter((g) => g.party);
@@ -58,7 +60,7 @@ export function PartyHome() {
                   seconds: seconds ? Number(seconds) : null,
                   host_plays: hostPlays,
                 },
-                { onSuccess: (view) => navigate(`/games/party/${view.code}`) },
+                { onSuccess: (view) => navigate(games(`/party/${view.code}`)) },
               );
             }}
           >
@@ -113,7 +115,7 @@ export function PartyHome() {
             className="games-panel"
             onSubmit={(event) => {
               event.preventDefault();
-              navigate(`/games/party/${code}?join=1`);
+              navigate(games(`/party/${code}?join=1`));
             }}
           >
             <h2>{t("gamification:games.party.join")}</h2>
@@ -188,6 +190,7 @@ function NextIn({ at, skew }: { at: string; skew: number }) {
 export default function PartyRoom() {
   const t = useT();
   const navigate = useNavigate();
+  const games = useGamesPath();
   const { code = "" } = useParams();
   const [search] = useSearchParams();
   const screen = search.get("screen") === "1";
@@ -260,7 +263,7 @@ export default function PartyRoom() {
           {!screen && view.status !== "done" ? (
             <Button
               variant="ghost"
-              onClick={() => act.mutate({ kind: "leave" }, { onSuccess: () => navigate("/games") })}
+              onClick={() => act.mutate({ kind: "leave" }, { onSuccess: () => navigate(games()) })}
             >
               {view.is_host ? t("gamification:games.party.close") : t("gamification:games.party.leave")}
             </Button>
@@ -365,7 +368,7 @@ export default function PartyRoom() {
                       host_plays: view.settings.host_plays,
                     },
                     {
-                      onSuccess: (next) => navigate(`/games/party/${next.code}${screen ? "?screen=1" : ""}`),
+                      onSuccess: (next) => navigate(games(`/party/${next.code}${screen ? "?screen=1" : ""}`)),
                     },
                   )
                 }

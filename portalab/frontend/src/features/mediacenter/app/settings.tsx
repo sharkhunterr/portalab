@@ -1,8 +1,8 @@
-import { type ComponentType, type LazyExoticComponent, lazy, type MouseEvent, Suspense } from "react";
-import { useLocation, useNavigate, useParams } from "react-router";
+import { type ComponentType, type LazyExoticComponent, lazy, Suspense } from "react";
+import { useParams } from "react-router";
 import { useT } from "../../../i18n/hooks/useT";
 import { Ghosts, Screen } from "./kit";
-import { appPath } from "./links";
+import { useStayInside } from "./stayInside";
 import "./settings.css";
 
 /**
@@ -41,22 +41,12 @@ const PAGES: Record<string, { page: Page; title: string }> = {
 
 export function SettingsScreen({ scrolled }: { scrolled: boolean }) {
   const t = useT();
-  const navigate = useNavigate();
-  const location = useLocation();
+  // a portal link inside the page (« Appearance », « my profile »…): the app's own screen when it has one
+  const stayInside = useStayInside();
   const key = (useParams()["*"] ?? "").replace(/\/$/, "");
   const found = PAGES[key] ?? PAGES[""];
   if (!found) return null;
   const Page = found.page;
-  // a portal link inside the page (« Appearance », « my profile »…): the app's own screen when it has one
-  const stayInside = (event: MouseEvent<HTMLElement>) => {
-    const link = (event.target as HTMLElement).closest<HTMLAnchorElement>("a[href]");
-    const href = link?.getAttribute("href");
-    if (!link || !href || link.target === "_blank" || event.defaultPrevented) return;
-    const inside = appPath(href);
-    if (!inside || inside === location.pathname + location.search) return;
-    event.preventDefault();
-    navigate(inside, { viewTransition: true });
-  };
   return (
     <Screen
       title={t(found.title)}

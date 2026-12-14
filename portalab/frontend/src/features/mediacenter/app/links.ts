@@ -54,7 +54,12 @@ const RULES: Rule[] = [
   [/^\/community\/proposals\/([^/?#]+)\/?$/, (m) => `/app/community/proposals/${m[1]}`],
   [/^\/community\/achievements\/?$/, () => "/app/play/achievements"],
   [/^\/(community|games)\/quests\/?$/, () => "/app/play/quests"],
-  [/^\/games\/?$/, () => "/app/play"],
+  [/^\/games\/?$/, () => "/app/play/games"],
+  // issue 620: the games themselves, played inside the app
+  [/^\/games\/play\/([^/?#]+)\/?$/, (m) => `/app/play/games/play/${m[1]}`],
+  [/^\/games\/cinemot\/?$/, () => "/app/play/games/cinemot"],
+  [/^\/games\/party\/?$/, () => "/app/play/games/party"],
+  [/^\/games\/party\/([^/?#]+)\/?$/, (m) => `/app/play/games/party/${m[1]}`],
   [/^\/progression\/?$/, () => "/app/play/progression"],
   [/^\/cards\/?$/, () => "/app/play/cards"],
   [/^\/marketplace\/?$/, () => "/app/shop"],
