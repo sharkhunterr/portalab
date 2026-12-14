@@ -90,12 +90,9 @@
   padding: 0;
 }
 
-/* a row: its icon, what it is, its remove on one line; its state under its name; anything more (a code, a
-   form) below */
+/* a row: its separators and margins; with a service's icon, the icon, what it is, its remove (or its switch)
+   on one line, its state under its name, anything more (a code, a form) below */
 .mc-portal__page .settings-list > li {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
   gap: 0.55rem 0.7rem;
   padding: 0.7rem 0.9rem;
   border-block-end: 1px solid var(--mc-line);
@@ -107,23 +104,31 @@
 .mc-portal__page .settings-list > li:first-child {
   padding-block-start: 0.7rem;
 }
+.mc-portal__page .settings-list > li:has(> .linked-service) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+}
 .mc-portal__page .settings-list > li > .linked-service {
   align-self: start;
 }
-.mc-portal__page .settings-list > li > .ds-button--icon {
+.mc-portal__page .settings-list > li:has(> .linked-service) > :is(.ds-button--icon, .settings-switch) {
   grid-row: 1;
   grid-column: 3;
 }
-.mc-portal__page .settings-list > li > .settings-pill {
+.mc-portal__page .settings-list > li:has(> .linked-service) > .settings-pill {
   grid-column: 2;
   justify-self: start;
   margin-block-start: -0.25rem;
 }
 .mc-portal__page
   .settings-list
-  > li
-  > :not(.linked-service, .settings-list__text, .settings-pill, .ds-button--icon) {
+  > li:has(> .linked-service)
+  > :not(.linked-service, .settings-list__text, .settings-pill, .ds-button--icon, .settings-switch) {
   grid-column: 2 / -1;
+}
+.mc-portal__page .settings-list > li > .ds-button:not(.ds-button--icon) {
+  justify-self: start;
 }
 /* a code to type: the field and its button side by side */
 .mc-portal__page .settings-list > li > .settings-fields {
@@ -361,4 +366,80 @@
 .mc-portal__page .settings-card[data-tone="danger"] .settings-card__icon {
   background: color-mix(in oklab, var(--state-error-fg) 26%, transparent);
   color: color-mix(in oklab, var(--cal-incident) 65%, white);
+}
+
+/* --- the switches, the app's: glass when off, the glow when on ------------------------------------------------ */
+.mc-portal__page .settings-switch__track {
+  background: color-mix(in oklab, var(--mc-ink) 16%, transparent);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+}
+.mc-portal__page .settings-switch__thumb {
+  background: var(--mc-ink);
+  box-shadow: none;
+}
+.mc-portal__page .settings-switch input:checked + .settings-switch__track {
+  background: var(--color-accent);
+  box-shadow: none;
+}
+.mc-portal__page .settings-switch input:focus-visible + .settings-switch__track {
+  outline: 2px solid var(--mc-glow);
+  outline-offset: 2px;
+}
+
+/* --- notifications (issue 620): one line per category, its switches under their channel's heading --------- */
+.mc-portal__page .notification-preferences {
+  --notif-cell: 3.6rem;
+  --notif-gap: 0.4rem;
+}
+.mc-portal__page .notification-preferences .settings-card__aside {
+  align-self: end;
+}
+.mc-portal__page .notif-matrix__head {
+  gap: var(--notif-gap);
+  padding-inline-end: 0.7rem; /* the rows' inset, less the heading's */
+  color: var(--mc-muted);
+  font-size: 0.62rem;
+  letter-spacing: 0.03em;
+  line-height: 1.2;
+}
+.mc-portal__page :is(.notif-matrix__head span, .notif-matrix__cell) {
+  inline-size: var(--notif-cell);
+}
+.mc-portal__page .notification-preferences .settings-list > li:not(:has(> .linked-service)) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+.mc-portal__page .notification-preferences .settings-list__controls {
+  flex-wrap: nowrap;
+  gap: var(--notif-gap);
+}
+.mc-portal__page .notification-preferences .settings-list__text strong {
+  overflow: visible;
+  font-size: 0.92rem;
+  white-space: normal;
+}
+.mc-portal__page .notification-preferences .settings-list__text span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  white-space: normal;
+}
+.mc-portal__page .notification-preferences .settings-list__text span svg {
+  flex: none;
+}
+.mc-portal__page .newsletter-group + .newsletter-group {
+  border-block-start: 1px solid var(--mc-line);
+}
+.mc-portal__page .newsletter-group__title {
+  margin: 0;
+  padding: 0.8rem 0.9rem 0.2rem;
+  color: var(--mc-muted);
+  font-size: 0.72rem;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.mc-portal__page .settings-card__body > .newsletter-group {
+  padding: 0;
 }
