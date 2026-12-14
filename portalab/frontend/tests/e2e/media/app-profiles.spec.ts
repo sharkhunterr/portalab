@@ -85,7 +85,7 @@ test("choosing who is there right after signing in, in the app", async ({ page }
   await expect(chooser).toBeVisible({ timeout: 20000 });
   await expect(page.locator(".household-picker")).toHaveCount(0); // not the portal's picker
   if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/profiles-gate.png` });
-  const axe = await new AxeBuilder({ page }).include(".mc-who-page").analyze();
+  const axe = await new AxeBuilder({ page }).include(".mc-chooser-page").analyze();
   expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`)).toEqual([]);
   await chooser.getByRole("button", { name: /Léa/ }).click();
   await expect(page).toHaveURL(/\/app\/me$/);

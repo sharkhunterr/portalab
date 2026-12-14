@@ -83,8 +83,8 @@ function Chooser({
       />
     );
   return (
-    <div className="mc-who">
-      <ul className="mc-who__grid" aria-label={t("household:picker.title")}>
+    <div className="mc-chooser">
+      <ul className="mc-chooser__grid" aria-label={t("household:picker.title")}>
         {session.members.map((member) => {
           const active = member.id === session.active_id;
           return (
@@ -119,7 +119,7 @@ function Chooser({
       {owner && session.active_id === owner.id && !session.must_choose ? (
         <button
           type="button"
-          className="mc-chip mc-who__manage"
+          className="mc-chip mc-chooser__manage"
           onClick={() => go(owner, "/app/household")}
           disabled={switcher.isPending}
         >
@@ -276,8 +276,8 @@ export function AppProfileGate({ session }: { session: HouseholdSession }) {
   const t = useT();
   return (
     <div className="mc" data-variant="app">
-      <main className="mc-who-page" aria-labelledby="mc-who-title">
-        <h1 id="mc-who-title" className="mc-who__title">
+      <main className="mc-chooser-page" aria-labelledby="mc-chooser-title">
+        <h1 id="mc-chooser-title" className="mc-chooser__title">
           {t("household:picker.title")}
         </h1>
         <p className="mc-muted">{t("household:picker.subtitle")}</p>

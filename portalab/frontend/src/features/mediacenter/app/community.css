@@ -732,13 +732,13 @@ span.mc-board__who {
 }
 
 /* --- who is watching (issue 620): the household's faces, then a profile's code ------------------------------ */
-.mc-who {
+.mc-chooser {
   display: grid;
   justify-items: center;
   gap: 1rem;
   padding-block: 0.4rem 0.6rem;
 }
-.mc-who__grid {
+.mc-chooser__grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
   gap: 1.1rem 0.6rem;
@@ -747,19 +747,19 @@ span.mc-board__who {
   padding: 0;
   list-style: none;
 }
-.mc-who__grid .mc-house__member {
+.mc-chooser__grid .mc-house__member {
   inline-size: 100%;
   padding-block: 0.5rem;
 }
-.mc-who__grid .mc-house__member[data-active] {
+.mc-chooser__grid .mc-house__member[data-active] {
   cursor: pointer;
 }
-.mc-who__grid .mc-house__member small {
+.mc-chooser__grid .mc-house__member small {
   display: inline-flex;
   align-items: center;
   gap: 0.2rem;
 }
-.mc-who-page {
+.mc-chooser-page {
   display: grid;
   align-content: center;
   justify-items: center;
@@ -768,12 +768,12 @@ span.mc-board__who {
   padding: 2rem var(--mc-pad) calc(2rem + env(safe-area-inset-bottom));
   text-align: center;
 }
-.mc-who__title {
+.mc-chooser__title {
   margin: 0;
   font-family: var(--font-display);
   font-size: 1.9rem;
 }
-.mc-who-page .mc-who {
+.mc-chooser-page .mc-chooser {
   inline-size: min(100%, 26rem);
   margin-block-start: 1rem;
 }
@@ -874,7 +874,7 @@ span.mc-board__who {
   opacity: 0.4;
 }
 .mc-pin .mc-error,
-.mc-who .mc-error {
+.mc-chooser .mc-error {
   margin: 0;
   color: color-mix(in oklab, var(--cal-incident) 55%, white); /* ≥ 4.5:1 on the sheet */
 }
