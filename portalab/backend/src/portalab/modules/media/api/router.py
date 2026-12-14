@@ -58,6 +58,7 @@ from portalab.modules.media.models import (
     MediaRequest,
     ObjectMetadata,
     PlaybackSession,
+    Review,
 )
 from portalab.modules.media.module import MediaModule
 from portalab.modules.media.overview import media_overview
@@ -119,6 +120,8 @@ class MediaCard(BaseModel):
     )
     age: int | None = None  # issue 434: the strictest age its ratings stand for (its badge)
     kept: bool = False  # 432: kept from this household profile, shown with a padlock (its master's choice)
+    rating: float | None = None  # issue 620: its provider's or library's rating, out of 10 (TMDB, Audible…)
+    members: float | None = None  # issue 620: the members' reviews, their average out of 5
 
 
 class MediaPage(BaseModel):
@@ -322,27 +325,79 @@ class MediaOverridesIn(BaseModel):
 
 async def _asked(module: MediaModule, cards: list[MediaCard]) -> list[MediaCard]:
     """#92: the cards of titles not available yet that someone asked for — « Requested » on their poster,
-    the same badge on every page."""
-    waiting = [card.id for card in cards if not card.available]
-    if not waiting:
+    the same badge on every page. Issue 620: and each card's ratings, its provider's (out of 10, when its
+    library had none) and the members' average (out of 5)."""
+    if not cards:
         return cards
+    ids = [card.id for card in cards]
+    waiting = [card.id for card in cards if not card.available]
     async with module.database.session() as session:
-        asked = set(
-            (
-                await session.execute(
-                    select(MediaRequest.object_id).where(
-                        MediaRequest.object_id.in_(waiting),
-                        MediaRequest.state.in_(("pending", "approved", "processing")),
+        asked = (
+            set(
+                (
+                    await session.execute(
+                        select(MediaRequest.object_id).where(
+                            MediaRequest.object_id.in_(waiting),
+                            MediaRequest.state.in_(("pending", "approved", "processing")),
+                        )
                     )
-                )
-            ).scalars()
+                ).scalars()
+            )
+            if waiting
+            else set()
         )
-    return [card.model_copy(update={"requested": True}) if card.id in asked else card for card in cards]
+        unrated = [card.id for card in cards if card.rating is None]
+        votes: dict[UUID, float] = (
+            {
+                object_id: float(vote)
+                for object_id, vote in (
+                    await session.execute(
+                        select(
+                            ObjectMetadata.object_id, ObjectMetadata.data["vote_average"].as_float()
+                        ).where(ObjectMetadata.object_id.in_(unrated), ObjectMetadata.status == "found")
+                    )
+                ).all()
+                if vote
+            }
+            if unrated
+            else {}
+        )
+        members: dict[UUID, float] = {
+            object_id: round(float(average), 1)
+            for object_id, average in (
+                await session.execute(
+                    select(Review.object_id, func.avg(Review.rating))
+                    .where(Review.object_id.in_(ids))
+                    .group_by(Review.object_id)
+                )
+            ).all()
+        }
+    return [
+        card.model_copy(
+            update={
+                "requested": card.requested or card.id in asked,
+                "rating": card.rating if card.rating is not None else votes.get(card.id),
+                "members": members.get(card.id),
+            }
+        )
+        for card in cards
+    ]
+
+
+def _score(value: object) -> float | None:
+    """A library's rating out of 10, when it is one."""
+    return round(float(value), 1) if isinstance(value, int | float) and 0 < value <= 10 else None
 
 
 def _card(row: MediaObject, image: UUID | None = None) -> MediaCard:
     return MediaCard(
-        id=row.id, kind=row.kind, title=row.title, year=row.year, available=row.available, image_id=image
+        id=row.id,
+        kind=row.kind,
+        title=row.title,
+        year=row.year,
+        available=row.available,
+        image_id=image,
+        rating=_score((row.effective or {}).get("rating")),
     )
 
 

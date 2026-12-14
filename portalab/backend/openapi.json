@@ -5556,6 +5556,17 @@
             "title": "Locked",
             "type": "boolean"
           },
+          "members": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Members"
+          },
           "platform": {
             "anyOf": [
               {
@@ -5577,6 +5588,17 @@
               }
             ],
             "title": "Position"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
           },
           "requested": {
             "default": false,
@@ -14425,6 +14447,28 @@
             "title": "Locked",
             "type": "boolean"
           },
+          "members": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Members"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
+          },
           "requested": {
             "default": false,
             "title": "Requested",
@@ -14588,6 +14632,17 @@
             "title": "Locked",
             "type": "boolean"
           },
+          "members": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Members"
+          },
           "overview": {
             "anyOf": [
               {
@@ -14632,6 +14687,17 @@
               }
             ],
             "title": "Position"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
           },
           "requested": {
             "default": false,

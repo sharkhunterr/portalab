@@ -10,6 +10,7 @@ import {
 import { useNavigate } from "react-router";
 import { api } from "../../api/client";
 import { Icon } from "../../design-system/components/Icon";
+import { useFormat } from "../../i18n/format/useFormat";
 import { useT } from "../../i18n/hooks/useT";
 import { imageUrl, type MediaCard, type ShelfName, useCatalogPage, useSection, useShelf } from "../media/api";
 import { type Metadata, metadataImage, normalize } from "../media/detail/Enrichment";
@@ -270,7 +271,9 @@ export function CardView({
   sub?: string | undefined;
 }) {
   const t = useT();
+  const format = useFormat();
   const press = useLongPress(onPeek ? (el) => onPeek(card, el) : undefined);
+  const tenth = (value: number) => format.number(Math.round(value * 10) / 10);
   const src = imageUrl(card.image_id);
   const sub = told ?? card.episode ?? (card.year ? String(card.year) : t(`media:kind.${card.kind}`));
   return (
@@ -300,6 +303,16 @@ export function CardView({
             <span style={{ inlineSize: `${Math.min(100, Math.max(2, percent))}%` }} />
           </span>
         ) : null}
+        {/* issue 620: its provider's rating (out of 10), a small badge on the poster */}
+        {card.rating ? (
+          <span className="mc-card__rate mc-card__rate--badge" data-under={percent ? true : undefined}>
+            <Icon name="star" size={10} />
+            <span aria-hidden="true">{tenth(card.rating)}</span>
+            <span className="visually-hidden">
+              {t("media:center.card.rating", { value: tenth(card.rating) })}
+            </span>
+          </span>
+        ) : null}
         {resume ? (
           <span className="mc-card__play" aria-hidden="true">
             <Icon name="play" size={18} />
@@ -307,7 +320,19 @@ export function CardView({
         ) : null}
       </span>
       <span className="mc-card__title">{card.title}</span>
-      <span className="mc-card__sub">{sub}</span>
+      <span className="mc-card__sub">
+        <span>{sub}</span>
+        {/* issue 620: the members' rating (out of 5) beside the year */}
+        {card.members ? (
+          <span className="mc-card__rate mc-card__rate--members">
+            <Icon name="users" size={11} />
+            <span aria-hidden="true">{tenth(card.members)}</span>
+            <span className="visually-hidden">
+              {t("media:center.card.members", { value: tenth(card.members) })}
+            </span>
+          </span>
+        ) : null}
+      </span>
     </button>
   );
 }

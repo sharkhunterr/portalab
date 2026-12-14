@@ -16553,10 +16553,14 @@ export interface components {
              * @default false
              */
             locked: boolean;
+            /** Members */
+            members?: number | null;
             /** Platform */
             platform?: string | null;
             /** Position */
             position?: number | null;
+            /** Rating */
+            rating?: number | null;
             /**
              * Requested
              * @default false
@@ -19712,6 +19716,10 @@ export interface components {
              * @default false
              */
             locked: boolean;
+            /** Members */
+            members?: number | null;
+            /** Rating */
+            rating?: number | null;
             /**
              * Requested
              * @default false
@@ -19786,6 +19794,8 @@ export interface components {
              * @default false
              */
             locked: boolean;
+            /** Members */
+            members?: number | null;
             /** Overview */
             overview: string | null;
             /** Parent Id */
@@ -19794,6 +19804,8 @@ export interface components {
             platform?: string | null;
             /** Position */
             position: number | null;
+            /** Rating */
+            rating?: number | null;
             /**
              * Requested
              * @default false

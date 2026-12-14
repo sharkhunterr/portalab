@@ -366,12 +366,49 @@
   color: var(--mc-muted);
 }
 .mc-card__sub {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
   overflow: hidden;
   margin-block-start: -0.35rem;
   color: var(--mc-muted);
   font-size: var(--font-size-xs);
-  text-overflow: ellipsis;
   white-space: nowrap;
+}
+.mc-card__sub > span:first-child {
+  overflow: hidden;
+  min-inline-size: 0;
+  text-overflow: ellipsis;
+}
+/* issue 620: a rating beside the year — the provider's star, the members' faces; short, never pushing it out */
+.mc-card__rate {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.15rem;
+  font-variant-numeric: tabular-nums;
+}
+.mc-card__rate svg {
+  color: var(--rarity-legendary);
+  fill: currentColor;
+}
+.mc-card__rate--members svg {
+  color: var(--mc-glow);
+  fill: none;
+}
+.mc-card__rate--badge {
+  position: absolute;
+  inset: auto auto 0.4rem 0.4rem;
+  padding: 0.12rem 0.4rem 0.12rem 0.3rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, black 62%, transparent);
+  color: white;
+  font-size: 0.68rem;
+  font-weight: var(--font-weight-semibold);
+  backdrop-filter: blur(8px);
+}
+.mc-card__rate--badge[data-under] {
+  inset-block-end: 0.85rem;
 }
 .mc-card__title {
   overflow: hidden;

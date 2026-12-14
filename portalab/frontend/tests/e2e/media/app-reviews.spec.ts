@@ -107,3 +107,41 @@ test("the report sheet at 360px", async ({ page }) => {
   const axe = await new AxeBuilder({ page }).include(".mc-bsheet__panel").analyze();
   expect(axe.violations).toEqual([]);
 });
+
+// Issue 620: the library's cards tell their ratings beside the year — the provider's star, the members' — short,
+// never pushing the year out at a phone's width
+test("the library's cards with their ratings at 360px", async ({ page }) => {
+  await open(page, 360);
+  const cards = [
+    {
+      id: "c1",
+      kind: "movie",
+      title: "Sisters in Arms",
+      year: 2019,
+      available: true,
+      rating: 6.9,
+      members: 4.5,
+    },
+    { id: "c2", kind: "movie", title: "You Can See Everything", year: 2026, available: true, rating: 7.25 },
+    { id: "c3", kind: "audiobook", title: "Alien III", year: 2020, available: true, rating: 8.7, members: 2 },
+    { id: "c4", kind: "book", title: "Le Figaro - 25595", year: null, available: true },
+    { id: "c5", kind: "series", title: "Chernobyl", year: 2019, available: true, rating: 8.73, members: 5 },
+    { id: "c6", kind: "movie", title: "The Land of Nod", year: 2023, available: true, rating: null },
+  ];
+  await page.route(/\/api\/v1\/media(\?.*)?$/, (route) =>
+    route.fulfill({ json: { items: cards, next_cursor: null, total: cards.length } }),
+  );
+  await page.goto("/app/library");
+  const first = page.locator(".mc-card").first();
+  // the provider's on the poster, the members' beside the year
+  await expect(first.locator(".mc-card__art .mc-card__rate--badge")).toContainText("6.9", { timeout: 20000 });
+  await expect(first.locator(".mc-card__sub")).toContainText("2019");
+  await expect(first.locator(".mc-card__sub")).toContainText("4.5");
+  await expect(page.locator(".mc-card").nth(5).locator(".mc-card__rate")).toHaveCount(0);
+  // the year stays whole beside both ratings
+  const year = first.locator(".mc-card__sub > span").first();
+  expect(await year.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await expectNoOverflow(page, "app-library-ratings@360");
+  if (process.env.SHOT_DIR)
+    await page.screenshot({ path: `${process.env.SHOT_DIR}/library-ratings-360.png` });
+});
