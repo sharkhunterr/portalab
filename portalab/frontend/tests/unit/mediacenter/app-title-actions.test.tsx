@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -51,5 +51,95 @@ describe("a title's page", () => {
     const actions = await screen.findByRole("group", { name: /Alien/ });
     expect(within(actions).getByRole("button", { name: "Report" })).toBeTruthy();
     expect(screen.getAllByRole("button", { name: /report/i })).toHaveLength(1);
+  });
+
+  it("shows my review as a card, edits it on demand, and the members' reviews below", async () => {
+    let mine: Record<string, unknown> | null = {
+      author_id: "u-me",
+      author: "Me",
+      mine: true,
+      rating: 5,
+      comment: "Gripping",
+      at: new Date(Date.now() - 3600_000).toISOString(),
+    };
+    const sent: unknown[] = [];
+    fake.handler = async (request) => {
+      const url = new URL(request.url);
+      if (url.pathname === "/api/v1/media/m-2")
+        return json(200, {
+          id: "m-2",
+          kind: "audiobook",
+          title: "The sea of sorrows",
+          year: 2018,
+          available: true,
+          fields: {},
+          sources: [],
+          parent_id: null,
+        });
+      if (url.pathname === "/api/v1/media/m-2/reviews/mine" && request.method === "PUT") {
+        const body = (await request.json()) as { rating: number; comment?: string };
+        sent.push(body);
+        mine = { ...mine, rating: body.rating, comment: body.comment ?? null };
+      }
+      if (url.pathname.startsWith("/api/v1/media/m-2/reviews"))
+        return json(200, {
+          object_id: "m-2",
+          reviewable: true,
+          can_review: true,
+          count: 3,
+          average: 4,
+          mine,
+          items: [
+            {
+              author_id: "u-2",
+              author: "Chloé",
+              mine: false,
+              rating: 4,
+              comment: "Great voices",
+              at: new Date().toISOString(),
+            },
+            {
+              author_id: null,
+              author: null,
+              mine: false,
+              rating: 3,
+              comment: null,
+              at: new Date().toISOString(),
+            },
+          ],
+        });
+      return json(200, url.pathname.endsWith("/list") ? { items: [] } : []);
+    };
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter initialEntries={["/app/title/m-2"]}>
+          <Routes>
+            <Route path="/app/title/:id" element={<TitlePage scrolled={false} />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    fireEvent.click(await screen.findByRole("tab", { name: "Reviews" }));
+    // mine: a card, no form left open
+    const card = await screen.findByRole("article", { name: "Your review" });
+    expect(within(card).getByText("Gripping")).toBeTruthy();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    // the average, and the members' reviews (an anonymous one included)
+    expect(screen.getByText("3 reviews")).toBeTruthy();
+    const others = screen.getByRole("region", { name: "Members' reviews" });
+    expect(within(others).getByText("Chloé")).toBeTruthy();
+    expect(within(others).getByText("Great voices")).toBeTruthy();
+    expect(within(others).getByText("Anonymous")).toBeTruthy();
+    // edit: the form, filled with mine; sent, back to the card
+    fireEvent.click(within(card).getByRole("button", { name: "Edit" }));
+    const box = screen.getByRole("textbox") as HTMLTextAreaElement;
+    expect(box.value).toBe("Gripping");
+    fireEvent.click(screen.getByRole("button", { name: "4 stars" }));
+    fireEvent.change(box, { target: { value: "Gripping, a bit long" } });
+    fireEvent.click(screen.getByRole("button", { name: "Post" }));
+    expect(await screen.findByText("Gripping, a bit long")).toBeTruthy();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(sent).toEqual([{ rating: 4, comment: "Gripping, a bit long" }]);
   });
 });

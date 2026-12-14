@@ -6,6 +6,7 @@ import { requestKey } from "../../../api/requestKey";
 import { Icon } from "../../../design-system/components/Icon";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
+import { MemberAvatar } from "../../community/MemberFace";
 import {
   imageUrl,
   type MediaCard,
@@ -25,6 +26,7 @@ import { useMediaTickets } from "../../support/tickets/MediaTickets";
 import { CardView, Facts, Track, usePrimary } from "../shared";
 import { TitleBackdrop } from "./backdrop";
 import { TitleJourney } from "./journey";
+import { useAgo } from "./kit";
 import { appPersonPath } from "./person";
 import { ReportSheet } from "./ReportSheet";
 import { Progress, useApp } from "./ui";
@@ -789,14 +791,35 @@ function Videos({ id, title }: { id: string; title: string }) {
   );
 }
 
+function Stars({ rating, size = 13 }: { rating: number; size?: number }) {
+  const t = useT();
+  return (
+    <span
+      className="mc-review__stars"
+      role="img"
+      aria-label={t("media:center.reviews.stars", { count: rating })}
+    >
+      {[1, 2, 3, 4, 5].map((n) => (
+        <Icon key={n} name="star" size={size} className={n <= Math.round(rating) ? "is-on" : ""} />
+      ))}
+    </span>
+  );
+}
+
+/** Issue 620: the reviews — the average on top, mine as a card (edit, delete) rather than a form left open, the
+ *  members' below with their faces. */
 function ReviewsPanel({ id }: { id: string }) {
   const t = useT();
   const format = useFormat();
+  const ago = useAgo();
   const field = useId();
   const client = useQueryClient();
   const reviews = useReviews(id).data;
+  const [editing, setEditing] = useState(false);
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
+  const [removing, setRemoving] = useState(false);
+  const refresh = () => client.invalidateQueries({ queryKey: ["media", "reviews", id] });
   const save = useMutation({
     mutationFn: async () => {
       const { error } = await api.PUT("/api/v1/media/{object_id}/reviews/mine", {
@@ -805,15 +828,70 @@ function ReviewsPanel({ id }: { id: string }) {
       });
       if (error) throw error;
     },
-    onSuccess: () => {
+    onSuccess: async () => {
+      await refresh();
+      setEditing(false);
+    },
+  });
+  const remove = useMutation({
+    mutationFn: async () => {
+      const { error } = await api.DELETE("/api/v1/media/{object_id}/reviews/mine", {
+        params: { path: { object_id: id } },
+      });
+      if (error) throw error;
+    },
+    onSuccess: async () => {
+      await refresh();
+      setRemoving(false);
+      setRating(0);
       setComment("");
-      void client.invalidateQueries({ queryKey: ["media", "reviews", id] });
     },
   });
   if (!reviews) return <p className="mc-muted">…</p>;
+  const mine = reviews.mine;
+  const edit = () => {
+    setRating(mine?.rating ?? 0);
+    setComment(mine?.comment ?? "");
+    setEditing(true);
+  };
+  const form = reviews.can_review && (!mine || editing);
   return (
     <div className="mc-reviews">
-      {reviews.can_review ? (
+      {reviews.count && reviews.average != null ? (
+        <div className="mc-reviews__score">
+          <strong>{format.number(Math.round(reviews.average * 10) / 10)}</strong>
+          <span>
+            <Stars rating={reviews.average} size={16} />
+            <small>{t("media:center.reviews.count", { count: reviews.count })}</small>
+          </span>
+        </div>
+      ) : null}
+      {mine && !editing ? (
+        <article className="mc-review mc-review--mine" aria-label={t("media:center.reviews.give")}>
+          <span className="mc-review__head">
+            <strong>{t("media:center.reviews.give")}</strong>
+            <Stars rating={mine.rating} />
+            <small>{ago(mine.at)}</small>
+          </span>
+          {mine.comment ? <p>{mine.comment}</p> : null}
+          <span className="mc-review__actions">
+            <button type="button" className="mc-chip" onClick={edit}>
+              <Icon name="edit" size={15} />
+              {t("media:center.reviews.edit")}
+            </button>
+            <button
+              type="button"
+              className="mc-chip"
+              data-danger={removing || undefined}
+              disabled={remove.isPending}
+              onClick={() => (removing ? remove.mutate() : setRemoving(true))}
+            >
+              <Icon name="trash" size={15} />
+              {removing ? t("media:center.reviews.removeConfirm") : t("media:center.reviews.remove")}
+            </button>
+          </span>
+        </article>
+      ) : form ? (
         <form
           className="mc-review-form"
           onSubmit={(event) => {
@@ -822,14 +900,12 @@ function ReviewsPanel({ id }: { id: string }) {
           }}
         >
           <fieldset className="mc-stars">
-            <legend>
-              {reviews.mine ? t("media:center.reviews.change") : t("media:center.reviews.give")}
-            </legend>
+            <legend>{mine ? t("media:center.reviews.change") : t("media:center.reviews.give")}</legend>
             {[1, 2, 3, 4, 5].map((n) => (
               <button
                 key={n}
                 type="button"
-                aria-pressed={n <= (rating || reviews.mine?.rating || 0)}
+                aria-pressed={n <= rating}
                 aria-label={t("media:center.reviews.stars", { count: n })}
                 onClick={() => setRating(n)}
               >
@@ -848,39 +924,56 @@ function ReviewsPanel({ id }: { id: string }) {
               onChange={(event) => setComment(event.target.value)}
             />
           </label>
-          <button type="submit" className="mc-button mc-button--primary" disabled={!rating || save.isPending}>
-            <Icon name={save.isSuccess ? "check" : "send"} size={18} />
-            {save.isSuccess ? t("media:center.reviews.saved") : t("media:center.reviews.send")}
-          </button>
+          <span className="mc-review-form__actions">
+            {editing ? (
+              <button type="button" className="mc-button" onClick={() => setEditing(false)}>
+                {t("media:center.reviews.cancel")}
+              </button>
+            ) : null}
+            <button
+              type="submit"
+              className="mc-button mc-button--primary"
+              disabled={!rating || save.isPending}
+            >
+              <Icon name="send" size={18} />
+              {t("media:center.reviews.send")}
+            </button>
+          </span>
         </form>
-      ) : reviews.reviewable ? (
+      ) : reviews.reviewable && !mine ? (
         <p className="mc-muted">{t("media:center.reviews.after")}</p>
       ) : null}
       {reviews.items.length ? (
-        <ul className="mc-review-list">
-          {reviews.items.map((review, index) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: reviews carry no id
-            <li key={index} className="mc-review">
-              <span className="mc-review__head">
-                <strong>{review.author ?? t("media:center.reviews.anonymous")}</strong>
-                <span
-                  className="mc-review__stars"
-                  role="img"
-                  aria-label={t("media:center.reviews.stars", { count: review.rating })}
-                >
-                  {[1, 2, 3, 4, 5].map((n) => (
-                    <Icon key={n} name="star" size={13} className={n <= review.rating ? "is-on" : ""} />
-                  ))}
-                </span>
-                {review.at ? <small>{format.date(new Date(review.at))}</small> : null}
-              </span>
-              {review.comment ? <p>{review.comment}</p> : null}
-            </li>
-          ))}
-        </ul>
-      ) : (
+        <section className="mc-reviews__others" aria-label={t("media:center.reviews.others")}>
+          <h2 className="mc-row__title">{t("media:center.reviews.others")}</h2>
+          <ul className="mc-review-list">
+            {reviews.items.map((review, index) => {
+              const name = review.author ?? t("media:center.reviews.anonymous");
+              return (
+                // biome-ignore lint/suspicious/noArrayIndexKey: reviews carry no id
+                <li key={index} className="mc-review">
+                  <span className="mc-review__head">
+                    <MemberAvatar
+                      id={review.author_id ?? `anonymous-${index}`}
+                      name={name}
+                      anonymous={!review.author_id}
+                      size="sm"
+                    />
+                    <span className="mc-review__who">
+                      <strong>{name}</strong>
+                      <Stars rating={review.rating} />
+                    </span>
+                    {review.at ? <small>{ago(review.at)}</small> : null}
+                  </span>
+                  {review.comment ? <p>{review.comment}</p> : null}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : !mine ? (
         <p className="mc-muted">{t("media:center.reviews.none")}</p>
-      )}
+      ) : null}
     </div>
   );
 }

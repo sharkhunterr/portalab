@@ -1,0 +1,87 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page, test } from "@playwright/test";
+import { stubTourPortal } from "../onboarding/fixtures";
+import { expectNoOverflow, signIn } from "../support/portal";
+
+// Issue 620 — a title's reviews in the app: the average on top, mine as a card (not a form left open), the
+// members' below with their faces; within a phone's width.
+
+const TITLE = {
+  id: "m-2",
+  kind: "audiobook",
+  title: "Alien - The sea of sorrows",
+  year: 2018,
+  available: true,
+  fields: {},
+  sources: [],
+  parent_id: null,
+};
+const REVIEWS = {
+  object_id: "m-2",
+  reviewable: true,
+  can_review: true,
+  count: 3,
+  average: 4,
+  mine: {
+    author_id: "u-me",
+    author: "Me",
+    mine: true,
+    rating: 5,
+    comment: null,
+    at: new Date(Date.now() - 2 * 3600_000).toISOString(),
+  },
+  items: [
+    {
+      author_id: "u-2",
+      author: "Chloé Dubois",
+      mine: false,
+      rating: 4,
+      comment:
+        "A true radio series: the French voice cast is excellent and the sound builds the tension episode after episode.",
+      at: new Date(Date.now() - 3 * 3600_000).toISOString(),
+    },
+    {
+      author_id: "u-3",
+      author: "Bruno Lefèvre",
+      mine: false,
+      rating: 3,
+      comment: null,
+      at: new Date(Date.now() - 26 * 3600_000).toISOString(),
+    },
+  ],
+};
+
+async function open(page: Page, width: number) {
+  await page.setViewportSize({ width, height: 852 });
+  await stubTourPortal(page);
+  await page.route("**/api/v1/media/apps", (route) => route.fulfill({ json: { enabled: true } }));
+  await page.route("**/api/v1/me/permissions", (route) =>
+    route.fulfill({ json: { permissions: ["media.read"], roles: [] } }),
+  );
+  await page.route(/\/api\/v1\/media\/m-2(\?.*)?$/, (route) => route.fulfill({ json: TITLE }));
+  await page.route(/\/api\/v1\/media\/m-2\/reviews/, (route) => route.fulfill({ json: REVIEWS }));
+  await signIn(page);
+  await page.goto("/app/title/m-2");
+}
+
+for (const width of [360, 393]) {
+  test(`a title's reviews at ${width}px`, async ({ page }) => {
+    await open(page, width);
+    await page.getByRole("tab", { name: "Reviews" }).click({ timeout: 20000 });
+    const mine = page.getByRole("article", { name: "Your review" });
+    await expect(mine).toBeVisible();
+    await expect(page.getByRole("textbox")).toHaveCount(0);
+    const others = page.getByRole("region", { name: "Members' reviews" });
+    await expect(others.getByText("Chloé Dubois")).toBeVisible();
+    await expect(others.getByText("Bruno Lefèvre")).toBeVisible();
+    await expectNoOverflow(page, `app-reviews@${width}`);
+    await page.locator(".mc-reviews").scrollIntoViewIfNeeded();
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/reviews-${width}.png` });
+    await mine.getByRole("button", { name: "Edit" }).click();
+    await expect(page.getByRole("button", { name: "Cancel" })).toBeVisible();
+    if (process.env.SHOT_DIR)
+      await page.screenshot({ path: `${process.env.SHOT_DIR}/reviews-edit-${width}.png` });
+    const axe = await new AxeBuilder({ page }).include(".mc-reviews").analyze();
+    expect(axe.violations).toEqual([]);
+  });
+}
