@@ -1,5 +1,5 @@
-import { type CSSProperties, lazy, type ReactNode, Suspense } from "react";
-import { Navigate, useNavigate, useParams } from "react-router";
+import { type CSSProperties, type ReactNode, useState } from "react";
+import { useNavigate } from "react-router";
 import { Avatar } from "../../../design-system/components/Avatar";
 import { Icon } from "../../../design-system/components/Icon";
 import { useFormat } from "../../../i18n/format/useFormat";
@@ -8,6 +8,7 @@ import { useMe } from "../../auth/useAuth";
 import {
   type AccessRequest,
   chooseProfile,
+  type Household,
   type HouseholdMember,
   useAccessRequests,
   useDecideAccess,
@@ -15,22 +16,19 @@ import {
   useHousehold,
   useScreenTime,
 } from "../../household/api";
+import { PinSheet } from "./householdScreens";
 import { Empty, Ghosts, Group, Item, Screen, Section, useAgo } from "./kit";
-import { useStayInside } from "./stayInside";
 import "./community.css";
-import "./settings.css";
 import "./household.css";
 
-const HouseholdPage = lazy(() => import("../../household/HouseholdPage"));
-const PAGES = ["overview", "profiles", "schedule", "requests"] as const;
-type Page = (typeof PAGES)[number];
+const HOUSEHOLD = "/app/household";
 
 /**
- * My household in the phone app (issue 548): who shares the account, each face ringed in their colour, the
- * one here marked (a tap on another opens the profile picker, its PIN pad if need be); my screen time today as a
- * ring; for the account's holder, the family's week and the access requests waiting, answered right here. Every
- * page of « My household » opens inside the app (issue 633): the family's dashboard, the profiles and their
- * settings, the screen-time calendar and the requests — the portal's own options, dressed as the app.
+ * My household in the phone app (issues 548, 633): who shares the account — a tap on a face switches to it (its
+ * PIN pad if need be), the holder's « + » adds one —, my screen time today as a ring; for the holder, the
+ * requests waiting (answered right here), the household's wallet and the family's week; then one row per page:
+ * the profiles (each its own page: its time, its settings by subject, its activity), the screen-time calendar,
+ * the requests, my code. Each says a thing once.
  */
 export function HouseholdView({ scrolled }: { scrolled: boolean }) {
   const t = useT();
@@ -43,6 +41,8 @@ export function HouseholdView({ scrolled }: { scrolled: boolean }) {
   const pending = (requests.data ?? []).filter((r) => r.status === "pending");
   const active = data?.me ?? me?.id ?? null;
   const mine = data?.members.find((m) => m.id === active);
+  const [pin, setPin] = useState(false);
+  const profiles = data?.members.filter((m) => m.kind !== "owner") ?? [];
 
   return (
     <Screen title={t("household:page.title")} scrolled={scrolled} back="/app/me" className="mc-house">
@@ -63,97 +63,125 @@ export function HouseholdView({ scrolled }: { scrolled: boolean }) {
         />
       ) : (
         <>
-          <ul className="mc-house__members" aria-label={t("household:page.title")}>
+          <ul className="mc-house__members" aria-label={t("household:switch")}>
             {data.members.map((member) => (
               <li key={member.id}>
                 <MemberFace member={member} active={member.id === active} />
               </li>
             ))}
+            {manage && profiles.length < data.max_profiles ? (
+              <li>
+                <button
+                  type="button"
+                  className="mc-house__member mc-house__member--add"
+                  onClick={() => navigate(`${HOUSEHOLD}/profile/new`)}
+                >
+                  <span className="mc-house__face mc-house__face--add" aria-hidden="true">
+                    <Icon name="plus" size={26} />
+                  </span>
+                  <strong>{t("household:page.add")}</strong>
+                </button>
+              </li>
+            ) : null}
           </ul>
-          <ScreenToday />
+          {mine?.restrictions ? <ScreenToday /> : null}
           {manage && pending.length ? (
-            <Section title={t("household:page.requestsTitle")}>
+            <Section
+              title={t("household:page.requestsTitle")}
+              more={t("media:center.today.all")}
+              onMore={() => navigate(`${HOUSEHOLD}/requests`)}
+            >
               <Group>
-                {pending.map((request) => (
+                {pending.slice(0, 3).map((request) => (
                   <RequestRow key={request.id} request={request} />
                 ))}
               </Group>
             </Section>
           ) : null}
-          {manage ? <FamilyWeek members={data.members} /> : null}
+          {data.economy !== "dispatch" && data.totals ? <Wallet household={data} /> : null}
+          <FamilyWeek members={data.members} onMore={() => navigate(`${HOUSEHOLD}/family`)} />
           <Group>
-            <Item
-              icon="dashboard"
-              title={t("household:page.overviewTitle")}
-              subtitle={t(
-                data.economy === "dispatch"
-                  ? "household:page.overviewSubtitleOwn"
-                  : "household:page.overviewSubtitle",
-              )}
-              onClick={() => navigate("/app/household/overview")}
-            />
             {manage ? (
               <Item
                 icon="users"
                 title={t("household:page.profilesTitle")}
-                subtitle={t("household:page.count", {
-                  count: data.members.filter((m) => m.kind !== "owner").length,
-                  max: data.max_profiles,
-                })}
-                onClick={() => navigate("/app/household/profiles")}
+                subtitle={t("household:page.count", { count: profiles.length, max: data.max_profiles })}
+                onClick={() => navigate(`${HOUSEHOLD}/profiles`)}
               />
             ) : null}
             {manage || mine?.restrictions ? (
               <Item
                 icon="calendar-week"
                 title={t(manage ? "household:page.scheduleTitle" : "household:page.scheduleMineTitle")}
-                subtitle={t(
-                  manage ? "household:page.scheduleSubtitle" : "household:page.scheduleMineSubtitle",
-                )}
-                onClick={() => navigate("/app/household/schedule")}
+                onClick={() => navigate(`${HOUSEHOLD}/schedule`)}
               />
             ) : null}
             {manage ? (
               <Item
                 icon="key"
                 title={t("household:page.requestsTitle")}
-                subtitle={t("household:page.requestsSubtitle")}
                 meta={pending.length ? String(pending.length) : undefined}
                 unread={pending.length > 0}
-                onClick={() => navigate("/app/household/requests")}
+                onClick={() => navigate(`${HOUSEHOLD}/requests`)}
+              />
+            ) : null}
+            {mine ? (
+              <Item
+                icon="lock"
+                title={t("household:page.myPin")}
+                subtitle={
+                  manage && profiles.length && !mine.has_pin
+                    ? t("household:page.pinAdvice")
+                    : t(mine.has_pin ? "media:center.household.pinOn" : "media:center.household.pinOff")
+                }
+                tone={manage && profiles.length && !mine.has_pin ? "warning" : undefined}
+                onClick={() => setPin(true)}
               />
             ) : null}
           </Group>
+          {!manage ? (
+            <p className="mc-house__seen mc-muted">
+              <Icon name={data.economy === "dispatch" ? "users" : "coins"} size={14} />{" "}
+              {t(`household:economy.mine_${data.economy === "dispatch" ? "dispatch" : "pot"}`)}
+            </p>
+          ) : null}
+          {pin && mine ? <PinSheet member={mine} asMaster={manage} onClose={() => setPin(false)} /> : null}
         </>
       )}
     </Screen>
   );
 }
 
-/**
- * One page of « My household » inside the app (issue 633): the portal's page — the same options, the same
- * dialogs — under the app's title and back, dressed as the app; a link in it stays in the app.
- */
-export function HouseholdPageScreen({ scrolled }: { scrolled: boolean }) {
+/** The household's wallet (a common pot): its Coins large, its XP, contribution and level beside. */
+function Wallet({ household }: { household: Household }) {
   const t = useT();
-  const stayInside = useStayInside();
-  const view = useParams()["view"] as Page;
-  const household = useHousehold().data;
-  if (!PAGES.includes(view)) return <Navigate to="/app/household" replace />;
-  const heading = view === "schedule" && household && !household.can_manage ? "scheduleMine" : view;
+  const format = useFormat();
+  const totals = household.totals;
+  if (!totals) return null;
   return (
-    <Screen
-      title={t(`household:page.${heading}Title`)}
-      scrolled={scrolled}
-      back="/app/household"
-      className="mc-portal mc-house-page"
-    >
-      <div className="mc-portal__page" onClickCapture={stayInside}>
-        <Suspense fallback={<Ghosts count={4} />}>
-          <HouseholdPage view={view} />
-        </Suspense>
+    <Section title={t("household:page.totals")}>
+      <div className="mc-house__wallet">
+        <span className="mc-house__wallet-coins">
+          <Icon name="coins" size={22} />
+          <strong>{format.number(totals.coins)}</strong>
+          <small>{t("household:figures.coins")}</small>
+        </span>
+        <dl className="mc-house__stats">
+          <div>
+            <dt>{t("household:figures.xp")}</dt>
+            <dd>{format.number(totals.xp)}</dd>
+          </div>
+          <div>
+            <dt>{t("household:figures.contribution")}</dt>
+            <dd>{format.number(totals.contribution)}</dd>
+          </div>
+          <div>
+            <dt>{t("media:center.household.level")}</dt>
+            <dd>{format.number(totals.level)}</dd>
+          </div>
+        </dl>
       </div>
-    </Screen>
+    </Section>
   );
 }
 
@@ -285,7 +313,7 @@ function RequestRow({ request }: { request: AccessRequest }) {
 }
 
 /** Each member's week: time watched, read and played, their days as small bars. */
-function FamilyWeek({ members }: { members: HouseholdMember[] }) {
+function FamilyWeek({ members, onMore }: { members: HouseholdMember[]; onMore: () => void }) {
   const t = useT();
   const format = useFormat();
   const family = useFamilyActivity(7).data;
@@ -293,7 +321,7 @@ function FamilyWeek({ members }: { members: HouseholdMember[] }) {
   if (!rows.length) return null;
   const max = Math.max(1, ...rows.flatMap((row) => row.series));
   return (
-    <Section title={t("household:family.title")}>
+    <Section title={t("household:family.title")} more={t("media:center.today.all")} onMore={onMore}>
       <ul className="mc-house__family">
         {rows.map((row) => {
           const member = members.find((m) => m.id === row.user_id);

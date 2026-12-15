@@ -90,7 +90,7 @@ export function SchedulePanel({ household, onAdd }: { household: Household; onAd
 }
 
 /** The master's calendar of a profile: changed in place, saved (or undone) in one tap. */
-function ScheduleEditor({ member }: { member: HouseholdMember }) {
+export function ScheduleEditor({ member }: { member: HouseholdMember }) {
   const t = useT();
   const notify = useNotify();
   const client = useQueryClient();
@@ -147,7 +147,7 @@ function ScheduleEditor({ member }: { member: HouseholdMember }) {
 type Tone = "free" | "open" | "low" | "closed";
 
 /** The time a profile has left now: one big figure, then the day's and the span's, and today's spans. */
-function Countdown({ member, profile }: { member: HouseholdMember; profile: string | null }) {
+export function Countdown({ member, profile }: { member: HouseholdMember; profile: string | null }) {
   const t = useT();
   const format = useFormat();
   const measures = useMeasures();

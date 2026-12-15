@@ -96,18 +96,27 @@ export function ageOf(birth: string | null | undefined, today = new Date()): num
 }
 
 /** Creating a profile, or (the master) setting one: its name, colour, kind, restrictions, PIN, community. */
+/** A part of a profile's settings — the phone app opens each as its own screen (issue 633). */
+export type EditorPart = "identity" | "content" | "features" | "screen" | "community" | "pin" | "delete";
+
 export function ProfileEditor({
   member,
   position,
   palette,
   economy = "pot",
   onClose,
+  layout = "dialog",
+  parts,
 }: {
   member: HouseholdMember | null;
   position: number;
   palette: readonly string[];
   economy?: string;
   onClose: () => void;
+  /** ``page``: the form alone, in a screen of its own, its button at the end (the phone app) */
+  layout?: "dialog" | "page";
+  /** only these parts (all of them when left out) */
+  parts?: readonly EditorPart[];
 }) {
   const t = useT();
   const notify = useNotify();
@@ -130,6 +139,7 @@ export function ProfileEditor({
   const pending = create.isPending || update.isPending || setPin.isPending || remove.isPending;
   const failed = [create.error, update.error, setPin.error, remove.error].find(Boolean);
   const pinInvalid = pin !== "" && !/^\d{4,6}$/.test(pin);
+  const shows = (part: EditorPart) => !parts || parts.includes(part);
 
   const chooseKind = (next: ProfileKind) => {
     setKind(next);
@@ -179,170 +189,171 @@ export function ProfileEditor({
   };
 
   const title = editing ? t("household:page.edit", { name: member.display_name }) : t("household:editor.new");
-  return (
-    <Dialog
-      trigger={null}
-      open
-      size="lg"
-      onOpenChange={(open) => (open ? undefined : onClose())}
-      title={title}
-      closeLabel={t("household:editor.cancel")}
-    >
-      <form id={formId} className="household-editor" onSubmit={submit}>
-        <div className="household-editor__identity">
-          <ProfileFace
-            member={{
-              id: member?.id ?? "new",
-              display_name: name || "?",
-              color,
-              has_avatar: Boolean(member?.has_avatar),
-            }}
-          />
-          <div className="household-editor__fields">
-            <TextField
-              label={t("household:editor.name")}
-              value={name}
-              maxLength={64}
-              required
-              onChange={(event) => setName(event.target.value)}
+  const form = (
+    <form id={formId} className="household-editor" data-layout={layout} onSubmit={submit}>
+      {shows("identity") ? (
+        <>
+          <div className="household-editor__identity">
+            <ProfileFace
+              member={{
+                id: member?.id ?? "new",
+                display_name: name || "?",
+                color,
+                has_avatar: Boolean(member?.has_avatar),
+              }}
             />
-            <fieldset className="household-editor__colors">
-              <legend>{t("household:editor.color")}</legend>
-              {palette.map((swatch) => (
-                <label key={swatch} style={{ "--swatch": swatch } as React.CSSProperties}>
-                  <input
-                    type="radio"
-                    name={`${formId}-color`}
-                    value={swatch}
-                    checked={color === swatch}
-                    onChange={() => setColor(swatch)}
-                    aria-label={t("household:editor.colorOption", { color: swatch })}
-                  />
-                </label>
-              ))}
-            </fieldset>
-          </div>
-        </div>
-
-        <fieldset className="household-editor__kinds">
-          <legend>{t("household:editor.kind")}</legend>
-          <p className="household-editor__hint">{t("household:editor.kindHint")}</p>
-          {KINDS.map((option) => (
-            <label key={option} data-checked={kind === option || undefined}>
-              <input
-                type="radio"
-                name={`${formId}-kind`}
-                value={option}
-                checked={kind === option}
-                onChange={() => chooseKind(option)}
+            <div className="household-editor__fields">
+              <TextField
+                label={t("household:editor.name")}
+                value={name}
+                maxLength={64}
+                required
+                onChange={(event) => setName(event.target.value)}
               />
-              <Icon name={KIND_ICONS[option]} size={20} />
-              <span>{t(`household:kind.${option}`)}</span>
-            </label>
-          ))}
-        </fieldset>
+              <fieldset className="household-editor__colors">
+                <legend>{t("household:editor.color")}</legend>
+                {palette.map((swatch) => (
+                  <label key={swatch} style={{ "--swatch": swatch } as React.CSSProperties}>
+                    <input
+                      type="radio"
+                      name={`${formId}-color`}
+                      value={swatch}
+                      checked={color === swatch}
+                      onChange={() => setColor(swatch)}
+                      aria-label={t("household:editor.colorOption", { color: swatch })}
+                    />
+                  </label>
+                ))}
+              </fieldset>
+            </div>
+          </div>
 
-        <fieldset className="household-editor__section">
-          <legend>{t("household:editor.ageSection")}</legend>
-          <AgeLimitField
-            name={`${formId}-limit`}
-            restrictions={restrictions}
-            onChange={(change) => setRestrictions((r) => ({ ...r, ...change }))}
-          />
-          <fieldset className="household-editor__modes">
-            <legend className="household-editor__label">{t("household:editor.mode")}</legend>
-            {MODES.map((mode) => (
-              <label key={mode} data-checked={restrictions.mode === mode || undefined}>
+          <fieldset className="household-editor__kinds">
+            <legend>{t("household:editor.kind")}</legend>
+            <p className="household-editor__hint">{t("household:editor.kindHint")}</p>
+            {KINDS.map((option) => (
+              <label key={option} data-checked={kind === option || undefined}>
                 <input
                   type="radio"
-                  name={`${formId}-mode`}
-                  value={mode}
-                  checked={restrictions.mode === mode}
-                  onChange={() => setRestrictions((r) => ({ ...r, mode }))}
+                  name={`${formId}-kind`}
+                  value={option}
+                  checked={kind === option}
+                  onChange={() => chooseKind(option)}
                 />
-                <Icon name={MODE_ICONS[mode]} size={18} />
-                <span>
-                  <strong>{t(`household:editor.mode_${mode}`)}</strong>
-                  <small>{t(`household:editor.mode_${mode}Hint`)}</small>
-                </span>
+                <Icon name={KIND_ICONS[option]} size={20} />
+                <span>{t(`household:kind.${option}`)}</span>
               </label>
             ))}
           </fieldset>
-          <div className="household-switches">
-            <Switch
-              label={t("household:editor.unrated")}
-              checked={restrictions.allow_unrated ?? true}
-              onChange={(event) => setRestrictions((r) => ({ ...r, allow_unrated: event.target.checked }))}
+        </>
+      ) : null}
+
+      {shows("content") ? (
+        <>
+          <fieldset className="household-editor__section">
+            <legend>{t("household:editor.ageSection")}</legend>
+            <AgeLimitField
+              name={`${formId}-limit`}
+              restrictions={restrictions}
+              onChange={(change) => setRestrictions((r) => ({ ...r, ...change }))}
             />
-            <Switch
-              label={t("household:editor.requests")}
-              checked={restrictions.requests ?? true}
-              onChange={(event) => setRestrictions((r) => ({ ...r, requests: event.target.checked }))}
-            />
-          </div>
-        </fieldset>
-
-        <ClassificationField
-          name={`${formId}-read`}
-          restrictions={restrictions}
-          onChange={(change) => setRestrictions((r) => ({ ...r, ...change }))}
-        />
-
-        <fieldset className="household-editor__section">
-          <legend>{t("household:editor.types")}</legend>
-          <p className="household-editor__hint">{t("household:editor.typesHint")}</p>
-          <div className="household-switches">
-            {TYPES.map((kind) => (
-              <Switch
-                key={kind}
-                label={t(`household:type.${kind}`)}
-                checked={!(restrictions.types ?? []).includes(kind)}
-                onChange={(event) =>
-                  setRestrictions((r) => ({ ...r, types: flip(r.types, kind, !event.target.checked) }))
-                }
-              />
-            ))}
-          </div>
-        </fieldset>
-
-        <GenresField
-          genres={restrictions.genres ?? []}
-          onChange={(genres) => setRestrictions((r) => ({ ...r, genres }))}
-        />
-
-        <KeywordsField
-          keywords={restrictions.keywords ?? []}
-          onChange={(keywords) => setRestrictions((r) => ({ ...r, keywords }))}
-        />
-
-        <fieldset className="household-editor__section">
-          <legend>{t("household:editor.titles")}</legend>
-          {(restrictions.titles ?? []).length === 0 ? (
-            <p className="household-editor__hint">{t("household:editor.titlesEmpty")}</p>
-          ) : (
-            <ul className="household-kept">
-              {(restrictions.titles ?? []).map((title) => (
-                <li key={title.id}>
-                  <Icon name="blocked" size={16} />
-                  <span>{title.title || title.id}</span>
-                  <Button
-                    variant="ghost"
-                    type="button"
-                    onClick={() =>
-                      setRestrictions((r) => ({
-                        ...r,
-                        titles: (r.titles ?? []).filter((k) => k.id !== title.id),
-                      }))
-                    }
-                  >
-                    {t("household:editor.titlesRemove")}
-                  </Button>
-                </li>
+            <fieldset className="household-editor__modes">
+              <legend className="household-editor__label">{t("household:editor.mode")}</legend>
+              {MODES.map((mode) => (
+                <label key={mode} data-checked={restrictions.mode === mode || undefined}>
+                  <input
+                    type="radio"
+                    name={`${formId}-mode`}
+                    value={mode}
+                    checked={restrictions.mode === mode}
+                    onChange={() => setRestrictions((r) => ({ ...r, mode }))}
+                  />
+                  <Icon name={MODE_ICONS[mode]} size={18} />
+                  <span>
+                    <strong>{t(`household:editor.mode_${mode}`)}</strong>
+                    <small>{t(`household:editor.mode_${mode}Hint`)}</small>
+                  </span>
+                </label>
               ))}
-            </ul>
-          )}
-        </fieldset>
+            </fieldset>
+            <div className="household-switches">
+              <Switch
+                label={t("household:editor.unrated")}
+                checked={restrictions.allow_unrated ?? true}
+                onChange={(event) => setRestrictions((r) => ({ ...r, allow_unrated: event.target.checked }))}
+              />
+              <Switch
+                label={t("household:editor.requests")}
+                checked={restrictions.requests ?? true}
+                onChange={(event) => setRestrictions((r) => ({ ...r, requests: event.target.checked }))}
+              />
+            </div>
+          </fieldset>
 
+          <ClassificationField
+            name={`${formId}-read`}
+            restrictions={restrictions}
+            onChange={(change) => setRestrictions((r) => ({ ...r, ...change }))}
+          />
+
+          <fieldset className="household-editor__section">
+            <legend>{t("household:editor.types")}</legend>
+            <p className="household-editor__hint">{t("household:editor.typesHint")}</p>
+            <div className="household-switches">
+              {TYPES.map((kind) => (
+                <Switch
+                  key={kind}
+                  label={t(`household:type.${kind}`)}
+                  checked={!(restrictions.types ?? []).includes(kind)}
+                  onChange={(event) =>
+                    setRestrictions((r) => ({ ...r, types: flip(r.types, kind, !event.target.checked) }))
+                  }
+                />
+              ))}
+            </div>
+          </fieldset>
+
+          <GenresField
+            genres={restrictions.genres ?? []}
+            onChange={(genres) => setRestrictions((r) => ({ ...r, genres }))}
+          />
+
+          <KeywordsField
+            keywords={restrictions.keywords ?? []}
+            onChange={(keywords) => setRestrictions((r) => ({ ...r, keywords }))}
+          />
+
+          <fieldset className="household-editor__section">
+            <legend>{t("household:editor.titles")}</legend>
+            {(restrictions.titles ?? []).length === 0 ? (
+              <p className="household-editor__hint">{t("household:editor.titlesEmpty")}</p>
+            ) : (
+              <ul className="household-kept">
+                {(restrictions.titles ?? []).map((title) => (
+                  <li key={title.id}>
+                    <Icon name="blocked" size={16} />
+                    <span>{title.title || title.id}</span>
+                    <Button
+                      variant="ghost"
+                      type="button"
+                      onClick={() =>
+                        setRestrictions((r) => ({
+                          ...r,
+                          titles: (r.titles ?? []).filter((k) => k.id !== title.id),
+                        }))
+                      }
+                    >
+                      {t("household:editor.titlesRemove")}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </fieldset>
+        </>
+      ) : null}
+
+      {shows("features") ? (
         <fieldset className="household-editor__section">
           <legend>{t("household:editor.features")}</legend>
           <Switch
@@ -362,7 +373,9 @@ export function ProfileEditor({
             ))}
           </div>
         </fieldset>
+      ) : null}
 
+      {shows("screen") ? (
         <fieldset className="household-editor__section">
           <legend>{t("household:editor.screen")}</legend>
           <ScreenScope
@@ -376,7 +389,9 @@ export function ProfileEditor({
           />
           <p className="household-editor__hint">{t("household:editor.screenHint")}</p>
         </fieldset>
+      ) : null}
 
+      {shows("community") ? (
         <fieldset className="household-editor__section">
           <legend>{t("household:editor.community")}</legend>
           {economy === "pot" ? (
@@ -399,7 +414,9 @@ export function ProfileEditor({
             </>
           )}
         </fieldset>
+      ) : null}
 
+      {shows("pin") ? (
         <fieldset className="household-editor__section">
           <legend>{t("household:editor.pin")}</legend>
           <TextField
@@ -430,55 +447,77 @@ export function ProfileEditor({
             </Button>
           ) : null}
         </fieldset>
+      ) : null}
 
-        {editing ? (
-          <div className="household-editor__danger">
-            {confirming ? (
-              <>
-                <p role="alert">{t("household:editor.deleteConfirm", { name: member.display_name })}</p>
-                <Button variant="ghost" type="button" onClick={() => setConfirming(false)}>
-                  {t("household:editor.cancel")}
-                </Button>
-                <Button
-                  variant="danger"
-                  type="button"
-                  disabled={pending}
-                  onClick={() =>
-                    remove.mutate(member.id, {
-                      onSuccess: () => {
-                        notify({ severity: "success", title: t("household:editor.deleted") });
-                        onClose();
-                      },
-                    })
-                  }
-                >
-                  <Icon name="trash" size={16} />
-                  {t("household:editor.delete")}
-                </Button>
-              </>
-            ) : (
-              <Button variant="ghost" type="button" onClick={() => setConfirming(true)}>
+      {editing && shows("delete") ? (
+        <div className="household-editor__danger">
+          {confirming ? (
+            <>
+              <p role="alert">{t("household:editor.deleteConfirm", { name: member.display_name })}</p>
+              <Button variant="ghost" type="button" onClick={() => setConfirming(false)}>
+                {t("household:editor.cancel")}
+              </Button>
+              <Button
+                variant="danger"
+                type="button"
+                disabled={pending}
+                onClick={() =>
+                  remove.mutate(member.id, {
+                    onSuccess: () => {
+                      notify({ severity: "success", title: t("household:editor.deleted") });
+                      onClose();
+                    },
+                  })
+                }
+              >
                 <Icon name="trash" size={16} />
                 {t("household:editor.delete")}
               </Button>
-            )}
-          </div>
-        ) : null}
+            </>
+          ) : (
+            <Button variant="ghost" type="button" onClick={() => setConfirming(true)}>
+              <Icon name="trash" size={16} />
+              {t("household:editor.delete")}
+            </Button>
+          )}
+        </div>
+      ) : null}
 
-        {failed ? (
-          <p role="alert" className="household-error">
-            {failed instanceof ApiError && failed.code === "household.limit"
-              ? failed.message
-              : t("household:error")}
-          </p>
-        ) : null}
+      {failed ? (
+        <p role="alert" className="household-error">
+          {failed instanceof ApiError && failed.code === "household.limit"
+            ? failed.message
+            : t("household:error")}
+        </p>
+      ) : null}
+      {layout === "page" ? (
+        <div className="household-editor__submit">
+          <Button type="submit" disabled={pending || pinInvalid || !name.trim()}>
+            <Icon name="check" size={16} />
+            {editing ? t("household:editor.save") : t("household:editor.create")}
+          </Button>
+        </div>
+      ) : (
         <DialogActions>
           <Button type="submit" disabled={pending || pinInvalid || !name.trim()}>
             <Icon name="check" size={16} />
             {editing ? t("household:editor.save") : t("household:editor.create")}
           </Button>
         </DialogActions>
-      </form>
+      )}
+    </form>
+  );
+  if (layout === "page") return form;
+  return (
+    <Dialog
+      trigger={null}
+      open
+      size="lg"
+      onOpenChange={(open) => (open ? undefined : onClose())}
+      title={title}
+      closeLabel={t("household:editor.cancel")}
+    >
+      {form}
     </Dialog>
   );
 }

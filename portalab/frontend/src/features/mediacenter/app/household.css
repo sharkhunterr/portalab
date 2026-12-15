@@ -1,94 +1,439 @@
-/* --- « My household »'s pages inside the phone app (issue 633) ------------------------------------------------
-   The portal's pages (the family's dashboard, the profiles, the screen-time calendar, the requests) under the
-   app's title: the same options, on the app's dark stage, its glass cards and its rounded corners. */
+/* --- « My household » in the phone app (issue 633) -----------------------------------------------------------
+   Native screens: a hub, the profiles as a list, a profile as a page, its settings by subject, the calendar.
+   One look throughout: faces ringed in their colour, the app's glass groups, its pills — and the portal's forms
+   (a profile's settings, the calendar) worn as the app's, one column, nothing boxed twice. */
 
-/* the page's title is the screen's; its buttons (add a profile, switch) stay, as a row of the app's pills */
-.mc-house-page .mc-portal__page .ds-page-header {
-  position: static;
-  inline-size: auto;
-  block-size: auto;
-  overflow: visible;
-  clip-path: none;
-  white-space: normal;
+.mc-house .mc-house__face[data-size="md"] {
+  padding: 0.12rem;
+  box-shadow: 0 0 0 2px var(--house, var(--mc-line));
+}
+.mc-house__member--add strong {
+  color: var(--mc-muted);
+}
+.mc-house__face--add {
+  inline-size: 3.5rem;
+  block-size: 3.5rem;
+  box-shadow: inset 0 0 0 2px var(--mc-line);
+  color: var(--mc-muted);
+  border: 0;
+}
+.mc-house__member--add .mc-house__face--add {
+  box-shadow: inset 0 0 0 2px var(--mc-line);
+  border-style: dashed;
+}
+
+/* a profile's page: its face, what it is, its figures */
+.mc-house__hero {
+  display: grid;
+  justify-items: center;
+  gap: 0.9rem;
+  padding: 1.2rem var(--mc-pad) 0.4rem;
+  text-align: center;
+}
+.mc-house__hero .mc-house__face {
+  box-shadow:
+    0 0 0 3px var(--house, var(--mc-glow)),
+    0 0 32px color-mix(in oklab, var(--house, var(--mc-glow)) 45%, transparent);
+}
+.mc-house__hero > div {
+  display: grid;
+  gap: 0.9rem;
+  inline-size: 100%;
+}
+.mc-house__hero-kind {
+  margin: 0;
+  color: var(--mc-muted);
+  font-size: 0.92rem;
+}
+.mc-house__stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+}
+.mc-house__stats div {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.7rem 0.4rem;
+  border-radius: var(--mc-radius);
+  background: var(--mc-glass);
+  text-align: center;
+}
+.mc-house__stats dt {
+  color: var(--mc-muted);
+  font-size: 0.74rem;
+}
+.mc-house__stats dd {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* the household's wallet */
+.mc-house__wallet {
+  display: grid;
+  gap: 0.75rem;
+  margin-inline: var(--mc-pad);
+  padding: 1rem;
+  border-radius: calc(var(--mc-radius) * 1.2);
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+}
+.mc-house__wallet-coins {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  color: var(--mc-glow);
+}
+.mc-house__wallet-coins svg {
+  align-self: center;
+}
+.mc-house__wallet-coins strong {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  color: var(--mc-ink);
+  font-variant-numeric: tabular-nums;
+}
+.mc-house__wallet-coins small {
+  color: var(--mc-muted);
+}
+.mc-house__wallet .mc-house__stats div {
+  background: color-mix(in oklab, white 4%, transparent);
+}
+
+.mc-house__seen {
+  margin: 0;
+  padding-inline: var(--mc-pad);
+  font-size: 0.85rem;
+}
+.mc-house__delta {
+  color: var(--mc-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.mc-house__delta[data-gain] {
+  color: var(--state-available-fg);
+}
+.mc-house__error {
+  margin: 0;
+  color: var(--mc-nope);
+}
+
+/* a request waiting, its three answers */
+.mc-house__asks {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0 var(--mc-pad);
+  list-style: none;
+}
+.mc-house__ask {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  border-radius: var(--mc-radius);
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+}
+.mc-house__ask-text {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+}
+.mc-house__ask-text span {
+  font-size: 0.85rem;
+}
+/* allow and refuse side by side, allowing for a day under them */
+.mc-house__ask-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.mc-house__ask-actions .mc-button {
+  justify-content: center;
+}
+.mc-house__ask-actions .mc-button:nth-child(2) {
+  grid-column: 1 / -1;
+  order: 3;
+}
+.mc-house__ask-actions .mc-button--ghost,
+.mc-house__sheet-actions .mc-button--ghost {
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+}
+
+/* a sheet's text and buttons */
+.mc-house__sheet-text {
+  margin: 0;
+  line-height: 1.5;
+}
+.mc-house__sheet-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+.mc-house__sheet-actions .mc-button {
+  flex: 1;
+}
+.mc-house .mc-button--danger {
+  background: color-mix(in oklab, var(--mc-nope) 80%, black);
+  color: white;
+}
+.mc-house__pin-form {
+  display: grid;
+  gap: 1rem;
+}
+.mc-house__pin-form input {
+  inline-size: 100%;
+  padding: 0.8rem 0.9rem;
+  border: 0;
+  border-radius: var(--mc-radius);
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+  color: var(--mc-ink);
+  font: inherit;
+  font-size: 1.3rem;
+  letter-spacing: 0.4em;
+}
+
+/* --- the portal's forms worn as the app's (a profile's settings, the time left, the calendar) -------------- */
+.mc-house-form.mc-portal__page {
+  gap: 1.25rem;
+}
+.mc-house-form .household-editor {
+  display: grid;
+  gap: 1.6rem;
+}
+/* each subject: its title, then its glass group */
+.mc-house-form :is(.household-editor__section, .household-editor__kinds, .household-economy) {
+  display: grid;
+  gap: 0.7rem;
+  margin: 0;
   padding: 0;
   border: 0;
   background: none;
-  box-shadow: none;
 }
-.mc-house-page .ds-page-header__art,
-.mc-house-page .ds-page-header__title {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+.mc-house-form :is(.household-editor__section, .household-editor__kinds, .household-economy) > legend {
+  float: left;
+  inline-size: 100%;
+  margin-block-end: 0.2rem;
+  padding: 0;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: var(--font-weight-semibold);
 }
-.mc-house-page .ds-page-header__body {
-  display: grid;
-  gap: 0.75rem;
-}
-.mc-house-page .ds-page-header__context {
+.mc-house-form :is(.household-editor__hint, .household-editor__label) {
   margin: 0;
   color: var(--mc-muted);
-  font-size: 0.9rem;
+  font-size: 0.85rem;
 }
-.mc-house-page .ds-page-header__actions {
+.mc-house-form .household-editor__label {
+  padding: 0;
+  font-weight: var(--font-weight-semibold);
+}
+/* the choices (a kind, a mode, an age limit, the economy): rows of one glass group, the chosen one lit */
+.mc-house-form :is(.household-editor__modes, .household-editor__kinds, .household-economy__choices) {
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  border-radius: var(--mc-radius);
+  background: var(--mc-line);
+}
+.mc-house-form .household-editor__kinds {
+  grid-template-columns: minmax(0, 1fr);
+}
+.mc-house-form :is(.household-editor__modes, .household-editor__kinds, .household-economy__choices) > label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.85rem 1rem;
+  border: 0;
+  border-radius: 0;
+  background: color-mix(in oklab, white 6%, var(--mc-stage));
+  box-shadow: none;
+  cursor: pointer;
+}
+.mc-house-form
+  :is(.household-editor__modes, .household-editor__kinds, .household-economy__choices)
+  > label:is([data-checked], [data-active]) {
+  background: color-mix(in oklab, var(--mc-glow) 16%, var(--mc-stage));
+}
+.mc-house-form :is(.household-editor__modes, .household-editor__kinds) > legend {
+  float: left;
+  inline-size: 100%;
+  padding: 0.7rem 1rem 0.4rem;
+  background: color-mix(in oklab, white 6%, var(--mc-stage));
+}
+.mc-house-form label > input[type="radio"] {
+  accent-color: var(--mc-glow);
+  margin-block-start: 0.2rem;
+}
+.mc-house-form label > span {
+  display: grid;
+  gap: 0.15rem;
+}
+.mc-house-form label small {
+  color: var(--mc-muted);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+/* switches: one glass group, a line between */
+.mc-house-form .household-switches {
+  display: grid;
+  gap: 1px;
+  overflow: hidden;
+  border-radius: var(--mc-radius);
+  background: var(--mc-line);
+}
+.mc-house-form .household-switches > .settings-switch,
+.mc-house-form .household-editor__section > .settings-switch {
+  padding: 0.85rem 1rem;
+  border-radius: 0;
+  background: color-mix(in oklab, white 6%, var(--mc-stage));
+}
+.mc-house-form .household-editor__section > .settings-switch {
+  border-radius: var(--mc-radius);
+}
+.mc-house-form .household-editor__identity {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem;
+}
+.mc-house-form .household-editor__fields {
+  display: grid;
+  gap: 1rem;
+}
+.mc-house-form .household-editor__identity .household-face {
+  inline-size: 4.5rem;
+  block-size: 4.5rem;
+  font-size: 2rem;
+  border-radius: 50%;
+}
+.mc-house-form .ds-field input {
+  border-radius: var(--mc-radius);
+}
+/* the button that saves, at the end of the form, above the dock */
+.mc-house-form .household-editor__submit {
+  position: sticky;
+  /* the app already keeps 6.5rem free under its screens (its dock): the bar sits just above the dock */
+  inset-block-end: -1.4rem;
+  z-index: 3;
+  display: grid;
+  margin-inline: calc(-1 * var(--mc-pad));
+  padding: 1.2rem var(--mc-pad) 0.7rem;
+  background: linear-gradient(transparent, var(--mc-stage) 45%);
+}
+.mc-house-form .household-editor__submit .ds-button {
+  min-block-size: 3rem;
+  border-radius: 999px;
+  box-shadow: 0 10px 28px color-mix(in oklab, black 50%, transparent);
+}
+.mc-house-form .household-editor__danger {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
 }
-.mc-house-page .mc-portal__page .ds-button {
-  min-block-size: 2.5rem;
+
+/* the time left now: one card, its figure large; who it is says the chips above */
+.mc-house-time .schedule-count {
+  margin: 0;
+  padding: 1.1rem;
+  border: 0;
+  border-radius: calc(var(--mc-radius) * 1.2);
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+}
+.mc-house-time .schedule-count__who {
+  display: none;
+}
+.mc-house-time .household-quick {
+  display: grid;
+  gap: 0.9rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.mc-house__time {
+  display: grid;
+  gap: 0.75rem;
+}
+.mc-house__time > .mc-house-time {
+  padding-block-end: 0;
+}
+.mc-house-time .household-quick__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+.mc-house-time .household-quick__label {
+  flex-basis: 100%;
+  color: var(--mc-muted);
+  font-size: 0.85rem;
+}
+.mc-house-time .household-quick .ds-button {
+  min-block-size: 2.4rem;
+  padding-inline: 1rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+  color: var(--mc-ink);
+}
+.mc-house__block {
+  display: grid;
+  gap: 0.7rem;
+}
+.mc-house__block > .mc-row__title {
+  margin: 0;
+}
+/* the calendar: the app's glass, its hours tall enough for a finger, its scope as one group above it */
+.mc-house-time .schedule__calendar {
+  display: grid;
+  gap: 1rem;
+}
+.mc-house-time .screen-cal__frame {
+  border-color: var(--mc-line);
+  border-radius: var(--mc-radius);
+  background: color-mix(in oklab, white 4%, var(--mc-stage));
+}
+.mc-house-time .screen-cal__scroll {
+  max-block-size: min(36rem, 58dvh);
+}
+.mc-house-time .schedule__save {
+  inset-block-end: -0.6rem;
+  border: 0;
+  border-radius: var(--mc-radius);
+  background: color-mix(in oklab, white 12%, var(--mc-stage));
+  box-shadow:
+    inset 0 0 0 1px var(--mc-glow),
+    0 10px 28px color-mix(in oklab, black 50%, transparent);
+}
+.mc-house-time .schedule__save .ds-button {
   border-radius: 999px;
 }
 
-/* every card a glass group, as the app's own sections */
-.mc-house-page
-:is(
-  .household-member,
-  .household-wallet,
-  .household-economy,
-  .household-request,
-  .family-card,
-  .schedule-count,
-  .household-advice,
-  .household-note
-) {
+/* the family's dashboard: cards as the app's glass, one column */
+.mc-house-family :is(.family-card, .family__totals > *) {
   border-color: var(--mc-line);
   border-radius: var(--mc-radius);
   background: var(--mc-glass);
   box-shadow: none;
 }
-.mc-house-page .household-member {
-  border-top: 3px solid var(--profile-color);
-}
-.mc-house-page :is(.household-members, .family__members) {
+.mc-house-family .family__members {
   grid-template-columns: minmax(0, 1fr);
 }
-.mc-house-page .household-member__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-/* the screen-time calendar: the app's glass, its hours tall enough for a finger */
-.mc-house-page .schedule__layout {
-  grid-template-columns: minmax(0, 1fr);
-}
-.mc-house-page .screen-cal__frame {
-  border-color: var(--mc-line);
-  border-radius: var(--mc-radius);
-  background: color-mix(in oklab, white 4%, var(--mc-stage));
-}
-.mc-house-page .screen-cal__scroll {
-  max-block-size: min(36rem, 58dvh);
-}
-/* the bar that saves the calendar rides above the app's dock */
-.mc-house-page .schedule__save {
-  inset-block-end: calc(5.25rem + env(safe-area-inset-bottom));
-  border-radius: var(--mc-radius);
-  background: color-mix(in oklab, white 10%, var(--mc-stage));
+.mc-house-family .family__head > h2 {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 /* --- the portal's dialogs opened from the app (the profile's settings, its PIN, its activity) ------------------
@@ -143,4 +488,14 @@ body:has(.mc[data-variant="app"]) :is(.ds-dialog, .ds-drawer) {
   body:has(.mc[data-variant="app"]) .ds-dialog__footer {
     padding-block-end: calc(var(--space-4) + env(safe-area-inset-bottom));
   }
+}
+
+/* a face without a picture wears its profile's colour, the same as its ring (one colour per person) */
+.mc-house .mc-house__face .ds-avatar[data-placeholder] {
+  background: linear-gradient(
+    145deg,
+    color-mix(in oklab, var(--house) 78%, white),
+    color-mix(in oklab, var(--house) 62%, black)
+  );
+  color: white;
 }

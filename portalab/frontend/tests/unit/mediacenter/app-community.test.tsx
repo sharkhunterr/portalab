@@ -36,7 +36,12 @@ import {
   LeaderboardsView,
   ProposalsView,
 } from "../../../src/features/mediacenter/app/community";
-import { HouseholdPageScreen, HouseholdView } from "../../../src/features/mediacenter/app/household";
+import { HouseholdView } from "../../../src/features/mediacenter/app/household";
+import {
+  ProfileScreen,
+  ProfilesScreen,
+  RequestsScreen,
+} from "../../../src/features/mediacenter/app/householdScreens";
 import { json } from "../../support/fake-api";
 
 type Answers = Record<string, unknown | ((request: Request) => unknown)>;
@@ -327,7 +332,7 @@ describe("the household", () => {
     ],
   };
 
-  it("opens each of its pages inside the app (issue 633)", async () => {
+  it("opens each of its pages as the app's own screens (issue 633)", async () => {
     serve({
       "/api/v1/me": { id: "u-1", login: "owner", display_name: "Owner", has_avatar: false },
       "/api/v1/household": household,
@@ -341,11 +346,24 @@ describe("the household", () => {
     expect(screen.getByTestId("where").textContent).toBe("/app/household/schedule");
     fireEvent.click(screen.getByRole("button", { name: /^Access requests/ }));
     expect(screen.getByTestId("where").textContent).toBe("/app/household/requests");
-    fireEvent.click(screen.getByRole("button", { name: /^Family dashboard/ }));
-    expect(screen.getByTestId("where").textContent).toBe("/app/household/overview");
+    fireEvent.click(screen.getByRole("button", { name: "Add a profile" }));
+    expect(screen.getByTestId("where").textContent).toBe("/app/household/profile/new");
+    // my code, on the app's sheet
+    fireEvent.click(screen.getByRole("button", { name: /^My PIN/ }));
+    expect(await screen.findByRole("dialog", { name: "My PIN" })).toBeTruthy();
   });
 
-  it("shows the portal's profiles page, its options and its add button, under the app's title", async () => {
+  it("lists the profiles, each opening its own page", async () => {
+    serve({
+      "/api/v1/me": { id: "u-1", login: "owner", display_name: "Owner", has_avatar: false },
+      "/api/v1/household": household,
+    });
+    mount(<ProfilesScreen scrolled={false} />, "/app/household/profiles");
+    fireEvent.click(await screen.findByRole("button", { name: /^Lou/ }));
+    expect(screen.getByTestId("where").textContent).toBe("/app/household/profile/u-2");
+  });
+
+  it("shows a profile's page: its figures, its settings by subject, its activity", async () => {
     serve({
       "/api/v1/me": { id: "u-1", login: "owner", display_name: "Owner", has_avatar: false },
       "/api/v1/household": household,
@@ -353,15 +371,52 @@ describe("the household", () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={client}>
-        <MemoryRouter initialEntries={["/app/household/profiles"]}>
+        <MemoryRouter initialEntries={["/app/household/profile/u-2"]}>
           <Routes>
-            <Route path="/app/household/:view" element={<HouseholdPageScreen scrolled={false} />} />
+            <Route path="/app/household/profile/:id" element={<ProfileScreen scrolled={false} />} />
           </Routes>
+          <Where />
         </MemoryRouter>
       </QueryClientProvider>,
     );
-    expect(await screen.findByRole("heading", { level: 3, name: /Lou/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Add a profile" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Edit Lou" })).toBeTruthy();
+    expect(await screen.findByText("120")).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^PIN/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Activity of Lou|Lou's activity/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^Delete this profile/ }));
+    expect(await screen.findByRole("dialog", { name: "Delete this profile" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^Age and content/ }));
+    expect(screen.getByTestId("where").textContent).toBe("/app/household/profile/u-2/edit/content");
+  });
+
+  it("answers a request for a day from the requests screen", async () => {
+    const { bodies } = serve({
+      "/api/v1/me": { id: "u-1", login: "owner", display_name: "Owner", has_avatar: false },
+      "/api/v1/household": household,
+      "/api/v1/household/requests": [
+        {
+          id: "r-1",
+          kind: "media",
+          status: "pending",
+          profile_id: "u-2",
+          profile_name: "Lou",
+          subject_ref: "m-1",
+          title: "Alien",
+          rating: "16",
+          note: null,
+          created_at: new Date().toISOString(),
+          decided_at: null,
+          expires_at: null,
+        },
+      ],
+    });
+    mount(<RequestsScreen scrolled={false} />, "/app/household/requests");
+    fireEvent.click(await screen.findByRole("button", { name: /Allow for 1 day/ }));
+    await vi.waitFor(() =>
+      expect(bodies).toContainEqual({
+        method: "POST",
+        path: "/api/v1/household/requests/r-1/decision",
+        body: { approve: true, days: 1 },
+      }),
+    );
   });
 });

@@ -55,49 +55,82 @@ async function open(page: Page, path: string) {
   await page.route("**/api/v1/media/apps", (route) => route.fulfill({ json: { enabled: true } }));
   await signIn(page);
   await page.route("**/api/v1/household", (route) => route.fulfill({ json: household }));
-  await page.route("**/api/v1/household/requests", (route) => route.fulfill({ json: [] }));
+  await page.route("**/api/v1/household/requests", (route) =>
+    route.fulfill({
+      json: [
+        {
+          id: "r-1",
+          kind: "media",
+          status: "pending",
+          profile_id: "u-tom",
+          profile_name: "Tom",
+          subject_ref: "m-1",
+          title: "Jurassic Park",
+          rating: "12",
+          note: "Avec papa",
+          created_at: new Date().toISOString(),
+          decided_at: null,
+          expires_at: null,
+        },
+        {
+          id: "r-2",
+          kind: "media",
+          status: "approved",
+          profile_id: "u-tom",
+          profile_name: "Tom",
+          subject_ref: "m-2",
+          title: "Shrek",
+          rating: "10",
+          note: null,
+          created_at: "2026-12-10T18:00:00Z",
+          decided_at: "2026-12-10T18:05:00Z",
+          expires_at: null,
+        },
+      ],
+    }),
+  );
   await page.goto(path);
 }
 
 const shot = (page: Page, name: string) =>
-  process.env.SHOT_DIR ? page.screenshot({ path: `${process.env.SHOT_DIR}/${name}.png` }) : null;
+  process.env.SHOT_DIR
+    ? page.screenshot({ path: `${process.env.SHOT_DIR}/${name}.png`, fullPage: true })
+    : null;
 
-test("the profiles, and a profile's settings as the app's sheet", async ({ page }) => {
-  await open(page, "/app/household/profiles");
-  await expect(page.getByRole("heading", { level: 3, name: /Tom/ })).toBeVisible({ timeout: 20000 });
-  await expect(page.getByRole("button", { name: "Add a profile" })).toBeVisible();
-  await expectNoOverflow(page, "app-household-profiles");
-  await shot(page, "household-profiles");
-  await page.getByRole("button", { name: "Edit Tom" }).click();
-  const dialog = page.getByRole("dialog", { name: "Edit Tom" });
-  await expect(dialog).toBeVisible();
-  // over the app, not under it: the dialog is what a tap in its middle reaches
-  const box = await dialog.boundingBox();
-  expect(box).not.toBeNull();
-  const onTop = await page.evaluate(
-    ([x, y]) => Boolean(document.elementFromPoint(x as number, y as number)?.closest(".ds-dialog")),
-    [(box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + Math.min(80, (box?.height ?? 0) / 2)],
-  );
-  expect(onTop).toBe(true);
-  await shot(page, "household-editor");
-  const axe = await new AxeBuilder({ page }).include(".ds-dialog").analyze();
+async function checked(page: Page, name: string) {
+  await expectNoOverflow(page, name);
+  await shot(page, name);
+  // the app's screen is a <main> inside the portal's (the shell's, not this page's)
+  const axe = await new AxeBuilder({ page })
+    .include(".mc-screen")
+    .disableRules(["landmark-main-is-top-level", "landmark-no-duplicate-main"])
+    .analyze();
   expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`)).toEqual([]);
+}
+
+test("the hub, then a profile's page and one of its settings", async ({ page }) => {
+  await open(page, "/app/household");
+  await expect(page.getByRole("button", { name: /^Profiles/ })).toBeVisible({ timeout: 20000 });
+  await checked(page, "household-hub");
+  await page.getByRole("button", { name: /^Profiles/ }).click();
+  await expect(page.getByRole("button", { name: /^Tom/ })).toBeVisible();
+  await checked(page, "household-profiles");
+  await page.getByRole("button", { name: /^Tom/ }).click();
+  await expect(page.getByRole("button", { name: /^Age and content/ })).toBeVisible();
+  await checked(page, "household-profile");
+  await page.getByRole("button", { name: /^Age and content/ }).click();
+  await expect(page.getByRole("button", { name: "Save" })).toBeVisible();
+  await checked(page, "household-content");
 });
 
-test("the screen-time calendar in the app", async ({ page }) => {
+test("the screen-time calendar", async ({ page }) => {
   await open(page, "/app/household/schedule");
   await expect(page.locator(".screen-cal__frame")).toBeVisible({ timeout: 20000 });
-  await expectNoOverflow(page, "app-household-schedule");
-  await shot(page, "household-schedule");
+  await checked(page, "household-schedule");
 });
 
-test("the family's dashboard in the app", async ({ page }) => {
-  await open(page, "/app/household/overview");
-  await expect(
-    page.getByRole("heading", { name: "Household totals" }).or(page.locator(".household-wallet")),
-  ).toBeVisible({
-    timeout: 20000,
-  });
-  await expectNoOverflow(page, "app-household-overview");
-  await shot(page, "household-overview");
+test("the requests", async ({ page }) => {
+  await open(page, "/app/household/requests");
+  await expect(page.getByRole("button", { name: /Allow for 1 day/ })).toBeVisible({ timeout: 20000 });
+  await checked(page, "household-requests");
 });

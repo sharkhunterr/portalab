@@ -41,7 +41,16 @@ import {
 import { DiscoverView } from "./DiscoverView";
 import { GameScreen, GamesView } from "./games";
 import { AppHero, AppTop } from "./home";
-import { HouseholdPageScreen, HouseholdView } from "./household";
+import { HouseholdView } from "./household";
+import {
+  FamilyScreen,
+  ProfileActivityScreen,
+  ProfileEditScreen,
+  ProfileScreen,
+  ProfilesScreen,
+  RequestsScreen,
+  ScheduleScreen,
+} from "./householdScreens";
 import { NotificationsView } from "./inbox";
 import { DockAssistant } from "./journey";
 import { useAllowed } from "./kit";
@@ -233,7 +242,15 @@ export function AppShell() {
           <Route path="incidents" element={<IncidentsView {...s} />} />
           <Route path="incidents/:id" element={<IncidentView {...s} />} />
           <Route path="household" element={<HouseholdView {...s} />} />
-          <Route path="household/:view" element={<HouseholdPageScreen {...s} />} />
+          <Route path="household/profiles" element={<ProfilesScreen {...s} />} />
+          <Route path="household/profile/new" element={<ProfileEditScreen {...s} />} />
+          <Route path="household/profile/:id" element={<ProfileScreen {...s} />} />
+          <Route path="household/profile/:id/edit/:subject" element={<ProfileEditScreen {...s} />} />
+          <Route path="household/profile/:id/activity" element={<ProfileActivityScreen {...s} />} />
+          <Route path="household/schedule" element={<ScheduleScreen {...s} />} />
+          <Route path="household/requests" element={<RequestsScreen {...s} />} />
+          <Route path="household/family" element={<FamilyScreen {...s} />} />
+          <Route path="household/*" element={<Navigate to="/app/household" replace />} />
           <Route path="community" element={<CommunityView {...s} />} />
           <Route path="community/members" element={<MembersView {...s} />} />
           <Route path="community/members/:id" element={<MemberView {...s} />} />
