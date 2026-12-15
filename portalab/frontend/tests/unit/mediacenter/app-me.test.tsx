@@ -298,8 +298,8 @@ describe("me", () => {
     created_at: "2025-03-01T10:00:00Z",
   };
 
-  it("shows who I am, my level and my month, and sets the language right here", async () => {
-    const { bodies } = serve({
+  it("shows who I am, my level and my month, and one way to all my settings (issue 633)", async () => {
+    serve({
       "/api/v1/me": ME,
       "/api/v1/me/progression": { level: 7, xp: 1500, level_floor: 1000, next_level_at: 2000, coins: 320 },
       "/api/v1/me/streak": { enabled: true, days: 5, best: 9 },
@@ -322,12 +322,11 @@ describe("me", () => {
     fireEvent.click(screen.getByRole("button", { name: /My last 30 days/ }));
     expect(screen.getByTestId("where").textContent).toBe("/app/me/stats");
 
-    fireEvent.click(screen.getByRole("button", { name: /^Language/ }));
-    const sheet = await screen.findByRole("dialog", { name: "Language" });
-    fireEvent.click(await within(sheet).findByRole("button", { name: "Français" }));
-    await vi.waitFor(() =>
-      expect(bodies).toContainEqual({ path: "/api/v1/me/preferences", body: { "i18n.language": "fr" } }),
-    );
+    // nothing twice: no language or display rows here — one row to the settings screen
+    expect(screen.queryByRole("button", { name: /^Language/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Display/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^Settings/ }));
+    expect(screen.getByTestId("where").textContent).toBe("/app/me/settings");
   });
 
   it("rings my face with my level in the top bar, my coins beside (issue 620)", async () => {

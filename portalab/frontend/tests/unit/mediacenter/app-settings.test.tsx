@@ -49,13 +49,13 @@ function mount() {
 describe("my settings in the app", () => {
   it("lists the pages as the app's rows, each opening the page in an app screen whose links stay inside", async () => {
     mount();
-    expect(screen.getByRole("heading", { name: "All my settings" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Settings" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /^Appearance/ }));
     await vi.waitFor(() =>
       expect(screen.getByTestId("where").textContent).toBe("/app/me/settings/appearance"),
     );
     expect(await screen.findByText("The appearance page")).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Display" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Appearance" })).toBeTruthy();
     fireEvent.click(screen.getByRole("link", { name: "Language" }));
     await vi.waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/app/me/settings/language"));
   });

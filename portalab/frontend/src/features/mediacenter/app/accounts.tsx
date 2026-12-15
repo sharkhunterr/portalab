@@ -51,7 +51,12 @@ export function AccountsScreen({ scrolled }: { scrolled: boolean }) {
     }
   };
   return (
-    <Screen title={t("media:center.me.accounts")} scrolled={scrolled} back="/app/me" className="mc-acc">
+    <Screen
+      title={t("account:settings.page.accounts")}
+      scrolled={scrolled}
+      back="/app/me/settings"
+      className="mc-acc"
+    >
       <p className="mc-acc__lead">{t("media:links.intro")}</p>
       <Section title={t("account:media.linked")}>
         {links.isPending ? <Ghosts count={3} /> : null}

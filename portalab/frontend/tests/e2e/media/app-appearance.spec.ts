@@ -3,7 +3,8 @@ import { expect, type Page, test } from "@playwright/test";
 import { stubTourPortal } from "../onboarding/fixtures";
 import { expectNoOverflow, signIn } from "../support/portal";
 
-// Issue 620 — « Display » inside the app: one place (the row in « Me » opens it, no sheet saying half of it),
+// Issue 620 — « Display » inside the app: one place (issue 633: « Me » › Settings › Appearance, no sheet saying
+// half of it),
 // the portal's appearance settings dressed like the app, within a phone's width.
 
 async function open(page: Page, width: number) {
@@ -17,7 +18,8 @@ async function open(page: Page, width: number) {
 for (const width of [360, 412]) {
   test(`display settings in the app at ${width}px`, async ({ page }) => {
     await open(page, width);
-    await page.getByRole("button", { name: "Display" }).click({ timeout: 20000 });
+    await page.getByRole("button", { name: /^Settings/ }).click({ timeout: 20000 });
+    await page.getByRole("button", { name: /^Appearance/ }).click();
     await expect(page).toHaveURL(/\/app\/me\/settings\/appearance$/);
     await expect(page.locator(".theme-card").first()).toBeVisible({ timeout: 20000 });
     await expectNoOverflow(page, `app-appearance@${width}`);

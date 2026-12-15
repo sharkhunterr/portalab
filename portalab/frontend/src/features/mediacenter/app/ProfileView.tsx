@@ -1,12 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type CSSProperties, type ReactNode, useState } from "react";
 import { useNavigate } from "react-router";
-import { api } from "../../../api/client";
 import { Avatar } from "../../../design-system/components/Avatar";
 import { Icon } from "../../../design-system/components/Icon";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
-import { useLocaleContext } from "../../../i18n/provider/I18nProvider";
 import { useNavigationView } from "../../../shell/nav/NavigationProvider";
 import { useShellPreference } from "../../../shell/preferences";
 import { usePortalSignals } from "../../../shell/status/signals";
@@ -23,13 +20,13 @@ import { AppTop } from "./home";
 import { useAllowed } from "./kit";
 import { LevelRing, useCoins, useLevel, useLevelGained } from "./level";
 import { StatusSheet } from "./StatusPulse";
-import { BottomSheet, useApp } from "./ui";
+import { useApp } from "./ui";
 
 /**
  * « Me » in the phone app (issue 548): who I am (my level round my face, my streak), my month in three
- * figures and a trace (the way to all my statistics), my requests and where they stand, my lists, and my
- * settings — those of the app set right here in a sheet (language, display), the rest one tap away in the
- * portal — the portal's state, my tickets, and the way out.
+ * figures and a trace (the way to all my statistics), my requests and where they stand, my lists, the one way
+ * to my settings (issue 633: the settings screen holds them all), my household, help and the portal's state,
+ * and the way out.
  */
 export function ProfileView({ scrolled }: { scrolled: boolean }) {
   const t = useT();
@@ -46,7 +43,7 @@ export function ProfileView({ scrolled }: { scrolled: boolean }) {
   const household = useHouseholdSession();
   const signals = usePortalSignals();
   const logout = useLogout();
-  const [sheet, setSheet] = useState<"language" | "status" | null>(null);
+  const [sheet, setSheet] = useState<"status" | null>(null);
   const profile = Boolean(me?.profile_of);
   const ratio = level?.ratio ?? 0;
   const days = gaming && streak.data?.enabled ? (streak.data.days ?? 0) : 0;
@@ -118,55 +115,12 @@ export function ProfileView({ scrolled }: { scrolled: boolean }) {
         <MyList verdict="later" title={t("media:center.discover.later")} />
         <MyList verdict="like" title={t("media:center.me.liked")} />
 
-        <SettingsGroup title={t("media:center.me.app")}>
-          <SettingRow
-            icon="globe"
-            label={t("media:center.me.language")}
-            value={<LanguageName />}
-            onClick={() => setSheet("language")}
-          />
-          <SettingRow
-            icon="palette"
-            label={t("media:center.me.display")}
-            onClick={() => inside("/app/me/settings/appearance")}
-          />
-          <SettingRow
-            icon={signals.signals[0]?.icon ?? "heart"}
-            label={t("media:center.status.title")}
-            value={signals.signals.length ? signals.signals[0]?.label : t("media:center.status.allGood")}
-            tone={signals.signals[0]?.state ?? "ok"}
-            onClick={() => setSheet("status")}
-          />
-        </SettingsGroup>
-
+        {/* issue 633: one way to every setting — the settings screen holds them all, nothing twice */}
         <SettingsGroup title={t("media:center.me.account")}>
-          <SettingRow
-            icon="user"
-            label={t("media:center.me.editProfile")}
-            onClick={() => inside("/app/me/settings/account")}
-          />
-          <SettingRow
-            icon="bell"
-            label={t("media:center.me.notifications")}
-            onClick={() => inside("/app/me/settings/notifications")}
-          />
-          {profile ? null : (
-            <>
-              <SettingRow
-                icon="link"
-                label={t("media:center.me.accounts")}
-                onClick={() => inside("/app/me/settings/media-accounts")}
-              />
-              <SettingRow
-                icon="lock"
-                label={t("media:center.me.privacy")}
-                onClick={() => inside("/app/me/settings/privacy")}
-              />
-            </>
-          )}
           <SettingRow
             icon="settings"
             label={t("media:center.me.allSettings")}
+            value={t("media:center.me.settingsHint")}
             onClick={() => inside("/app/me/settings")}
           />
         </SettingsGroup>
@@ -182,6 +136,13 @@ export function ProfileView({ scrolled }: { scrolled: boolean }) {
         ) : null}
 
         <SettingsGroup title={t("media:center.me.help")}>
+          <SettingRow
+            icon={signals.signals[0]?.icon ?? "heart"}
+            label={t("media:center.status.title")}
+            value={signals.signals.length ? signals.signals[0]?.label : t("media:center.status.allGood")}
+            tone={signals.signals[0]?.state ?? "ok"}
+            onClick={() => setSheet("status")}
+          />
           {allowed("support.tickets") ? (
             <SettingRow
               icon="ticket"
@@ -223,7 +184,6 @@ export function ProfileView({ scrolled }: { scrolled: boolean }) {
           {t("media:center.me.signOut")}
         </button>
       </main>
-      {sheet === "language" ? <LanguageSheet onClose={() => setSheet(null)} /> : null}
       {sheet === "status" ? <StatusSheet signals={signals} onClose={() => setSheet(null)} /> : null}
     </>
   );
@@ -451,92 +411,6 @@ function SettingRow({
   );
 }
 
-interface LanguageItem {
-  code: string;
-  name_native: string;
-  direction: "ltr" | "rtl";
-}
-
-function useLanguages() {
-  return useQuery({
-    queryKey: ["i18n", "languages"],
-    staleTime: 5 * 60_000,
-    queryFn: async () =>
-      (await api.GET("/api/v1/i18n/languages")).data as unknown as { default: string; items: LanguageItem[] },
-  });
-}
-
-function LanguageName() {
-  const { language } = useLocaleContext();
-  const item = useLanguages().data?.items?.find((l) => l.code === language);
-  return <>{item?.name_native ?? language}</>;
-}
-
-/** The interface's language, chosen here; the whole portal follows. */
-function LanguageSheet({ onClose }: { onClose: () => void }) {
-  const t = useT();
-  const client = useQueryClient();
-  const languages = useLanguages();
-  const preferences = useQuery({
-    queryKey: ["me", "preferences", "views"],
-    retry: false,
-    queryFn: async () =>
-      (
-        (await api.GET("/api/v1/me/preferences")).data as unknown as {
-          preferences: Array<{ key: string; user_value: unknown; locked?: boolean }>;
-        }
-      ).preferences,
-  });
-  const view = preferences.data?.find((p) => p.key === "i18n.language");
-  const current = typeof view?.user_value === "string" ? view.user_value : "";
-  const save = useMutation({
-    mutationFn: async (code: string) => {
-      await api.PUT("/api/v1/me/preferences", { body: { "i18n.language": code || null } as never });
-    },
-    onSuccess: async () => {
-      await client.invalidateQueries({ queryKey: ["me", "preferences"] });
-      await client.invalidateQueries({ queryKey: ["i18n"] });
-    },
-  });
-  const options = [
-    { code: "", name_native: t("i18n:auto"), direction: "ltr" as const },
-    ...(languages.data?.items ?? []),
-  ];
-  return (
-    <BottomSheet
-      label={t("media:center.me.language")}
-      title={t("media:center.me.language")}
-      onClose={onClose}
-    >
-      {view?.locked ? <p className="mc-muted">{t("media:center.me.locked")}</p> : null}
-      <fieldset className="mc-options">
-        <legend className="mc-sr">{t("media:center.me.language")}</legend>
-        {options.map((option) => (
-          <button
-            key={option.code || "auto"}
-            type="button"
-            className="mc-option"
-            lang={option.code || undefined}
-            dir={option.direction}
-            aria-pressed={option.code === current}
-            disabled={Boolean(view?.locked) || save.isPending}
-            onClick={() => save.mutate(option.code)}
-          >
-            <span>{option.name_native}</span>
-            {option.code === current ? <Icon name="check" size={18} /> : null}
-          </button>
-        ))}
-      </fieldset>
-      {save.isError ? (
-        <p className="mc-error" role="alert">
-          {t("media:center.me.saveFailed")}
-        </p>
-      ) : null}
-    </BottomSheet>
-  );
-}
-
-/** How the app looks and moves: the animations, the badges on the thumbnails, the sounds. */
 /**
  * Issue 620: who else shares the account, by my name — their faces in their colours, a tap opens « who is
  * watching » (the app's sheet: their code if they have one, and back on this screen as them).

@@ -16,25 +16,31 @@ import "./settings.css";
 type Page = LazyExoticComponent<ComponentType>;
 
 const PAGES: Record<string, { page: Page; title: string }> = {
-  account: { page: lazy(() => import("../../../pages/AccountRoute")), title: "media:center.me.editProfile" },
+  account: {
+    page: lazy(() => import("../../../pages/AccountRoute")),
+    title: "account:settings.page.profile",
+  },
   appearance: {
     page: lazy(() => import("../../../pages/AppearanceRoute")),
-    title: "media:center.me.display",
+    title: "account:settings.page.appearance",
   },
   language: {
     page: lazy(() => import("../../settings/LanguageSettings")),
-    title: "media:center.me.language",
+    title: "account:settings.page.language",
   },
   notifications: {
     page: lazy(() => import("../../notifications/preferences/NotificationPreferences")),
-    title: "media:center.me.notifications",
+    title: "account:settings.page.notifications",
   },
   "media-accounts": {
     page: lazy(() => import("../../media/links/LinksSettings")),
-    title: "media:center.me.accounts",
+    title: "account:settings.page.accounts",
   },
-  play: { page: lazy(() => import("../../settings/PlaySettings")), title: "media:center.settings.play" },
-  privacy: { page: lazy(() => import("../../../pages/PrivacyRoute")), title: "media:center.me.privacy" },
+  play: { page: lazy(() => import("../../settings/PlaySettings")), title: "account:settings.page.play" },
+  privacy: {
+    page: lazy(() => import("../../../pages/PrivacyRoute")),
+    title: "account:settings.page.privacy",
+  },
 };
 
 export function SettingsScreen({ scrolled }: { scrolled: boolean }) {
