@@ -436,7 +436,9 @@ describe("the household", () => {
     mount(<ScheduleEditor member={member} />, "/app/household/schedule");
     // one row a day; Monday tells its span
     const monday = await screen.findByRole("button", { name: /^Monday — 17 h–19 h/ });
-    expect(screen.getAllByRole("button", { name: /^(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day — / })).toHaveLength(7);
+    expect(
+      screen.getAllByRole("button", { name: /^(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day — / }),
+    ).toHaveLength(7);
     fireEvent.click(screen.getByRole("button", { name: /^Wednesday — / }));
     const sheet = await screen.findByRole("dialog", { name: "Wednesday" });
     fireEvent.click(within(sheet).getByRole("button", { name: "1 hr" }));

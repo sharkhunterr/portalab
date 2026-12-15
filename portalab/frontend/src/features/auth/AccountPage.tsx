@@ -64,7 +64,12 @@ function AccountView({ me }: { me: Me }) {
           <HouseholdCard />
         </>
       )}
-      <SettingsCard icon="compass" title={t("account:links.title")} hint={t("account:links.hint")}>
+      <SettingsCard
+        icon="compass"
+        title={t("account:links.title")}
+        hint={t("account:links.hint")}
+        data-section="shortcuts"
+      >
         <ul className="account-links">
           {LINKS.filter((link) => !profile || link.key !== "privacy").map((link) => (
             <li key={link.key}>
@@ -311,7 +316,12 @@ function HouseholdCard() {
   const session = useHouseholdSession();
   if (!session.data?.enabled) return null;
   return (
-    <SettingsCard icon="users" title={t("household:page.title")} hint={t("household:account.makeHint")}>
+    <SettingsCard
+      icon="users"
+      title={t("household:page.title")}
+      hint={t("household:account.makeHint")}
+      data-section={session.data.made ? "household" : "household-make"}
+    >
       <p className="account-links">
         {session.data.made ? (
           <Link to="/household">

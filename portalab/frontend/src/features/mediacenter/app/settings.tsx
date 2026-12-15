@@ -1,7 +1,9 @@
-import { type ComponentType, type LazyExoticComponent, lazy, Suspense } from "react";
+import { type ComponentType, type LazyExoticComponent, lazy, Suspense, useId, useState } from "react";
 import { useParams } from "react-router";
+import { Icon } from "../../../design-system/components/Icon";
 import { useT } from "../../../i18n/hooks/useT";
-import { Ghosts, Screen } from "./kit";
+import { usePages, useResults } from "../../settings/SettingsLayout";
+import { Ghosts, Group, Item, Screen, useGo } from "./kit";
 import { useStayInside } from "./stayInside";
 import "./settings.css";
 
@@ -14,10 +16,6 @@ import "./settings.css";
 type Page = LazyExoticComponent<ComponentType>;
 
 const PAGES: Record<string, { page: Page; title: string }> = {
-  "": {
-    page: lazy(() => import("../../settings/SettingsLayout").then((m) => ({ default: m.SettingsHome }))),
-    title: "media:center.me.allSettings",
-  },
   account: { page: lazy(() => import("../../../pages/AccountRoute")), title: "media:center.me.editProfile" },
   appearance: {
     page: lazy(() => import("../../../pages/AppearanceRoute")),
@@ -44,8 +42,8 @@ export function SettingsScreen({ scrolled }: { scrolled: boolean }) {
   // a portal link inside the page (« Appearance », « my profile »…): the app's own screen when it has one
   const stayInside = useStayInside();
   const key = (useParams()["*"] ?? "").replace(/\/$/, "");
-  const found = PAGES[key] ?? PAGES[""];
-  if (!found) return null;
+  const found = PAGES[key];
+  if (!found) return <SettingsHome scrolled={scrolled} />;
   const Page = found.page;
   return (
     <Screen
@@ -59,6 +57,81 @@ export function SettingsScreen({ scrolled }: { scrolled: boolean }) {
           <Page />
         </Suspense>
       </div>
+    </Screen>
+  );
+}
+
+/** Issue 633: the settings pages in two groups — me and my data; how the portal looks and speaks to me. */
+const GROUPS: readonly (readonly string[])[] = [
+  ["profile", "accounts", "privacy"],
+  ["appearance", "language", "notifications", "play"],
+];
+
+/**
+ * « All my settings », the app's own screen (issue 633): a search through every setting, then the pages in two
+ * groups (me and my data; how the portal looks and speaks to me) — each its icon, its name and what it holds.
+ */
+function SettingsHome({ scrolled }: { scrolled: boolean }) {
+  const t = useT();
+  const id = useId();
+  const go = useGo();
+  const pages = usePages();
+  const [query, setQuery] = useState("");
+  const results = useResults(query);
+  const holds = (page: (typeof pages)[number]) =>
+    page.items
+      .slice(0, 2)
+      .map((item) => t(`account:settings.item.${page.key}.${item}`))
+      .join(" · ");
+  return (
+    <Screen title={t("media:center.me.allSettings")} scrolled={scrolled} back="/app/me" className="mc-set">
+      <search className="mc-search mc-set__search">
+        <label htmlFor={id} className="mc-sr">
+          {t("account:settings.search")}
+        </label>
+        <Icon name="search" size={16} />
+        <input
+          id={id}
+          type="search"
+          value={query}
+          placeholder={t("account:settings.search")}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+      </search>
+      {query.trim() ? (
+        results.length ? (
+          <Group title={t("account:settings.results", { count: results.length })}>
+            {results.map((result) => (
+              <Item
+                key={`${result.page.key}:${result.item ?? ""}`}
+                icon={result.page.icon}
+                title={result.title}
+                subtitle={result.hint}
+                onClick={() => go(result.page.to)}
+              />
+            ))}
+          </Group>
+        ) : (
+          <p className="mc-muted mc-set__none">{t("account:settings.none")}</p>
+        )
+      ) : (
+        GROUPS.map((keys) => {
+          const shown = pages.filter((page) => keys.includes(page.key));
+          return shown.length ? (
+            <Group key={keys[0]}>
+              {shown.map((page) => (
+                <Item
+                  key={page.key}
+                  icon={page.icon}
+                  title={t(`account:settings.page.${page.key}`)}
+                  subtitle={holds(page)}
+                  onClick={() => go(page.to)}
+                />
+              ))}
+            </Group>
+          ) : null;
+        })
+      )}
     </Screen>
   );
 }

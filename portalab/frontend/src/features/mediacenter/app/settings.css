@@ -55,26 +55,43 @@
   background: none;
   box-shadow: none;
 }
+/* issue 633: a card's head reads as the app's section titles — the glowing bar, the name, what it is under it;
+   no icon tile (the screen and the rows carry the icons) */
 .mc-portal__page .settings-card__head {
   align-items: flex-start;
   gap: 0.6rem;
-  padding-inline: 0.2rem;
+  padding-inline: 0;
 }
 .mc-portal__page .settings-card__icon {
-  inline-size: 1.75rem;
-  block-size: 1.75rem;
-  border-radius: 0.55rem;
-  background: color-mix(in oklab, var(--color-accent) 22%, transparent);
-  color: var(--mc-glow);
-}
-.mc-portal__page .settings-card__icon svg {
-  inline-size: 1rem;
-  block-size: 1rem;
+  display: none;
 }
 .mc-portal__page .settings-card__title :is(h2, h3) {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
   font-family: var(--font-display);
-  font-size: 1rem;
+  font-size: 1.12rem;
   font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.01em;
+}
+.mc-portal__page .settings-card__title :is(h2, h3)::before {
+  flex: none;
+  inline-size: 0.25rem;
+  block-size: 1.05em;
+  border-radius: 999px;
+  background: linear-gradient(var(--mc-glow), var(--color-accent-alt));
+  content: "";
+}
+.mc-portal__page .settings-card__title p {
+  margin-block-start: 0.2rem;
+  line-height: 1.4;
+}
+.mc-portal__page .settings-card[data-tone="danger"] .settings-card__title :is(h2, h3)::before {
+  background: color-mix(in oklab, var(--state-error-fg) 70%, white);
+}
+/* the account's shortcuts and its household are the « Me » screen's rows already */
+.mc-portal__page .settings-card:is([data-section="shortcuts"], [data-section="household"]) {
+  display: none;
 }
 .mc-portal__page .settings-card__title p,
 .mc-portal__page .settings-muted {
@@ -380,10 +397,6 @@
   color: var(--mc-muted);
   font-size: 0.82rem;
 }
-.mc-portal__page .settings-card[data-tone="danger"] .settings-card__icon {
-  background: color-mix(in oklab, var(--state-error-fg) 26%, transparent);
-  color: color-mix(in oklab, var(--cal-incident) 65%, white);
-}
 
 /* --- the switches, the app's: glass when off, the glow when on ------------------------------------------------ */
 .mc-portal__page .settings-switch__track {
@@ -413,7 +426,7 @@
 }
 .mc-portal__page .notif-matrix__head {
   gap: var(--notif-gap);
-  padding-inline-end: 0.7rem; /* the rows' inset, less the heading's */
+  padding-inline-end: 0.9rem; /* the rows' inset (the heading has none of its own) */
   color: var(--mc-muted);
   font-size: 0.62rem;
   letter-spacing: 0.03em;
@@ -482,6 +495,22 @@
   font-size: 1rem;
   font-weight: var(--font-weight-semibold);
 }
+/* issue 633: a part's own title wears the app's section bar */
+.mc-portal__page :is(.appearance-card, .looks, .appearance-page > section:not(.settings-card)) > h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 1.08rem;
+  letter-spacing: -0.01em;
+}
+.mc-portal__page :is(.appearance-card, .looks, .appearance-page > section:not(.settings-card)) > h3::before {
+  flex: none;
+  inline-size: 0.25rem;
+  block-size: 1.05em;
+  border-radius: 999px;
+  background: linear-gradient(var(--mc-glow), var(--color-accent-alt));
+  content: "";
+}
 .mc-portal__page .appearance-page .ds-page-header__context {
   margin: 0;
   color: var(--mc-muted);
@@ -514,9 +543,58 @@
   color: var(--mc-muted);
   font-size: 0.72rem;
 }
+/* issue 633: a yes-or-no reads as the app's switch — its words first, the switch at the end of the line */
 .mc-portal__page .ds-check {
+  flex-direction: row-reverse;
   align-items: center;
-  gap: 0.6rem;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.mc-portal__page .ds-check .ds-check__text {
+  flex: 1;
+  min-inline-size: 0;
+  font-size: 0.9rem;
+}
+.mc-portal__page .ds-check input[type="checkbox"] {
+  flex: none;
+  inline-size: 2.75rem;
+  block-size: 1.6rem;
+  margin: 0;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--mc-ink) 16%, transparent);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+  appearance: none;
+  cursor: pointer;
+  transition: background 200ms ease;
+}
+.mc-portal__page .ds-check input[type="checkbox"]::before {
+  display: block;
+  inline-size: 1.2rem;
+  block-size: 1.2rem;
+  margin: 0.2rem;
+  border-radius: 50%;
+  background: white;
+  content: "";
+  transition: translate 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.mc-portal__page .ds-check input[type="checkbox"]:checked {
+  background: var(--color-accent);
+  box-shadow: none;
+}
+.mc-portal__page .ds-check input[type="checkbox"]:checked::before {
+  translate: 1.15rem 0;
+}
+.mc-portal__page .ds-check input[type="checkbox"]:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.mc-portal__page .ds-check input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--mc-glow);
+  outline-offset: 2px;
+}
+.mc-portal__page .appearance-toggles {
+  display: grid;
+  gap: 0.9rem;
 }
 .mc-portal__page input[type="checkbox"],
 .mc-portal__page input[type="radio"],
@@ -531,4 +609,35 @@
 /* a rarity's words read on the dark glass (their colour, lightened) */
 .mc-portal__page .ambient-row__rarity {
   color: color-mix(in oklab, var(--rarity) 55%, white);
+}
+
+/* --- « All my settings », the app's own screen (issue 633) ----------------------------------------------------- */
+.mc-set {
+  gap: 1.2rem;
+}
+.mc-set__search {
+  position: relative;
+  display: block;
+  margin-inline: var(--mc-pad);
+}
+.mc-set__search > svg {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 0.95rem;
+  translate: 0 -50%;
+  color: var(--mc-muted);
+  pointer-events: none;
+}
+.mc-set__search input {
+  padding-inline-start: 2.6rem;
+  border-radius: 999px;
+}
+.mc-set__none {
+  margin: 0;
+  padding-inline: var(--mc-pad);
+}
+.mc-set .mc-item__sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

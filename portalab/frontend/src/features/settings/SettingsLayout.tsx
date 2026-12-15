@@ -42,7 +42,7 @@ type Page = (typeof SETTINGS_PAGES)[number];
 /** 032: a household profile uses its master's media accounts, and its privacy is its master's to set. */
 const MASTER_ONLY: readonly string[] = ["accounts", "privacy"];
 
-function usePages(): readonly Page[] {
+export function usePages(): readonly Page[] {
   const profile = Boolean(useMe().data?.profile_of);
   return profile ? SETTINGS_PAGES.filter((page) => !MASTER_ONLY.includes(page.key)) : SETTINGS_PAGES;
 }
@@ -53,7 +53,7 @@ function matches(text: string, needle: string): boolean {
 }
 
 /** What the search finds: a page by its name, or one of its settings by name and words. */
-function useResults(needle: string) {
+export function useResults(needle: string) {
   const t = useT();
   const pages = usePages();
   return useMemo(() => {
