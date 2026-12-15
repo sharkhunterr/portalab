@@ -21455,6 +21455,18 @@ export interface components {
             /** Passphrase */
             passphrase: string;
         };
+        /**
+         * OperationBoostOut
+         * @description Each bonus of a gain on its own (a boost bought, a campaign, the streak, the pace) and its
+         *     multiplier, the campaign's names for a campaign's — « x 2 (Noël) x 1,5 (Bonus de série) ».
+         */
+        OperationBoostOut: {
+            campaign?: components["schemas"]["OperationCampaignOut"] | null;
+            /** Factor */
+            factor: number;
+            /** Source */
+            source: string;
+        };
         /** OperationCampaignOut */
         OperationCampaignOut: {
             /** Key */
@@ -21479,6 +21491,8 @@ export interface components {
             balance: number;
             /** Bonuses */
             bonuses?: components["schemas"]["BonusOut"][];
+            /** Boosts */
+            boosts?: components["schemas"]["OperationBoostOut"][];
             campaign?: components["schemas"]["OperationCampaignOut"] | null;
             /** Delta */
             delta: number;

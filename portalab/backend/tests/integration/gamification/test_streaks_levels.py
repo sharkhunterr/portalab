@@ -280,9 +280,12 @@ async def test_operations_tell_their_bonuses(gm: GamHarness, client: AsyncClient
         (30, "media", [{"source": "streak", "amount": 10.0, "factor": 1.5}]),
         (20, "media", []),
     ]
+    # each bonus's multiplier on its own, for the journal's sum (« 20 XP x 1,5 (Bonus de série) »)
+    assert [o["boosts"] for o in mine] == [[{"source": "streak", "factor": 1.5, "campaign": None}], []]
     await login(client, "boss")
     ops = (await client.get("/api/v1/admin/gamification/operations", params={"value": "xp"})).json()["items"]
     assert ops[0]["bonuses"] == [{"source": "streak", "amount": 10.0, "factor": 1.5}]  # #258: its 1.5 too
+    assert ops[0]["boosts"] == [{"source": "streak", "factor": 1.5, "campaign": None}]
 
 
 async def test_rewards_follow_the_streak(gm: GamHarness) -> None:

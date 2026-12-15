@@ -2,13 +2,19 @@ import type { Translate } from "../../../i18n/hooks/useT";
 import type { Operation } from "./tuning";
 
 type Number = (value: number) => string;
+type CampaignName = (campaign: { key: string; names?: Record<string, string> }) => string;
 
 /**
  * Issue 261: how a rule reckoned a gain, as a sum — « 26 min × 1 XP/min × 1,5 (Streak bonus) = 39 XP »,
  * « 16 min × 1 XP / 3 min = 5 XP », « 5 XP » — and a limit that kept some back (« → 30 XP (limit) »). Time is
  * told in minutes, whether the rule counts seconds (``watched_s``) or minutes.
  */
-export function reckoning(row: Operation, t: Translate, number: Number): string | null {
+export function reckoning(
+  row: Operation,
+  t: Translate,
+  number: Number,
+  campaignName?: CampaignName,
+): string | null {
   const r = row.reckoning;
   if (!r) return null;
   const unit = t(`gamification:value.${row.value}`);
@@ -41,10 +47,20 @@ export function reckoning(row: Operation, t: Translate, number: Number): string 
   let text = terms.length > 1 ? `(${terms.join(" + ")})` : (terms[0] ?? amount(r.base));
   const bonus = Math.abs(r.multiplier - 1) > 0.001;
   if (bonus) {
-    // the bonus named when one alone made it (a streak), as the charts name it
-    const named = (row.bonuses ?? []).filter((b) => b.factor);
-    const by = named.length === 1 && named[0] ? ` (${t(`gamification:sources.${named[0].source}`)})` : "";
-    text = `${text} × ${number(r.multiplier)}${by}`;
+    // each bonus on its own — a boost bought, each campaign by its name, the streak, the pace: « × 2 (Noël)
+    // × 1,5 (Bonus de série) » — when together they make the whole multiplier; otherwise the multiplier alone
+    const each = (row.boosts ?? []).map((b) => ({
+      factor: b.factor,
+      name:
+        b.campaign && campaignName && Object.keys(b.campaign.names ?? {}).length
+          ? campaignName(b.campaign)
+          : t(`gamification:sources.${b.source}`),
+    }));
+    const product = each.reduce((p, b) => p * b.factor, 1);
+    text =
+      each.length && Math.abs(product - r.multiplier) < 0.01
+        ? `${text}${each.map((b) => ` × ${number(b.factor)} (${b.name})`).join("")}`
+        : `${text} × ${number(r.multiplier)}`;
   }
   const total = Math.floor(r.base * r.multiplier);
   // a fixed amount alone says itself; anything else, its result

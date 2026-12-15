@@ -18680,6 +18680,35 @@
         "title": "OpenIn",
         "type": "object"
       },
+      "OperationBoostOut": {
+        "description": "Each bonus of a gain on its own (a boost bought, a campaign, the streak, the pace) and its\nmultiplier, the campaign's names for a campaign's \u2014 \u00ab x 2 (No\u00ebl) x 1,5 (Bonus de s\u00e9rie) \u00bb.",
+        "properties": {
+          "campaign": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OperationCampaignOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "factor": {
+            "title": "Factor",
+            "type": "number"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "factor"
+        ],
+        "title": "OperationBoostOut",
+        "type": "object"
+      },
       "OperationCampaignOut": {
         "properties": {
           "key": {
@@ -18735,6 +18764,13 @@
               "$ref": "#/components/schemas/BonusOut"
             },
             "title": "Bonuses",
+            "type": "array"
+          },
+          "boosts": {
+            "items": {
+              "$ref": "#/components/schemas/OperationBoostOut"
+            },
+            "title": "Boosts",
             "type": "array"
           },
           "campaign": {

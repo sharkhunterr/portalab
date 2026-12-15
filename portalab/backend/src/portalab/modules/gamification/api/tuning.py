@@ -40,6 +40,7 @@ from portalab.modules.gamification.progression.sources import (
     PLAY_SOURCES,
     QUESTS,
     action_of,
+    boosts,
     factors,
     is_wheel,
     play_source,
@@ -927,6 +928,15 @@ class OperationCampaignOut(BaseModel):
     names: dict[str, str] = Field(default_factory=dict)
 
 
+class OperationBoostOut(BaseModel):
+    """Each bonus of a gain on its own (a boost bought, a campaign, the streak, the pace) and its
+    multiplier, the campaign's names for a campaign's — « x 2 (Noël) x 1,5 (Bonus de série) »."""
+
+    source: str  # streak, campaigns, pace, boost
+    factor: float
+    campaign: OperationCampaignOut | None = None
+
+
 class OperationOut(BaseModel):
     id: UUID
     occurred_at: datetime
@@ -951,6 +961,7 @@ class OperationOut(BaseModel):
     other: str | None = None
     # the bonuses on top of the action's own amount (streak, campaign, pace, boost), as on the charts
     bonuses: list[BonusOut] = Field(default_factory=list)
+    boosts: list[OperationBoostOut] = Field(default_factory=list)  # each bonus's multiplier on its own
 
 
 class OperationsOut(BaseModel):
@@ -1113,6 +1124,12 @@ async def _operations(
         labels = await _labels(session)
         campaigns = await _campaign_quests(module)
         labels |= {("quest", key): str(found["label"]) for key, found in campaigns.items()}
+        # a campaign's names, for its bonuses (« x 2 (Noël) »)
+        named = {
+            found["campaign"]["key"]: found["campaign"]
+            for found in campaigns.values()
+            if found.get("campaign")
+        }
         events = {
             key: event_type
             for key, event_type in (
@@ -1180,6 +1197,7 @@ async def _operations(
         )
         shares = split(t.source_kind, int(t.delta), int(t.base_amount or 0), t.modifiers or {}, action)
         multipliers = factors(t.modifiers or {})
+        boosted = boosts(t.modifiers or {})
         level = curve.level_for(max(0, after_it)) if t.value == "xp" else None
         before = curve.level_for(max(0, after_it - int(t.delta))) if t.value == "xp" else None
         items.append(
@@ -1231,6 +1249,16 @@ async def _operations(
                     )
                     for source, amount in shares.items()
                     if source != action and amount > 0
+                ],
+                boosts=[
+                    OperationBoostOut(
+                        source=source,
+                        factor=round(factor, 2),
+                        campaign=OperationCampaignOut.model_validate(named[campaign])
+                        if campaign and campaign in named
+                        else (OperationCampaignOut(key=campaign) if campaign else None),
+                    )
+                    for source, factor, campaign in boosted
                 ],
             )
         )

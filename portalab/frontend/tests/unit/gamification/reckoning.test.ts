@@ -32,6 +32,7 @@ function op(extra: Partial<Operation>): Operation {
     title: null,
     other: null,
     bonuses: [],
+    boosts: [],
     ...extra,
   } as Operation;
 }
@@ -61,9 +62,43 @@ describe("a gain's reckoning", () => {
   });
 
   it("tells a film's minutes, then its streak", () => {
-    const bonuses = [{ source: "streak", amount: 25, factor: 1.5 }];
-    expect(reckoning(op({ delta: 75, reckoning: film, bonuses }), t, number)).toBe(
+    const boosts = [{ source: "streak", factor: 1.5 }];
+    expect(reckoning(op({ delta: 75, reckoning: film, boosts }), t, number)).toBe(
       "50 min × 1 XP/min × 1,5 (Bonus de série) = 75 XP",
+    );
+  });
+
+  it("names each boost on its own: a boost bought, the campaign by its name, the streak", () => {
+    const christmas = { key: "christmas", names: { fr: "Noël", en: "Christmas" } };
+    const boosts = [
+      { source: "boost", factor: 2 },
+      { source: "campaigns", factor: 2, campaign: christmas },
+      { source: "streak", factor: 1.5 },
+    ];
+    const coins = { fixed: 5, base: 5, multiplier: 6, capped: false };
+    const name = (c: { key: string; names?: Record<string, string> }) => c.names?.fr ?? c.key;
+    const xc = t("gamification:value.coins");
+    expect(reckoning(op({ value: "coins", delta: 30, reckoning: coins, boosts }), t, number, name)).toBe(
+      `5 ${xc} × 2 (Boost d'XP) × 2 (Noël) × 1,5 (Bonus de série) = 30 ${xc}`,
+    );
+  });
+
+  it("calls a campaign it cannot name a campaign bonus", () => {
+    const boosts = [
+      { source: "campaigns", factor: 2, campaign: { key: "gone", names: {} } },
+      { source: "streak", factor: 1.5 },
+    ];
+    const coins = { fixed: 5, base: 5, multiplier: 3, capped: false };
+    const xc = t("gamification:value.coins");
+    expect(reckoning(op({ value: "coins", delta: 15, reckoning: coins, boosts }), t, number)).toBe(
+      `5 ${xc} × 2 (Bonus de campagne) × 1,5 (Bonus de série) = 15 ${xc}`,
+    );
+  });
+
+  it("keeps the multiplier whole when the boosts do not make it alone", () => {
+    const boosts = [{ source: "streak", factor: 1.5 }];
+    expect(reckoning(op({ delta: 100, reckoning: { ...film, multiplier: 2 }, boosts }), t, number)).toBe(
+      "50 min × 1 XP/min × 2 = 100 XP",
     );
   });
 

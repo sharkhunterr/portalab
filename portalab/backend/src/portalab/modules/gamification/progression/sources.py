@@ -112,6 +112,22 @@ def factors(modifiers: dict[str, Any]) -> dict[str, float]:
     return out
 
 
+def boosts(modifiers: dict[str, Any]) -> list[tuple[str, float, str | None]]:
+    """Each bonus of a movement on its own, in the order applied — a boost bought, each campaign (its
+    bonuses together: « x 3 · Noël »), the streak, the pace — as ``(source, factor, campaign key)``; the
+    rule's own multiplier stays with the action."""
+    out: dict[tuple[str, str | None], float] = {}
+    for m in (modifiers or {}).get("applied", []):
+        ref = str(m.get("source_ref", ""))
+        source = bonus_of(ref)
+        factor = float(m.get("factor", 1))
+        if not source or factor <= 0 or abs(factor - 1) < 1e-9:
+            continue
+        campaign = (ref.split(":")[1] or None) if source == "campaigns" and ref.count(":") else None
+        out[(source, campaign)] = out.get((source, campaign), 1.0) * factor
+    return [(source, factor, campaign) for (source, campaign), factor in out.items()]
+
+
 def split(row_kind: str, delta: int, base: int, modifiers: dict[str, Any], action: str) -> dict[str, float]:
     """One movement's amount by source: the action's own part, the bonuses in proportion to their boost —
     an action's, or (issue 226) a quest's, an achievement's or a level's reward boosted the same way."""

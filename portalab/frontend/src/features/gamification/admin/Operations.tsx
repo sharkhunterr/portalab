@@ -6,7 +6,7 @@ import { Icon } from "../../../design-system/components/Icon";
 import { FunctionalState } from "../../../design-system/state/FunctionalState";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
-import { CampaignBadge } from "../../campaigns/CampaignBadge";
+import { CampaignBadge, useCampaignName } from "../../campaigns/CampaignBadge";
 import type { LedgerValue } from "../api";
 import { SOURCES } from "../progression/GainSources";
 import { reckoning, workOf } from "./reckoning";
@@ -37,6 +37,7 @@ export function Operations({
   mine?: boolean;
 }) {
   const t = useT();
+  const campaignName = useCampaignName();
   const format = useFormat();
   const [value, setValue] = useState<LedgerValue | "">("");
   const [play, setPlay] = useState(""); // issue 160: one kind of play only
@@ -147,7 +148,7 @@ export function Operations({
               <tbody>
                 {lines.map((row) => {
                   const work = workOf(row, t);
-                  const reckoned = reckoning(row, t, format.number);
+                  const reckoned = reckoning(row, t, format.number, campaignName);
                   return (
                     <tr key={row.id}>
                       <th scope="row" className="gam-ops__when">
