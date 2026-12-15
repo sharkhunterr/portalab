@@ -1,5 +1,6 @@
 """Issue 549: TMDB's lists of films and series — the week's trending, the best known of all times (the most
-voted), the timeless (the best rated, a vote floor, 25 years old and more) and a season's (TMDB keywords)."""
+voted), the timeless (the best rated, a vote floor, 25 years old and more) and a season's (TMDB keywords);
+issue 629: the most popular on a streaming platform in a country (its watch providers)."""
 
 import asyncio
 from collections.abc import Mapping, Sequence
@@ -7,7 +8,7 @@ from datetime import UTC, date, datetime
 from typing import Any
 
 from portalab.capabilities.connector_sdk import ServiceHandle
-from portalab.capabilities.media import ChartEntry
+from portalab.capabilities.media import ChartEntry, streaming_theme
 
 # a season's TMDB keywords (``/search/keyword``)
 KEYWORDS = {"christmas": "207317", "halloween": "3335", "valentine": "160404", "summer": "13088"}
@@ -30,6 +31,14 @@ def query(kind: str, name: str, theme: str | None, today: date) -> tuple[str, di
             "sort_by": "vote_average.desc",
             "vote_count.gte": 3000 if media == "movie" else 800,
             released: f"{today.year - AGE}-12-31",
+        }
+    if name == "provider" and (platform := streaming_theme(theme)) is not None:
+        return f"/3/discover/{media}", {
+            "with_watch_providers": platform[0],
+            "watch_region": platform[1],
+            "with_watch_monetization_types": "flatrate",
+            "sort_by": "popularity.desc",
+            "vote_count.gte": 20 if media == "movie" else 5,
         }
     if name == "theme" and theme in KEYWORDS:
         return f"/3/discover/{media}", {

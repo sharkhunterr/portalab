@@ -8,8 +8,9 @@ order; then the others, leading to their sheet to ask for them. An audiobook is 
 only the library's audiobooks are told (the others are the books' to ask for)."""
 
 import asyncio
+import random
 import time
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from datetime import date
 from typing import Any
@@ -17,7 +18,7 @@ from uuid import UUID
 
 from sqlalchemy import func, select, tuple_
 
-from portalab.capabilities.media import CHART_NAMES, CHARTS, SEASONS, ChartEntry, unwrap
+from portalab.capabilities.media import CHART_NAMES, CHARTS, SEASONS, ChartEntry, streaming_theme, unwrap
 from portalab.capabilities.registry import CapabilityRegistry
 from portalab.core.db import Database
 from portalab.modules.media.library_match import made_by
@@ -46,6 +47,18 @@ def season(today: date) -> str | None:
     """The season's theme on that day, if any."""
     day = (today.month, today.day)
     return next((key for key, first, last in CALENDAR if first <= day <= last), None)
+
+
+def vary(placed: Sequence["Placed"], seed: str, seen: Collection[UUID], size: int) -> list["Placed"]:
+    """Issue 629: a rail drawn from the whole list, a little shuffled (its first titles still likelier first)
+    — the library's titles first as ever, then the others, what the member has seen last; ``seed``: the
+    same order within a visit, another a few hours later."""
+    rng = random.Random(seed)  # noqa: S311 — an order, not a secret
+    spread = max(4.0, len(placed) / 2)
+    ranked = [p for _, p in sorted(enumerate(placed), key=lambda p: p[0] + rng.uniform(0, spread))]
+    held = [p for p in ranked if p.object_id is not None and p.object_id not in seen]
+    again = [p for p in ranked if p.object_id is not None and p.object_id in seen]
+    return [*held, *(p for p in ranked if p.object_id is None), *again][:size]
 
 
 @dataclass(frozen=True, slots=True)
@@ -127,7 +140,12 @@ class Charts:
     ) -> list[Placed]:
         """One list of one kind, the library's titles first (``hidden`` left out — a profile's age rating);
         ``library_only``: none of the others (a profile with restrictions)."""
-        if name not in CHART_NAMES or kind not in KINDS or (name == "theme" and theme not in SEASONS):
+        if (
+            name not in CHART_NAMES
+            or kind not in KINDS
+            or (name == "theme" and theme not in SEASONS)
+            or (name == "provider" and streaming_theme(theme) is None)
+        ):
             return []
         ranked = "book" if kind == "audiobook" else kind
         placed: list[Placed] = []

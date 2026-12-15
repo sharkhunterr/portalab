@@ -9015,6 +9015,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/media/discover/rails": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Rails
+         * @description Issue 629: « Discover »'s rails made for me — what I follow (a person, a title's saga, a genre), the
+         *     sagas I started, a console's best games, the genre of the moment and what is popular here, and what to
+         *     see again — each only with enough titles I have not seen yet; others a few hours later.
+         */
+        get: operations["my_rails_api_v1_me_media_discover_rails_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/media/feed": {
         parameters: {
             query?: never;
@@ -10897,7 +10919,8 @@ export interface paths {
         };
         /**
          * Charts
-         * @description Issue 549: the season's theme today and the kinds of works « Discover » can rank.
+         * @description Issue 549: the season's theme today and the kinds of works « Discover » can rank — issue 629: and the
+         *     streaming platforms told now, a few of them in turn (where TMDB ranks films and series).
          */
         get: operations["charts_api_v1_media_charts_get"];
         put?: never;
@@ -10918,7 +10941,9 @@ export interface paths {
         /**
          * Chart
          * @description Issue 549: one list — of one kind, or of every kind in turn (``all``); ``theme`` (``theme`` only): a
-         *     season's, else today's. Issue 620: ``limit`` up to the whole list (« See all »).
+         *     season's, else today's. Issue 620: ``limit`` up to the whole list (« See all »). Issue 629: ``provider``
+         *     a streaming platform's in a country (``theme`` « netflix:FR »); a rail (not the whole list, not a
+         *     ranking) drawn from the whole list, a little shuffled, what I saw last.
          */
         get: operations["chart_api_v1_media_charts__name__get"];
         put?: never;
@@ -16584,8 +16609,15 @@ export interface components {
         };
         /** ChartsOut */
         ChartsOut: {
+            /** Country */
+            country?: string | null;
             /** Kinds */
             kinds: string[];
+            /**
+             * Platforms
+             * @default []
+             */
+            platforms: string[];
             /** Season */
             season: string | null;
         };
@@ -22528,6 +22560,29 @@ export interface components {
             title: string;
             /** Year */
             year?: number | null;
+        };
+        /**
+         * RailOut
+         * @description Issue 629: a rail made for the member — ``type``: person, title (a followed title's saga), genre (a
+         *     followed one), saga (started), platform (a console), hot (the genre of the moment here, ``name`` one of
+         *     « Discover »'s genres), server (popular here), rewatch; ``slot``: top, middle or bottom of the page.
+         */
+        RailOut: {
+            /** Items */
+            items: components["schemas"]["TasteCard"][];
+            /** Key */
+            key: string;
+            /** Name */
+            name?: string | null;
+            /** Slot */
+            slot: string;
+            /** Type */
+            type: string;
+        };
+        /** RailsOut */
+        RailsOut: {
+            /** Items */
+            items: components["schemas"]["RailOut"][];
         };
         /**
          * RatingPolicyOut
@@ -43120,6 +43175,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MediaContinueOut"][];
+                };
+            };
+        };
+    };
+    my_rails_api_v1_me_media_discover_rails_get: {
+        parameters: {
+            query?: {
+                kind?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RailsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

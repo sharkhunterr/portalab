@@ -93,6 +93,7 @@ from portalab.modules.media.catalog import CatalogPort, CatalogQuery
 from portalab.modules.media.cleanup import CleanupService
 from portalab.modules.media.databases import DatabaseTitles
 from portalab.modules.media.discovery.charts import Charts
+from portalab.modules.media.discovery.rails import Rails
 from portalab.modules.media.discovery.shelves import Discovery
 from portalab.modules.media.events import register_event_types
 from portalab.modules.media.extras import MediaExtrasService
@@ -356,6 +357,7 @@ class MediaModule:
         # issue 168: the homelab's radio (SUB/WAVE); 184: free requests each day, then credits
         self.radio = RadioService(capabilities, database, lambda: self.config, clock=clock, events=events)
         self.requestable = RequestableCatalog(database, capabilities)  # #4: what one can ask for (Seerr)
+        self.rails = Rails(database, self.taste, clock=clock)  # issue 629: « Discover »'s rails made for me
         self.charts = Charts(database, capabilities)  # issue 549: trending, popular, timeless, the season's
         self.moderation = RequestModeration(self.requests)  # #4: administrators approve or decline
         self.ai_tools = MediaAiTools(  # issue 171: offered to the assistant, with a title's journey

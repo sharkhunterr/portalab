@@ -12,6 +12,7 @@ import asyncio
 import math
 import random
 import secrets
+import time
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
@@ -73,6 +74,7 @@ REASON_BIAS = {
 # the traits two recommendations in a row should not share (never ten films of one director)
 STRONG = ("saga", "franchise", "director", "creator", "author")
 POOL = 400
+KNOWN_KEPT = 120.0  # seconds a member's known works are kept for « Discover »'s lists
 # what crosses the media, and how much of it: a saga, an author or a genre loved in films for a book
 CROSS = ("saga", "franchise", "author", "genre", "keyword")
 CROSSING = 0.35
@@ -91,6 +93,7 @@ class Taste:
     families: set[str]
     interests: list[str] = field(default_factory=list)
     use_history: bool = True
+    last: dict[UUID, datetime] = field(default_factory=dict)  # when each work was last seen, read or played
 
     @property
     def empty(self) -> bool:
@@ -146,6 +149,7 @@ class TasteService:
         self._index: Index | None = None
         self._signature: tuple[Any, ...] | None = None
         self._lock = asyncio.Lock()
+        self._known: dict[UUID, tuple[float, frozenset[UUID]]] = {}
 
     # --- the library's traits ---------------------------------------------------------------------------
     async def index(self) -> Index:
@@ -215,6 +219,7 @@ class TasteService:
             if work is None:
                 return None
             now = utc_now(self.clock)
+            self._known.pop(user, None)
             await session.execute(
                 insert(TasteVerdict)
                 .values(user_id=user, object_id=work, verdict=verdict, updated_at=now)
@@ -228,12 +233,14 @@ class TasteService:
         async with self.database.session() as session, session.begin():
             work = await self._work_of(session, object_id)
             if work is not None:
+                self._known.pop(user, None)
                 await session.execute(
                     delete(TasteVerdict).where(TasteVerdict.user_id == user, TasteVerdict.object_id == work)
                 )
 
     async def clear(self, user: UUID) -> int:
         async with self.database.session() as session, session.begin():
+            self._known.pop(user, None)
             result = await session.execute(delete(TasteVerdict).where(TasteVerdict.user_id == user))
         return int(getattr(result, "rowcount", 0) or 0)
 
@@ -423,7 +430,20 @@ class TasteService:
             families=eligible,
             interests=interests,
             use_history=use_history,
+            last=dict(last),
         )
+
+    async def known(self, user: UUID) -> frozenset[UUID]:
+        """Issue 629: the works a member saw, read, played or judged — kept two minutes (« Discover »'s lists
+        ask it each)."""
+        kept = self._known.get(user)
+        if kept is not None and time.monotonic() < kept[0]:
+            return kept[1]
+        found = frozenset((await self.taste(user)).known)
+        if len(self._known) > 500:
+            self._known.clear()
+        self._known[user] = (time.monotonic() + KNOWN_KEPT, found)
+        return found
 
     # --- recommendations --------------------------------------------------------------------------------
     @staticmethod

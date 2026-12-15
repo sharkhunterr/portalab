@@ -19,7 +19,7 @@ import "./charts.css";
  * open a sheet: a book or a game asked of the team in one gesture, a film or a series on its page.
  */
 
-export type ChartName = "trending" | "popular" | "timeless" | "theme";
+export type ChartName = "trending" | "popular" | "timeless" | "theme" | "provider";
 export type ChartKind = "all" | "movie" | "series" | "book" | "audiobook" | "game";
 export const CHART_KINDS: ChartKind[] = ["all", "movie", "series", "book", "audiobook", "game"];
 
@@ -36,6 +36,9 @@ export interface ChartItem {
 interface Charts {
   season: string | null;
   kinds: string[];
+  /** issue 629: the streaming platforms told now (« netflix »), their lists' theme « netflix:FR » */
+  platforms?: string[];
+  country?: string | null;
 }
 
 /** The season's theme today and the kinds a database ranks. */
@@ -48,15 +51,18 @@ export function useCharts() {
 }
 
 /** One list of one kind (or of every kind in turn) — kept ten minutes, the server keeping it hours; ``limit``:
- * more of it than a rail shows (« See all »). */
-export function useChart(name: ChartName, kind: ChartKind, limit?: number) {
+ * more of it than a rail shows (« See all »); ``theme``: a streaming platform's (« netflix:FR », issue 629). */
+export function useChart(name: ChartName, kind: ChartKind, limit?: number, theme?: string) {
   return useQuery({
-    queryKey: ["media", "charts", name, kind, limit ?? "rail"],
+    queryKey: ["media", "charts", name, kind, limit ?? "rail", theme ?? ""],
     staleTime: 10 * 60_000,
     queryFn: async () =>
       ((
         await api.GET("/api/v1/media/charts/{name}", {
-          params: { path: { name }, query: limit ? { kind, limit } : { kind } },
+          params: {
+            path: { name },
+            query: { kind, ...(limit ? { limit } : {}), ...(theme ? { theme } : {}) },
+          },
         })
       ).data?.items ?? []) as ChartItem[],
   });
@@ -99,17 +105,19 @@ export function ChartRail({
   kind,
   title,
   hint,
+  theme,
   ranked = false,
 }: {
   name: ChartName;
   kind: ChartKind;
   title: string;
   hint?: string | undefined;
+  theme?: string | undefined;
   ranked?: boolean;
 }) {
   const t = useT();
   const navigate = useNavigate();
-  const chart = useChart(name, kind);
+  const chart = useChart(name, kind, undefined, theme);
   const items = chart.data ?? [];
   if (!chart.isPending && !items.length) return null;
   const whole = name in CHART_PAGES;

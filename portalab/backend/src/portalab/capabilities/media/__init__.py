@@ -1206,9 +1206,33 @@ class GameDatabase(Protocol):
 
 
 # issue 549: the lists a database ranks works in — this week's talk, the best known of all times, the
-# classics, and a season's theme (``christmas``, ``halloween``, ``valentine``, ``summer``)
-CHART_NAMES = ("trending", "popular", "timeless", "theme")
+# classics, and a season's theme (``christmas``, ``halloween``, ``valentine``, ``summer``); issue 629: what is
+# popular on a streaming platform (``provider``, its theme ``<platform>:<country>``, « netflix:FR »)
+CHART_NAMES = ("trending", "popular", "timeless", "theme", "provider")
 SEASONS = ("christmas", "halloween", "valentine", "summer")
+# issue 629: the streaming platforms « Discover » tells the popular titles of, by their TMDB watch provider id
+STREAMING_PLATFORMS = {
+    "netflix": "8",
+    "prime": "119",
+    "disney": "337",
+    "canal": "381",
+    "apple": "350",
+    "paramount": "531",
+    "max": "1899",
+}
+
+
+def streaming_theme(theme: str | None) -> tuple[str, str] | None:
+    """Issue 629: a ``provider`` list's theme read — its platform's TMDB id and its country (« FR »)."""
+    platform, _, country = (theme or "").partition(":")
+    if (
+        platform not in STREAMING_PLATFORMS
+        or len(country) != 2
+        or not country.isascii()
+        or not country.isupper()
+    ):
+        return None
+    return STREAMING_PLATFORMS[platform], country
 
 
 @dataclass(frozen=True, slots=True)
@@ -1230,7 +1254,8 @@ class ChartEntry:
 @runtime_checkable
 class ChartsProvider(Protocol):
     """Issue 549 — a database's ranked lists. ``kinds``: the kinds of works it ranks; ``chart``: one list of
-    one kind (``name`` in ``CHART_NAMES``; ``theme`` one of ``SEASONS`` for ``theme``), the first first —
+    one kind (``name`` in ``CHART_NAMES``; ``theme`` one of ``SEASONS`` for ``theme``, a platform of
+    ``STREAMING_PLATFORMS`` and a country for ``provider``), the first first —
     empty for a list or a theme it does not tell."""
 
     def kinds(self) -> Sequence[str]: ...

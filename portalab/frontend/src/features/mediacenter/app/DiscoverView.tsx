@@ -1,11 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { type PointerEvent as ReactPointerEvent, useRef, useState } from "react";
+import { type ReactNode, type PointerEvent as ReactPointerEvent, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { api } from "../../../api/client";
 import { Icon } from "../../../design-system/components/Icon";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
-import { imageUrl, type MediaCard, useShelf } from "../../media/api";
+import { imageUrl, type MediaCard } from "../../media/api";
 import {
   type TasteCard,
   useDiscoveries,
@@ -20,13 +20,18 @@ import { CHART_KINDS, type ChartKind, ChartRail, kindLabel, SeasonHero, useChart
 import { GenreTiles } from "./genres";
 import { AppTop } from "./home";
 import { MediaTabs } from "./mediaTabs";
+import { DiscoverRails, useDiscoverRails } from "./rails";
 import { Chips, useApp } from "./ui";
 
 /**
  * « Discover » in the phone app (issue 548, issue 549): the kinds as chips; the season's banner (Christmas films at
  * Christmas…); what is trending this week, popular of all times and timeless — the databases' lists, the library's
  * titles first —; then what is for me and why, a deck of titles to judge with a thumb (it teaches the
- * recommendations), off my beaten track, what is watched most here, my « later » list, and the genres as tiles.
+ * recommendations), off my beaten track, my « later » list, and the genres as tiles.
+ *
+ * Issue 629: not the same page on every visit — the lists' rails shuffled a little (what I saw last), popular and
+ * timeless in turn, two streaming platforms' lists, and the rails made for me (what I follow, the sagas I started,
+ * a console's best games, the genre of the moment, popular here, what to see again).
  */
 export function DiscoverView({ scrolled }: { scrolled: boolean }) {
   const t = useT();
@@ -40,7 +45,12 @@ export function DiscoverView({ scrolled }: { scrolled: boolean }) {
   const recs = mine((useRecommendations(undefined, 20).data ?? []) as unknown as MediaCard[]);
   const detours = mine((useDiscoveries(14).data ?? []) as unknown as MediaCard[]);
   const later = mine((useTasteList("later").data ?? []) as unknown as MediaCard[]);
-  const here = mine((useShelf("trending").data?.items ?? []) as MediaCard[]);
+  const rails = useDiscoverRails(kind).data ?? [];
+  // the streaming platforms of the moment (films and series only)
+  const streamed = kind === "all" || kind === "movie" || kind === "series";
+  const platforms = streamed && charts?.country ? (charts.platforms ?? []) : [];
+  // popular and timeless in turn, every four hours
+  const [turn] = useState(() => Math.floor(Date.now() / (4 * 3_600_000)) % 2 === 1);
   const choose = (card: MediaCard, el: HTMLElement) => open(card, el);
   const row = (title: string, cards: MediaCard[], reasons = false) =>
     cards.length ? (
@@ -53,6 +63,22 @@ export function DiscoverView({ scrolled }: { scrolled: boolean }) {
         ))}
       </Track>
     ) : null;
+  const popular: ReactNode = (
+    <ChartRail
+      name="popular"
+      kind={kind}
+      title={t("media:center.discover.chart.popular")}
+      hint={t("media:center.discover.chart.popularHint")}
+    />
+  );
+  const timeless: ReactNode = (
+    <ChartRail
+      name="timeless"
+      kind={kind}
+      title={t("media:center.discover.chart.timeless")}
+      hint={t("media:center.discover.chart.timelessHint")}
+    />
+  );
   return (
     <>
       <AppTop scrolled={scrolled} title={t("media:center.dock.media")}>
@@ -77,26 +103,44 @@ export function DiscoverView({ scrolled }: { scrolled: boolean }) {
           title={t("media:center.discover.chart.trending")}
           hint={t("media:center.discover.chart.trendingHint")}
         />
-        <ChartRail
-          name="popular"
-          kind={kind}
-          title={t("media:center.discover.chart.popular")}
-          hint={t("media:center.discover.chart.popularHint")}
-        />
-        <ChartRail
-          name="timeless"
-          kind={kind}
-          title={t("media:center.discover.chart.timeless")}
-          hint={t("media:center.discover.chart.timelessHint")}
-        />
         {row(t("media:center.row.recommended"), recs, true)}
+        <DiscoverRails rails={rails} slot="top" kind={kind} />
+        {turn ? timeless : popular}
         {kind === "all" ? <Deck /> : null}
+        {platforms[0] ? <Platform platform={platforms[0]} country={charts?.country} kind={kind} /> : null}
+        <DiscoverRails rails={rails} slot="middle" kind={kind} />
         {row(t("media:center.discover.detours"), detours, true)}
-        {row(t("media:center.discover.here"), here)}
+        {platforms[1] ? <Platform platform={platforms[1]} country={charts?.country} kind={kind} /> : null}
+        {turn ? popular : timeless}
         {row(t("media:center.discover.later"), later)}
+        <DiscoverRails rails={rails} slot="bottom" kind={kind} />
         <Genres kind={kind} />
       </main>
     </>
+  );
+}
+
+/** Issue 629: what is popular on a streaming platform now, in the portal's country. */
+function Platform({
+  platform,
+  country,
+  kind,
+}: {
+  platform: string;
+  country: string | null | undefined;
+  kind: ChartKind;
+}) {
+  const t = useT();
+  if (!country) return null;
+  const name = t(`media:center.discover.platform.${platform}`);
+  return (
+    <ChartRail
+      name="provider"
+      kind={kind}
+      theme={`${platform}:${country}`}
+      title={t("media:center.discover.chart.provider", { platform: name })}
+      hint={t("media:center.discover.chart.providerHint")}
+    />
   );
 }
 

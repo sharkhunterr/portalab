@@ -51,7 +51,18 @@ const LISTS: Record<string, Record<string, unknown>[]> = {
   timeless: [
     { kind: "game", title: "Super Metroid", year: 1994, creators: [], poster: null, card: card("m", "Super Metroid", "game"), route: null },
   ],
+  provider: [
+    { kind: "series", title: "Lupin", year: 2021, creators: [], poster: null, card: card("l", "Lupin", "series"), route: null },
+  ],
 }; // biome-ignore format: test data
+// issue 629: the rails made for me
+const RAILS = [
+  { key: "person:christopher nolan", type: "person", name: "Christopher Nolan", slot: "top", items: [card("t", "Tenet")] },
+  { key: "hot:scifi", type: "hot", name: "scifi", slot: "middle", items: [card("d", "Dune")] },
+  { key: "server", type: "server", name: null, slot: "middle", items: [card("o", "Oppenheimer")] },
+  { key: "rewatch", type: "rewatch", name: null, slot: "bottom", items: [card("p", "Le Prestige")] },
+  { key: "saga:empty", type: "saga", name: "Rien", slot: "top", items: [] },
+]; // biome-ignore format: test data
 
 function serve() {
   const asked: URL[] = [];
@@ -64,7 +75,16 @@ function serve() {
       return json(201, { id: "r1", title: "Dune", state: "pending" });
     }
     if (url.pathname === "/api/v1/media/charts")
-      return json(200, { season: "christmas", kinds: ["movie", "series", "book", "game"] });
+      return json(200, {
+        season: "christmas",
+        kinds: ["movie", "series", "book", "game"],
+        platforms: ["netflix", "canal"],
+        country: "FR",
+      });
+    if (url.pathname === "/api/v1/me/media/discover/rails")
+      return json(200, {
+        items: RAILS.filter((r) => url.searchParams.get("kind") === "all" || r.key !== "hot:scifi"),
+      });
     const list = url.pathname.match(/^\/api\/v1\/media\/charts\/(\w+)$/)?.[1];
     if (list) {
       const kind = url.searchParams.get("kind") ?? "all";
@@ -201,6 +221,42 @@ describe("issue 620 — discover's genres", () => {
     expect(within(genres).getByRole("button", { name: "Platformer, 2,666 titles" })).toBeTruthy();
     fireEvent.click(comedy);
     expect(screen.getByTestId("where").textContent).toBe("/app/library?genre=comedy");
+  });
+
+  it("adds the rails made for me and two streaming platforms' lists, in the portal's country", async () => {
+    const { asked } = serve();
+    mount();
+    const nolan = await screen.findByRole("region", { name: "Because you follow Christopher Nolan" });
+    expect(within(nolan).getByText("Tenet")).toBeTruthy();
+    expect(await screen.findByRole("region", { name: "Popular on the server" })).toBeTruthy();
+    expect(await screen.findByRole("region", { name: "Worth another look" })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Continue Rien" })).toBeNull(); // an empty rail is not shown
+    const netflix = await screen.findByRole("region", { name: "Popular on Netflix" });
+    expect(await within(netflix).findByText("Lupin")).toBeTruthy();
+    expect(await screen.findByRole("region", { name: "Popular on Canal+" })).toBeTruthy();
+    expect(
+      asked.some(
+        (u) => u.pathname === "/api/v1/media/charts/provider" && u.searchParams.get("theme") === "netflix:FR",
+      ),
+    ).toBe(true);
+    // the genre of the moment leads to the whole of it in the library
+    const hot = await screen.findByRole("region", { name: "Genre of the moment: Science fiction" });
+    fireEvent.click(within(hot).getByRole("button", { name: /See all/ }));
+    expect(screen.getByTestId("where").textContent).toBe("/app/library?genre=scifi");
+  });
+
+  it("tells no streaming platform for books, and my rails of that kind", async () => {
+    const { asked } = serve();
+    mount("/app/discover?kind=book");
+    await screen.findByRole("button", { name: "Books" });
+    await screen.findByRole("region", { name: "Popular on the server" });
+    expect(screen.queryByRole("region", { name: /Popular on Netflix/ })).toBeNull();
+    expect(asked.some((u) => u.pathname === "/api/v1/media/charts/provider")).toBe(false);
+    expect(
+      asked.some(
+        (u) => u.pathname === "/api/v1/me/media/discover/rails" && u.searchParams.get("kind") === "book",
+      ),
+    ).toBe(true);
   });
 
   it("asks the genres of the kind chosen and keeps it for the library", async () => {

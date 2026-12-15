@@ -5420,11 +5420,30 @@
       },
       "ChartsOut": {
         "properties": {
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
           "kinds": {
             "items": {
               "type": "string"
             },
             "title": "Kinds",
+            "type": "array"
+          },
+          "platforms": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Platforms",
             "type": "array"
           },
           "season": {
@@ -22016,6 +22035,65 @@
           "title"
         ],
         "title": "RadioTrackOut",
+        "type": "object"
+      },
+      "RailOut": {
+        "description": "Issue 629: a rail made for the member \u2014 ``type``: person, title (a followed title's saga), genre (a\nfollowed one), saga (started), platform (a console), hot (the genre of the moment here, ``name`` one of\n\u00ab Discover \u00bb's genres), server (popular here), rewatch; ``slot``: top, middle or bottom of the page.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TasteCard"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "slot": {
+            "title": "Slot",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "type",
+          "slot",
+          "items"
+        ],
+        "title": "RailOut",
+        "type": "object"
+      },
+      "RailsOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RailOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "RailsOut",
         "type": "object"
       },
       "RatingPolicyOut": {
@@ -56742,6 +56820,51 @@
         ]
       }
     },
+    "/api/v1/me/media/discover/rails": {
+      "get": {
+        "description": "Issue 629: \u00ab Discover \u00bb's rails made for me \u2014 what I follow (a person, a title's saga, a genre), the\nsagas I started, a console's best games, the genre of the moment and what is popular here, and what to\nsee again \u2014 each only with enough titles I have not seen yet; others a few hours later.",
+        "operationId": "my_rails_api_v1_me_media_discover_rails_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "pattern": "^(all|movie|series|book|audiobook|game)$",
+              "title": "Kind",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RailsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "My Rails",
+        "tags": [
+          "media"
+        ]
+      }
+    },
     "/api/v1/me/media/feed": {
       "get": {
         "description": "\u00ab Mon fil \u00bb: what the library brought lately for what I follow (each with why), what is coming from\nthe people I follow, and when I last read it.",
@@ -61440,7 +61563,7 @@
     },
     "/api/v1/media/charts": {
       "get": {
-        "description": "Issue 549: the season's theme today and the kinds of works \u00ab Discover \u00bb can rank.",
+        "description": "Issue 549: the season's theme today and the kinds of works \u00ab Discover \u00bb can rank \u2014 issue 629: and the\nstreaming platforms told now, a few of them in turn (where TMDB ranks films and series).",
         "operationId": "charts_api_v1_media_charts_get",
         "responses": {
           "200": {
@@ -61462,7 +61585,7 @@
     },
     "/api/v1/media/charts/{name}": {
       "get": {
-        "description": "Issue 549: one list \u2014 of one kind, or of every kind in turn (``all``); ``theme`` (``theme`` only): a\nseason's, else today's. Issue 620: ``limit`` up to the whole list (\u00ab See all \u00bb).",
+        "description": "Issue 549: one list \u2014 of one kind, or of every kind in turn (``all``); ``theme`` (``theme`` only): a\nseason's, else today's. Issue 620: ``limit`` up to the whole list (\u00ab See all \u00bb). Issue 629: ``provider``\na streaming platform's in a country (``theme`` \u00ab netflix:FR \u00bb); a rail (not the whole list, not a\nranking) drawn from the whole list, a little shuffled, what I saw last.",
         "operationId": "chart_api_v1_media_charts__name__get",
         "parameters": [
           {
@@ -61470,7 +61593,7 @@
             "name": "name",
             "required": true,
             "schema": {
-              "pattern": "^(trending|popular|timeless|theme)$",
+              "pattern": "^(trending|popular|timeless|theme|provider)$",
               "title": "Name",
               "type": "string"
             }
@@ -61493,7 +61616,8 @@
             "schema": {
               "anyOf": [
                 {
-                  "pattern": "^(christmas|halloween|valentine|summer)$",
+                  "maxLength": 16,
+                  "pattern": "^(christmas|halloween|valentine|summer|[a-z]{2,12}:[A-Z]{2})$",
                   "type": "string"
                 },
                 {
