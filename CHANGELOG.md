@@ -3,6 +3,21 @@
 All notable changes to Portalab. The release pages (GitLab, GitHub) show the curated notes of
 [GITHUB_RELEASES.md](GITHUB_RELEASES.md); this file is generated from the commits by `npm run release`.
 
+## [1.24.0](https://github.com/sharkhunterr/portalab/compare/v1.23.0...v1.24.0) (2026-12-15)
+
+
+### Features
+
+* **media:** a film or series outside the library is kept by the metadata cache ([e834a4b](https://github.com/sharkhunterr/portalab/commit/e834a4bdc0ddaa61ac6d6c9e12fae5fe8e88752e))
+* **media:** number each title in its series, saga or franchise; keep the services' collection answers ([f9d6f4e](https://github.com/sharkhunterr/portalab/commit/f9d6f4ec77dec62a75925d554063561eb9cae01a))
+* **media:** tell the portal's book and audiobook sittings to Grimmory as reading sessions ([331916d](https://github.com/sharkhunterr/portalab/commit/331916d46aaa97f24f01d8423b6f98e2fcd5deed))
+* **media:** the administrator chooses how the metadata services' answers are kept ([aa71e1b](https://github.com/sharkhunterr/portalab/commit/aa71e1b6d3a75c5f1faf75b4fd87d469cced1501))
+
+
+### Bug Fixes
+
+* **media:** a book whose description in Grimmory is a placeholder (« NONE ») has no summary ([05157ec](https://github.com/sharkhunterr/portalab/commit/05157ec8d73b240c12b08911b6b472a903a42f4b))
+
 ## [1.23.0](https://github.com/sharkhunterr/portalab/compare/v1.22.1...v1.23.0) (2026-12-14)
 
 
