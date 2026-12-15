@@ -1,5 +1,5 @@
-import type { CSSProperties, ReactNode } from "react";
-import { useNavigate } from "react-router";
+import { type CSSProperties, lazy, type ReactNode, Suspense } from "react";
+import { Navigate, useNavigate, useParams } from "react-router";
 import { Avatar } from "../../../design-system/components/Avatar";
 import { Icon } from "../../../design-system/components/Icon";
 import { useFormat } from "../../../i18n/format/useFormat";
@@ -16,13 +16,21 @@ import {
   useScreenTime,
 } from "../../household/api";
 import { Empty, Ghosts, Group, Item, Screen, Section, useAgo } from "./kit";
+import { useStayInside } from "./stayInside";
 import "./community.css";
+import "./settings.css";
+import "./household.css";
+
+const HouseholdPage = lazy(() => import("../../household/HouseholdPage"));
+const PAGES = ["overview", "profiles", "schedule", "requests"] as const;
+type Page = (typeof PAGES)[number];
 
 /**
  * My household in the phone app (issue 548): who shares the account, each face ringed in their colour, the
  * one here marked (a tap on another opens the profile picker, its PIN pad if need be); my screen time today as a
- * ring; for the account's holder, the family's week and the access requests waiting, answered right here. The
- * profiles' settings and the screen-time planner stay in the portal, one tap away.
+ * ring; for the account's holder, the family's week and the access requests waiting, answered right here. Every
+ * page of « My household » opens inside the app (issue 633): the family's dashboard, the profiles and their
+ * settings, the screen-time calendar and the requests — the portal's own options, dressed as the app.
  */
 export function HouseholdView({ scrolled }: { scrolled: boolean }) {
   const t = useT();
@@ -34,6 +42,7 @@ export function HouseholdView({ scrolled }: { scrolled: boolean }) {
   const requests = useAccessRequests(manage);
   const pending = (requests.data ?? []).filter((r) => r.status === "pending");
   const active = data?.me ?? me?.id ?? null;
+  const mine = data?.members.find((m) => m.id === active);
 
   return (
     <Screen title={t("household:page.title")} scrolled={scrolled} back="/app/me" className="mc-house">
@@ -74,20 +83,76 @@ export function HouseholdView({ scrolled }: { scrolled: boolean }) {
           {manage ? <FamilyWeek members={data.members} /> : null}
           <Group>
             <Item
-              icon="users"
-              title={t("household:picker.manage")}
-              external
-              onClick={() => navigate("/household/profiles")}
+              icon="dashboard"
+              title={t("household:page.overviewTitle")}
+              subtitle={t(
+                data.economy === "dispatch"
+                  ? "household:page.overviewSubtitleOwn"
+                  : "household:page.overviewSubtitle",
+              )}
+              onClick={() => navigate("/app/household/overview")}
             />
-            <Item
-              icon="calendar-week"
-              title={t("household:planner.title")}
-              external
-              onClick={() => navigate("/household/schedule")}
-            />
+            {manage ? (
+              <Item
+                icon="users"
+                title={t("household:page.profilesTitle")}
+                subtitle={t("household:page.count", {
+                  count: data.members.filter((m) => m.kind !== "owner").length,
+                  max: data.max_profiles,
+                })}
+                onClick={() => navigate("/app/household/profiles")}
+              />
+            ) : null}
+            {manage || mine?.restrictions ? (
+              <Item
+                icon="calendar-week"
+                title={t(manage ? "household:page.scheduleTitle" : "household:page.scheduleMineTitle")}
+                subtitle={t(
+                  manage ? "household:page.scheduleSubtitle" : "household:page.scheduleMineSubtitle",
+                )}
+                onClick={() => navigate("/app/household/schedule")}
+              />
+            ) : null}
+            {manage ? (
+              <Item
+                icon="key"
+                title={t("household:page.requestsTitle")}
+                subtitle={t("household:page.requestsSubtitle")}
+                meta={pending.length ? String(pending.length) : undefined}
+                unread={pending.length > 0}
+                onClick={() => navigate("/app/household/requests")}
+              />
+            ) : null}
           </Group>
         </>
       )}
+    </Screen>
+  );
+}
+
+/**
+ * One page of « My household » inside the app (issue 633): the portal's page — the same options, the same
+ * dialogs — under the app's title and back, dressed as the app; a link in it stays in the app.
+ */
+export function HouseholdPageScreen({ scrolled }: { scrolled: boolean }) {
+  const t = useT();
+  const stayInside = useStayInside();
+  const view = useParams()["view"] as Page;
+  const household = useHousehold().data;
+  if (!PAGES.includes(view)) return <Navigate to="/app/household" replace />;
+  const heading = view === "schedule" && household && !household.can_manage ? "scheduleMine" : view;
+  return (
+    <Screen
+      title={t(`household:page.${heading}Title`)}
+      scrolled={scrolled}
+      back="/app/household"
+      className="mc-portal mc-house-page"
+    >
+      <div className="mc-portal__page" onClickCapture={stayInside}>
+        <Suspense fallback={<Ghosts count={4} />}>
+          <HouseholdPage view={view} />
+        </Suspense>
+      </div>
     </Screen>
   );
 }

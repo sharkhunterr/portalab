@@ -1,0 +1,146 @@
+/* --- « My household »'s pages inside the phone app (issue 633) ------------------------------------------------
+   The portal's pages (the family's dashboard, the profiles, the screen-time calendar, the requests) under the
+   app's title: the same options, on the app's dark stage, its glass cards and its rounded corners. */
+
+/* the page's title is the screen's; its buttons (add a profile, switch) stay, as a row of the app's pills */
+.mc-house-page .mc-portal__page .ds-page-header {
+  position: static;
+  inline-size: auto;
+  block-size: auto;
+  overflow: visible;
+  clip-path: none;
+  white-space: normal;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.mc-house-page .ds-page-header__art,
+.mc-house-page .ds-page-header__title {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.mc-house-page .ds-page-header__body {
+  display: grid;
+  gap: 0.75rem;
+}
+.mc-house-page .ds-page-header__context {
+  margin: 0;
+  color: var(--mc-muted);
+  font-size: 0.9rem;
+}
+.mc-house-page .ds-page-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.mc-house-page .mc-portal__page .ds-button {
+  min-block-size: 2.5rem;
+  border-radius: 999px;
+}
+
+/* every card a glass group, as the app's own sections */
+.mc-house-page
+:is(
+  .household-member,
+  .household-wallet,
+  .household-economy,
+  .household-request,
+  .family-card,
+  .schedule-count,
+  .household-advice,
+  .household-note
+) {
+  border-color: var(--mc-line);
+  border-radius: var(--mc-radius);
+  background: var(--mc-glass);
+  box-shadow: none;
+}
+.mc-house-page .household-member {
+  border-top: 3px solid var(--profile-color);
+}
+.mc-house-page :is(.household-members, .family__members) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.mc-house-page .household-member__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* the screen-time calendar: the app's glass, its hours tall enough for a finger */
+.mc-house-page .schedule__layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+.mc-house-page .screen-cal__frame {
+  border-color: var(--mc-line);
+  border-radius: var(--mc-radius);
+  background: color-mix(in oklab, white 4%, var(--mc-stage));
+}
+.mc-house-page .screen-cal__scroll {
+  max-block-size: min(36rem, 58dvh);
+}
+/* the bar that saves the calendar rides above the app's dock */
+.mc-house-page .schedule__save {
+  inset-block-end: calc(5.25rem + env(safe-area-inset-bottom));
+  border-radius: var(--mc-radius);
+  background: color-mix(in oklab, white 10%, var(--mc-stage));
+}
+
+/* --- the portal's dialogs opened from the app (the profile's settings, its PIN, its activity) ------------------
+   The app sits above the portal's layers: its dialogs come over it, as the app's sheets rising from the bottom,
+   in its colours whatever the member's theme. */
+body:has(.mc[data-variant="app"]) :is(.ds-overlay, .ds-dialog, .ds-drawer) {
+  z-index: 1000;
+}
+body:has(.mc[data-variant="app"]) :is(.ds-menu, .ds-popover, .ds-tooltip) {
+  z-index: 1002;
+}
+body:has(.mc[data-variant="app"]) .ds-overlay {
+  background: color-mix(in oklab, black 62%, transparent);
+}
+/* the app's colours, reckoned once from the theme where the dialogs live (outside the app) */
+body:has(.mc[data-variant="app"]) {
+  --mc-dialog-stage: color-mix(in oklab, var(--color-surface) 10%, black);
+  --mc-dialog-ink: color-mix(in oklab, white 92%, var(--color-accent));
+  --mc-dialog-glow: color-mix(in oklab, var(--color-accent) 70%, white);
+}
+body:has(.mc[data-variant="app"]) :is(.ds-dialog, .ds-drawer) {
+  --color-bg: var(--mc-dialog-stage);
+  --color-background: var(--mc-dialog-stage);
+  --color-surface: color-mix(in oklab, white 6%, var(--mc-dialog-stage));
+  --color-surface-raised: color-mix(in oklab, white 10%, var(--mc-dialog-stage));
+  --color-surface-sunken: var(--mc-dialog-stage);
+  --color-text: var(--mc-dialog-ink);
+  --color-text-muted: color-mix(in oklab, white 66%, var(--mc-dialog-stage));
+  --color-border: color-mix(in oklab, white 16%, var(--mc-dialog-stage));
+  --color-border-strong: color-mix(in oklab, white 30%, var(--mc-dialog-stage));
+  --color-accent: var(--mc-dialog-glow);
+  --color-accent-text: var(--mc-dialog-glow);
+  --color-accent-contrast: var(--mc-dialog-stage);
+  --color-on-accent: var(--mc-dialog-stage);
+  --color-focus: var(--mc-dialog-glow);
+  color-scheme: dark;
+  border-color: color-mix(in oklab, white 16%, var(--mc-dialog-stage));
+  background: color-mix(in oklab, white 10%, var(--mc-dialog-stage));
+  color: var(--mc-dialog-ink);
+}
+@media (max-width: 40rem) {
+  body:has(.mc[data-variant="app"]) .ds-dialog {
+    inset-block: auto 0;
+    inset-inline: 0;
+    transform: none;
+    inline-size: 100%;
+    max-block-size: 92dvh;
+    padding-block-end: calc(var(--space-6) + env(safe-area-inset-bottom));
+    border-radius: 1.25rem 1.25rem 0 0;
+    border-block-end: 0;
+  }
+  body:has(.mc[data-variant="app"]) .ds-dialog__footer {
+    padding-block-end: calc(var(--space-4) + env(safe-area-inset-bottom));
+  }
+}

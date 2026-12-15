@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router";
+import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import { Button } from "../../design-system/components/Button";
 import { TextField } from "../../design-system/components/Field";
 import { Icon } from "../../design-system/components/Icon";
@@ -47,6 +47,8 @@ export default function HouseholdPage({ view = "overview" }: { view?: HouseholdV
   const unmake = useUnmakeHousehold();
   const notify = useNotify();
   const navigate = useNavigate();
+  // inside the phone app, its own home once the household is undone
+  const home = useLocation().pathname.startsWith("/app") ? "/app" : "/";
   const requests = useAccessRequests();
   const [editing, setEditing] = useState<HouseholdMember | "new" | null>(null);
   const [watching, setWatching] = useState<HouseholdMember | null>(null);
@@ -150,7 +152,7 @@ export default function HouseholdPage({ view = "overview" }: { view?: HouseholdV
                   unmake.mutate(undefined, {
                     onSuccess: () => {
                       notify({ severity: "success", title: t("household:made.undone") });
-                      navigate("/");
+                      navigate(home);
                     },
                     onError: () => notify({ severity: "critical", title: t("household:error") }),
                   })

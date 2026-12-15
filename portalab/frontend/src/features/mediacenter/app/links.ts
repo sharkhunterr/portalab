@@ -43,7 +43,9 @@ const RULES: Rule[] = [
   [/^\/wiki\/?$/, () => "/app/wiki"],
   [/^\/wiki\/([^/?#]+)\/?$/, (m) => (m[1] === "admin" ? "" : `/app/wiki/${m[1]}`)],
   [/^\/search\/?$/, () => "/app/search"],
-  [/^\/household(\/requests)?\/?$/, () => "/app/household"],
+  [/^\/household\/?$/, () => "/app/household"],
+  // my household's pages inside the app: the profiles, the screen-time schedule, the access requests
+  [/^\/household\/(profiles|schedule|requests)\/?$/, (m) => `/app/household/${m[1]}`],
   [/^\/community\/?$/, () => "/app/community"],
   [/^\/community\/feed\/?$/, () => "/app/community"],
   [/^\/community\/members\/?$/, () => "/app/community/members"],

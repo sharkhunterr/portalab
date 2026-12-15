@@ -41,7 +41,7 @@ import {
 import { DiscoverView } from "./DiscoverView";
 import { GameScreen, GamesView } from "./games";
 import { AppHero, AppTop } from "./home";
-import { HouseholdView } from "./household";
+import { HouseholdPageScreen, HouseholdView } from "./household";
 import { NotificationsView } from "./inbox";
 import { DockAssistant } from "./journey";
 import { useAllowed } from "./kit";
@@ -233,6 +233,7 @@ export function AppShell() {
           <Route path="incidents" element={<IncidentsView {...s} />} />
           <Route path="incidents/:id" element={<IncidentView {...s} />} />
           <Route path="household" element={<HouseholdView {...s} />} />
+          <Route path="household/:view" element={<HouseholdPageScreen {...s} />} />
           <Route path="community" element={<CommunityView {...s} />} />
           <Route path="community/members" element={<MembersView {...s} />} />
           <Route path="community/members/:id" element={<MemberView {...s} />} />

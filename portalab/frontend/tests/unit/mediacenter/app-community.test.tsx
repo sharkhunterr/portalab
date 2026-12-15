@@ -36,7 +36,7 @@ import {
   LeaderboardsView,
   ProposalsView,
 } from "../../../src/features/mediacenter/app/community";
-import { HouseholdView } from "../../../src/features/mediacenter/app/household";
+import { HouseholdPageScreen, HouseholdView } from "../../../src/features/mediacenter/app/household";
 import { json } from "../../support/fake-api";
 
 type Answers = Record<string, unknown | ((request: Request) => unknown)>;
@@ -293,5 +293,75 @@ describe("the household", () => {
         body: { approve: true },
       }),
     );
+  });
+
+  const household = {
+    can_manage: true,
+    economy: "pot",
+    enabled: true,
+    max_profiles: 6,
+    me: "u-1",
+    owner_id: "u-1",
+    palette: [],
+    rating_countries: [],
+    totals: null,
+    members: [
+      {
+        id: "u-1",
+        display_name: "Owner",
+        color: "#3355ff",
+        kind: "owner",
+        has_avatar: false,
+        has_pin: false,
+        progress: { xp: 900, coins: 80, contribution: 5, level: 6 },
+      },
+      {
+        id: "u-2",
+        display_name: "Lou",
+        color: "#ff5533",
+        kind: "child",
+        has_avatar: false,
+        has_pin: true,
+        progress: { xp: 120, coins: 30, contribution: 0, level: 2 },
+      },
+    ],
+  };
+
+  it("opens each of its pages inside the app (issue 633)", async () => {
+    serve({
+      "/api/v1/me": { id: "u-1", login: "owner", display_name: "Owner", has_avatar: false },
+      "/api/v1/household": household,
+      "/api/v1/me/media/screen-time": null,
+      "/api/v1/me/media/household": { days: 7, members: [] },
+    });
+    mount(<HouseholdView scrolled={false} />, "/app/household");
+    fireEvent.click(await screen.findByRole("button", { name: /^Profiles/ }));
+    expect(screen.getByTestId("where").textContent).toBe("/app/household/profiles");
+    fireEvent.click(screen.getByRole("button", { name: /^Schedule/ }));
+    expect(screen.getByTestId("where").textContent).toBe("/app/household/schedule");
+    fireEvent.click(screen.getByRole("button", { name: /^Access requests/ }));
+    expect(screen.getByTestId("where").textContent).toBe("/app/household/requests");
+    fireEvent.click(screen.getByRole("button", { name: /^Family dashboard/ }));
+    expect(screen.getByTestId("where").textContent).toBe("/app/household/overview");
+  });
+
+  it("shows the portal's profiles page, its options and its add button, under the app's title", async () => {
+    serve({
+      "/api/v1/me": { id: "u-1", login: "owner", display_name: "Owner", has_avatar: false },
+      "/api/v1/household": household,
+    });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter initialEntries={["/app/household/profiles"]}>
+          <Routes>
+            <Route path="/app/household/:view" element={<HouseholdPageScreen scrolled={false} />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByRole("heading", { level: 3, name: /Lou/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Add a profile" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Edit Lou" })).toBeTruthy();
   });
 });

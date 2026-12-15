@@ -98,6 +98,11 @@ describe("the portal's addresses in the app", () => {
     expect(appPath("/account")).toBe("/app/me/settings/account");
     expect(appPath("/privacy")).toBe("/app/me/settings/privacy");
     expect(appPath("/settings/unknown")).toBeNull();
+    // issue 633: my household's pages, in the app
+    expect(appPath("/household")).toBe("/app/household");
+    expect(appPath("/household/profiles")).toBe("/app/household/profiles");
+    expect(appPath("/household/schedule?profile=u-2")).toBe("/app/household/schedule?profile=u-2");
+    expect(appPath("/household/requests")).toBe("/app/household/requests");
     expect(appPath("https://example.org/x")).toBeNull();
     expect(appPath("//evil.example/x")).toBeNull();
   });
