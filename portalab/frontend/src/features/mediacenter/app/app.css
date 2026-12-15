@@ -456,7 +456,8 @@
   gap: 0.45rem;
   font-size: 0.9rem;
 }
-.mc-field > span {
+.mc-field > span,
+.mc-field > label {
   color: var(--mc-muted);
 }
 .mc-field textarea,

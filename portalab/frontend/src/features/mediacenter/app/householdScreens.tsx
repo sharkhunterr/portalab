@@ -22,9 +22,9 @@ import { FamilyDashboard } from "../../household/FamilyDashboard";
 import { HouseholdEconomyChoice } from "../../household/HouseholdEconomy";
 import { type EditorPart, ProfileEditor } from "../../household/ProfileEditor";
 import { QuickTime } from "../../household/QuickTime";
-import { Countdown, ScheduleEditor } from "../../household/SchedulePanel";
-import { ScreenPlanner } from "../../household/ScreenPlanner";
+import { Countdown } from "../../household/SchedulePanel";
 import { Empty, Ghosts, Group, Item, Pill, Screen, Section, useAgo, useBack } from "./kit";
+import { ScheduleEditor, WeekPlanner } from "./planner";
 import { BottomSheet, Chips } from "./ui";
 import "../../household/household.css";
 import "./settings.css";
@@ -594,13 +594,14 @@ export function ScheduleScreen({ scrolled }: { scrolled: boolean }) {
         <Ghosts count={4} />
       ) : manage ? (
         chosen ? (
-          <div className="mc-portal__page mc-house-form mc-house-time" key={chosen.id}>
-            <Countdown member={chosen} profile={chosen.id} />
-            <QuickTime member={chosen} />
-            <section className="mc-house__block" aria-label={t("media:center.household.calendar")}>
-              <h2 className="mc-row__title">{t("media:center.household.calendar")}</h2>
+          <div className="mc-house__time" key={chosen.id}>
+            <div className="mc-portal__page mc-house-form mc-house-time">
+              <Countdown member={chosen} profile={chosen.id} />
+              <QuickTime member={chosen} />
+            </div>
+            <Section title={t("media:center.household.calendar")}>
               <ScheduleEditor member={chosen} />
-            </section>
+            </Section>
           </div>
         ) : (
           <Empty
@@ -621,16 +622,17 @@ export function ScheduleScreen({ scrolled }: { scrolled: boolean }) {
           />
         )
       ) : me?.restrictions ? (
-        <div className="mc-portal__page mc-house-form mc-house-time">
-          <Countdown member={me} profile={null} />
+        <div className="mc-house__time">
+          <div className="mc-portal__page mc-house-form mc-house-time">
+            <Countdown member={me} profile={null} />
+          </div>
           <p className="mc-house__seen mc-muted">
             <Icon name={me.restrictions.screen_scope === "portal" ? "dashboard" : "play"} size={14} />{" "}
             {t(`household:scope.mine_${me.restrictions.screen_scope ?? "media"}`)}
           </p>
-          <section className="mc-house__block" aria-label={t("media:center.household.calendar")}>
-            <h2 className="mc-row__title">{t("media:center.household.calendar")}</h2>
-            <ScreenPlanner plan={me.restrictions} label={t("household:page.scheduleMineTitle")} />
-          </section>
+          <Section title={t("media:center.household.calendar")}>
+            <WeekPlanner plan={me.restrictions} label={t("household:page.scheduleMineTitle")} />
+          </Section>
         </div>
       ) : (
         <Empty page icon="calendar-week" title={t("household:schedule.none")} />

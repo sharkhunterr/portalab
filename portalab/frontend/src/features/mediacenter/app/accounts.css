@@ -1,0 +1,152 @@
+/* --- my linked accounts, the app's own screen (issue 633) ---------------------------------------------------- */
+.mc-acc__lead {
+  margin: 0 var(--mc-pad) 0.4rem;
+  color: var(--mc-muted);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+.mc-acc .mc-item__meta .mc-pill {
+  white-space: nowrap;
+}
+.mc-acc__hint {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+.mc-acc__interests .mc-chips[data-wrap] {
+  padding-inline: var(--mc-pad);
+}
+.mc-acc__interests .mc-chip:not([aria-pressed="true"]) {
+  color: var(--mc-muted);
+}
+.mc-acc__interests .mc-chip:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.mc-acc__interests .mc-acc__hint {
+  margin: 0.7rem var(--mc-pad) 0;
+}
+
+/* --- on the sheet ---------------------------------------------------------------------------------------------- */
+.mc-acc__sheet,
+.mc-acc__form {
+  display: grid;
+  gap: 1.1rem;
+}
+.mc-acc__sheet > p,
+.mc-acc__form > p {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+.mc-acc__who {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.9rem 1rem;
+  border-radius: var(--mc-radius);
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+}
+.mc-acc__who > span:nth-child(2) {
+  display: grid;
+  flex: 1;
+  gap: 0.15rem;
+  min-inline-size: 0;
+}
+.mc-acc__who strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mc-acc__who small {
+  font-size: 0.78rem;
+}
+.mc-acc__form :is(input, select) {
+  inline-size: 100%;
+  padding: 0.8rem 0.9rem;
+  border: 0;
+  border-radius: var(--mc-radius);
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+  color: var(--mc-ink);
+  font: inherit;
+  font-size: 1rem;
+  color-scheme: dark;
+}
+.mc-acc__form :is(input, select):focus {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--mc-glow);
+}
+.mc-acc__remove-ask {
+  justify-content: center;
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+  color: color-mix(in oklab, var(--mc-nope) 60%, white);
+}
+.mc-acc__confirm {
+  display: grid;
+  gap: 0.8rem;
+  padding: 1rem;
+  border-radius: var(--mc-radius);
+  background: color-mix(in oklab, var(--mc-nope) 14%, var(--mc-stage));
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--mc-nope) 45%, transparent);
+}
+.mc-acc__confirm p {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+.mc-acc__confirm > div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+.mc-acc__remove {
+  background: var(--mc-nope);
+  color: white;
+}
+
+/* the portal's sign-in (a library, a game library) on the sheet: its row without its own card, its icon and
+   its name (the sheet says them) */
+.mc-acc__portal.mc-portal__page {
+  padding: 0;
+}
+.mc-acc__portal .settings-list {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mc-acc__portal.mc-portal__page .settings-list > li,
+.mc-acc__portal.mc-portal__page .settings-list > li:has(> .linked-service) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.9rem;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.mc-acc__portal .linked-service {
+  display: none;
+}
+.mc-acc__portal .settings-list__text strong {
+  display: none;
+}
+.mc-acc__portal.mc-portal__page .settings-list > li > *,
+.mc-acc__portal.mc-portal__page .settings-list > li:has(> .linked-service) > * {
+  grid-column: 1;
+  min-inline-size: 0;
+}
+.mc-acc__portal :is(.library-access__form, .retro-account__code) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.9rem;
+}
+.mc-acc__portal :is(.ds-button) {
+  inline-size: 100%;
+  justify-content: center;
+}
+.mc-acc__portal.mc-portal__page .settings-list > li > .settings-pill {
+  justify-self: start;
+}

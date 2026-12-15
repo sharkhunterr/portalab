@@ -97,12 +97,12 @@ const shot = (page: Page, name: string) =>
     ? page.screenshot({ path: `${process.env.SHOT_DIR}/${name}.png`, fullPage: true })
     : null;
 
-async function checked(page: Page, name: string) {
+async function checked(page: Page, name: string, scope = ".mc-screen") {
   await expectNoOverflow(page, name);
   await shot(page, name);
   // the app's screen is a <main> inside the portal's (the shell's, not this page's)
   const axe = await new AxeBuilder({ page })
-    .include(".mc-screen")
+    .include(scope)
     .disableRules(["landmark-main-is-top-level", "landmark-no-duplicate-main"])
     .analyze();
   expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`)).toEqual([]);
@@ -123,10 +123,17 @@ test("the hub, then a profile's page and one of its settings", async ({ page }) 
   await checked(page, "household-content");
 });
 
-test("the screen-time calendar", async ({ page }) => {
+test("the screen-time week, a day on its sheet", async ({ page }) => {
   await open(page, "/app/household/schedule");
-  await expect(page.locator(".screen-cal__frame")).toBeVisible({ timeout: 20000 });
+  await expect(page.locator(".mc-plan__week")).toBeVisible({ timeout: 20000 });
   await checked(page, "household-schedule");
+  // a day on the app's sheet, one of its spans opened
+  await page.locator(".mc-plan__row").nth(2).click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet).toBeVisible();
+  await sheet.locator(".mc-plan__span-head").first().click();
+  await expect(sheet.locator(".mc-plan__hours select").first()).toBeVisible();
+  await checked(page, "household-schedule-day", "[role=dialog]");
 });
 
 test("the requests", async ({ page }) => {

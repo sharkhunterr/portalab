@@ -82,16 +82,16 @@ export function planOf(spans: Span[], limits: (number | null)[]): Plan {
   };
 }
 
-const overlaps = (spans: Span[], candidate: Span, except?: Span) =>
+export const overlaps = (spans: Span[], candidate: Span, except?: Span) =>
   spans.some(
     (s) => !is(s, except) && s.day === candidate.day && candidate.start < s.end && s.start < candidate.end,
   );
-const same = (a: Span, b: Span) => a.start === b.start && a.end === b.end;
+export const same = (a: Span, b: Span) => a.start === b.start && a.end === b.end;
 /** The same span from one render to the next (each render copies them): a day holds one span a start. */
 const is = (a: Span, b: Span | undefined) => b !== undefined && a.day === b.day && a.start === b.start;
 
 /** The room around ``minute`` on a day, between its neighbouring spans. */
-function room(spans: Span[], day: number, minute: number, except?: Span): [number, number] {
+export function room(spans: Span[], day: number, minute: number, except?: Span): [number, number] {
   let low = 0;
   let high = DAY;
   for (const s of spans) {

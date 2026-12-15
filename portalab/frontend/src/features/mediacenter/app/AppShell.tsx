@@ -18,6 +18,7 @@ import type { MediaCard } from "../../media/api";
 import { useListen } from "../../media/listen/store";
 import { useRadioPlayback } from "../../media/radio/store";
 import { CATEGORIES, type Category, ROWS, RowView, Sheet } from "../shared";
+import { AccountsScreen } from "./accounts";
 import { CardSetView, CardsView } from "./cards";
 import { ChartView } from "./charts";
 import {
@@ -273,6 +274,7 @@ export function AppShell() {
           <Route path="projects/:id" element={<ProjectView {...s} />} />
           <Route path="me" element={<ProfileView {...s} />} />
           <Route path="me/stats" element={<StatsView {...s} />} />
+          <Route path="me/settings/media-accounts" element={<AccountsScreen {...s} />} />
           <Route path="me/settings/*" element={<SettingsScreen {...s} />} />
           <Route path="*" element={<Navigate to="/app" replace />} />
         </Routes>

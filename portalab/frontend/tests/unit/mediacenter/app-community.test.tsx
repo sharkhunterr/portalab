@@ -42,6 +42,7 @@ import {
   ProfilesScreen,
   RequestsScreen,
 } from "../../../src/features/mediacenter/app/householdScreens";
+import { ScheduleEditor } from "../../../src/features/mediacenter/app/planner";
 import { json } from "../../support/fake-api";
 
 type Answers = Record<string, unknown | ((request: Request) => unknown)>;
@@ -417,6 +418,51 @@ describe("the household", () => {
         path: "/api/v1/household/requests/r-1/decision",
         body: { approve: true, days: 1 },
       }),
+    );
+  });
+  it("plans a profile's week on the phone: a day on the sheet, its maximum, a new span, saved in one tap", async () => {
+    const { bodies } = serve({
+      "/api/v1/me": { id: "u-1", login: "owner", display_name: "Owner", has_avatar: false },
+      "/api/v1/household": household,
+    });
+    const restrictions = {
+      mode: "lock",
+      screen_scope: "media",
+      daily_minutes: null,
+      week_minutes: null,
+      slots: [{ day: 0, start: "17:00", end: "19:00", minutes: null }],
+    };
+    const member = { ...household.members[1], restrictions } as never;
+    mount(<ScheduleEditor member={member} />, "/app/household/schedule");
+    // one row a day; Monday tells its span
+    const monday = await screen.findByRole("button", { name: /^Monday — 17 h–19 h/ });
+    expect(screen.getAllByRole("button", { name: /^(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day — / })).toHaveLength(7);
+    fireEvent.click(screen.getByRole("button", { name: /^Wednesday — / }));
+    const sheet = await screen.findByRole("dialog", { name: "Wednesday" });
+    fireEvent.click(within(sheet).getByRole("button", { name: "1 hr" }));
+    fireEvent.click(within(sheet).getByRole("button", { name: /Add a span/ }));
+    expect(within(sheet).getByRole("button", { name: /16:00 – 18:00/ })).toBeTruthy();
+    fireEvent.click(within(sheet).getByRole("button", { name: /^Done/ }));
+    expect(monday).toBeTruthy();
+    // the change waits for the save bar
+    expect(screen.getByText("Not saved")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await vi.waitFor(() =>
+      expect(bodies).toContainEqual(
+        expect.objectContaining({
+          method: "PATCH",
+          path: "/api/v1/household/profiles/u-2",
+          body: {
+            restrictions: expect.objectContaining({
+              slots: expect.arrayContaining([
+                { day: 0, start: "17:00", end: "19:00", minutes: null },
+                { day: 2, start: "16:00", end: "18:00", minutes: null },
+              ]),
+              week_minutes: [null, null, 60, null, null, null, null],
+            }),
+          },
+        }),
+      ),
     );
   });
 });

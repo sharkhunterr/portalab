@@ -1,0 +1,371 @@
+/* --- a profile's screen-time week, made for a phone (issue 633) ----------------------------------------------
+   One row a day in one glass group: its short name, a bar from midnight to midnight (its spans lit), their
+   hours in words and its maximum; a day opens on the app's sheet. */
+.mc-plan {
+  --plan-whole: var(--state-available-fg);
+  --plan-limited: var(--state-partial-fg);
+  display: grid;
+  gap: 0.75rem;
+}
+.mc-plan__week {
+  display: grid;
+  margin: 0 var(--mc-pad);
+  padding: 0;
+  overflow: hidden;
+  border-radius: calc(var(--mc-radius) * 1.2);
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+  list-style: none;
+}
+.mc-plan__week li + li {
+  border-block-start: 1px solid var(--mc-line);
+}
+.mc-plan__row {
+  display: grid;
+  grid-template-columns: 3.1rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  inline-size: 100%;
+  padding: 0.75rem 0.8rem 0.75rem 1rem;
+  border: 0;
+  background: none;
+  color: var(--mc-ink);
+  font: inherit;
+  text-align: start;
+}
+div.mc-plan__row {
+  grid-template-columns: 3.1rem minmax(0, 1fr);
+}
+button.mc-plan__row {
+  cursor: pointer;
+}
+button.mc-plan__row:active {
+  background: color-mix(in oklab, white 5%, transparent);
+}
+button.mc-plan__row:focus-visible {
+  outline: 2px solid var(--mc-glow);
+  outline-offset: -2px;
+}
+.mc-plan__row > svg {
+  color: var(--mc-muted);
+}
+.mc-plan__day {
+  display: grid;
+  gap: 0.1rem;
+}
+.mc-plan__day strong {
+  font-size: 0.95rem;
+}
+.mc-plan__day small {
+  color: var(--mc-glow);
+  font-size: 0.68rem;
+  font-weight: var(--font-weight-semibold);
+}
+.mc-plan__main {
+  display: grid;
+  gap: 0.45rem;
+  min-inline-size: 0;
+}
+/* the day from 0 to 24 h: dim outside the spans; a day without spans open all along, softly */
+.mc-plan__bar {
+  position: relative;
+  display: block;
+  block-size: 0.6rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in oklab, white 7%, transparent);
+}
+.mc-plan__bar[data-open] {
+  background: color-mix(in oklab, var(--plan-whole) 30%, transparent);
+}
+.mc-plan__bar[data-closed] {
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in oklab, var(--mc-nope) 35%, transparent) 0 4px,
+    transparent 4px 8px
+  );
+}
+.mc-plan__seg {
+  position: absolute;
+  inset-block: 0;
+  border-radius: 999px;
+  background: var(--plan-whole);
+}
+.mc-plan__seg[data-kind="limited"] {
+  background: var(--plan-limited);
+}
+.mc-plan__now {
+  position: absolute;
+  inset-block: -2px;
+  inline-size: 2px;
+  margin-inline-start: -1px;
+  background: var(--mc-ink);
+  box-shadow: 0 0 6px var(--mc-ink);
+}
+.mc-plan__text {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6rem;
+  min-inline-size: 0;
+  font-size: 0.82rem;
+}
+.mc-plan__spans {
+  overflow: hidden;
+  color: var(--mc-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.mc-plan__max {
+  flex: none;
+  color: var(--mc-muted);
+}
+.mc-plan__max[data-set] {
+  color: var(--mc-glow);
+}
+.mc-plan__scale {
+  display: flex;
+  justify-content: space-between;
+  margin: -0.35rem 0 0;
+  /* under the bars: the row's padding, the day's column and its gap, the chevron */
+  padding-inline: calc(var(--mc-pad) + 1rem + 3.1rem + 0.75rem) calc(var(--mc-pad) + 0.8rem + 1.75rem);
+  color: var(--mc-muted);
+  font-size: 0.66rem;
+  font-variant-numeric: tabular-nums;
+}
+.mc-plan__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  margin: 0;
+  padding-inline: var(--mc-pad);
+  color: var(--mc-muted);
+  font-size: 0.76rem;
+}
+.mc-plan__legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.mc-plan__legend span::before {
+  inline-size: 1.1rem;
+  block-size: 0.45rem;
+  border-radius: 999px;
+  background: var(--plan-whole);
+  content: "";
+}
+.mc-plan__legend [data-kind="limited"]::before {
+  background: var(--plan-limited);
+}
+.mc-plan__legend [data-kind="open"]::before {
+  background: color-mix(in oklab, var(--plan-whole) 30%, transparent);
+}
+
+/* --- a day on the sheet ------------------------------------------------------------------------------------ */
+.mc-plan__sheet {
+  display: grid;
+  gap: 1.3rem;
+}
+.mc-plan__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.mc-plan__chips legend {
+  margin-block-end: 0.5rem;
+  padding: 0;
+  color: var(--mc-muted);
+  font-size: 0.85rem;
+}
+.mc-plan__chips button {
+  min-block-size: 2.3rem;
+  padding: 0.4rem 0.9rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+  color: var(--mc-ink);
+  font: inherit;
+  font-size: 0.86rem;
+  cursor: pointer;
+}
+.mc-plan__chips button[aria-pressed="true"] {
+  background: var(--mc-ink);
+  box-shadow: none;
+  color: var(--mc-stage);
+}
+.mc-plan__chips button:disabled {
+  cursor: default;
+}
+.mc-plan__chips button:focus-visible {
+  outline: 2px solid var(--mc-glow);
+  outline-offset: 2px;
+}
+.mc-plan__days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.3rem;
+}
+.mc-plan__days legend {
+  grid-column: 1 / -1;
+}
+.mc-plan__days button {
+  padding-inline: 0;
+  font-size: 0.8rem;
+}
+.mc-plan__list {
+  display: grid;
+  gap: 0.5rem;
+}
+.mc-plan__list h3 {
+  margin: 0;
+  color: var(--mc-muted);
+  font-size: 0.85rem;
+  font-weight: inherit;
+}
+.mc-plan__list p {
+  margin: 0;
+}
+.mc-plan__span {
+  overflow: hidden;
+  border-radius: var(--mc-radius);
+  background: var(--mc-glass);
+  box-shadow:
+    inset 3px 0 0 var(--plan-whole),
+    inset 0 0 0 1px var(--mc-line);
+}
+.mc-plan__span[data-kind="limited"] {
+  box-shadow:
+    inset 3px 0 0 var(--plan-limited),
+    inset 0 0 0 1px var(--mc-line);
+}
+.mc-plan__span-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  inline-size: 100%;
+  padding: 0.85rem 1rem;
+  border: 0;
+  background: none;
+  color: var(--mc-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.mc-plan__span-head strong {
+  font-variant-numeric: tabular-nums;
+}
+.mc-plan__span-head > svg {
+  margin-inline-start: auto;
+  color: var(--mc-muted);
+}
+.mc-plan__span-head:focus-visible {
+  outline: 2px solid var(--mc-glow);
+  outline-offset: -2px;
+}
+.mc-plan__span-body {
+  display: grid;
+  gap: 1rem;
+  padding: 0 1rem 1rem;
+}
+.mc-plan__hours {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+.mc-plan__hours select {
+  inline-size: 100%;
+  padding: 0.7rem 0.8rem;
+  border: 0;
+  border-radius: var(--mc-radius);
+  background: color-mix(in oklab, white 6%, var(--mc-stage));
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+  color: var(--mc-ink);
+  font: inherit;
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+  color-scheme: dark;
+}
+.mc-plan__add,
+.mc-plan__delete {
+  justify-content: center;
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+}
+.mc-plan__delete {
+  color: color-mix(in oklab, var(--mc-nope) 60%, white);
+}
+
+/* --- what counts, on its sheet -------------------------------------------------------------------------------- */
+.mc-plan__scope {
+  display: grid;
+  gap: 0.5rem;
+}
+.mc-plan__scope button {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+  padding: 0.9rem 1rem;
+  border: 0;
+  border-radius: var(--mc-radius);
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+  color: var(--mc-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.mc-plan__scope button[aria-pressed="true"] {
+  background: color-mix(in oklab, var(--mc-glow) 16%, var(--mc-stage));
+  box-shadow: inset 0 0 0 1px var(--mc-glow);
+}
+.mc-plan__scope span {
+  display: grid;
+  flex: 1;
+  gap: 0.2rem;
+}
+.mc-plan__scope small {
+  color: var(--mc-muted);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+/* --- the changes not saved yet: one line above the dock ------------------------------------------------------- */
+.mc-plan__editor {
+  display: grid;
+  gap: 0.9rem;
+}
+.mc-plan__save {
+  position: sticky;
+  /* the app keeps 6.5rem free under its screens (its dock): the bar sits just above the dock */
+  inset-block-end: -1.2rem;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-inline: var(--mc-pad);
+  padding: 0.5rem 0.5rem 0.5rem 1rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, white 12%, var(--mc-stage));
+  box-shadow:
+    inset 0 0 0 1px var(--mc-glow),
+    0 10px 28px color-mix(in oklab, black 55%, transparent);
+}
+.mc-plan__save > span {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  font-size: 0.88rem;
+  font-weight: var(--font-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mc-plan__save .mc-button {
+  flex: none;
+  min-block-size: 2.5rem;
+  padding-inline: 1rem;
+}
