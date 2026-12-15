@@ -55,6 +55,33 @@
 
 ---
 
+# v1.24.0
+
+## Portalab v1.24.0 — sagas in order, a metadata cache, sittings shared
+
+Titles now show their place in their series, saga or franchise, so you know which one to start with. The administrator decides how the metadata services' answers are kept, and pages that ask them open faster. Book and audiobook sittings in the portal are now sent to Grimmory as reading sessions, so another portal on the same library sees them too.
+
+### Highlights
+- **Which one comes first.** A title's page numbers the posters of its series row and shows the title's own number beside the series' name. A film's number is its place in the whole saga.
+- **A metadata cache the administrator chooses.** In **Settings > Media > Metadata cache** (also at the setup wizards' services step), choose one of four modes: off, short term (memory), long term (database, the default) or complete. Complete is long term, plus the library's sagas, series and franchises fetched ahead and refreshed by the worker. Set how often answers are refreshed and how long unopened ones are kept, see what is kept and its size, and empty it. Sagas, book series, book and game sheets, game franchises, people, extras, and the sheets of films and series outside the library all go through it. A service's failure is no longer kept until a restart.
+- **Sittings shared through Grimmory.** Listening to an audiobook or reading a book in the portal used to send only your position to Grimmory. Each sitting is now sent as a reading session under your own Grimmory account, past sittings included. Another Portalab on the same library, and Grimmory's own statistics, now show it. The portal that sent a sitting does not count it twice when Grimmory gives it back. Household profiles' sittings stay in the portal.
+
+### Closed issues
+
+#### Fixed
+- `bug` A book whose description in Grimmory was only a placeholder showed « NONE » as its summary. It now shows no summary until a real one is written.
+
+#### New
+- `feat` A title's place in its series, saga or franchise is shown on its page, so members know which one to start with.
+- `feat` The administrator chooses how the metadata services' answers are kept: off, short term, long term or complete.
+- `feat` Book and audiobook sittings in the portal are sent to Grimmory as reading sessions, so another portal on the same library sees them.
+
+### Upgrading
+- `docker compose pull && docker compose up -d` (the migrations run before Portalab restarts).
+- Sittings sent by another portal before this version started before this portal last read Grimmory, so it does not read them again by itself. To pick them up, run a full resync of the Grimmory service once.
+
+---
+
 # v1.23.0
 
 ## Portalab v1.23.0 — the phone app grows up
