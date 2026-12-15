@@ -546,8 +546,14 @@ def create_app(
             try:
                 response = await call_next(request)
             except Exception as exc:  # last-resort guard: never leak internals
+                # the route's template (never the path itself: it can carry ids and tickets) — an error
+                # recorded with its method alone cannot be traced back to what failed
+                failed = getattr(request.scope.get("route"), "path", "unmatched")
                 default_metrics.error(
-                    "portal", "unhandled_request_error", exc, context={"method": request.method}
+                    "portal",
+                    "unhandled_request_error",
+                    exc,
+                    context={"method": request.method, "route": failed},
                 )
                 log.exception("unhandled error", extra={"fields": {"path": request.url.path}})
                 response = _problem_response(
