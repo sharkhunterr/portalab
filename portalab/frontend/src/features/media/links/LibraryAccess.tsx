@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router";
 import { api } from "../../../api/client";
 import type { components } from "../../../api/generated/schema";
 import { Button } from "../../../design-system/components/Button";
@@ -77,8 +78,18 @@ function problem(error: unknown, t: ReturnType<typeof useT>, service: string): s
 function AccessRow({ access }: { access: LibraryAccess }) {
   const t = useT();
   const client = useQueryClient();
-  const [username, setUsername] = useState(access.linked_username ?? "");
+  // the account it was signed in with first (issue 631: signing in again is the password alone)
+  const [username, setUsername] = useState(access.linked_username ?? access.username ?? "");
   const [password, setPassword] = useState("");
+  const row = useRef<HTMLLIElement>(null);
+  const [params] = useSearchParams();
+  const wanted = params.get("reconnect") === access.service_id && access.state !== "linked";
+  useEffect(() => {
+    // issue 631: the « access expired » notice opens this library's sign-in, its password at hand
+    if (!wanted) return;
+    row.current?.scrollIntoView?.({ block: "center" });
+    row.current?.querySelector<HTMLInputElement>('input[type="password"]')?.focus();
+  }, [wanted]);
   const path = { params: { path: { service_id: access.service_id } } };
   const refresh = () => {
     client.invalidateQueries({ queryKey: LIBRARY_ACCESS_KEY });
@@ -108,7 +119,7 @@ function AccessRow({ access }: { access: LibraryAccess }) {
   };
   const linked = access.state === "linked";
   return (
-    <li className="library-access">
+    <li className="library-access" ref={row}>
       <span className="linked-service" aria-hidden="true">
         <Icon name="book" size={18} />
       </span>

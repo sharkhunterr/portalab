@@ -13,7 +13,9 @@ from sqlalchemy import text
 
 from portalab.capabilities.media import AUDIO, MEMBER_ACCESS, READING, SourceActivity
 from portalab.capabilities.media.testkit import FakeAudio, FakeMemberAccess, FakeReading, library_record
+from portalab.capabilities.notifications import NOTIFY, Users
 from portalab.core.time import FixedClock
+from tests.integration.content.conftest import Outbox
 from tests.integration.identity.helpers import login
 from tests.integration.media.conftest import MediaHarness, users
 
@@ -214,9 +216,20 @@ async def test_the_access_is_renewed_once_and_expires_when_the_library_refuses(
             text("UPDATE media.library_access SET access_expires_at = :t WHERE user_id = :u"),
             {"t": clock.now() - timedelta(minutes=1), "u": people["zoe"]},
         )
+    box = Outbox()
+    media.module.capabilities.provide(NOTIFY, box, instance_ref="test.outbox", owner="test")
     assert await media.module.access.token_for(people["zoe"], service) is None
     listed = (await client.get("/api/v1/media/library-access")).json()
     assert listed[0]["state"] == "expired"
+    # issue 631: told at once, the notice leading to this library's sign-in — and told once
+    assert [r.template_key for r in box.sent] == ["media:notify.access.expired"]
+    notice = box.sent[0]
+    assert notice.audience == Users((people["zoe"],))
+    assert notice.category == "media.library_access"
+    assert notice.action_url == f"/settings/media-accounts?reconnect={service}"
+    assert "access-u7" not in str(notice) and "refresh-u7" not in str(notice)
+    assert await media.module.access.token_for(people["zoe"], service) is None
+    assert len(box.sent) == 1
     assert (await client.get(f"/api/v1/media/{book}/read")).json()["code"] == "media.own_access_required"
     assert reading.calls == [] or all(call[2] != token for call in reading.calls if call[1] == "channel")
 
@@ -237,6 +250,8 @@ async def test_a_token_the_library_refuses_while_reading_expires_the_access(
     async def revoked(user: object, svc: object) -> str:
         return "revoked"
 
+    box = Outbox()
+    media.module.capabilities.provide(NOTIFY, box, instance_ref="test.outbox", owner="test")
     media.module.access.token_for = revoked  # type: ignore[method-assign]
     try:
         opened = await client.get(f"/api/v1/media/{book}/read")
@@ -250,6 +265,7 @@ async def test_a_token_the_library_refuses_while_reading_expires_the_access(
             )
         ).scalar_one()
     assert state == "expired"
+    assert [r.template_key for r in box.sent] == ["media:notify.access.expired"]  # issue 631
 
 
 async def test_a_members_own_sessions_reach_their_statistics(

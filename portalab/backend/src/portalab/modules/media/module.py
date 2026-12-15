@@ -222,6 +222,8 @@ CATEGORIES = (
     ("media.new_in_library", "media:category.new_in_library", ("portal",)),
     ("media.feed", "media:category.feed", ("portal",)),  # #299: what arrived in « Mon fil »
     ("media.watchparty", "media:category.watchparty", ("portal",)),  # spec 033: watch parties
+    # issue 631: a member's own access to a library ended (signed out there) — sign in again
+    ("media.library_access", "media:category.library_access", ("portal", "email")),
 )
 
 

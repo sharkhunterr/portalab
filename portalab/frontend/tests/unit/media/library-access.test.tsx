@@ -30,11 +30,11 @@ const base = {
   required: true,
 };
 
-function show() {
+function show(at = "/") {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[at]}>
         <LibraryAccessCard />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -99,5 +99,18 @@ describe("my library accounts", () => {
     fake.handler = () => json(200, []);
     show();
     await waitFor(() => expect(screen.queryByText("My library accounts")).toBeNull());
+  });
+
+  it("opens from the « access expired » notice on its password, the username already given (issue 631)", async () => {
+    fake.handler = async (request) => {
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/media/library-access")
+        return json(200, [{ ...base, linked_username: null, state: "expired", username: "zoe" }]);
+      return json(200, []);
+    };
+    show(`/settings/media-accounts?reconnect=${SERVICE}`);
+    expect(await screen.findByText("Expired")).toBeTruthy();
+    expect(screen.getByLabelText("Username")).toHaveProperty("value", "zoe");
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Password")));
   });
 });

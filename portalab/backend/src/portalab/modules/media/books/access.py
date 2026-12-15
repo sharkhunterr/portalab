@@ -12,7 +12,8 @@ Grimmory itself never reaches their statistics. So a member signs in to the libr
   way to try passwords against the library);
 * the access token is renewed with the refresh token under a row lock (Grimmory rotates refresh tokens: two
   processes renewing at once would lose it); refused there, the access is ``expired`` and the member signs
-  in again;
+  in again — told so at once (issue 631: Grimmory's log-out revokes every session of the account, the
+  portal's too), the notice leading straight to the sign-in with the username already given;
 * the administrator may require it (``media.books.ownAccessRequired``): a member without their own access
   then reads and listens in the library only (its link stays offered).
 
@@ -21,6 +22,7 @@ A household's profiles use their master's access; only the master signs in.
 
 import asyncio
 from collections.abc import Awaitable, Callable, Iterable, Sequence
+from contextlib import suppress
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
@@ -29,6 +31,7 @@ from uuid import UUID
 from sqlalchemy import delete, select
 
 from portalab.capabilities.media import MEMBER_ACCESS, MemberGrant, SourceActivity, unwrap
+from portalab.capabilities.notifications import NOTIFY, CommunicationRequest, Users
 from portalab.capabilities.registry import CapabilityRegistry
 from portalab.capabilities.results import ProviderAuthError
 from portalab.core.authz_port import Principal
@@ -98,6 +101,9 @@ class AccessState:
     linked_account: str | None = None  # the account the administrator linked to the member (verified)
     linked_username: str | None = None
     service_account: bool = False  # the member's linked account is the service's own: nothing to sign in
+
+
+ACCESS_CATEGORY = "media.library_access"  # issue 631: « your access to a library ended »
 
 
 def _context(user: UUID, service: UUID, field: str) -> str:
@@ -280,6 +286,8 @@ class LibraryAccessService:
 
     async def _renew(self, provider: Any, holder: UUID, service: UUID) -> str | None:
         box = self._box()
+        expired: datetime | None = None
+        token: str | None = None
         async with self.database.unit_of_work() as uow:
             row = await uow.session.get(LibraryAccess, (holder, service), with_for_update=True)
             now = utc_now(self.clock)
@@ -292,28 +300,59 @@ class LibraryAccessService:
             )
             if refresh is None:
                 row.state, row.updated_at = "expired", now
-                return None
-            try:
-                grant: MemberGrant = unwrap(await asyncio.wait_for(provider.refresh(refresh), TIMEOUT_S))
-            except ProviderAuthError:
-                row.state, row.updated_at = "expired", now
-                log.info("member library access expired", extra={"service": str(service)})
-                return None
-            except Exception:
-                return None  # the library is away: no access for now, the next call tries again
-            if row.account and grant.account != row.account:
-                row.state, row.updated_at = "expired", now  # never another account's tokens
-                return None
-            self._apply(row, grant, box, holder, service, now)
-            return grant.access_token
+                expired = now
+            else:
+                try:
+                    grant: MemberGrant = unwrap(await asyncio.wait_for(provider.refresh(refresh), TIMEOUT_S))
+                except ProviderAuthError:
+                    row.state, row.updated_at = "expired", now
+                    expired = now
+                    log.info("member library access expired", extra={"service": str(service)})
+                except Exception:
+                    return None  # the library is away: no access for now, the next call tries again
+                else:
+                    if row.account and grant.account != row.account:
+                        row.state, row.updated_at = "expired", now  # never another account's tokens
+                        expired = now
+                    else:
+                        self._apply(row, grant, box, holder, service, now)
+                        token = grant.access_token
+        if expired is not None:
+            await self._tell_expired(holder, service, expired)  # once the expiry is kept
+        return token
 
     async def refused(self, user: UUID, service: UUID) -> None:
         """The library refused the member's access (revoked there): signed in again from now on."""
         holder = await link_holder(self.capabilities, user)
+        expired: datetime | None = None
         async with self.database.unit_of_work() as uow:
             row = await uow.session.get(LibraryAccess, (holder, service), with_for_update=True)
             if row is not None and row.state == "linked":
-                row.state, row.updated_at = "expired", utc_now(self.clock)
+                expired = utc_now(self.clock)
+                row.state, row.updated_at = "expired", expired
+        if expired is not None:
+            await self._tell_expired(holder, service, expired)
+
+    async def _tell_expired(self, holder: UUID, service: UUID, at: datetime) -> None:
+        """Issue 631: the member hears that their access ended (once for each expiry) — the notice opens the
+        sign-in of that library, the username given; nothing about the account or its tokens goes in it."""
+        notifiers = self.capabilities.system_providers(NOTIFY)
+        if not notifiers:
+            return
+        name = self.libraries().get(str(service), (None, None))[1] or "Grimmory"
+        with suppress(Exception):  # a notice lost never breaks the reading
+            await notifiers[0].provider.send(
+                CommunicationRequest(
+                    category=ACCESS_CATEGORY,
+                    template_key="media:notify.access.expired",
+                    audience=Users((holder,)),
+                    dedup_key=f"media.access:{holder}:{service}:{at.isoformat()}",
+                    params={"service": name[:120]},
+                    source="module",
+                    subject_ref=f"library_access:{service}",
+                    action_url=f"/settings/media-accounts?reconnect={service}",
+                )
+            )
 
     async def own_access(self, user: UUID, service: UUID, account: str | None) -> bool | None:
         """Whether the member reads here as themselves: their own access, or their linked account is the
