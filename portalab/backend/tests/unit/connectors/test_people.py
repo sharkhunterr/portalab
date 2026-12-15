@@ -115,6 +115,21 @@ def test_a_grimmory_audiobook_tells_everything_it_knows() -> None:
     assert payload["ids"] == {"asin": "B06XXXXXX1"}
 
 
+def test_a_grimmory_placeholder_description_is_no_description() -> None:
+    """Issue 628: « NONE » (a file's embedded metadata) is no summary; a real one is kept, trimmed."""
+    from portalab.connectors.grimmory import map_book
+
+    def overview(description: object) -> object:
+        mapped = map_book(
+            {"id": 1174, "metadata": {"title": "Face aux démons de la science", "description": description}}
+        )
+        return mapped[2]["overview"] if mapped else "unmapped"
+
+    assert [overview(v) for v in ("NONE", " none ", "N/A", "null", "-", "", None)] == [None] * 7
+    assert overview("  Une édition spéciale.  ") == "Une édition spéciale."
+    assert overview("None of them came back.") == "None of them came back."
+
+
 def test_a_grimmory_audiobook_read_by_a_full_cast() -> None:
     """Issue 620: Grimmory keeps the narrators in one string — each of a full cast told apart, once."""
     from portalab.connectors.grimmory import map_book

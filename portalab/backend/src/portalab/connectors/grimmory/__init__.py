@@ -126,6 +126,16 @@ def _names(values: Any) -> list[str]:
     return out
 
 
+# issue 628: a description that only says there is none (« NONE », from a file's embedded metadata)
+PLACEHOLDERS = frozenset({"none", "null", "nil", "n/a", "na", "-", "--", "unknown", "no description", "tbd"})
+
+
+def _text(value: Any, limit: int) -> str | None:
+    """A free text, or ``None`` when empty or a mere placeholder (issue 628)."""
+    text = str(value or "").strip()
+    return None if not text or text.casefold() in PLACEHOLDERS else text[:limit]
+
+
 def _duration(meta: Mapping[str, Any]) -> float | None:
     """An audiobook's length in seconds (``audiobookMetadata.durationSeconds``)."""
     audio = meta.get("audiobookMetadata")
@@ -178,7 +188,7 @@ def map_book(book: Mapping[str, Any]) -> tuple[str, str, dict[str, Any]] | None:
         "ids": ids,
         "year": published.year if published else None,
         "released": published.date().isoformat() if published else None,  # 027: « Recent releases »
-        "overview": (str(meta.get("description") or "")[:5000]) or None,
+        "overview": _text(meta.get("description"), 5000),
         "genres": _names(meta.get("categories"))[:30],
         "people": people[:50],
         "authors": authors[:20],  # #92: who wrote it and who reads it, told apart (« by … », « read by … »)
