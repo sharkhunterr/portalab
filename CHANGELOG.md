@@ -3,6 +3,31 @@
 All notable changes to Portalab. The release pages (GitLab, GitHub) show the curated notes of
 [GITHUB_RELEASES.md](GITHUB_RELEASES.md); this file is generated from the commits by `npm run release`.
 
+## [1.25.0](https://github.com/sharkhunterr/portalab/compare/v1.24.0...v1.25.0) (2026-12-16)
+
+
+### Features
+
+* **ai:** answer language setting, French instructions ([19f8e55](https://github.com/sharkhunterr/portalab/commit/19f8e5503d31795a32d6bfc5ffba5b34f454fef9))
+* **app:** my household redrawn as the app's own screens ([fb045de](https://github.com/sharkhunterr/portalab/commit/fb045de9a54b4dad2a1d044486269be433f22714))
+* **app:** my household's pages inside the phone app ([b25df14](https://github.com/sharkhunterr/portalab/commit/b25df1484dac7a3e4ba626cdb5fcaaa089bddb1d))
+* **app:** native « All my settings » screen and app-styled settings pages ([43ed7eb](https://github.com/sharkhunterr/portalab/commit/43ed7eb7bd45e3bc8d5e3b65e93b411c11bd6886))
+* **app:** one way to the settings from Me, same names everywhere ([0e7ab38](https://github.com/sharkhunterr/portalab/commit/0e7ab386a86a8b8bd0da9ba7bdc1e656133b57f2))
+* **app:** phone-first screen-time planner and native linked accounts screen ([59f3d59](https://github.com/sharkhunterr/portalab/commit/59f3d592fccd4668133a1771255bf1eb37bf2c48))
+* **gamification:** a gain's sum names each of its boosts ([c0d06a3](https://github.com/sharkhunterr/portalab/commit/c0d06a3e7d471c2a0af2d42b614ea603415902c1))
+* **media:** a member hears when their library access ends, one tap back to its sign-in ([95e6ebf](https://github.com/sharkhunterr/portalab/commit/95e6ebf91670791088deb3e6a8b38415274b3e31))
+* **media:** Discover varies its lists and adds rails made for the member ([7a8de4a](https://github.com/sharkhunterr/portalab/commit/7a8de4a0c9e06a0eeb9d638059e5785e619ae42e))
+* **news:** videos in articles and wiki pages ([2637f5a](https://github.com/sharkhunterr/portalab/commit/2637f5aa7ccd419c219a8f0005c3c4b32109b228))
+
+
+### Bug Fixes
+
+* **connectors:** routine syncs drop what a complete source no longer lists ([0b20c3b](https://github.com/sharkhunterr/portalab/commit/0b20c3b019f5cc550c88629ba7bcab720585488b))
+* **content:** a video's letterbox colour passes the token lint ([31ec099](https://github.com/sharkhunterr/portalab/commit/31ec099de6ae870dcbb3032bb454cf18d62d9a59))
+* **grimmory:** a placeholder publication date no longer leaves the book out ([81e23ff](https://github.com/sharkhunterr/portalab/commit/81e23fff59a877f23d37683e03078b6c55ab75af))
+* **observability:** an unhandled request error keeps the route that failed ([119d603](https://github.com/sharkhunterr/portalab/commit/119d603c84f53d8b483b8d0a01ecb5c0e9d11d65))
+* **shell:** an announcement opens whole, its link announced ([8215933](https://github.com/sharkhunterr/portalab/commit/82159335063aadf0a66ebf674268666962e8e37a))
+
 ## [1.24.0](https://github.com/sharkhunterr/portalab/compare/v1.23.0...v1.24.0) (2026-12-15)
 
 
