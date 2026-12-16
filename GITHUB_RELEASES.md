@@ -55,6 +55,42 @@
 
 ---
 
+# v1.25.0
+
+## Portalab v1.25.0 — videos in the news, the household in the app, French answers
+
+Editors can now put videos in articles and wiki pages. Households are managed entirely from the phone app, Discover changes its lists and adds rails made for each member, and the assistant can be told to always answer in French. Titles deleted from Grimmory, RomM or Plex now leave the portal on their own.
+
+### Highlights
+- **Videos in the news and the wiki.** An editor adds an MP4 or WebM video (up to 100 MB) to a text. It plays in the portal and on phones (Safari included). An e-mailed article links to the video. Each file is checked before it is kept, and its metadata is removed.
+- **The household in the phone app.** The family's dashboard, the profiles and their settings, the screen-time planner (one row a day, a tap to edit the day), the access requests and the linked accounts are now the app's own screens. **Me** holds a single **Settings** row leading to every settings page, with a search.
+- **Discover, varied and personal.** Lists change every four hours and put what you have seen last. New rails appear: popular on two streaming platforms, a person or genre you follow, a saga you started, popular on the server, to see again.
+- **Answers always in French.** **Admin > AI > Identity > Answer language**: automatic, always French or always English. In French, everything the assistant is told is in French too, so it stays in French.
+- **Removals follow the source.** Grimmory, RomM and Plex list their whole library at each sync, and what they no longer list now leaves the portal. If more than 20 % would go at once (an unmounted disk, for example), nothing is removed: **Admin > Services** explains it and offers **Remove them**.
+
+### Closed issues
+
+#### Fixed
+- `bug` A title deleted from Grimmory, RomM or Plex stayed in the portal until a full resync that no screen offered. Routine syncs now remove it, with a guard against large losses.
+- `bug` Books whose publication date in Grimmory was a placeholder (« 0101-01-01 ») never reached the portal. They now appear, without the date.
+- `bug` A long banner announcement could not be read past its first line, and « Learn more » left straight for its link. It now opens the whole announcement; a link sign shows when it leads to a page, and the announcement offers « Open the page ».
+- `bug` An unexpected server error did not say which page or call failed. It now records the route.
+
+#### New
+- `feat` Editors can add videos to articles and wiki pages, playable on phones and linked from e-mailed articles.
+- `feat` The household (profiles, schedules, requests, dashboard) is managed from the phone app's own screens.
+- `feat` Discover varies its lists and adds rails made for each member.
+- `feat` A member is told when their library access (Grimmory) has expired, with one tap back to its sign-in.
+- `feat` The gains journal names each boost in a gain's calculation (boost, campaign, streak, pace).
+- `feat` The administrator chooses the assistant's answer language; in French, its instructions are in French as well.
+
+### Upgrading
+- `docker compose pull && docker compose up -d`.
+- The first sync of Grimmory, RomM and Plex after the upgrade removes the titles they deleted in the past. If more than 20 % of a library is missing, the removal waits for your confirmation in **Admin > Services**.
+- With a small local model (Mistral 7B, for example), set the AI reasoning level to « none »: such models refuse requests that ask for reasoning.
+
+---
+
 # v1.24.0
 
 ## Portalab v1.24.0 — sagas in order, a metadata cache, sittings shared
