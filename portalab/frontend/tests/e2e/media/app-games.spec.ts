@@ -144,6 +144,7 @@ for (const width of [360, 412]) {
 }
 
 test("each game opens inside the app", async ({ page }) => {
+  test.slow(); // six games opened one after another: past 30 s when the workers share the machine
   await open(page, 412);
   const main = page.locator("main.mc-games");
   await main
