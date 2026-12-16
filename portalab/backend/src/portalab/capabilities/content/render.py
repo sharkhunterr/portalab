@@ -10,6 +10,8 @@ with a strict allowlist. Rules:
   ``rel="noopener noreferrer nofollow external"`` and ``data-external``; portal refs keep the author's text
   and are resolved per viewer at display time (never baked into the cache);
 * images: only portal assets (``portalab-asset:<id>``); external images are blocked unless allowed;
+* videos (issue 634): only portal assets (``![Title](portalab-video:<id>)``), shown as a player with its
+  controls, nothing played before the reader asks;
 * ``mermaid`` fences become an inert ``<pre data-mermaid>`` placeholder rendered client-side in strict mode;
 * headings get stable ids (``h-…``) and an outline; links/assets are collected; plain text is extracted
   for search and AI.
@@ -34,8 +36,9 @@ from markdown_it.utils import EnvType, OptionsDict
 from mdit_py_plugins.container import container_plugin
 from mdit_py_plugins.tasklists import tasklists_plugin
 
-RENDERER_VERSION = "4"  # issue 548: a callout's own title, the portal's icons, cards
+RENDERER_VERSION = "5"  # issue 634: videos
 ASSET_SCHEME = "portalab-asset:"
+VIDEO_SCHEME = "portalab-video:"
 # issue 457: a screenshot of Portalab's member guide, shipped with the release (« portalab-guide:fr/name »)
 GUIDE_SCHEME = "portalab-guide:"
 _GUIDE_SHOT = re.compile(r"^([a-z]{2})/([a-z0-9][a-z0-9-]{0,80})$")
@@ -56,11 +59,12 @@ _SECRET_HINT = re.compile(
 TAGS = {
     "p", "br", "hr", "h1", "h2", "h3", "h4", "h5", "h6", "strong", "em", "del", "s", "code", "pre",
     "blockquote", "ul", "ol", "li", "a", "img", "table", "thead", "tbody", "tr", "th", "td", "input",
-    "span", "div",
+    "span", "div", "video",
 }  # fmt: skip
 ATTRIBUTES: dict[str, set[str]] = {
     "a": {"href", "title", "rel", "data-ref", "data-external", "class"},
     "img": {"src", "alt", "title", "data-asset"},
+    "video": {"src", "controls", "preload", "playsinline", "data-asset", "aria-label"},
     "code": {"class"},
     "pre": {"class", "data-mermaid"},
     "th": {"style"},
@@ -213,6 +217,14 @@ class MarkdownRenderer:
             if asset:
                 state.assets.append(asset)
                 return f'<img src="/api/v1/content/assets/{asset}" alt="{alt}" data-asset="{asset}">'
+        if src.lower().startswith(VIDEO_SCHEME):
+            asset = re.sub(r"[^0-9a-fA-F-]", "", src[len(VIDEO_SCHEME) :])[:36]
+            if asset:
+                state.assets.append(asset)
+                return (
+                    f'<video src="/api/v1/content/assets/{asset}" controls preload="metadata" playsinline '
+                    f'data-asset="{asset}" aria-label="{alt or "video"}"></video>'
+                )
         if src.lower().startswith(GUIDE_SCHEME):
             shot = _GUIDE_SHOT.match(src[len(GUIDE_SCHEME) :])
             if shot:

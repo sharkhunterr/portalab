@@ -7,6 +7,7 @@ into an article of its channel, published and e-mailed when asked.
 The e-mail is the article itself (its sanitized HTML), sent through the notification centre so delivery,
 retries and opt-outs stay in one place; links point to the portal's public address."""
 
+import html
 import re
 from collections.abc import Mapping, Sequence
 from datetime import date, datetime, timedelta
@@ -63,6 +64,15 @@ def _provider(capabilities: CapabilityRegistry, name: str) -> Any | None:
     return providers[0].provider if providers else None
 
 
+_VIDEO = re.compile(r'<video\b[^>]*?aria-label="([^"]*)"[^>]*></video>')
+
+
+def _watch(label: str, link: str) -> str:
+    """A video of the article in an e-mail: its title, a link to the article when the portal's address is
+    known (``label`` is already escaped by the renderer)."""
+    return f'<a href="{html.escape(link, quote=True)}">▶ {label}</a>' if link else f"▶ {label}"
+
+
 def email_html(
     title: str,
     body_html: str,
@@ -76,6 +86,8 @@ def email_html(
 ) -> str:
     """#320: the article as an e-mail in Portalab's look — its channel over its title, the article itself,
     the way to read it in the portal and to unsubscribe."""
+    # issue 634: mail clients play no video — it becomes the way to watch it in the portal
+    body_html = _VIDEO.sub(lambda m: _watch(m.group(1), read[1] if read else ""), body_html)
     absolute = re.sub(r'(href|src)="/', rf'\1="{portal}/', body_html) if portal else body_html
     # the article's own markup keeps its words readable on the night card: its links in the accent
     absolute = re.sub(r"<a ", f'<a style="color:{ACCENT}" ', absolute)

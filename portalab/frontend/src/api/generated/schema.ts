@@ -39089,6 +39089,8 @@ export interface operations {
                 "image/jpeg": string;
                 "image/png": string;
                 "image/webp": string;
+                "video/mp4": string;
+                "video/webm": string;
             };
         };
         responses: {
@@ -39115,7 +39117,9 @@ export interface operations {
     read_asset_api_v1_content_assets__asset_id__get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Range?: string | null;
+            };
             path: {
                 asset_id: string;
             };

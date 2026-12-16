@@ -441,9 +441,12 @@
 .mc-prose :is(.callout-important, .callout-warning, .callout-caution) .callout-title::before {
   content: "!";
 }
-.mc-prose img {
+.mc-prose :is(img, video) {
   display: block;
   margin-block: 1rem;
+}
+.mc-prose video[data-asset] {
+  border-color: var(--mc-line);
 }
 .mc-prose hr {
   margin-block: 1.6rem;

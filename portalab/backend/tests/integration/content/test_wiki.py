@@ -4,7 +4,11 @@ with textual markers, restore = new revision; history needs ``wiki.history.read`
 knowledge and help bounded by the asking principal; assets sniffed/re-encoded and readable only with the
 owner's read permission; per-viewer link states without title leaks."""
 
+import asyncio
 import io
+import shutil
+import subprocess
+from pathlib import Path
 from uuid import UUID
 
 import httpx
@@ -196,3 +200,46 @@ async def test_assets_and_links(
         await client.post("/api/v1/content/render", json={"markdown": "**b** <script>x</script>"})
     ).json()
     assert preview["html"].startswith("<p><strong>b</strong> &lt;script&gt;")
+
+
+def _clip(target: Path) -> None:
+    subprocess.run(  # noqa: S603
+        [shutil.which("ffmpeg") or "ffmpeg", "-nostdin", "-v", "error", "-f", "lavfi",
+         "-i", "testsrc=size=64x48:rate=10", "-t", "1", "-c:v", "libx264",
+         "-metadata", "title=Private", str(target)],
+        check=True,
+    )  # fmt: skip
+
+
+@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg is not installed")
+async def test_video_asset_ranges(
+    client: httpx.AsyncClient, ct: ContentHarness, people: dict[str, UUID], tmp_path: Path
+) -> None:
+    """Issue 634: a video added to a page comes back as a player's markdown and is read in byte ranges."""
+    from portalab.modules.wiki.pages import PageInput
+
+    public = await ct.wiki.pages.create(ct.p("boss"), PageInput("Clip", "x"), publish=True)
+    source = tmp_path / "clip.mp4"
+    await asyncio.to_thread(_clip, source)
+    await login(client, "eddie")
+    upload = await client.post(
+        "/api/v1/content/assets",
+        params={"owner_ref": f"portalab://wiki/{public.id}", "filename": "clip.mp4"},
+        content=source.read_bytes(),
+        headers={"Content-Type": "video/mp4"},
+    )
+    assert upload.status_code == 201, upload.text
+    body = upload.json()
+    assert body["content_type"] == "video/mp4"
+    assert body["markdown"] == f"![clip.mp4](portalab-video:{body['id']})"
+    await login(client, "rita")
+    whole = await client.get(f"/api/v1/content/assets/{body['id']}")
+    assert whole.status_code == 200 and whole.headers["accept-ranges"] == "bytes"
+    assert b"Private" not in whole.content and len(whole.content) == body["size"]
+    part = await client.get(f"/api/v1/content/assets/{body['id']}", headers={"Range": "bytes=10-19"})
+    assert part.status_code == 206 and part.content == whole.content[10:20]
+    assert part.headers["content-range"] == f"bytes 10-19/{body['size']}"
+    beyond = await client.get(
+        f"/api/v1/content/assets/{body['id']}", headers={"Range": f"bytes={body['size']}-"}
+    )
+    assert beyond.status_code == 416 and beyond.headers["content-range"] == f"bytes */{body['size']}"

@@ -315,6 +315,8 @@ test:backend:
     PORTALAB_TEST_DATABASE_URL: "postgresql://portalab@postgres:5432/portalab_ci"
     PORTALAB_REQUIRE_DB: "1"
   script:
+    # issue 634: the videos added to a text are checked and remuxed by ffmpeg (as in the image)
+    - apt-get update -qq && apt-get install -y -qq --no-install-recommends ffmpeg >/dev/null
     # unit + contract + security + integration (real PostgreSQL, migrations from scratch and upgrade)
     - uv run pytest -n 2 --dist loadfile --junitxml=report.xml
   artifacts:

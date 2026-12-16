@@ -190,7 +190,7 @@ export function MarkdownEditor({
               <input
                 ref={fileRef}
                 type="file"
-                accept="image/png,image/jpeg,image/webp,image/gif"
+                accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm"
                 hidden
                 onChange={(event) => onFile(event.currentTarget.files?.[0])}
               />

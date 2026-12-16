@@ -1,10 +1,11 @@
 """Content helper API: asset upload/read, per-viewer link resolution and the render preview used by the
 editors (same pipeline and sanitizer as saved content)."""
 
+import re
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Request, Response, status
+from fastapi import APIRouter, Depends, Header, Query, Request, Response, status
 from pydantic import BaseModel, ConfigDict, Field
 
 from portalab.capabilities.content.render import render_markdown_async
@@ -13,7 +14,7 @@ from portalab.core.authz_port import Principal
 from portalab.core.errors import Unavailable
 from portalab.modules.content.module import ContentModule
 from portalab.modules.content.permissions import SELF
-from portalab.modules.content.service import MAX_BYTES, UnsafeAsset
+from portalab.modules.content.service import MAX_UPLOAD_BYTES, UnsafeAsset
 
 router = APIRouter(prefix="/api/v1", tags=["content"])
 
@@ -77,7 +78,7 @@ class ContentRenderOut(BaseModel):
             "required": True,
             "content": {
                 t: {"schema": {"type": "string", "format": "binary"}}
-                for t in ("image/png", "image/jpeg", "image/webp", "image/gif")
+                for t in ("image/png", "image/jpeg", "image/webp", "image/gif", "video/mp4", "video/webm")
             },
         }
     },
@@ -89,27 +90,70 @@ async def upload(
     owner_ref: Annotated[str, Query(max_length=260)],
     filename: Annotated[str, Query(max_length=200)] = "image",
 ) -> ContentAssetOut:
+    await module.service.may_upload(owner_ref, principal)  # before reading up to 100 MB
     data = bytearray()
     async for chunk in request.stream():
         data.extend(chunk)
-        if len(data) > MAX_BYTES:
+        if len(data) > MAX_UPLOAD_BYTES:
             raise UnsafeAsset("The file is too large.", extensions={"reason": "too_large"})
     view = await module.service.upload(bytes(data), filename, owner_ref, principal)
     return ContentAssetOut(**{k: getattr(view, k) for k in ContentAssetOut.model_fields})
 
 
+_RANGE = re.compile(r"^bytes=(\d*)-(\d*)$")
+
+
+def byte_range(header: str | None, size: int) -> tuple[int, int] | bool | None:
+    """Issue 634: one ``Range: bytes=a-b`` (a video is read in pieces; Safari plays nothing otherwise) — the
+    inclusive span asked for, ``None`` when the whole file is wanted (no header, or one we do not serve
+    such as several spans), ``False`` when the span lies outside the file (416)."""
+    match = _RANGE.match((header or "").strip())
+    if match is None:
+        return None
+    first, last = match.groups()
+    if not first and not last:
+        return None
+    if not first:  # the last ``last`` bytes
+        length = int(last)
+        if length == 0 or size == 0:
+            return False
+        return max(0, size - length), size - 1
+    start = int(first)
+    end = min(int(last), size - 1) if last else size - 1
+    if start >= size or end < start:
+        return False
+    return start, end
+
+
 @router.get("/content/assets/{asset_id}")
-async def read_asset(principal: User, asset_id: UUID, module: Module) -> Response:
+async def read_asset(
+    principal: User,
+    asset_id: UUID,
+    module: Module,
+    range_header: Annotated[str | None, Header(alias="Range")] = None,
+) -> Response:
     data, content_type = await module.service.read(asset_id, principal)
-    return Response(
-        content=data,
-        media_type=content_type,
-        headers={
-            "Cache-Control": "private, max-age=3600",
-            "X-Content-Type-Options": "nosniff",
-            "Content-Security-Policy": "default-src 'none'; sandbox",
-        },
-    )
+    headers = {
+        "Cache-Control": "private, max-age=3600",
+        "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": "default-src 'none'; sandbox",
+        "Accept-Ranges": "bytes",
+    }
+    span = byte_range(range_header, len(data))
+    if span is False:
+        return Response(
+            status_code=status.HTTP_416_RANGE_NOT_SATISFIABLE,
+            headers={**headers, "Content-Range": f"bytes */{len(data)}"},
+        )
+    if isinstance(span, tuple):
+        start, end = span
+        return Response(
+            content=data[start : end + 1],
+            status_code=status.HTTP_206_PARTIAL_CONTENT,
+            media_type=content_type,
+            headers={**headers, "Content-Range": f"bytes {start}-{end}/{len(data)}"},
+        )
+    return Response(content=data, media_type=content_type, headers=headers)
 
 
 @router.post("/content/links/resolve", response_model=list[ContentResolvedLinkOut])

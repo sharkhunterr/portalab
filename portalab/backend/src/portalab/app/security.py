@@ -267,7 +267,8 @@ PUBLIC_CATALOGS = frozenset({"core", "account"})
 # issue 247: a backup's archive (hundreds of MB, GB with its images) sent to a new portal's arrival wizard —
 # answered only until the portal is set up
 LARGE_BODIES = {
-    "/api/v1/admin/first-run/import/upload": 200 * 1024**3
+    "/api/v1/admin/first-run/import/upload": 200 * 1024**3,
+    "/api/v1/content/assets": 100 * 1024**2,  # issue 634: a video in a news or a wiki page
 }  # issue 246: the arrival wizard's and sign-in's words
 HEALTH_PATHS = frozenset({"/healthz", "/readyz", "/metrics"})
 # who may ask the health checks: the machine itself and the local networks (the administrator narrows it)
