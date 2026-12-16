@@ -160,6 +160,8 @@ def map_book(book: Mapping[str, Any]) -> tuple[str, str, dict[str, Any]] | None:
     if book.get("id") is None or not title:
         return None
     published = parse_time(meta.get("publishedDate"))
+    if published is not None and not 1800 <= published.year <= 2200:
+        published = None  # a placeholder date (« 0101-01-01 ») never costs the book its place in the library
     ids = {
         scheme: str(meta[field])[:200]
         for scheme, field in (("isbn", "isbn13"), ("isbn10", "isbn10"))

@@ -537,3 +537,14 @@ async def test_complete_listings_keep_what_they_cannot_map() -> None:
     books = [{"id": 7, "metadata": {"title": "Dune"}}, {"id": 8, "metadata": {}}]
     found, present = await _listing(GrimmoryConnector(), "grimmory", {**GRIMMORY, "/api/v1/books": books})
     assert found == ["7"] and present == ("8",)
+
+
+def test_grimmory_placeholder_dates_keep_the_book() -> None:
+    from portalab.capabilities.media import LibraryPayload
+    from portalab.connectors.grimmory import map_book
+
+    book = {"id": 1112, "metadata": {"title": "Astérix le Gaulois", "publishedDate": "0101-01-01"}}
+    mapped = map_book(book)
+    assert mapped is not None
+    payload = LibraryPayload.model_validate(mapped[2])  # was rejected whole: year 101 < 1800
+    assert payload.year is None and payload.released is None and payload.title == "Astérix le Gaulois"
