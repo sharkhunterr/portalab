@@ -132,3 +132,46 @@ async def test_manual_sync_api_and_history(
     await cn.module.manager.disable(cn.admin, service_id)
     refused = await client.post(f"/api/v1/services/{service_id}/sync")
     assert refused.status_code == 409 and refused.json()["code"] == "service.disabled"
+
+
+async def test_routine_sync_of_an_incremental_source_never_removes_silently(cn: ConnectorsHarness) -> None:
+    service_id = await cn.enabled()
+    for index in range(10):
+        cn.remote.put(f"m{index}", at=index + 1)
+    await cn.module.runner.run(service_id, kind="manual")
+    cn.remote.items.pop("m0")  # an incremental source lists what changed: an absence proves nothing
+    outcome = await cn.module.runner.run(service_id, kind="scheduled")
+    assert outcome is not None and outcome.removed == 0
+
+
+async def test_routine_sync_of_a_complete_listing_reconciles_removals(cn: ConnectorsHarness) -> None:
+    """#635: a source listed whole on every run (Grimmory, RomM, Plex) loses a title → the next routine
+    sync deactivates it; an item listed but not mapped stays; a large loss still waits for a confirmation;
+    a listing cut short removes nothing."""
+    fake = cn.connectors.get("fake")
+    assert fake is not None
+    fake.complete_listing = True  # type: ignore[attr-defined]
+    service_id = await cn.enabled()
+    for index in range(10):
+        cn.remote.put(f"m{index}", at=index + 1)
+    await cn.module.runner.run(service_id, kind="scheduled")
+    ref = await _ref(cn, service_id)
+
+    cn.remote.items.pop("m0")  # deleted at the source
+    cn.remote.unmapped.add("m1")  # still at the source, not mappable this run
+    outcome = await cn.module.runner.run(service_id, kind="scheduled")
+    assert outcome is not None and outcome.status == "succeeded" and outcome.removed == 1
+    rows = cn.sink.stored(ref)
+    assert not rows["m0"].active and rows["m1"].active and rows["m9"].active
+
+    cn.remote.fail_after = 2  # the listing breaks off: what it did not reach is not gone
+    broken = await cn.module.runner.run(service_id, kind="scheduled")
+    assert broken is not None and broken.status == "failed" and broken.removed == 0
+    cn.remote.fail_after = None
+
+    for index in range(2, 8):  # most of the library vanishes (an unmounted disk?): held for an admin
+        cn.remote.items.pop(f"m{index}")
+    held = await cn.module.runner.run(service_id, kind="scheduled")
+    assert held is not None and held.status == "partial" and held.removed == 0
+    assert held.last_error == DELETION_CONFIRMATION and held.withheld_removals == 6
+    assert all(cn.sink.stored(ref)[f"m{i}"].active for i in range(2, 8))

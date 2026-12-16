@@ -501,3 +501,39 @@ async def test_searxng_images_and_a_guarded_fetch() -> None:
     ):
         with pytest.raises(UnsafeAddress):
             await search.fetch(url)
+
+
+async def _listing(connector: Any, key: str, routes: Any) -> tuple[list[str], tuple[str, ...]]:
+    """#635: the ids a complete listing yields, and those it reports present but unmapped."""
+    handle = handle_for(key, routes=routes)
+    found, present = [], ()
+    async for item in connector.sync(_Ctx(handle, LIBRARY), None):
+        if isinstance(item, SourceRecord):
+            found.append(item.external_id)
+        elif item.present:
+            present += item.present
+    return found, present
+
+
+async def test_complete_listings_keep_what_they_cannot_map() -> None:
+    from tests.contract.connectors.builtin_fixtures import GRIMMORY, PLEX, ROMM
+
+    assert GrimmoryConnector.complete_listing and PlexConnector.complete_listing
+    assert RommConnector.complete_listing and not JellyfinConnector.complete_listing
+
+    def plex_all(request: httpx.Request) -> Any:
+        items = [{"ratingKey": "101", "title": "Dune"}, {"ratingKey": "104", "title": ""}]
+        if request.url.params.get("type") != "1":
+            items = []
+        return {"MediaContainer": {"size": len(items), "totalSize": len(items), "Metadata": items}}
+
+    found, present = await _listing(PlexConnector(), "plex", {**PLEX, "/library/sections/1/all": plex_all})
+    assert found == ["101"] and present == ("104",)
+
+    games = {"items": [{"id": 1, "name": "Super Metroid"}, {"id": 2}], "total": 2}
+    found, present = await _listing(RommConnector(), "romm", {**ROMM, "/api/roms": games})
+    assert found == ["1"] and present == ("2",)
+
+    books = [{"id": 7, "metadata": {"title": "Dune"}}, {"id": 8, "metadata": {}}]
+    found, present = await _listing(GrimmoryConnector(), "grimmory", {**GRIMMORY, "/api/v1/books": books})
+    assert found == ["7"] and present == ("8",)

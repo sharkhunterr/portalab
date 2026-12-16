@@ -149,6 +149,64 @@ describe("services admin", () => {
     expect(results.violations.map((violation) => violation.id)).toEqual([]);
   });
 
+  it("asks before removing what a source lost in large numbers (#635)", async () => {
+    const resyncs: Record<string, unknown>[] = [];
+    fake.handler = async (request) => {
+      const url = new URL(request.url);
+      if (url.pathname === "/api/v1/connectors") return json(200, { items: [] });
+      if (url.pathname === "/api/v1/services" && request.method === "GET") {
+        return json(200, { items: [SERVICE] });
+      }
+      if (url.pathname.endsWith("/sync-runs")) {
+        return json(200, {
+          items: [
+            {
+              id: "r2",
+              kind: "scheduled",
+              status: "partial",
+              added: 0,
+              modified: 0,
+              removed: 0,
+              errored: 0,
+              last_error: "deletion_confirmation_required",
+            },
+          ],
+        });
+      }
+      if (url.pathname.endsWith("/resync")) {
+        const body = (await request.json()) as Record<string, unknown>;
+        resyncs.push(body);
+        if (!body.confirmation) {
+          return json(409, {
+            type: "about:blank",
+            title: "Confirmation required",
+            status: 409,
+            code: "authz.confirmation_required",
+            confirmation: "tok",
+          });
+        }
+        return json(202, { job_id: "j2", queued: true });
+      }
+      return json(200, SERVICE);
+    };
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    const { container } = render(withClient(<ServicesAdmin />));
+    expect(await screen.findByText("Media server")).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole("button", { name: /More actions for/ }), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Sync history" }));
+    expect(await screen.findAllByText(/Many titles are gone from this service at once/)).not.toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "Remove them" }));
+    expect(await screen.findByText(/Removal queued/)).toBeInTheDocument();
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(resyncs).toEqual([
+      { mode: "full", allow_large_deletion: true },
+      { mode: "full", allow_large_deletion: true, confirmation: "tok" },
+    ]);
+    const results = await axe.run(container, { rules: { "color-contrast": { enabled: false } } });
+    expect(results.violations.map((violation) => violation.id)).toEqual([]);
+    confirm.mockRestore();
+  });
+
   it("sets the alerting rules by importance and a service's own overrides", async () => {
     const rule = {
       incident: true,

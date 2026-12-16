@@ -48,10 +48,12 @@ class SourceRecord:
 @dataclass(frozen=True, slots=True)
 class SyncProgress:
     """A checkpoint (``cursor``, empty to only report progress) and, when the source knows it, how many
-    records the run will yield in all (``total``, 027: shown as a progress bar)."""
+    records the run will yield in all (``total``, 027: shown as a progress bar). ``present`` (#635) names
+    records the source still lists but this run could not map: they are kept, never taken for removed."""
 
     cursor: Mapping[str, Any]
     total: int | None = None
+    present: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

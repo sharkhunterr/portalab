@@ -179,7 +179,8 @@ class SyncRunner:
                 occurred_at=started,
             )
         source_failed = False
-        full = kind == "resync_full"
+        # #635: a connector that lists its whole source on every run reconciles removals on routine syncs too
+        full = kind == "resync_full" or bool(getattr(connector, "complete_listing", False))
         fresh = kind in ("resync_partial", "resync_full")
         for binding in connector.provides:
             name = binding.spec.name
@@ -294,6 +295,7 @@ class SyncRunner:
             except Exception as exc:
                 raise _Failed(f"the service sync failed ({type(exc).__name__}: {exc})", source=True) from exc
             if isinstance(item, SyncProgress):
+                seen.update(item.present)  # #635: still listed at the source, only not mapped this run
                 if item.total is not None:
                     total = item.total
                 await flush()

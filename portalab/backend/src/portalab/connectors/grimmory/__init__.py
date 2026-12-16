@@ -335,6 +335,7 @@ class GrimmoryConnector(HttpConnector):
         binding(MEMBER_ACCESS),
     )
     status_path = "/api/v1/libraries"
+    complete_listing = True  # #635: every sync lists the whole library
     public_path = "/api/v1/healthcheck"
 
     def __init__(self) -> None:
@@ -456,11 +457,14 @@ class GrimmoryConnector(HttpConnector):
         self, ctx: SyncContext, cursor: Mapping[str, Any] | None
     ) -> AsyncIterator[SourceRecord | SyncProgress]:
         count = 0
+        unmapped: list[str] = []
         books = await self.books(ctx.service)
         yield SyncProgress(cursor={}, total=len(books))
         for book in books:
             mapped = map_book(book)
             if mapped is None:
+                if book.get("id") is not None:
+                    unmapped.append(safe_id(book["id"]))  # still in Grimmory: never taken for removed
                 continue
             external_id, kind, payload = mapped
             if kind == "audiobook":
@@ -471,7 +475,7 @@ class GrimmoryConnector(HttpConnector):
             observed = parse_time(book.get("addedOn") or book.get("addedAt"))
             yield self.record(ctx.service, external_id, kind, payload, observed)
             count += 1
-        yield SyncProgress(cursor={"items": count})
+        yield SyncProgress(cursor={"items": count}, present=tuple(unmapped))
 
     async def self_id(self, service: ServiceHandle) -> str:
         """The Grimmory id of the configured account (its sessions are the ones Grimmory reveals)."""

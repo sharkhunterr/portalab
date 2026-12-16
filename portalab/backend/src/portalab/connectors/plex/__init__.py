@@ -127,6 +127,7 @@ class PlexConnector(HttpConnector):
         binding(LIVE_TV),  # issue 553: its DVR's live TV channels
     )
     status_path = "/"
+    complete_listing = True  # #635: every sync pages through every library section
     public_path = "/identity"
 
     def auth_headers(self, service: ServiceHandle) -> dict[str, str]:
@@ -155,6 +156,7 @@ class PlexConnector(HttpConnector):
         sections = _container(await self.get_json(service, "/library/sections")).get("Directory") or []
         count = 0
         total = 0
+        unmapped: list[str] = []
         for section in sections:  # sizes first, for the progress bar (one tiny request per type)
             section_id = safe_id(section.get("key"))
             for type_number, _kind in SECTION_TYPES.get(str(section.get("type")), ()):
@@ -189,6 +191,8 @@ class PlexConnector(HttpConnector):
                     items = page.get("Metadata") or []
                     for item in items:
                         if not item.get("title"):
+                            if item.get("ratingKey") is not None:
+                                unmapped.append(safe_id(item["ratingKey"]))  # still in Plex: kept
                             continue
                         key = safe_id(item.get("ratingKey"))
                         payload = {
@@ -219,7 +223,7 @@ class PlexConnector(HttpConnector):
                     total = int(page.get("totalSize") or page.get("size") or 0)
                     if not items or start >= total:
                         break
-        yield SyncProgress(cursor={"items": count})
+        yield SyncProgress(cursor={"items": count}, present=tuple(unmapped))
 
     def provider(self, capability: str, service: ServiceHandle) -> Any:
         if capability == LIBRARY:

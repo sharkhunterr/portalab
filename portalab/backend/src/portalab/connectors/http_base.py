@@ -124,6 +124,9 @@ class HttpConnector:
     provides: Sequence[CapabilityBinding] = ()
     status_path: ClassVar[str] = "/"
     public_path: ClassVar[str | None] = None
+    # #635: every sync lists the whole source (no cursor), so a record it no longer yields is gone there —
+    # routine syncs deactivate it, under the same deletion-ratio guard as a full resync
+    complete_listing: ClassVar[bool] = False
 
     # --- to override ----------------------------------------------------------------------------------
     def auth_headers(self, service: ServiceHandle) -> dict[str, str]:

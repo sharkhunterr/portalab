@@ -69,6 +69,7 @@ class FakeBackend:
     latency_seconds: float = 0.0
     token: str = "fake-credential"  # noqa: S105 — test double value, not a real credential
     fail_after: int | None = None  # sync raises after yielding this many records
+    unmapped: set[str] = field(default_factory=set)  # #635: listed by the source, yielded as ``present`` only
     calls: int = 0
     reachable_targets: set[str] = field(default_factory=set)
     probe_latency_ms: float = 20.0
@@ -187,8 +188,11 @@ class FakeConnector:
         CapabilityBinding(_HEALTH[SERVER_OPERATIONS]),
     )
 
-    def __init__(self, *, key: str = "fake", manifest: Manifest | None = None) -> None:
+    def __init__(
+        self, *, key: str = "fake", manifest: Manifest | None = None, complete_listing: bool = False
+    ) -> None:
         self.key = key
+        self.complete_listing = complete_listing  # #635: lists every item on every run, cursor ignored
         if manifest is not None:
             self.manifest = manifest
 
@@ -228,11 +232,11 @@ class FakeConnector:
     ) -> AsyncIterator[SourceRecord | SyncProgress]:
         remote = backend(str(ctx.service.config["base_url"]))
         await remote.answer()
-        since = int((cursor or {}).get("at", -1))
+        since = -1 if self.complete_listing else int((cursor or {}).get("at", -1))
         newest = since
         yielded = 0
         for external_id, item in sorted(remote.items.items()):
-            if item["at"] <= since:
+            if item["at"] <= since or external_id in remote.unmapped:
                 continue
             if remote.fail_after is not None and yielded >= remote.fail_after:
                 raise ConnectionError("fake service dropped the connection")
@@ -257,7 +261,7 @@ class FakeConnector:
                 observed_at=_at(newest),
                 removed=True,
             )
-        yield SyncProgress(cursor={"at": newest})
+        yield SyncProgress(cursor={"at": newest}, present=tuple(sorted(remote.unmapped)))
 
     def provider(self, capability: str, service: ServiceHandle) -> Any:
         factories = {

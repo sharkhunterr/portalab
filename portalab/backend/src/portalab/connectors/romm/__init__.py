@@ -252,6 +252,7 @@ class RommConnector(HttpConnector):
         binding(EXTRAS),  # issue 465: a game's video and its screenshots
     )
     status_path = "/api/users/me"
+    complete_listing = True  # #635: every sync pages through the whole library
     public_path = "/api/heartbeat"
 
     def auth_headers(self, service: ServiceHandle) -> dict[str, str]:
@@ -271,6 +272,7 @@ class RommConnector(HttpConnector):
     ) -> AsyncIterator[SourceRecord | SyncProgress]:
         offset = 0
         size = PAGE
+        unmapped: list[str] = []
         while True:
             try:
                 page = await self.request(
@@ -295,12 +297,14 @@ class RommConnector(HttpConnector):
                 yield SyncProgress(cursor={}, total=total)
             for game in games:
                 title = game.get("name") or game.get("fs_name_no_ext")
-                if not title:
-                    continue
                 try:
-                    payload = game_payload(game, str(title))
+                    payload = game_payload(game, str(title)) if title else None
                 except (TypeError, ValueError, KeyError, AttributeError):
-                    continue  # 027: one game with odd metadata never stops the whole library
+                    payload = None  # 027: one game with odd metadata never stops the whole library
+                if payload is None:
+                    if game.get("id") is not None:
+                        unmapped.append(safe_id(game["id"]))  # #635: still in RomM, never taken for removed
+                    continue
                 yield self.record(
                     ctx.service,
                     safe_id(game.get("id")),
@@ -311,7 +315,7 @@ class RommConnector(HttpConnector):
             offset += len(games)
             if isinstance(page, list) or not games or offset >= total:
                 break
-        yield SyncProgress(cursor={"items": offset})
+        yield SyncProgress(cursor={"items": offset}, present=tuple(unmapped))
 
     def provider(self, capability: str, service: ServiceHandle) -> Any:
         if capability == LIBRARY:

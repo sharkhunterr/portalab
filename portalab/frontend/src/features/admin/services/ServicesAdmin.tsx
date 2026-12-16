@@ -20,6 +20,7 @@ import { Dialog, Menu, type MenuItem } from "../../../design-system/components/O
 import { useFormat } from "../../../i18n/format/useFormat";
 import { type Translate, useT } from "../../../i18n/hooks/useT";
 import { ApiError, DataRegion } from "../../../state/regions";
+import { withConfirmation } from "../../marketplace/admin/confirm";
 import { UptimeBars } from "../../services/ServicesHealth";
 import { AlertingOverrides, type AlertOverrides } from "./AlertRules";
 import "../../services/services.css";
@@ -359,6 +360,38 @@ export function AddServiceWizard() {
   return <ConfigureService key={chosen.key} connector={chosen} onBack={() => setChosen(null)} />;
 }
 
+/** issue 635: the source lost more of its titles than a routine sync removes alone — held until confirmed. */
+const REMOVALS_HELD = "deletion_confirmation_required";
+
+function HeldRemovals({ service }: { service: ServiceItem }) {
+  const t = useT();
+  const queryClient = useQueryClient();
+  const remove = useMutation({
+    mutationFn: () =>
+      withConfirmation(
+        async (confirmation) =>
+          unwrap(
+            api.POST("/api/v1/services/{service_id}/resync", {
+              params: { path: { service_id: service.id } },
+              body: { mode: "full", allow_large_deletion: true, ...(confirmation ? { confirmation } : {}) },
+            }),
+          ),
+        () => window.confirm(t("admin:services.removeAnywayConfirm", { name: service.name })),
+      ),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: [...SERVICES_KEY, service.id, "runs"] }),
+  });
+  return (
+    <div className="services-admin__held" role="status">
+      <p>{remove.isSuccess ? t("admin:services.removeAnywayQueued") : t("admin:services.removalsHeld")}</p>
+      {remove.isSuccess ? null : (
+        <Button type="button" variant="secondary" disabled={remove.isPending} onClick={() => remove.mutate()}>
+          {t("admin:services.removeAnyway")}
+        </Button>
+      )}
+    </div>
+  );
+}
+
 function SyncHistory({ service, onDemand }: { service: ServiceItem; onDemand: boolean }) {
   const t = useT();
   const label = t("admin:services.historyOf", { name: service.name });
@@ -382,21 +415,26 @@ function SyncHistory({ service, onDemand }: { service: ServiceItem; onDemand: bo
           runs.length === 0 ? (
             <p className="admin-muted">{t("admin:services.noHistory")}</p>
           ) : (
-            <ul aria-label={label} className="services-admin__runs">
-              {runs.map((run) => (
-                <li key={run.id} data-status={run.status}>
-                  {t("admin:services.run", {
-                    kind: run.kind,
-                    status: run.status,
-                    added: run.added,
-                    modified: run.modified,
-                    removed: run.removed,
-                  })}
-                  {run.errored ? ` !${run.errored}` : ""}
-                  {run.last_error ? ` — ${run.last_error}` : ""}
-                </li>
-              ))}
-            </ul>
+            <>
+              {runs[0]?.last_error === REMOVALS_HELD ? <HeldRemovals service={service} /> : null}
+              <ul aria-label={label} className="services-admin__runs">
+                {runs.map((run) => (
+                  <li key={run.id} data-status={run.status}>
+                    {t("admin:services.run", {
+                      kind: run.kind,
+                      status: run.status,
+                      added: run.added,
+                      modified: run.modified,
+                      removed: run.removed,
+                    })}
+                    {run.errored ? ` !${run.errored}` : ""}
+                    {run.last_error
+                      ? ` — ${run.last_error === REMOVALS_HELD ? t("admin:services.removalsHeld") : run.last_error}`
+                      : ""}
+                  </li>
+                ))}
+              </ul>
+            </>
           )
         }
       </DataRegion>
