@@ -15,7 +15,7 @@ export function useNow(every = 60_000): number {
 }
 
 /** The start and the end, apart from the text: « 21 Oct · 16:22 → 18:22 » (the end's day when another). */
-function When({ starts, ends }: { starts: string; ends?: string | null | undefined }) {
+export function When({ starts, ends }: { starts: string; ends?: string | null | undefined }) {
   const t = useT();
   const format = useFormat();
   const day = (at: string) => {
@@ -59,6 +59,8 @@ export function StatusBanner({
   progress,
   details,
   detailsLabel,
+  onDetails,
+  detailsHint,
   onClose,
 }: {
   tone: "planned" | "running" | "incident" | "info" | "success" | "warning" | "critical";
@@ -71,6 +73,10 @@ export function StatusBanner({
   progress?: number | null | undefined;
   details?: string | null | undefined;
   detailsLabel?: string;
+  /** Instead of a link, what pressing « details » does (an announcement opens whole, issue 638). */
+  onDetails?: (() => void) | undefined;
+  /** Said by a small link sign before the label: the details lead on to another page. */
+  detailsHint?: string | undefined;
   onClose?: (() => void) | undefined;
 }) {
   const t = useT();
@@ -92,7 +98,18 @@ export function StatusBanner({
           ) : null}
         </div>
         {starts ? <When starts={starts} ends={ends} /> : null}
-        {details ? (
+        {onDetails ? (
+          <button type="button" className="status-banner__details" onClick={onDetails} aria-haspopup="dialog">
+            {detailsHint ? (
+              <span className="status-banner__hint" title={detailsHint}>
+                <Icon name="link" size={12} />
+                <span className="visually-hidden">{detailsHint}</span>
+              </span>
+            ) : null}
+            {detailsLabel ?? t("support:banner.details")}
+            <Icon name="chevron-right" size={14} />
+          </button>
+        ) : details ? (
           <Link to={details} className="status-banner__details">
             {detailsLabel ?? t("support:banner.details")}
             <Icon name="chevron-right" size={14} />

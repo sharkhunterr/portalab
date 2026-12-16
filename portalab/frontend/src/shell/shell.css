@@ -1378,6 +1378,79 @@
 .status-banner__details:hover {
   color: var(--tone);
 }
+button.status-banner__details {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+}
+/* issue 638: the announcement leads on to a page */
+.status-banner__hint {
+  display: inline-flex;
+  margin-inline-end: 0.2rem;
+  color: var(--tone);
+}
+/* issue 638: an announcement read whole */
+.announcement-dialog {
+  --tone: var(--cal-event);
+  display: grid;
+  gap: var(--space-3);
+}
+.announcement-dialog[data-tone="success"] {
+  --tone: var(--chart-6);
+}
+.announcement-dialog[data-tone="warning"] {
+  --tone: var(--cal-campaign);
+}
+.announcement-dialog[data-tone="critical"] {
+  --tone: var(--cal-incident);
+}
+.announcement-dialog__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+}
+.announcement-dialog__icon {
+  display: grid;
+  place-items: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--tone) 18%, transparent);
+  color: var(--tone);
+}
+.announcement-dialog__eyebrow {
+  color: var(--tone);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.announcement-dialog__text {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+.announcement-dialog__link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--tone) 10%, transparent);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+.announcement-dialog__link code {
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+}
 .status-banner__close {
   grid-area: close;
   display: grid;
@@ -1661,6 +1734,20 @@
 }
 div.shell-status__item {
   grid-template-columns: auto minmax(0, 1fr);
+}
+/* issue 638: an announcement opens whole — a button the width of the line, its link sign before the chevron */
+button.shell-status__item {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  inline-size: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.shell-status__link {
+  display: inline-flex;
+  color: var(--dot);
 }
 .shell-status__item[data-services="ok"] {
   --dot: var(--state-available-fg);
