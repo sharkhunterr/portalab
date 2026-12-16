@@ -50,14 +50,14 @@ def test_the_assistant_says_who_it_is_what_it_is_for_and_what_to_do_without_an_a
     config = AiConfig()  # the settings' own values: « Nova », its role, what to do without an answer
     assert config.assistant_name == "Nova"
     plain = system_prompt(
-        "fr", None, None, {"name": config.assistant_name, "role": config.assistant_role, "fallback": ""}
+        "en", None, None, {"name": config.assistant_name, "role": config.assistant_role, "fallback": ""}
     )
     assert plain.startswith("Your name is Nova, the friendly assistant of this portal: you help the members")
-    assert system_prompt("fr", None).startswith("Your name is Assistant,")  # a name emptied: a neutral one
+    assert system_prompt("en", None).startswith("Your name is Assistant,")  # a name emptied: a neutral one
     assert "introduce yourself warmly" in plain  # « who are you? » needs no tool
     assert DEFAULT_FALLBACK in plain and "support ticket" in plain
     told = system_prompt(
-        "fr",
+        "en",
         None,
         None,
         {
@@ -79,3 +79,63 @@ def test_questions_about_the_assistant_need_no_lookup() -> None:
     assert not needs_lookup([ChatMessage("user", "Bonjour, qui es-tu exactement ?")])
     assert not needs_lookup([ChatMessage("user", "Dis-moi ce que tu sers à quoi au juste")])
     assert needs_lookup([ChatMessage("user", "Est-ce que Plex fonctionne en ce moment ?")])
+
+
+def test_a_french_answer_is_instructed_in_french() -> None:
+    """#636: answering in French, the model is told everything in French — the shipped English role and
+    fallback stand for their French versions, an administrator's own words stay as written."""
+    from portalab.modules.ai.context import DEFAULT_FALLBACK_FR, DEFAULT_ROLE_FR, is_french, system_prompt
+    from portalab.modules.ai.settings import AiConfig
+
+    assert is_french("fr") and is_french("French") and is_french("fr-FR") and not is_french("en")
+    config = AiConfig()
+    persona = {"name": "Nova", "site": "Xenocloud", "role": config.assistant_role, "fallback": ""}
+    prompt = system_prompt(
+        "French", {"route": "/news", "title": "Actus"}, {"id": "u1", "name": "Léa"}, persona
+    )
+    assert prompt.startswith(
+        "Tu t'appelles Nova, l'assistant chaleureux de \"Xenocloud\" : tu aides les membres"
+    )
+    assert DEFAULT_ROLE_FR in prompt and DEFAULT_FALLBACK_FR in prompt
+    assert "Réponds toujours en français" in prompt and 'le membre "Léa" (id u1)' in prompt
+    assert 'la page "/news" ("Actus")' in prompt
+    assert "Answer in" not in prompt and "Your name" not in prompt  # nothing left in English
+    own = system_prompt(
+        "fr", None, None, {"name": "Nova", "role": "guides la famille {Star}", "fallback": "renvoie à la FAQ"}
+    )
+    assert "tu guides la famille (Star)" in own and "ne contiennent pas la réponse : renvoie à la FAQ." in own
+
+
+async def test_the_answer_language_setting_forces_french_everywhere() -> None:
+    """#636: « Always French » — the system prompt, the reminder riding on the question and the facades'
+    language are French, whatever the question's own language; « auto » keeps following the question."""
+    from uuid import uuid4
+
+    from portalab.capabilities.ai import ChatMessage
+    from portalab.modules.ai.orchestrator import REMINDER, REMINDER_FR, Orchestrator
+    from portalab.modules.ai.settings import AiConfig
+
+    async def english(_: object) -> str:
+        return "en"
+
+    def make(answer_language: str) -> Orchestrator:
+        config = AiConfig(answer_language=answer_language)
+        return Orchestrator(lambda: None, None, None, lambda: config, language=english)  # type: ignore[arg-type]
+
+    asked = [ChatMessage("user", "Are all the services working right now?")]
+    forced = make("fr")
+    system, question = await forced.messages_for(uuid4(), list(asked), None)
+    assert (
+        system.content.startswith("Tu t'appelles Nova") and "Réponds toujours en français" in system.content
+    )
+    assert question.content.endswith(f"{REMINDER_FR} Réponds en français.")
+    assert await forced.language_for(uuid4()) == "French"  # the search, diagnosis and automation facades too
+
+    system, question = await make("auto").messages_for(uuid4(), list(asked), None)
+    assert system.content.startswith("Your name is Nova") and "Answer in English" in system.content
+    assert question.content.endswith(f"{REMINDER} Answer in English.")
+    french = [ChatMessage("user", "Est-ce que tous les services fonctionnent en ce moment ?")]
+    system, question = await make("auto").messages_for(uuid4(), french, None)
+    assert system.content.startswith("Tu t'appelles Nova") and question.content.endswith(
+        "Réponds en français."
+    )

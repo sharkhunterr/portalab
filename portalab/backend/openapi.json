@@ -1154,6 +1154,22 @@
       "AiConfigIn": {
         "additionalProperties": false,
         "properties": {
+          "answer_language": {
+            "anyOf": [
+              {
+                "enum": [
+                  "auto",
+                  "fr",
+                  "en"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer Language"
+          },
           "assistant_fallback": {
             "anyOf": [
               {

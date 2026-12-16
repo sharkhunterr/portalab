@@ -12,7 +12,7 @@ from typing import Any
 from portalab.capabilities.ai import ChatMessage, SourceRef, ToolResult
 from portalab.capabilities.search import AssistEvent, IntentSuggestion, SearchRegistry, default_search
 from portalab.core.authz_port import Principal
-from portalab.modules.ai.context import frame_tool_result, system_prompt
+from portalab.modules.ai.context import frame_tool_result, is_french, system_prompt
 from portalab.modules.ai.observability import log
 from portalab.modules.ai.orchestrator import Orchestrator
 from portalab.modules.ai.principal import ai_principal, subject_of
@@ -63,7 +63,10 @@ class SearchAssistantFacade:
             ChatMessage("system", system_prompt(language, None)),
             ChatMessage(
                 "user",
-                f"Search: {json.dumps(query[:256])}\n{results}\n"
+                f"Recherche : {json.dumps(query[:256], ensure_ascii=False)}\n{results}\n"
+                "Résume ce que ces résultats disent de la recherche ; cite-les par leur numéro."
+                if is_french(language)
+                else f"Search: {json.dumps(query[:256])}\n{results}\n"
                 "Summarize what these results say about the search; cite them by number.",
             ),
         ]
@@ -91,7 +94,11 @@ class SearchAssistantFacade:
             ChatMessage("system", system_prompt(language, {"route": page_context} if page_context else None)),
             ChatMessage(
                 "user",
-                "Turn this request into at most 3 suggestions as a JSON array of objects with keys "
+                "Transforme cette demande en 3 suggestions au plus, sous forme de tableau JSON d'objets avec "
+                "les clés label (en français), route (un chemin du portail ou null) et query (une recherche "
+                f"ou null). Demande : {json.dumps(text[:300], ensure_ascii=False)}"
+                if is_french(language)
+                else "Turn this request into at most 3 suggestions as a JSON array of objects with keys "
                 "label, route (a portal path or null) and query (a search or null). "
                 f"Request: {json.dumps(text[:300])}",
             ),

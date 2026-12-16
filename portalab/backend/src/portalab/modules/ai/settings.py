@@ -1,7 +1,7 @@
 """AI settings (T002), declared to Administration. The provider API key and MCP credentials are secrets."""
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
 from portalab.capabilities.ai import PERK_KINDS
 from portalab.core.config_declaration import SettingCatalog, declare_setting, default_catalog
@@ -25,6 +25,8 @@ class AiConfig:
     assistant_fallback: str = DEFAULT_FALLBACK
     # issue 174: the questions offered when a conversation starts (empty: the translated defaults)
     assistant_ideas: list[str] = field(default_factory=list)
+    # issue 636: the language of every answer — « auto » follows each question (else the member's language)
+    answer_language: str = "auto"
     max_tool_calls_per_turn: int = 8
     max_context_tokens: int = 6000
     request_timeout_seconds: int = 60
@@ -58,6 +60,7 @@ SETTINGS: dict[str, str] = {
     "assistant_role": "ai.persona.role",
     "assistant_fallback": "ai.persona.fallback",
     "assistant_ideas": "ai.persona.ideas",
+    "answer_language": "ai.answerLanguage",
     "max_tool_calls_per_turn": "ai.maxToolCallsPerTurn",
     "max_context_tokens": "ai.maxContextTokens",
     "request_timeout_seconds": "ai.requestTimeoutSeconds",
@@ -88,6 +91,8 @@ _DESCRIPTIONS = {
     "assistant_role": "What the assistant is for on this portal (it begins « you… »).",
     "assistant_fallback": "What it does when its tools do not hold the answer.",
     "assistant_ideas": "Questions offered when a conversation starts (empty: the translated defaults).",
+    "answer_language": "The language of every answer (auto: the question's, else the member's); its "
+    "instructions are then written in that language too.",
     "provider_reasoning": "How much a thinking model reflects before answering (none: at once — faster, and "
     "its thoughts never eat the answer's length); empty: the model's default.",
     "max_tool_calls_per_turn": "Maximum tool calls in one answer.",
@@ -124,6 +129,7 @@ def declare_ai_settings(catalog: SettingCatalog = default_catalog) -> None:
         "assistant_ideas": list[str],
         "perks_offered": list[str],
         "premium_tools": list[str],
+        "answer_language": Literal["auto", "fr", "en"],
     }
     for name, key in SETTINGS.items():
         if key not in known:

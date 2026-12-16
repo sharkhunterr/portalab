@@ -38,6 +38,7 @@ class AiConfigIn(BaseModel):
     assistant_ideas: list[Annotated[str, Field(min_length=1, max_length=120)]] | None = Field(
         default=None, max_length=8
     )
+    answer_language: Literal["auto", "fr", "en"] | None = None  # issue 636
     max_tool_calls_per_turn: int | None = Field(default=None, ge=0, le=20)
     max_context_tokens: int | None = Field(default=None, ge=1000, le=1_000_000)
     request_timeout_seconds: int | None = Field(default=None, ge=5, le=600)

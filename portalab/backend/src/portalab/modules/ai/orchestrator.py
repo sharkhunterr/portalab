@@ -21,7 +21,7 @@ from portalab.capabilities.ai import ChatMessage, LLMProvider, ProviderError, So
 from portalab.capabilities.observability import AiOutcome, report_ai_call
 from portalab.core.authz_port import Principal
 from portalab.modules.ai.attribution import Attributor
-from portalab.modules.ai.context import frame_tool_result, language_of, system_prompt, window
+from portalab.modules.ai.context import frame_tool_result, is_french, language_of, system_prompt, window
 from portalab.modules.ai.errors import AiUnavailable
 from portalab.modules.ai.executor import ToolExecutor
 from portalab.modules.ai.observability import log, metrics
@@ -42,12 +42,28 @@ REMINDER = (
     "question names another title or subject than the page, ignore the page. For a « how do I… » question, "
     "search the wiki and suggest the page; if nothing covers it, offer a support ticket.)"
 )
+# issue 636: the same reminder in French, for a portal that answers in French
+REMINDER_FR = (
+    "(Sur toi-même, les salutations et les remerciements : aucun outil nécessaire. Pour tout le reste : "
+    "réponds uniquement à partir de ce que tes outils renvoient maintenant — rien de tes propres "
+    "connaissances ; cherche même si la conversation en a déjà parlé ; n'invente jamais un service, un "
+    "titre, un ticket ou une date. Ne recopie jamais de noms de champs bruts, d'identifiants, d'horodatages "
+    "ni les noms de tes outils. Si cette question nomme un autre titre ou sujet que la page, ignore la "
+    "page. Pour une question « comment faire… », cherche dans le wiki et suggère la page ; si rien n'en "
+    "parle, propose un ticket de support.)"
+)
 THINKING_TOKENS = 3072
 NUDGE = (
     "You answered without looking anything up. Use your tools now — the wiki for « how do I… », the portal's "
     "data otherwise — then answer from what they return; if they hold nothing, follow your instruction for "
     "missing information. Same language as my question."
 )
+NUDGE_FR = (
+    "Tu as répondu sans rien chercher. Utilise tes outils maintenant — le wiki pour « comment faire… », les "
+    "données du portail sinon — puis réponds à partir de ce qu'ils renvoient ; s'ils ne contiennent rien, "
+    "suis ta consigne pour les informations manquantes. Réponds en français."
+)
+ANSWER_LANGUAGES = {"fr": "French", "en": "English"}  # issue 636: ``ai.answerLanguage`` (else « auto »)
 SMALL_TALK = re.compile(
     r"^\W*(bonjour|bonsoir|salut|coucou|merci|ok|d'accord|super|parfait|hello|hi|hey|thanks|thank you|bye)\b"
     # issue 171: questions about the assistant itself — answered from its introduction
@@ -108,7 +124,17 @@ class Orchestrator:
         self.language = language
         self.secrets = secrets
 
+    def forced_language(self) -> str | None:
+        """issue 636: the language every answer is written in, when the administrators chose one."""
+        try:
+            return ANSWER_LANGUAGES.get(self.config().answer_language)
+        except Exception:
+            return None
+
     async def language_for(self, user: UUID) -> str:
+        forced = self.forced_language()
+        if forced is not None:
+            return forced
         if self.language is None:
             return "en"
         try:
@@ -135,7 +161,7 @@ class Orchestrator:
         # issue 171: the language the question is written in, else the member's own — a model answers in the
         # language of the data it read (English) unless the system says otherwise
         asked = next((m.content for m in reversed(history) if m.role == "user"), "")
-        language = language_of(asked) or await self.language_for(user)
+        language = self.forced_language() or language_of(asked) or await self.language_for(user)
         config = self.config()
         try:
             site = self.site(language) if self.site is not None else None
@@ -155,9 +181,13 @@ class Orchestrator:
         # issue 171: a small model forgets the system's rules as a conversation grows — the rule it needs
         # most rides on the question it answers (sent to the model only, never stored)
         if kept and kept[-1].role == "user":
-            spoken = language_of(kept[-1].content)
-            said = f"Answer in {spoken}." if spoken else "Answer in the language of this question."
-            kept[-1] = replace(kept[-1], content=f"{kept[-1].content}\n\n{REMINDER} {said}")
+            spoken = self.forced_language() or language_of(kept[-1].content)
+            if is_french(spoken):
+                reminder = f"{REMINDER_FR} Réponds en français."
+            else:
+                said = f"Answer in {spoken}." if spoken else "Answer in the language of this question."
+                reminder = f"{REMINDER} {said}"
+            kept[-1] = replace(kept[-1], content=f"{kept[-1].content}\n\n{reminder}")
         return [system, *kept]
 
     async def run(
@@ -238,7 +268,9 @@ class Orchestrator:
                     # (not when the answer is drawn from sources handed with the question — the search's)
                     nudged = outcome.nudged = True
                     metrics.increment("ai.nudged")
-                    conversation.append(ChatMessage("user", NUDGE))
+                    asked = next((m.content for m in reversed(conversation) if m.role == "user"), "")
+                    french = is_french(self.forced_language() or language_of(asked))
+                    conversation.append(ChatMessage("user", NUDGE_FR if french else NUDGE))
                     continue
                 if text:
                     yield event("delta", text=mask_secrets("".join(text), secrets))

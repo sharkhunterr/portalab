@@ -181,11 +181,24 @@ export function IdentitySettings() {
         assistant_role: String(values.assistant_role ?? "").trim(),
         assistant_fallback: String(values.assistant_fallback ?? "").trim(),
         assistant_ideas: ideasOf(values.assistant_ideas),
+        answer_language: String(values.answer_language ?? "auto") as "auto" | "fr" | "en",
         auto_navigate: Boolean(values.auto_navigate),
       })}
     >
       {(values, set) => (
         <>
+          <SelectField
+            label={t("ai:admin.answerLanguage")}
+            hint={t("ai:admin.answerLanguageHint")}
+            value={String(values.answer_language ?? "auto")}
+            onChange={(event) => set({ ...values, answer_language: event.target.value })}
+          >
+            {(["auto", "fr", "en"] as const).map((language) => (
+              <option key={language} value={language}>
+                {t(`ai:admin.answerLanguage.${language}`)}
+              </option>
+            ))}
+          </SelectField>
           <TextField
             label={t("ai:admin.persona.name")}
             hint={t("ai:admin.persona.nameHint")}

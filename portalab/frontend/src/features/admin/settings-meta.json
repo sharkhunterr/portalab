@@ -95,6 +95,10 @@
     "advanced": false,
     "group": "ai"
   },
+  "ai.answerLanguage": {
+    "advanced": false,
+    "group": "ai"
+  },
   "ai.persona.name": {
     "advanced": false,
     "group": "ai"

@@ -15134,6 +15134,8 @@ export interface components {
         };
         /** AiConfigIn */
         AiConfigIn: {
+            /** Answer Language */
+            answer_language?: ("auto" | "fr" | "en") | null;
             /** Assistant Fallback */
             assistant_fallback?: string | null;
             /** Assistant Ideas */

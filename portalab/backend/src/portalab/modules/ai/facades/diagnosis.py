@@ -9,7 +9,7 @@ from typing import Any
 from portalab.capabilities.ai import ChatMessage, ToolResult
 from portalab.capabilities.support import DiagnosisAnalysis, DiagnosisFacts
 from portalab.core.authz_port import Principal
-from portalab.modules.ai.context import frame_tool_result, system_prompt
+from portalab.modules.ai.context import frame_tool_result, is_french, system_prompt
 from portalab.modules.ai.errors import AiUnavailable
 from portalab.modules.ai.orchestrator import Orchestrator
 from portalab.modules.ai.principal import subject_of
@@ -22,6 +22,13 @@ INSTRUCTION = (
     "summary (string), proposed_solution (string), "
     "solved (boolean, true only if the facts clearly solve it), "
     "suggested_title (string), suggested_type (one of " + ", ".join(TYPES) + ")."
+)
+INSTRUCTION_FR = (  # issue 636: the keys stay as they are, the texts are written in French
+    "Analyse le problème du membre à partir des faits ci-dessous. Réponds UNIQUEMENT par un objet JSON avec "
+    "les clés : summary (texte), proposed_solution (texte), "
+    "solved (booléen, true seulement si les faits le résolvent clairement), "
+    "suggested_title (texte), suggested_type (l'un de " + ", ".join(TYPES) + "). "
+    "Écris les textes en français."
 )
 
 
@@ -40,7 +47,10 @@ class DiagnosisFacade:
         messages = [
             ChatMessage("system", system_prompt(language, None)),
             ChatMessage(
-                "user", INSTRUCTION + "\n" + frame_tool_result("diagnosis.facts", ToolResult("ok", data), [])
+                "user",
+                (INSTRUCTION_FR if is_french(language) else INSTRUCTION)
+                + "\n"
+                + frame_tool_result("diagnosis.facts", ToolResult("ok", data), []),
             ),
         ]
         outcome = await self.orchestrator.complete(principal, messages, policy=NO_TOOLS)
