@@ -80,7 +80,14 @@ class FakeDiscovery:
                 RequestableSeason(2, "Season 2", 10),
             ),
             trailer="abc",
+            metadata={"certification": "TP"},
         )
+
+    async def related(self, kind: str, tmdb_id: str, language: str) -> list[RequestableTitle]:
+        return [
+            RequestableTitle(tmdb_id, kind, "Itself", 2011),  # never its own neighbour
+            RequestableTitle("1400", "series", "House of the Dragon", 2022),
+        ]
 
 
 async def test_service_quota_bought_units_and_duplicates(
@@ -199,6 +206,12 @@ async def test_titles_to_ask_for_and_search(
     got = (await client.get("/api/v1/media/discover/series/1399")).json()
     assert [s["status"] for s in got["seasons"]] == ["available", "unknown"] and got["trailer"] == "abc"
     assert (await client.get("/api/v1/media/discover/series/1")).status_code == 404
+    assert got["age"] == 0  # « TP »: for everyone, as a library title's age reads it
+    related = (await client.get("/api/v1/media/discover/series/1399/related")).json()
+    assert [(i["title"], i["route"]) for i in related["items"]] == [
+        ("House of the Dragon", "/media/discover/series/1400")
+    ]
+    assert (await client.get("/api/v1/media/discover/game/1/related")).status_code == 422
 
     # #267: asked for, and in the catalog under its TVDB id only (a series from Sonarr) — still its page
     body = {"ids": {"tmdb": "1399", "tvdb": "121361"}, "kind": "series", "title": "Game of Thrones"}

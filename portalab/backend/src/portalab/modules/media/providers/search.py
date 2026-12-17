@@ -456,7 +456,11 @@ class RequestableSearchProvider:
                     facets=facets,
                 )
             )
-        return interleave(items, found)[:limit]
+        # issue: each database in turn (a film, a book, a game…) — books first would push the games out
+        by_kind: dict[str, list[SearchItem]] = {}
+        for item in found:
+            by_kind.setdefault(str(item.facets.get("type") or ""), []).append(item)
+        return interleave(items, *by_kind.values())[:limit]
 
     async def search(
         self, query: ParsedQuery, principal: Principal, ctx: LocaleContext, *, limit: int, cursor: str | None

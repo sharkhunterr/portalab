@@ -42,6 +42,7 @@ import {
 } from "./labels";
 import { Gallery } from "./templates/Gallery";
 import "./automations.css";
+import { useInApp } from "../mediacenter/app/links";
 
 /**
  * Automations (spec 019; 027: a hub of its own) — overview, new automation, an automation and its runs,
@@ -266,6 +267,7 @@ function EditPage({ id }: { id: string }) {
 }
 
 function DetailPage({ id }: { id: string }) {
+  const inApp = useInApp(); // issue 640: inside the phone app, its screen
   const t = useT();
   const navigate = useNavigate();
   const automation = useAutomation(id);
@@ -343,7 +345,7 @@ function DetailPage({ id }: { id: string }) {
               onClick={() =>
                 admin.transition.mutate(
                   { id, transition: "archive" },
-                  { onSuccess: () => navigate("/admin/automations") },
+                  { onSuccess: () => navigate(inApp("/admin/automations")) },
                 )
               }
             >

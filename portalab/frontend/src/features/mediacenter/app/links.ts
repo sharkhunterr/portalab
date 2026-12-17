@@ -1,3 +1,6 @@
+import { useCallback } from "react";
+import { useLocation } from "react-router";
+
 /**
  * The portal's addresses inside the phone app (issue 548): a link found in a notification, a news, a wiki page, a
  * search result or the calendar points at a portal page; when the app has its own screen for it, the link opens
@@ -23,9 +26,14 @@ const RULES: Rule[] = [
   [/^\/media\/?$/, () => "/app/media"],
   [/^\/media\/browse\/?$/, () => "/app/library"],
   [/^\/media\/discover\/?$/, () => "/app/discover"],
+  // a film or a series the library lacks: its page in the app, to ask for it there
+  [/^\/media\/discover\/(movie|series)\/([^/?#]+)\/?$/, (m) => `/app/discover/${m[1]}/${m[2]}`],
   [/^\/media\/requests\/?$/, () => "/app/requests"],
   [/^\/media\/insights\/?$/, () => "/app/me/stats"],
-  [/^\/statistics\/me\/?$/, () => "/app/me/stats"],
+  [/^\/media\/requests\/stats\/?$/, () => "/app/me/stats?category=requests"],
+  [/^\/statistics\/me\/?$/, () => "/app/me/stats?category=activity"],
+  [/^\/feed\/?$/, () => "/app/feed"],
+  [/^\/marketplace\/reserve\/?$/, () => "/app/shop/reserve"],
   [/^\/media\/people\/([^/?#]+)\/?$/, (m) => `/app/person/${m[1]}`], // issue 620: a person's page
   [/^\/media\/([^/?#]+)\/?$/, (m) => (MEDIA_WORDS.has(m[1] ?? "") ? "" : `/app/title/${m[1]}`)],
   [/^\/notifications\/?$/, () => "/app/notifications"],
@@ -50,6 +58,8 @@ const RULES: Rule[] = [
   [/^\/community\/feed\/?$/, () => "/app/community"],
   [/^\/community\/members\/?$/, () => "/app/community/members"],
   [/^\/community\/members\/([^/?#]+)\/?$/, (m) => `/app/community/members/${m[1]}`],
+  // a member found by the search (the directory's address): their card in the app
+  [/^\/users\/([0-9a-f-]{36})\/?$/, (m) => `/app/community/members/${m[1]}`],
   [/^\/community\/leaderboards\/?$/, () => "/app/community/leaderboards"],
   [/^\/community\/events\/?$/, () => "/app/community/events"],
   [/^\/community\/proposals\/?$/, () => "/app/community/proposals"],
@@ -77,6 +87,11 @@ const RULES: Rule[] = [
   [/^\/privacy\/?$/, () => "/app/me/settings/privacy"],
   [/^\/projects\/?$/, () => "/app/projects"],
   [/^\/projects\/([^/?#]+)\/?$/, (m) => `/app/projects/${m[1]}`],
+  // issue 640: the administration, inside the app (the support team's pages with it)
+  [/^\/admin\/?$/, () => "/app/admin"],
+  [/^\/admin\/(.+?)\/?$/, (m) => `/app/admin/${m[1]}`],
+  [/^\/support\/(queue|feedback)\/?$/, (m) => `/app/admin/support/${m[1]}`],
+  [/^\/support\/queue\/([^/?#]+)\/?$/, (m) => `/app/admin/support/queue/${m[1]}`],
 ];
 
 /** The app's screen for a portal address (its query kept), or ``null`` when the app has none. */
@@ -94,4 +109,14 @@ export function appPath(url: string | null | undefined): string | null {
     }
   }
   return null;
+}
+
+/**
+ * A portal address as the frame showing the page wants it (issue 640): inside the phone app, the app's screen for
+ * it when there is one — for a page's own redirects and navigations, which no click of a link carries.
+ */
+export function useInApp(): (to: string) => string {
+  const { pathname } = useLocation();
+  const app = pathname === "/app" || pathname.startsWith("/app/");
+  return useCallback((to: string) => (app ? (appPath(to) ?? to) : to), [app]);
 }

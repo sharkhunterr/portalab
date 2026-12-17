@@ -100,12 +100,14 @@ export function AiPanel({
     window.setTimeout(() => input.current?.focus(), 0);
   };
 
+  const docked = useDocked();
   return (
-    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange} modal={!docked}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="ai-overlay" />
+        {docked ? null : <DialogPrimitive.Overlay className="ai-overlay" />}
         <DialogPrimitive.Content
           className="ai-modal"
+          data-docked={docked || undefined}
           data-history={history || undefined}
           onOpenAutoFocus={(event) => {
             event.preventDefault();
@@ -113,8 +115,9 @@ export function AiPanel({
           }}
           // issue 181: a guided tour over the window leaves it open — its bubble sits outside, and is drawn
           // anew on « Next » before the click is judged (the clicked button is then gone from the page)
+          // docked on a computer, the window stays open while the page behind it is used — closed by its ✕ or Esc
           onInteractOutside={(event) => {
-            if (document.querySelector(".tour")) event.preventDefault();
+            if (docked || document.querySelector(".tour")) event.preventDefault();
           }}
         >
           <header className="ai-modal__head">
@@ -552,4 +555,23 @@ function Verdict({
 function errorText(t: (id: string) => string, code: string): string {
   const known = ["ai.unavailable", "ai.rate_limited", "ai.budget_exceeded"];
   return t(known.includes(code) ? `ai:panel.error.${code}` : "ai:panel.error.generic");
+}
+
+/** On a computer (wider than a phone, with a mouse), the assistant is a window docked at the bottom right —
+ * no veil over the page, which stays usable; on a phone, a sheet from the bottom, the page veiled. */
+const DOCKED = "(min-width: 40.01rem) and (pointer: fine)";
+function useDocked(): boolean {
+  const [docked, setDocked] = useState(() =>
+    typeof window !== "undefined" && typeof window.matchMedia === "function"
+      ? window.matchMedia(DOCKED).matches
+      : false,
+  );
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const query = window.matchMedia(DOCKED);
+    const change = () => setDocked(query.matches);
+    query.addEventListener("change", change);
+    return () => query.removeEventListener("change", change);
+  }, []);
+  return docked;
 }

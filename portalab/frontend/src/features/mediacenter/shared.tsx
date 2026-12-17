@@ -49,6 +49,7 @@ export const kindRows = (kind: string): Row[] => [
   { key: "new", shelf: "new", kind },
   { key: "released", shelf: "released", kind },
   { key: "library", catalog: kind },
+  { key: "leaving", shelf: "leaving", kind }, // issue 110: what the library's cleanup will delete
 ];
 export const ROWS: Record<Category, Row[]> = {
   home: [
@@ -60,6 +61,7 @@ export const ROWS: Record<Category, Row[]> = {
     { key: "games", shelf: "new", kind: "game" },
     { key: "books", shelf: "new", kind: "book" },
     { key: "recommended", shelf: "recommended" },
+    { key: "leaving", shelf: "leaving" }, // issue 110: what the library's cleanup will delete
   ],
   movie: kindRows("movie"),
   series: kindRows("series"),
@@ -145,8 +147,14 @@ function RowBody({
   loading,
 }: RowProps & { items: MediaCard[]; loading: boolean }) {
   const t = useT();
+  const format = useFormat();
   const navigate = useNavigate();
   const line = useResumeLine();
+  // issue 110: under a title leaving the library, when it goes
+  const goes = (card: MediaCard) =>
+    card.at
+      ? t("media:widget.leaving.on", { when: format.relative((Date.parse(card.at) - Date.now()) / 1000) })
+      : t("media:widget.leaving.someday");
   const playing = useListenValue((state) => state.objectId);
   const all = variant === "app" ? libraryOf(row) : null; // the phone's « See all »: the library, filtered
   const size = row.key === "new" && !row.kind ? "large" : row.key === "continue" ? "resume" : undefined;
@@ -191,7 +199,13 @@ function RowBody({
             onOpen={onOpen}
             onPeek={onPeek}
             percent={progress?.[card.id]?.percent}
-            sub={row.key === "continue" && progress ? line(card, progress[card.id]) : undefined}
+            sub={
+              row.key === "continue" && progress
+                ? line(card, progress[card.id])
+                : row.shelf === "leaving"
+                  ? goes(card)
+                  : undefined
+            }
           />
         ),
       )}

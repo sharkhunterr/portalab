@@ -17,6 +17,7 @@ import { NewProductDialog } from "./ProductEditor";
 import { RaritySupply } from "./RaritySupply";
 import { RequestsQueue } from "./RequestsQueue";
 import "../marketplace.css";
+import { useInApp } from "../../mediacenter/app/links";
 
 /**
  * ``/admin/marketplace`` (spec 015 T021, T030; #98): the shop's console, a page each in the Shop hub —
@@ -33,12 +34,13 @@ export default function MarketplaceAdmin() {
   // #98: one page each in the Shop hub (a single level of tabs): /admin/marketplace[/members|…]
   const location = useLocation();
   const navigate = useNavigate();
+  const inApp = useInApp(); // issue 640: inside the phone app, its screen
   const [params] = useSearchParams();
   const last = location.pathname.split("/").filter(Boolean).at(-1) ?? "";
   const tab: View = VIEWS.includes(last as View) ? (last as View) : "overview";
   const member = params.get("member");
   // admin reorganisation (trial): a member's balances, items and history live on their card
-  const toMember = (id: string) => navigate(`/admin/members/${encodeURIComponent(id)}?tab=economy`);
+  const toMember = (id: string) => navigate(inApp(`/admin/members/${encodeURIComponent(id)}?tab=economy`));
   // the whole catalogue only where it is needed (a pack's contents, the boosters): never drawn at once
   const products = useQuery({
     queryKey: ["marketplace", "admin", "products"],

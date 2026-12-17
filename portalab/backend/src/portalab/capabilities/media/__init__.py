@@ -500,6 +500,10 @@ class RequestDiscovery(Protocol):
 
     async def details(self, kind: str, tmdb_id: str, language: str) -> RequestableDetails | None: ...
 
+    async def related(self, kind: str, tmdb_id: str, language: str) -> Sequence[RequestableTitle]:
+        """Titles like this one (« You'll also like »)."""
+        ...
+
 
 @dataclass(frozen=True, slots=True)
 class ServiceAccount:

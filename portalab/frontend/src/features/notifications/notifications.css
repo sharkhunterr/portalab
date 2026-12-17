@@ -41,6 +41,11 @@
     animation: none;
   }
 }
+@media (min-width: 64rem) {
+  .notif-panel {
+    inline-size: 30rem;
+  }
+}
 @media (max-width: 40rem) {
   .notif-panel {
     inline-size: 100vw;
@@ -304,6 +309,33 @@
 @media (hover: none) {
   .notif-row__actions {
     opacity: 0.85;
+  }
+}
+/* with a mouse, the actions float over the row's corner when it is pointed at or focused — the text keeps the
+   whole width instead of leaving an empty column for buttons not yet shown */
+@media (hover: hover) and (pointer: fine) {
+  .notif-row {
+    position: relative;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .notif-row:has(> .notif-row__check) {
+    grid-template-columns: auto auto minmax(0, 1fr);
+  }
+  .notif-row__actions {
+    position: absolute;
+    inset-block-start: var(--space-2);
+    inset-inline-end: var(--space-2);
+    margin: 0;
+    padding: 0.1rem;
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-pill);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-1);
+    pointer-events: none;
+  }
+  .notif-row:hover .notif-row__actions,
+  .notif-row:focus-within .notif-row__actions {
+    pointer-events: auto;
   }
 }
 

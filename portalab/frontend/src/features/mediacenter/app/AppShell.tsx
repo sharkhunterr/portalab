@@ -19,6 +19,7 @@ import { useListen } from "../../media/listen/store";
 import { useRadioPlayback } from "../../media/radio/store";
 import { CATEGORIES, type Category, ROWS, RowView, Sheet } from "../shared";
 import { AccountsScreen } from "./accounts";
+import { AdminScreen, useHubs } from "./admin";
 import { CardSetView, CardsView } from "./cards";
 import { ChartView } from "./charts";
 import {
@@ -40,6 +41,8 @@ import {
   WikiView,
 } from "./content";
 import { DiscoverView } from "./DiscoverView";
+import { DiscoverTitleView } from "./discoverTitle";
+import { FeedView } from "./feed";
 import { GameScreen, GamesView } from "./games";
 import { AppHero, AppTop } from "./home";
 import { HouseholdView } from "./household";
@@ -58,12 +61,14 @@ import { useAllowed } from "./kit";
 import { LibraryView } from "./LibraryView";
 import { LiveRow } from "./live";
 import { MediaTabs, RequestsView } from "./mediaTabs";
+import { TasteRail } from "./myLists";
 import { ProfileView } from "./ProfileView";
 import { PersonScreen } from "./person";
 import { AchievementsView, PlayView, QuestsView } from "./play";
 import { FullPlayer, NowPlaying, PLAYING, RadioCard } from "./players";
 import { ProfileSheetHost } from "./profiles";
 import { ProgressionView } from "./progression";
+import { ReserveView } from "./reserve";
 import { SearchView } from "./SearchView";
 import { StatsView } from "./StatsView";
 import { SettingsScreen } from "./settings";
@@ -85,10 +90,10 @@ import "./me.css";
 import "./kit.css";
 
 /**
- * The phone app (issue 548) — the portal for its members, as an app: five tabs — today (what is new for me), the
+ * The phone app (issue 548) — the portal for its members, as an app: its tabs — today (what is new for me), the
  * media (the shelves, discover, the library, my requests), the community (news, agenda, events, proposals,
- * leaderboards, members, projects), play (quests, achievements, progression, cards, games, the shop) and me (my
- * profile, settings, statistics, household, help) — the bell, the search and the portal's heart in every top
+ * leaderboards, members, projects), play (quests, achievements, progression, cards, games, the shop), me (my
+ * profile, settings, statistics, household, help) and, for the members who hold some of it, the administration — the bell, the search and the portal's heart in every top
  * bar. Each screen is its own address under ``/app`` (the phone's back button goes back, a link opens the same
  * screen) and finds its scroll again when one comes back to it; a pull from the top refreshes what it shows.
  * A tab or a part of one shows only when the member's menu (made by the server) holds it.
@@ -101,6 +106,8 @@ interface Tab {
   owns: string[];
   /** the menu entries that make it worth showing (any one) */
   needs?: string[];
+  /** shown only to the members who hold some of the administration (issue 640) */
+  admin?: boolean;
 }
 const TABS: Tab[] = [
   { key: "home", path: "/app", icon: "home", owns: ["/app/notifications"] },
@@ -153,8 +160,19 @@ const TABS: Tab[] = [
     key: "me",
     path: "/app/me",
     icon: "user",
-    owns: ["/app/me", "/app/support", "/app/feedback", "/app/incidents", "/app/wiki", "/app/household"],
+    owns: [
+      "/app/me",
+      "/app/feed",
+      "/app/shop/reserve", // reached from « Me »
+      "/app/shop/owned",
+      "/app/support",
+      "/app/feedback",
+      "/app/incidents",
+      "/app/wiki",
+      "/app/household",
+    ],
   },
+  { key: "admin", path: "/app/admin", icon: "shield", owns: ["/app/admin"], admin: true },
 ];
 
 export function AppShell() {
@@ -222,8 +240,10 @@ export function AppShell() {
           />
           <Route path="discover" element={<DiscoverView {...s} />} />
           <Route path="discover/:chart" element={<ChartView {...s} />} />
+          <Route path="discover/:kind/:tmdb" element={<DiscoverTitleView {...s} />} />
           <Route path="library" element={<LibraryView {...s} />} />
           <Route path="requests" element={<RequestsView {...s} />} />
+          <Route path="feed" element={<FeedView {...s} />} />
           <Route path="search" element={<SearchView {...s} />} />
           <Route path="title/:id" element={<TitlePage {...s} />} />
           <Route path="person/:name" element={<PersonScreen {...s} />} />
@@ -269,10 +289,13 @@ export function AppShell() {
           <Route path="play/games/*" element={<GameScreen {...s} />} />
           <Route path="shop" element={<ShopView {...s} />} />
           <Route path="shop/owned" element={<OwnedView {...s} />} />
+          <Route path="shop/reserve" element={<ReserveView {...s} />} />
           <Route path="shop/product/:key" element={<ProductView {...s} />} />
           <Route path="projects" element={<ProjectsView {...s} />} />
           <Route path="projects/:id" element={<ProjectView {...s} />} />
           <Route path="me" element={<ProfileView {...s} />} />
+          {/* issue 640: the administration, inside the app */}
+          <Route path="admin/*" element={<AdminScreen {...s} />} />
           <Route path="me/stats" element={<StatsView {...s} />} />
           <Route path="me/settings/media-accounts" element={<AccountsScreen {...s} />} />
           <Route path="me/settings/*" element={<SettingsScreen {...s} />} />
@@ -308,7 +331,8 @@ function Dock() {
   const me = useMe().data;
   const current = tabOf(pathname);
   const playing = allowed("games.page") || allowed("community.quests");
-  const tabs = TABS.filter((tab) => !tab.needs || tab.needs.some(allowed));
+  const administers = useHubs().length > 0;
+  const tabs = TABS.filter((tab) => (tab.admin ? administers : !tab.needs || tab.needs.some(allowed)));
   return (
     <nav className="mc-dock" aria-label={t("media:center.sections")}>
       {tabs.map((tab) => {
@@ -433,6 +457,13 @@ function MediaHome({
               <>
                 <RadioCard />
                 <LiveRow variant="app" />
+              </>
+            ) : null}
+            {/* my own lists of the chosen kind, after what is new */}
+            {index === 1 ? (
+              <>
+                <TasteRail verdict="later" title={t("media:center.discover.later")} category={category} />
+                <TasteRail verdict="like" title={t("media:center.me.liked")} category={category} />
               </>
             ) : null}
           </Fragment>

@@ -153,6 +153,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/announcements/{announcement_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Announcement
+         * @description Correct an announcement: its banner shows the new wording at once. Only the fields given change
+         *     (``link`` and ``banner_until`` given as null clear them); an ended one stays ended.
+         */
+        patch: operations["update_announcement_api_v1_admin_announcements__announcement_id__patch"];
+        trace?: never;
+    };
     "/api/v1/admin/announcements/{announcement_id}/end": {
         parameters: {
             query?: never;
@@ -8102,6 +8123,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/infrastructure/pulse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Servers Pulse
+         * @description Each enabled server that reports metrics (Glances, Unraid) and that the administrator shows: how full
+         *     its storage is (any member, as in the hosts' summary) and, for ``infrastructure.read`` (the tiers of
+         *     006), its processor and memory now and over the last hour (for a small chart). A server with nothing to
+         *     say is left out; no server, no items. Administrators (``services.manage``) also get every server that
+         *     could be shown and whether it is (``servers``), to choose.
+         */
+        get: operations["servers_pulse_api_v1_infrastructure_pulse_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/infrastructure/pulse/hidden": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Hide Servers
+         * @description Which servers the status sheet leaves out (all of them: no « Servers » there at all).
+         */
+        put: operations["hide_servers_api_v1_infrastructure_pulse_hidden_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/leaderboards": {
         parameters: {
             query?: never;
@@ -9297,7 +9362,8 @@ export interface paths {
         };
         /**
          * My Requests Insights
-         * @description 027: my requests over a period — funnel, kinds, over time, watched ratio, rank, top, genres.
+         * @description 027: my requests over a period — funnel, kinds, over time, watched ratio, rank, top, genres; (the
+         *     app's statistics) my household's or the whole server's too, as the media statistics.
          */
         get: operations["my_requests_insights_api_v1_me_media_requests_insights_get"];
         put?: never;
@@ -11108,6 +11174,26 @@ export interface paths {
          *     its page in the catalog and the open request for it.
          */
         get: operations["discover_title_api_v1_media_discover__kind___tmdb_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/media/discover/{kind}/{tmdb_id}/related": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Discover Related
+         * @description Titles like one not in the library yet (« You'll also like »), each as the portal knows it.
+         */
+        get: operations["discover_related_api_v1_media_discover__kind___tmdb_id__related_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -15515,6 +15601,25 @@ export interface components {
             title: string;
             /** Tone */
             tone: string;
+        };
+        /**
+         * AnnouncementPatch
+         * @description What an announcement's banner may change once out (its wording, link, tone, end, whether it closes);
+         *     the notifications and e-mails already sent stay as they went.
+         */
+        AnnouncementPatch: {
+            /** Banner Until */
+            banner_until?: string | null;
+            /** Body */
+            body?: string | null;
+            /** Dismissible */
+            dismissible?: boolean | null;
+            /** Link */
+            link?: string | null;
+            /** Title */
+            title?: string | null;
+            /** Tone */
+            tone?: ("info" | "success" | "warning" | "critical") | null;
         };
         /** AnomalyDecisionIn */
         AnomalyDecisionIn: {
@@ -22467,6 +22572,11 @@ export interface components {
             /** Previous */
             previous?: string | null;
         };
+        /** PulseHiddenBody */
+        PulseHiddenBody: {
+            /** Hidden */
+            hidden: string[];
+        };
         /** PurgeIn */
         PurgeIn: {
             /** Confirmation */
@@ -26336,6 +26446,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AnnouncementOut"][];
+                };
+            };
+        };
+    };
+    update_announcement_api_v1_admin_announcements__announcement_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                announcement_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnnouncementPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnnouncementOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -41662,6 +41807,63 @@ export interface operations {
             };
         };
     };
+    servers_pulse_api_v1_infrastructure_pulse_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    hide_servers_api_v1_infrastructure_pulse_hidden_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PulseHiddenBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     leaderboard_metrics_api_v1_leaderboards_get: {
         parameters: {
             query?: never;
@@ -43651,6 +43853,7 @@ export interface operations {
         parameters: {
             query?: {
                 period?: string;
+                scope?: "me" | "household" | "all";
             };
             header?: never;
             path?: never;
@@ -46722,6 +46925,40 @@ export interface operations {
         };
     };
     discover_title_api_v1_media_discover__kind___tmdb_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+                tmdb_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    discover_related_api_v1_media_discover__kind___tmdb_id__related_get: {
         parameters: {
             query?: never;
             header?: never;

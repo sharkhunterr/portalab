@@ -23,6 +23,7 @@ const RATINGS = [1, 2, 3, 4, 5] as const;
 export function useReviews(objectId: string) {
   return useQuery({
     queryKey: KEY(objectId),
+    enabled: Boolean(objectId),
     retry: false,
     queryFn: async () =>
       (await api.GET("/api/v1/media/{object_id}/reviews", { params: { path: { object_id: objectId } } }))

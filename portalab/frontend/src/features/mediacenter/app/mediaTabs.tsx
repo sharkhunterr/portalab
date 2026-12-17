@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useLocation, useNavigate } from "react-router";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { Icon } from "../../../design-system/components/Icon";
 import { useT } from "../../../i18n/hooks/useT";
 import { useRequestActions } from "../../media/api";
@@ -20,8 +20,8 @@ import { BottomSheet, Chips, Progress, useApp } from "./ui";
  * where it stands — waiting, on its way, there, declined — a pending one cancelled after a word of confirmation;
  * how many I may still ask for; asking for a title is one tap away (the search finds what the library lacks).
  */
-type Group = "all" | "pending" | "approved" | "available" | "declined";
-const GROUPS: Group[] = ["all", "pending", "approved", "available", "declined"];
+type Group = "all" | "soon" | "pending" | "approved" | "available" | "declined";
+const GROUPS: Group[] = ["all", "soon", "approved", "pending", "available", "declined"];
 const TONE: Record<string, string> = {
   pending: "info",
   approved: "warning",
@@ -38,10 +38,23 @@ export function RequestsView({ scrolled }: { scrolled: boolean }) {
   const soon = useSoon();
   const quota = useRequestQuota();
   const { cancel } = useRequestActions();
-  const [group, setGroup] = useState<Group>("all");
+  // the group lives in the address: « Me » opens the requests on their way (?group=approved)
+  const [params, setParams] = useSearchParams();
+  const askedGroup = params.get("group") as Group | null;
+  const group: Group = askedGroup && GROUPS.includes(askedGroup) ? askedGroup : "all";
+  const setGroup = (value: Group) => setParams(value === "all" ? {} : { group: value }, { replace: true });
   const [asked, setAsked] = useState<RequestCard | null>(null);
-  const items = (list.data ?? []).filter((item) => group === "all" || GROUP_OF[item.state] === group);
-  const coming = (soon.data ?? []).slice(0, 6);
+  const all = list.data ?? [];
+  const items = all.filter((item) => group === "all" || GROUP_OF[item.state] === group);
+  const coming = (soon.data ?? []).slice(0, group === "soon" ? 30 : 6);
+  // as on the portal's list: how many in each group, on its chip
+  const count = (g: Group) =>
+    g === "all"
+      ? all.length
+      : g === "soon"
+        ? (soon.data ?? []).length
+        : all.filter((item) => GROUP_OF[item.state] === g).length;
+  const shown = GROUPS.filter((g) => g === "all" || count(g) > 0 || g === group);
   const go = (item: RequestCard) => {
     if (item.id) open({ id: item.id });
     else if (item.route) navigate(item.route);
@@ -57,16 +70,16 @@ export function RequestsView({ scrolled }: { scrolled: boolean }) {
             label={t("media:requests.title")}
             value={group}
             onChange={setGroup}
-            options={GROUPS.map((g) => ({
+            options={shown.map((g) => ({
               value: g,
-              label: g === "all" ? t("media:center.chip.all") : t(`media:center.requests.group.${g}`),
+              label: `${g === "all" ? t("media:center.chip.all") : g === "soon" ? t("media:center.requests.soon") : t(`media:center.requests.group.${g}`)}${list.data ? ` · ${count(g)}` : ""}`,
             }))}
           />
         </>
       }
     >
       <Quota quota={quota.data} />
-      {coming.length && group === "all" ? (
+      {coming.length && (group === "all" || group === "soon") ? (
         <section className="mc-settings" aria-label={t("media:center.requests.soon")}>
           <h2 className="mc-row__title">{t("media:center.requests.soon")}</h2>
           <ul>
@@ -83,7 +96,11 @@ export function RequestsView({ scrolled }: { scrolled: boolean }) {
           </ul>
         </section>
       ) : null}
-      {list.isPending ? (
+      {group === "soon" ? (
+        coming.length ? null : (
+          <Empty icon="clock" title={t("media:center.requests.noneSoon")} />
+        )
+      ) : list.isPending ? (
         <Ghosts count={5} />
       ) : !items.length ? (
         <Empty

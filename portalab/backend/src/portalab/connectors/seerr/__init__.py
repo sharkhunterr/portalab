@@ -838,6 +838,16 @@ class _Discovery:
         # language (popular films would be French films only); the service's own language is used
         return await self._titles(path, page=max(1, min(int(page), 10)))
 
+    async def related(self, kind: str, tmdb_id: str, language: str) -> Sequence[RequestableTitle]:
+        """Titles like this one: TMDB's recommendations, else its similar titles."""
+        media = "movie" if kind == "movie" else "tv"
+        for which in ("recommendations", "similar"):
+            path = f"/api/v1/{media}/{safe_id(tmdb_id)}/{which}"
+            found = await self._titles(path, page=1, language=language)
+            if found:
+                return found
+        return []
+
     async def details(self, kind: str, tmdb_id: str, language: str) -> RequestableDetails | None:
         media = "movie" if kind == "movie" else "tv"
         document = await self.connector.get_json(

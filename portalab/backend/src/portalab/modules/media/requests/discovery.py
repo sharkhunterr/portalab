@@ -16,6 +16,7 @@ from uuid import UUID
 
 from sqlalchemy import select
 
+from portalab.capabilities.household import age_of
 from portalab.capabilities.media import REQUEST_DISCOVERY, RequestableDetails, RequestableTitle, unwrap
 from portalab.capabilities.registry import CapabilityRegistry
 from portalab.core.db import Database
@@ -97,6 +98,8 @@ class RequestableCatalog:
             "trailer": found.trailer,
             "ids": dict(found.ids),
             "four_k": found.four_k,
+            # the minimum age its certification stands for, read as a library title's (« TP »: 0)
+            "age": age_of(str(found.metadata.get("certification") or "") or None),
             "metadata": dict(found.metadata),
             "seasons": [
                 {
@@ -109,6 +112,22 @@ class RequestableCatalog:
                 for s in found.seasons
             ],
         }
+
+    async def related(self, kind: str, tmdb_id: str, user: UUID, language: str) -> list[dict[str, Any]]:
+        """Titles like this one (the request service's recommendations), kept ten minutes per language."""
+        provider = self.provider()
+        if provider is None or not hasattr(provider, "related"):
+            return []
+        key = (f"related:{kind}:{tmdb_id}", language, 1)
+        cached = self._shelves.get(key)
+        if cached and time.monotonic() - cached[0] < SHELF_TTL:
+            titles = cached[1]
+        else:
+            titles = [
+                t for t in await self._ask(provider.related(kind, tmdb_id, language)) if t.tmdb_id != tmdb_id
+            ]
+            self._shelves[key] = (time.monotonic(), titles)
+        return await self.annotate(titles[:20], user)
 
     # --- as the portal knows them ---------------------------------------------------------------------
     async def annotate(self, titles: Sequence[RequestableTitle], user: UUID) -> list[dict[str, Any]]:

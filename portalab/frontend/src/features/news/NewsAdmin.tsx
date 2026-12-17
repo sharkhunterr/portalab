@@ -36,6 +36,7 @@ import { Cover } from "./cover";
 import { ChannelsPanel, useChannels } from "./NewsChannels";
 import { SourcesPanel } from "./NewsSources";
 import "./news.css";
+import { useInApp } from "../mediacenter/app/links";
 
 /**
  * Editorial back office (spec 011 T020, 027 T095): "New article" is the primary action; the editor opens
@@ -678,6 +679,7 @@ function ShortDate({ article }: { article: NewsEditor }) {
 const TABS = ["articles", "channels", "sources"] as const; // issue 299: news from elsewhere
 
 export function NewsAdmin() {
+  const inApp = useInApp(); // issue 640: inside the phone app, its screen
   const t = useT();
   const [params, setParams] = useSearchParams();
   const tab = (TABS as readonly string[]).includes(params.get("tab") ?? "") ? params.get("tab") : "articles";
@@ -688,7 +690,7 @@ export function NewsAdmin() {
   const articles = editorial.data ?? [];
   const shown = articles.filter((a) => !status || a.status === status);
   const count = (s: string) => articles.filter((a) => a.status === s).length;
-  if (params.get("tab") === "newsletters") return <Navigate to="/admin/newsletters" replace />;
+  if (params.get("tab") === "newsletters") return <Navigate to={inApp("/admin/newsletters")} replace />;
   return (
     <AdminPage
       icon="newspaper"

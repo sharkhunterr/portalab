@@ -1,18 +1,22 @@
 """Health API (T011, T014, T022): overview, detail sections, history."""
 
+from dataclasses import replace
 from datetime import datetime, timedelta
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Query, Request
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-from portalab.capabilities.health import watched
+from portalab.capabilities.administration import CONFIG_WRITER_CAPABILITY
+from portalab.capabilities.health import MetricValue, watched
 from portalab.core.authorization import require
 from portalab.core.authz_port import Principal
-from portalab.core.errors import NotFound, ValidationFailed
+from portalab.core.errors import NotFound, Unavailable, ValidationFailed
 from portalab.core.time import require_aware, utc_now
 from portalab.modules.health.api.common import Module, tier_of
 from portalab.modules.health.infra.hosts import summary
-from portalab.modules.health.permissions import INFRASTRUCTURE_READ, SERVICES_READ
+from portalab.modules.health.permissions import INFRASTRUCTURE_READ, SERVICES_MANAGE, SERVICES_READ
+from portalab.modules.health.settings import SETTINGS
 
 router = APIRouter(prefix="/api/v1", tags=["health"])
 MAX_RANGE = timedelta(days=93)
@@ -107,3 +111,82 @@ async def host(
     if entry is None:
         raise NotFound("This service does not report a server.", code="service.no_host")
     return entry
+
+
+# --- the servers at a glance, for the phone app's status sheet -----------------------------------------
+PULSE_SPAN = timedelta(hours=1)
+PULSE_POINTS = 60
+MAX_SERVERS = 64
+
+
+class PulseHiddenBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    hidden: list[Annotated[str, StringConstraints(min_length=1, max_length=64)]] = Field(
+        max_length=MAX_SERVERS
+    )
+
+
+@router.get("/infrastructure/pulse")
+async def servers_pulse(
+    principal: Annotated[Principal, require(SERVICES_READ)], request: Request, module: Module
+) -> dict[str, Any]:
+    """Each enabled server that reports metrics (Glances, Unraid) and that the administrator shows: how full
+    its storage is (any member, as in the hosts' summary) and, for ``infrastructure.read`` (the tiers of
+    006), its processor and memory now and over the last hour (for a small chart). A server with nothing to
+    say is left out; no server, no items. Administrators (``services.manage``) also get every server that
+    could be shown and whether it is (``servers``), to choose."""
+    tier = await tier_of(request, principal)
+    deep = bool(tier.infrastructure or tier.manage)
+    history = module.infra_history
+    hidden = set(module.config.pulse_hidden)
+    now = utc_now(module.state.clock)
+    items: list[dict[str, Any]] = []
+    servers: list[dict[str, Any]] = []
+    for service_id in history.services():
+        info = await module.state.service_info(service_id)
+        name = info.name if info else service_id
+        servers.append({"service_id": service_id, "name": name, "shown": service_id not in hidden})
+        if service_id in hidden:
+            continue
+        wanted = ("cpu", "ram", "storage") if deep else ("storage",)
+        current = await history.current(service_id, wanted)
+        values: dict[str, float | None] = dict.fromkeys(("cpu", "ram", "storage"))
+        for metric, value in current.items():
+            values[metric] = round(value.value, 1) if isinstance(value, MetricValue) else None
+        trends: dict[str, list[float]] = {"cpu": [], "ram": []}
+        if deep:
+            series = await history.series(service_id, ("cpu", "ram"), now - PULSE_SPAN, points=PULSE_POINTS)
+            trends = {m: [round(value, 1) for _, value in series.get(m, [])] for m in ("cpu", "ram")}
+        if all(v is None for v in values.values()) and not any(trends.values()):
+            continue
+        items.append(
+            {
+                "service_id": service_id,
+                "name": name,
+                "cpu": values["cpu"],
+                "ram": values["ram"],
+                "storage": values["storage"],
+                "cpu_trend": trends["cpu"],
+                "ram_trend": trends["ram"],
+            }
+        )
+    out: dict[str, Any] = {"items": items, "as_of": now.isoformat()}
+    if tier.manage:
+        out["servers"] = servers
+    return out
+
+
+@router.put("/infrastructure/pulse/hidden")
+async def hide_servers(
+    principal: Annotated[Principal, require(SERVICES_MANAGE)], body: PulseHiddenBody, module: Module
+) -> dict[str, Any]:
+    """Which servers the status sheet leaves out (all of them: no « Servers » there at all)."""
+    providers = module.state.capabilities.system_providers(CONFIG_WRITER_CAPABILITY)
+    if not providers:
+        raise Unavailable("Settings cannot be changed right now.", code="admin.unavailable")
+    value = sorted(set(body.hidden))
+    await providers[0].provider.set_global(
+        principal, SETTINGS["pulse_hidden"], value, reason="status sheet servers"
+    )
+    module.config = replace(module.config, pulse_hidden=value)  # this process at once; others on refresh
+    return {"hidden": value}

@@ -5,6 +5,7 @@ import { CheckboxField, SelectField, TextField } from "../../../design-system/co
 import { Icon } from "../../../design-system/components/Icon";
 import { useT } from "../../../i18n/hooks/useT";
 import { ApiError, problemErrors } from "../../../state/regions";
+import { useInApp } from "../../mediacenter/app/links";
 import {
   type Catalog,
   type Definition,
@@ -45,6 +46,7 @@ export function Editor({
 }) {
   const t = useT();
   const navigate = useNavigate();
+  const inApp = useInApp(); // issue 640: inside the phone app, its screen
   const catalog = useCatalog().data;
   const admin = useAutomationAdmin();
   const [draft, setDraft] = useState<Draft>(() => (initial ? toDraft(initial) : emptyDraft()));
@@ -81,12 +83,12 @@ export function Editor({
     if (automationId) {
       admin.update.mutate(
         { id: automationId, definition: definition as unknown as Record<string, unknown> },
-        { onSuccess: () => navigate(`/admin/automations/${automationId}`), onError: failed },
+        { onSuccess: () => navigate(inApp(`/admin/automations/${automationId}`)), onError: failed },
       );
     } else {
       admin.create.mutate(
         { key: key || keyOf(draft.name), definition: definition as unknown as Record<string, unknown> },
-        { onSuccess: (created) => navigate(`/admin/automations/${created.id}`), onError: failed },
+        { onSuccess: (created) => navigate(inApp(`/admin/automations/${created.id}`)), onError: failed },
       );
     }
   };

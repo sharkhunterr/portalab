@@ -20,6 +20,8 @@ class HealthConfig:
     section_timeout_seconds: float = 2.0
     # 027: the administrator's alerting rule per importance (fields of ``AlertRule``; missing: the default)
     alert_rules: dict[str, dict[str, Any]] = field(default_factory=dict)
+    # the servers (service ids) the administrator keeps out of the phone app's status sheet
+    pulse_hidden: list[str] = field(default_factory=list)
 
 
 SETTINGS: dict[str, str] = {
@@ -31,6 +33,7 @@ SETTINGS: dict[str, str] = {
     "infra_retention_days": "health.infraRetentionDays",
     "rollup_retention_months": "health.rollupRetentionMonths",
     "alert_rules": "health.alertRules",
+    "pulse_hidden": "health.pulseHidden",
 }
 
 _DESCRIPTIONS = {
@@ -42,8 +45,9 @@ _DESCRIPTIONS = {
     "infra_retention_days": "Days infrastructure metric samples are kept.",
     "rollup_retention_months": "Months hourly availability rollups are kept.",
     "alert_rules": "Per importance: incident, delays, notifications and e-mails when a service is down.",
+    "pulse_hidden": "Servers (service ids) not shown in the phone app's status sheet.",
 }
-_SCHEMAS: dict[str, Any] = {"alert_rules": dict[str, dict[str, Any]]}
+_SCHEMAS: dict[str, Any] = {"alert_rules": dict[str, dict[str, Any]], "pulse_hidden": list[str]}
 
 
 def declare_health_settings(catalog: SettingCatalog = default_catalog) -> None:

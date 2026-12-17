@@ -4,29 +4,31 @@ import { Avatar } from "../../../design-system/components/Avatar";
 import { Icon } from "../../../design-system/components/Icon";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
+import { useAttention } from "../../../shell/nav/attention";
 import { useNavigationView } from "../../../shell/nav/NavigationProvider";
 import { useShellPreference } from "../../../shell/preferences";
+import { useOpenIncidents } from "../../../shell/status/portalStatus";
 import { usePortalSignals } from "../../../shell/status/signals";
 import { useShellStrings } from "../../../shell/strings";
 import { useLogout, useMe } from "../../auth/useAuth";
 import { useMyStreak } from "../../gamification/boost";
 import { chooseProfile, type HouseholdSession, useHouseholdSession } from "../../household/api";
-import type { MediaCard } from "../../media/api";
 import { useInsights, useMeasures } from "../../media/insights/api";
-import { posterOf, type RequestCard, useRequestList } from "../../media/requests/api";
-import { useTasteList } from "../../media/taste/api";
-import { CardView, Track } from "../shared";
+import { GROUP_OF, useRequestList } from "../../media/requests/api";
+import { useMyTickets } from "../../support/tickets/api";
+import { isActive } from "../../support/tickets/TicketBadges";
 import { AppTop } from "./home";
 import { useAllowed } from "./kit";
 import { LevelRing, useCoins, useLevel, useLevelGained } from "./level";
+import { useReserveWaiting } from "./reserveWaiting";
 import { StatusSheet } from "./StatusPulse";
-import { useApp } from "./ui";
 
 /**
  * « Me » in the phone app (issue 548): who I am (my level round my face, my streak), my month in three
- * figures and a trace (the way to all my statistics), my requests and where they stand, my lists, the one way
- * to my settings (issue 633: the settings screen holds them all), my household, help and the portal's state,
- * and the way out.
+ * figures and a trace (the way to all my statistics), what I follow — my requests, my feed, my reserve, my
+ * purchases, each with how many are under way —, the one way to my settings (issue 633: the settings screen
+ * holds them all), my household, help (my open tickets counted) and the portal's state, and the way out. My
+ * lists (« for later », favourites) live on the media tab.
  */
 export function ProfileView({ scrolled }: { scrolled: boolean }) {
   const t = useT();
@@ -52,6 +54,7 @@ export function ProfileView({ scrolled }: { scrolled: boolean }) {
   const inside = (path: string) => navigate(path, { viewTransition: true }); // issue 548: settings in the app
   const to = (path: string) => navigate(path, { viewTransition: true });
   const allowed = useAllowed();
+  const attention = useAttention();
 
   return (
     <>
@@ -111,9 +114,7 @@ export function ProfileView({ scrolled }: { scrolled: boolean }) {
         </section>
 
         <MonthTeaser onOpen={() => navigate("/app/me/stats", { viewTransition: true })} />
-        <MyRequests />
-        <MyList verdict="later" title={t("media:center.discover.later")} />
-        <MyList verdict="like" title={t("media:center.me.liked")} />
+        <Following onGo={to} />
 
         {/* issue 633: one way to every setting — the settings screen holds them all, nothing twice */}
         <SettingsGroup title={t("media:center.me.account")}>
@@ -143,17 +144,12 @@ export function ProfileView({ scrolled }: { scrolled: boolean }) {
             tone={signals.signals[0]?.state ?? "ok"}
             onClick={() => setSheet("status")}
           />
-          {allowed("support.tickets") ? (
-            <SettingRow
-              icon="ticket"
-              label={t("media:center.me.tickets")}
-              onClick={() => to("/app/support")}
-            />
-          ) : null}
+          {allowed("support.tickets") ? <TicketsRow onGo={to} /> : null}
           {allowed("support.feedback") ? (
             <SettingRow
               icon="message-square"
               label={t("nav:nav.feedback")}
+              count={attention.counts["support.feedback"]}
               onClick={() => to("/app/feedback")}
             />
           ) : null}
@@ -161,7 +157,7 @@ export function ProfileView({ scrolled }: { scrolled: boolean }) {
             <SettingRow icon="book-open" label={t("media:center.me.wiki")} onClick={() => to("/app/wiki")} />
           ) : null}
           {allowed("support.incidents") ? (
-            <SettingRow icon="alert" label={t("nav:nav.incidents")} onClick={() => to("/app/incidents")} />
+            <IncidentsRow staffCount={attention.counts["support.incidents"]} onGo={to} />
           ) : null}
           {allowed("shell.guide") ? (
             <SettingRow icon="compass" label={t("nav:nav.guide")} external onClick={() => portal("/guide")} />
@@ -238,64 +234,95 @@ function MonthTeaser({ onOpen }: { onOpen: () => void }) {
   );
 }
 
-function MyRequests() {
+/**
+ * What I follow, each with how many are under way: my requests (waiting or on their way), my feed (what is
+ * new), my reserve (what waits for me), my purchases — the portal's list « My requests » with its « soon ».
+ */
+function Following({ onGo }: { onGo: (path: string) => void }) {
   const t = useT();
-  const navigate = useNavigate();
-  const { open } = useApp();
-  const items = (useRequestList().data ?? []).slice(0, 15);
-  if (!items.length) return null;
-  const go = (item: RequestCard, el: HTMLElement) => {
-    if (item.id) open({ id: item.id }, el);
-    else if (item.route) navigate(item.route);
-  };
+  const allowed = useAllowed();
+  const attention = useAttention();
+  const asks = allowed("media.requests");
+  const requests = useRequestList(asks).data ?? [];
+  const underWay = requests.filter((r) => ["pending", "approved"].includes(GROUP_OF[r.state] ?? "")).length;
+  const rows = [
+    asks ? (
+      <SettingRow
+        key="requests"
+        icon="inbox"
+        label={t("media:center.me.requests")}
+        count={underWay}
+        onClick={() => onGo(underWay ? "/app/requests?group=approved" : "/app/requests")}
+      />
+    ) : null,
+    allowed("media.feed") ? (
+      <SettingRow
+        key="feed"
+        icon="rss"
+        label={t("nav:nav.my_feed")}
+        count={attention.counts["media.feed"]}
+        onClick={() => onGo("/app/feed")}
+      />
+    ) : null,
+    allowed("marketplace.reserve") ? <ReserveRow key="reserve" onGo={onGo} /> : null,
+    allowed("marketplace.owned") ? (
+      <SettingRow
+        key="owned"
+        icon="package"
+        label={t("nav:nav.marketplace_owned")}
+        onClick={() => onGo("/app/shop/owned")}
+      />
+    ) : null,
+  ].filter(Boolean);
+  if (!rows.length) return null;
+  return <SettingsGroup title={t("media:center.me.following")}>{rows}</SettingsGroup>;
+}
+
+/** My reserve, with how many things wait for me there: to open, to complete, to use. */
+function ReserveRow({ onGo }: { onGo: (path: string) => void }) {
+  const t = useT();
+  const waiting = useReserveWaiting();
   return (
-    <Track title={t("media:center.me.requests")}>
-      {items.map((item) => {
-        const poster = posterOf(item);
-        return (
-          <button
-            key={item.request_id}
-            type="button"
-            className="mc-request"
-            data-state={item.state}
-            onClick={(event) => go(item, event.currentTarget)}
-          >
-            <span className="mc-request__art">
-              {poster ? <img src={poster} alt="" loading="lazy" /> : <Icon name="film" size={26} />}
-              <span className="mc-request__state">{t(`media:requests.state.${item.state}`)}</span>
-              {typeof item.progress === "number" && item.state !== "available" ? (
-                <span className="mc-card__progress">
-                  <span
-                    style={{ inlineSize: `${Math.round(item.progress * (item.progress > 1 ? 1 : 100))}%` }}
-                  />
-                </span>
-              ) : null}
-            </span>
-            <span className="mc-request__title">{item.title}</span>
-          </button>
-        );
-      })}
-    </Track>
+    <SettingRow
+      icon="potion"
+      label={t("nav:nav.marketplace_reserve")}
+      count={waiting}
+      onClick={() => onGo("/app/shop/reserve")}
+    />
   );
 }
 
-function MyList({ verdict, title }: { verdict: "later" | "like"; title: string }) {
-  const { open, peek } = useApp();
-  const items = (useTasteList(verdict).data ?? []) as unknown as MediaCard[];
-  if (!items.length) return null;
+/** The incidents, with how many are still open (or, for the staff, waiting for them — whichever is more). */
+function IncidentsRow({
+  staffCount,
+  onGo,
+}: {
+  staffCount: number | undefined;
+  onGo: (path: string) => void;
+}) {
+  const t = useT();
+  const open = (useOpenIncidents().data ?? []).length;
   return (
-    <Track title={title}>
-      {items.slice(0, 20).map((card) => (
-        <CardView
-          key={card.id}
-          card={card}
-          variant="app"
-          onFocus={() => {}}
-          onOpen={(c, el) => open(c, el)}
-          onPeek={(c) => peek(c)}
-        />
-      ))}
-    </Track>
+    <SettingRow
+      icon="alert"
+      label={t("nav:nav.incidents")}
+      count={Math.max(open, staffCount ?? 0)}
+      onClick={() => onGo("/app/incidents")}
+    />
+  );
+}
+
+/** My tickets, with how many are still open. */
+function TicketsRow({ onGo }: { onGo: (path: string) => void }) {
+  const t = useT();
+  const open = (useMyTickets().data ?? []).filter((ticket) => isActive(ticket.state)).length;
+  return (
+    <SettingRow
+      icon="ticket"
+      label={t("media:center.me.tickets")}
+      count={open}
+      onClick={() => onGo("/app/support")}
+    />
   );
 }
 
@@ -314,6 +341,11 @@ const NATIVE = new Set([
   "media.requests",
   "media.insights",
   "media.accounts",
+  "media.discover", // « Discover » on the media tab: ask for a title from there
+  "media.taste", // my taste: « Discover »'s deck and the « liked » / « later » rails
+  "media.feed",
+  "media.requests_stats", // the statistics' « Requests »
+  "statistics.mine", // the statistics' « Activity »
   "news.page",
   "wiki.page",
   "calendar.page",
@@ -332,6 +364,9 @@ const NATIVE = new Set([
   "community.achievements",
   "marketplace.catalog",
   "marketplace.projects",
+  "marketplace.owned",
+  "marketplace.reserve",
+  "games.party", // in the games
   "gamification.progression",
   "cards.collection",
   "games.page",
@@ -375,7 +410,7 @@ function MorePortal() {
 
 function SettingsGroup({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="mc-settings">
+    <section className="mc-settings" aria-label={title}>
       <h2 className="mc-row__title">{title}</h2>
       <ul>{children}</ul>
     </section>
@@ -389,6 +424,7 @@ function SettingRow({
   onClick,
   external = false,
   tone,
+  count,
 }: {
   icon: string;
   label: string;
@@ -396,7 +432,11 @@ function SettingRow({
   onClick: () => void;
   external?: boolean;
   tone?: string;
+  /** how many are under way (a pill; none when nothing is) */
+  count?: number | undefined;
 }) {
+  const t = useT();
+  const format = useFormat();
   return (
     <li>
       <button type="button" className="mc-setting" data-tone={tone} onClick={onClick}>
@@ -405,6 +445,14 @@ function SettingRow({
         </span>
         <span className="mc-setting__label">{label}</span>
         {value ? <span className="mc-setting__value">{value}</span> : null}
+        {count ? (
+          <>
+            <span className="mc-setting__count" aria-hidden="true">
+              {count > 99 ? "99+" : format.number(count)}
+            </span>
+            <span className="mc-sr">{`, ${t("media:center.me.underWay", { count })}`}</span>
+          </>
+        ) : null}
         <Icon name={external ? "external" : "chevron-right"} size={16} />
       </button>
     </li>

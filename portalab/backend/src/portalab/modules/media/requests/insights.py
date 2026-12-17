@@ -29,7 +29,7 @@ from portalab.core.db import Database
 from portalab.core.time import Clock, utc_now
 from portalab.core.visibility_port import Redacted, VisibilityFilter
 from portalab.modules.media.common import strong_ids
-from portalab.modules.media.insights.stats import Window, window
+from portalab.modules.media.insights.stats import Whose, Window, of_whom, window
 from portalab.modules.media.models import (
     Activity,
     MediaObject,
@@ -264,19 +264,31 @@ class RequestInsights:
         self._queue: tuple[float, list[SourceDownload]] | None = None
 
     # --- statistics --------------------------------------------------------------------------------
-    async def overview(self, user: UUID, period: str, viewer: Principal | None = None) -> dict[str, Any]:
+    async def overview(
+        self,
+        user: UUID,
+        period: str,
+        viewer: Principal | None = None,
+        *,
+        scope: str = "me",
+        whose: Whose = None,
+    ) -> dict[str, Any]:
+        """My requests over a period — or (``scope`` household / all) my household's or everybody's: ``whose``
+        then says whose requests count (``None``: everybody's); my rank and my titles' audience stay mine."""
         win = window(period, utc_now(self.clock))
+        mine_only = scope == "me"
+        who: Whose = user if mine_only else whose
         async with self.database.session() as session:
-            mine = await self._requests(session, win, user)
+            mine = await self._requests(session, win, who)
             before = win.previous()
-            previous = await self._requests(session, before, user) if before else []
+            previous = await self._requests(session, before, who) if before else []
             summary = Counter(group_of(r.state) for r in mine)
             kinds = Counter(kind_of(r) for r in mine)
-            watched = await self._watched(session, mine, user)
+            watched = await self._watched(session, mine, who)
             ranking = await self._ranking(session, win, user)
             prev_rank = await self._ranking(session, before, user) if before else None
             top = await self._top_watched(session, win)
-            genres = await self._genres(session, win, mine, user)
+            genres = await self._genres(session, win, mine, who)
             audiences = await self._audiences(session, win)
         timeline = self._timeline(win, mine, previous)
         acquisition = await self._acquisition(mine)
@@ -285,6 +297,9 @@ class RequestInsights:
             if prev_rank and prev_rank["position"] and ranking["position"]
             else None
         )
+        sections = await self._audience_sections(win, audiences, mine, user, viewer)
+        if not mine_only:  # the audience of *my* titles says nothing of a household's or the server's
+            sections = {"leaders": sections["leaders"]} if scope == "all" else {}
         return {
             "period": {"key": win.key, "start": win.start.isoformat() if win.start else None},
             "summary": {"total": len(mine), **{g: int(summary.get(g, 0)) for g in GROUPS}},
@@ -302,27 +317,29 @@ class RequestInsights:
             "top_watched": top,
             "genres": genres,
             "acquisition": acquisition,
-            **(await self._audience_sections(win, audiences, mine, user, viewer)),
+            "scope": scope,
+            **sections,
         }
 
-    async def _requests(self, session: Any, win: Window, user: UUID | None) -> list[MediaRequest]:
+    async def _requests(self, session: Any, win: Window, user: Whose) -> list[MediaRequest]:
         query = select(MediaRequest).where(MediaRequest.requested_at < win.end)
         if win.start is not None:
             query = query.where(MediaRequest.requested_at >= win.start)
         if user is not None:
-            query = query.where(MediaRequest.requester_user_id == user)
+            query = query.where(of_whom(MediaRequest.requester_user_id, user))
         return list((await session.execute(query)).scalars())
 
-    async def _watched(self, session: Any, mine: Sequence[MediaRequest], user: UUID) -> int:
+    async def _watched(self, session: Any, mine: Sequence[MediaRequest], user: Whose) -> int:
+        """The requested titles watched since — by their requester(s), or (``None``) by anybody."""
         objects = {r.object_id for r in mine if r.object_id}
         if not objects:
             return 0
-        rows = await session.execute(
-            select(func.count(func.distinct(Activity.work_id))).where(
-                Activity.user_id == user, Activity.counted.is_(True), Activity.work_id.in_(objects)
-            )
+        query = select(func.count(func.distinct(Activity.work_id))).where(
+            Activity.counted.is_(True), Activity.work_id.in_(objects)
         )
-        return int(rows.scalar() or 0)
+        if user is not None:
+            query = query.where(of_whom(Activity.user_id, user))
+        return int((await session.execute(query)).scalar() or 0)
 
     async def _ranking(self, session: Any, win: Window, user: UUID) -> dict[str, Any]:
         who = func.coalesce(
@@ -523,7 +540,7 @@ class RequestInsights:
         return None
 
     async def _genres(
-        self, session: Any, win: Window, mine: Sequence[MediaRequest], user: UUID
+        self, session: Any, win: Window, mine: Sequence[MediaRequest], user: Whose
     ) -> dict[str, list[dict[str, Any]]]:
         objects = {r.object_id for r in mine if r.object_id}
         requested: list[tuple[str, int]] = []
@@ -543,8 +560,10 @@ class RequestInsights:
         query = (
             select(ObjectTag.value, func.count(func.distinct(Activity.work_id)))
             .join(ObjectTag, and_(ObjectTag.object_id == Activity.work_id, ObjectTag.tag_kind == "genre"))
-            .where(Activity.user_id == user, Activity.counted.is_(True), Activity.started_at < win.end)
+            .where(Activity.counted.is_(True), Activity.started_at < win.end)
         )
+        if user is not None:
+            query = query.where(of_whom(Activity.user_id, user))
         if win.start is not None:
             query = query.where(Activity.started_at >= win.start)
         watched = [

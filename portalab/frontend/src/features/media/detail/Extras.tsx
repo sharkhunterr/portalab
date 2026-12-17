@@ -56,7 +56,13 @@ export function GameExtras({ gameRef, title }: { gameRef: string; title: string 
 
 /** Issue 503: a film or a series the library lacks — its videos and pictures by its TMDB id. */
 export function DiscoverExtras({ kind, tmdb, title }: { kind: string; tmdb: string; title: string }) {
-  const extras = useQuery({
+  const extras = useDiscoverExtras(kind, tmdb);
+  return <ExtrasView extras={extras.data} title={title} />;
+}
+
+/** Issue 503: the videos and pictures of a film or a series the library lacks, by its TMDB id. */
+export function useDiscoverExtras(kind: string, tmdb: string) {
+  return useQuery({
     queryKey: ["media", "discover-extras", kind, tmdb],
     retry: false,
     staleTime: 30 * 60_000,
@@ -67,7 +73,6 @@ export function DiscoverExtras({ kind, tmdb, title }: { kind: string; tmdb: stri
       return data ?? { videos: [], images: [] };
     },
   });
-  return <ExtrasView extras={extras.data} title={title} />;
 }
 
 function ExtrasView({ extras, title }: { extras: MediaExtras | undefined; title: string }) {

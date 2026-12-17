@@ -285,7 +285,9 @@ function duration(minutes: number): string {
   return m ? `${h} h ${String(m).padStart(2, "0")}` : `${h} h`;
 }
 
-function Scores({
+/** Its scores: the providers' vote, the members' (a library title), its length and age rating — a number
+ *  (« 12+ ») or a certification as told (« PG-13 »). */
+export function Scores({
   id,
   vote,
   runtime,
@@ -294,7 +296,7 @@ function Scores({
   id: string;
   vote: number | null;
   runtime: number | null;
-  age: number | null;
+  age: number | string | null;
 }) {
   const t = useT();
   const format = useFormat();
@@ -323,10 +325,15 @@ function Scores({
         {duration(runtime)}
       </span>,
     );
-  if (age)
+  // 0 is « for everyone » (TP), not unknown
+  if (age != null && age !== "")
     items.push(
-      <span key="age" className="mc-age">
-        {age}+
+      <span
+        key="age"
+        className="mc-age"
+        title={typeof age === "number" ? t("media:age.label", { age }) : undefined}
+      >
+        {typeof age === "number" ? (age ? `${age}+` : t("media:center.title.allAges")) : age}
       </span>,
     );
   return items.length ? <p className="mc-scores">{items}</p> : null;
@@ -583,7 +590,7 @@ function EpisodeList({ seasonId, own }: { seasonId: string; own?: Child[] | unde
   );
 }
 
-function About({
+export function About({
   id,
   overview,
   meta,
@@ -692,7 +699,7 @@ function About({
   );
 }
 
-function Cast({
+export function Cast({
   people,
 }: {
   people: { name: string; role?: string | null; department?: string | null; image?: string | null }[];
@@ -765,9 +772,19 @@ function PersonLink({ name }: { name: string }) {
 }
 
 function Videos({ id, title }: { id: string; title: string }) {
+  return <VideosView extras={useExtras(id).data} title={title} />;
+}
+
+/** A title's videos (played here, or on YouTube when it cannot be embedded) and its pictures. */
+export function VideosView({
+  extras,
+  title,
+}: {
+  extras: ReturnType<typeof useExtras>["data"];
+  title: string;
+}) {
   const t = useT();
   const navigate = useNavigate();
-  const extras = useExtras(id).data;
   const [playing, setPlaying] = useState<number | null>(null);
   const videos = extras?.videos ?? [];
   const images = extras?.images ?? [];

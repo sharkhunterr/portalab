@@ -25,6 +25,7 @@ import { UptimeBars } from "../../services/ServicesHealth";
 import { AlertingOverrides, type AlertOverrides } from "./AlertRules";
 import "../../services/services.css";
 import "../admin.css";
+import { useInApp } from "../../mediacenter/app/links";
 
 /**
  * Services administration (spec 005 T034, 027 T093) on the administration kit: key figures, one table row
@@ -664,6 +665,7 @@ function ServiceActions({
   service: ServiceItem;
   connector?: ConnectorItem | undefined;
 }) {
+  const inApp = useInApp(); // issue 640: inside the phone app, its screen
   const t = useT();
   const queryClient = useQueryClient();
   const [history, setHistory] = useState(false);
@@ -708,7 +710,7 @@ function ServiceActions({
             key: "follow",
             label: t("admin:services.followUp"),
             icon: "chart",
-            onSelect: () => window.location.assign("/admin/media-overview"),
+            onSelect: () => window.location.assign(inApp("/admin/media-overview")),
           },
         ]
       : []),

@@ -149,7 +149,7 @@ describe("discover's lists", () => {
     expect(screen.queryByRole("region", { name: "Popular" })).toBeNull(); // an empty list is not shown
   });
 
-  it("asks the team for a book in one gesture, and leads to a film's page to request it", async () => {
+  it("asks the team for a book in one gesture, and opens a film's page in the app or requests it there", async () => {
     const { posted } = serve();
     mount();
     const trending = await screen.findByRole("region", { name: "Trending this week" });
@@ -170,8 +170,10 @@ describe("discover's lists", () => {
     fireEvent.click(within(trending).getByText("Avengers : Doomsday"));
     const film = await screen.findByRole("dialog", { name: "Avengers : Doomsday" });
     expect(within(film).queryByRole("button", { name: /Ask the team/ })).toBeNull();
-    fireEvent.click(within(film).getByRole("button", { name: /See and request/ }));
-    expect(screen.getByTestId("where").textContent).toBe("/media/discover/movie/1003596");
+    // a film: « Request » right in the app, or « See » its page — in the app, not the portal
+    expect(within(film).getByRole("button", { name: "Request" })).toBeTruthy();
+    fireEvent.click(within(film).getByRole("button", { name: "See" }));
+    expect(screen.getByTestId("where").textContent).toBe("/app/discover/movie/1003596");
   });
 
   it("filters every list by the kind chosen", async () => {

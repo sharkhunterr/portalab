@@ -13,7 +13,7 @@ import { useMe } from "../../auth/useAuth";
 import { useTicket, useTicketActions } from "./api";
 import { MediaSheet } from "./MediaSheet";
 import { TicketMedia } from "./ReportMedia";
-import { PriorityBadge, StateBadge, stateLabel } from "./TicketBadges";
+import { moveLabel, PriorityBadge, StateBadge, stateLabel } from "./TicketBadges";
 
 type Line =
   | { kind: "comment"; at: string; id: string; body: string; internal: boolean; author: string | null }
@@ -134,7 +134,7 @@ export function TicketPage({ team = false }: { team?: boolean }) {
   };
   const thenLabels = [
     ...(takeIt ? [t("support:ticket.takeIt")] : []),
-    ...(chosen ? [String(chosen.label)] : []),
+    ...(chosen ? [moveLabel(t, String(chosen.key), String(chosen.label))] : []),
   ];
   const sendLabel = thenLabels.length
     ? t("support:ticket.sendThen", { actions: format.list(thenLabels) })
@@ -370,7 +370,7 @@ export function TicketPage({ team = false }: { team?: boolean }) {
                       onChange={() => setMove(move === String(tr.key) ? null : String(tr.key))}
                     />
                     {move === String(tr.key) ? <Icon name="check" size={14} /> : null}
-                    {String(tr.label)}
+                    {moveLabel(t, String(tr.key), String(tr.label))}
                   </label>
                 ))}
               </fieldset>
@@ -401,7 +401,7 @@ export function TicketPage({ team = false }: { team?: boolean }) {
                   onClick={() => act(String(tr.key))}
                 >
                   <Icon name="chevron-right" size={14} />
-                  {String(tr.label)}
+                  {moveLabel(t, String(tr.key), String(tr.label))}
                 </button>
               ))}
               {canTake ? (

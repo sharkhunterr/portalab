@@ -141,6 +141,19 @@ class BroadcastIn(BaseModel):
     tone: Literal["info", "success", "warning", "critical"] = "info"
 
 
+class AnnouncementPatch(BaseModel):
+    """What an announcement's banner may change once out (its wording, link, tone, end, whether it closes);
+    the notifications and e-mails already sent stay as they went."""
+
+    model_config = ConfigDict(extra="forbid")
+    title: str | None = Field(default=None, min_length=3, max_length=200)
+    body: str | None = Field(default=None, max_length=2000)
+    link: str | None = Field(default=None, max_length=256, pattern=r"^/[A-Za-z0-9/_:.\-?=&]*$")
+    tone: Literal["info", "success", "warning", "critical"] | None = None
+    banner_until: AwareDatetime | None = None
+    dismissible: bool | None = None
+
+
 class AnnouncementOut(BaseModel):
     id: UUID
     title: str
@@ -724,6 +737,38 @@ async def end_announcement(principal: Broadcaster, announcement_id: UUID, module
         if row.ended_at is None:
             row.ended_at = utc_now(module.clock)
         return _announcement_out(row)
+
+
+@router.patch("/admin/announcements/{announcement_id}", response_model=AnnouncementOut)
+async def update_announcement(
+    principal: Broadcaster, announcement_id: UUID, body: AnnouncementPatch, module: Module
+) -> AnnouncementOut:
+    """Correct an announcement: its banner shows the new wording at once. Only the fields given change
+    (``link`` and ``banner_until`` given as null clear them); an ended one stays ended."""
+    given = body.model_dump(exclude_unset=True)
+    for key in ("title", "tone", "dismissible"):
+        if key in given and given[key] is None:
+            raise ValidationFailed(f"« {key} » cannot be empty.", code="notifications.invalid")
+    now = utc_now(module.clock)
+    if given.get("banner_until") is not None and given["banner_until"] <= now:
+        raise ValidationFailed("A banner ends in the future.", code="notifications.invalid")
+    async with module.database.unit_of_work() as uow:
+        row = await uow.session.get(Announcement, announcement_id, with_for_update=True)
+        if row is None:
+            raise NotFound("This announcement does not exist.", code="notifications.not_found")
+        if "body" in given:
+            given["body"] = given["body"] or ""
+        for key, value in given.items():
+            setattr(row, key, value)
+        out = _announcement_out(row)
+    await _audit(
+        module,
+        principal,
+        "notifications.announcement_updated",
+        str(announcement_id),
+        {"fields": sorted(given)},
+    )
+    return out
 
 
 @router.get("/announcements/banners", response_model=list[AnnouncementOut])

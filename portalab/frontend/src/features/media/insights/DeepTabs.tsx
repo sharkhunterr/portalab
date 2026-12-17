@@ -349,8 +349,14 @@ export function PlaybackTab({ scope, category, period }: TabProps) {
   );
 }
 
-export function RequestsTab({ period }: { period: string }) {
-  const query = useRequestInsights(period);
+export function RequestsTab({
+  period,
+  scope = "me",
+}: {
+  period: string;
+  scope?: "me" | "household" | "all";
+}) {
+  const query = useRequestInsights(period, scope);
   if (!query.data) return <Loading state={query.status} retry={() => query.refetch()} />;
   return <RequestsOverview data={query.data} />;
 }

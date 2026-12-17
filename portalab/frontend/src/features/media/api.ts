@@ -127,6 +127,7 @@ export function collectionPath(ref: string): string {
 export function useTitleCollection(objectId: string) {
   return useQuery({
     queryKey: [...KEY, "collection-of", objectId],
+    enabled: Boolean(objectId),
     retry: false,
     staleTime: 5 * 60_000,
     queryFn: async () => {

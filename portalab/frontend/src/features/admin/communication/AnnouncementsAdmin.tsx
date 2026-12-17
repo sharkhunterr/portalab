@@ -14,9 +14,12 @@ import { CheckboxField, TextField } from "../../../design-system/components/Fiel
 import { Icon } from "../../../design-system/components/Icon";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
+import { type AnnouncementDraft, draftOf, useEditAnnouncement } from "../../../shell/status/announcementEdit";
+import { ANNOUNCEMENT_TONES, announcementTone } from "../../../shell/status/portalStatus";
 import { StatusBanner } from "../../../shell/status/StatusBanner";
 import { ApiError } from "../../../state/regions";
 import "../admin.css";
+import { useInApp } from "../../mediacenter/app/links";
 
 /**
  * 027: what kind of announcement — one choice, in its colour, that sets how it reaches members: the tone of
@@ -210,6 +213,8 @@ function Broadcast() {
 interface AnnouncementRow {
   id: string;
   title: string;
+  body: string;
+  link: string | null;
   tone: string;
   channels: string[];
   banner: boolean;
@@ -241,6 +246,7 @@ function History() {
       void client.invalidateQueries({ queryKey: ["announcements"] });
     },
   });
+  const [editing, setEditing] = useState<string | null>(null);
   const now = Date.now();
   return (
     <AdminSection title={t("admin:announce.history")} icon="megaphone" span="full" flush>
@@ -271,16 +277,107 @@ function History() {
                   {row.dismissible ? null : (
                     <StatusBadge tone="neutral">{t("admin:announce.kept")}</StatusBadge>
                   )}
+                  <Button
+                    variant="secondary"
+                    aria-expanded={editing === row.id}
+                    onClick={() => setEditing(editing === row.id ? null : row.id)}
+                  >
+                    <Icon name="edit" size={15} />
+                    {t("admin:announce.edit")}
+                  </Button>
                   <Button variant="secondary" disabled={end.isPending} onClick={() => end.mutate(row.id)}>
                     {t("admin:announce.endBanner")}
                   </Button>
                 </>
               ) : null}
+              {editing === row.id ? <EditAnnouncement row={row} onDone={() => setEditing(null)} /> : null}
             </li>
           );
         })}
       </ul>
     </AdminSection>
+  );
+}
+
+/** Correct a live announcement (its banner shows the new wording at once; what it sent stays as it went). */
+function EditAnnouncement({ row, onDone }: { row: AnnouncementRow; onDone: () => void }) {
+  const t = useT();
+  const [draft, setDraft] = useState<AnnouncementDraft>(() => draftOf(row));
+  const save = useEditAnnouncement(row.id, onDone);
+  const patch = (change: Partial<AnnouncementDraft>) => setDraft((d) => ({ ...d, ...change }));
+  return (
+    <form
+      className="admin-form announce-edit"
+      onSubmit={(event) => {
+        event.preventDefault();
+        save.mutate(draft);
+      }}
+    >
+      <FormGrid>
+        <TextField
+          label={t("admin:announce.title")}
+          required
+          minLength={3}
+          maxLength={200}
+          value={draft.title}
+          onChange={(e) => patch({ title: e.target.value })}
+        />
+        <div className="ds-field">
+          <label htmlFor={`edit-tone-${row.id}`}>{t("admin:announce.type")}</label>
+          <select
+            id={`edit-tone-${row.id}`}
+            value={draft.tone}
+            onChange={(e) => patch({ tone: announcementTone(e.target.value) })}
+          >
+            {ANNOUNCEMENT_TONES.map((tone) => (
+              <option key={tone} value={tone}>
+                {t(`admin:announce.types.${tone}`)}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="ds-field" data-span="full">
+          <label htmlFor={`edit-body-${row.id}`}>{t("admin:announce.body")}</label>
+          <textarea
+            id={`edit-body-${row.id}`}
+            rows={3}
+            maxLength={2000}
+            value={draft.body}
+            onChange={(e) => patch({ body: e.target.value })}
+          />
+        </div>
+        <TextField
+          label={t("admin:announce.link")}
+          placeholder="/news"
+          value={draft.link}
+          onChange={(e) => patch({ link: e.target.value })}
+        />
+        <TextField
+          label={t("admin:announce.bannerUntil")}
+          type="datetime-local"
+          value={draft.until}
+          onChange={(e) => patch({ until: e.target.value })}
+        />
+      </FormGrid>
+      <CheckboxField
+        label={t("admin:announce.closable")}
+        checked={draft.dismissible}
+        onChange={(e) => patch({ dismissible: e.target.checked })}
+      />
+      {save.isError ? (
+        <p role="alert" className="services-admin__ko">
+          {save.error instanceof ApiError ? save.error.message : t("admin:announce.failed")}
+        </p>
+      ) : null}
+      <FormActions>
+        <Button variant="secondary" type="button" onClick={onDone}>
+          {t("admin:announce.cancelEdit")}
+        </Button>
+        <Button type="submit" disabled={save.isPending || draft.title.trim().length < 3}>
+          {t("admin:announce.saveEdit")}
+        </Button>
+      </FormActions>
+    </form>
   );
 }
 
@@ -326,9 +423,10 @@ export function Deliveries({ status }: { status: Status | undefined }) {
  * the e-mail transport to « Newsletters & e-mail ».
  */
 export default function AnnouncementsAdmin() {
+  const inApp = useInApp(); // issue 640: inside the phone app, its screen
   const t = useT();
   const [params] = useSearchParams();
-  if (params.get("tab") === "maintenance") return <Navigate to="/admin/maintenance" replace />;
+  if (params.get("tab") === "maintenance") return <Navigate to={inApp("/admin/maintenance")} replace />;
   return (
     <AdminPage icon="bell" title={t("admin:announce.pageTitle")} description={t("admin:announce.subtitle")}>
       <Broadcast />

@@ -8,6 +8,7 @@ import { useT } from "../../../i18n/hooks/useT";
 import { imageUrl, type MediaCard } from "../../media/api";
 import { useAsk, useAskOptions } from "../../requests/api";
 import { CardView, iconOf } from "../shared";
+import { discoverOf, RequestSheet } from "./askTitle";
 import { Screen, useGo } from "./kit";
 import { BottomSheet, Chips, useApp } from "./ui";
 import "./charts.css";
@@ -286,6 +287,11 @@ export function AskSheet({ item, onClose }: { item: ChartItem; onClose: () => vo
   const go = useGo();
   const ask = useAsk();
   const options = useAskOptions();
+  // a film or a series: « See » opens its page in the app, « Request » asks for it right here
+  const film = discoverOf(item.route);
+  const [requesting, setRequesting] = useState(false);
+  if (film && requesting)
+    return <RequestSheet kind={film.kind} tmdb={film.tmdb} title={item.title} onClose={onClose} />;
   const team =
     item.kind !== "movie" && item.kind !== "series" && (options.data?.kinds ?? []).includes(item.kind);
   const facts = [item.year ? String(item.year) : null, t(`media:kind.${item.kind}`)].filter(Boolean);
@@ -320,7 +326,29 @@ export function AskSheet({ item, onClose }: { item: ChartItem; onClose: () => vo
               {sent ? t("media:center.discover.asked") : t("media:center.discover.askTeam")}
             </button>
           ) : null}
-          {item.route ? (
+          {film ? (
+            <>
+              <button
+                type="button"
+                className="mc-button"
+                onClick={() => {
+                  onClose();
+                  go(item.route);
+                }}
+              >
+                <Icon name="eye" size={18} />
+                {t("media:center.ask.see")}
+              </button>
+              <button
+                type="button"
+                className="mc-button mc-button--primary"
+                onClick={() => setRequesting(true)}
+              >
+                <Icon name="plus" size={18} />
+                {t("media:center.ask.request")}
+              </button>
+            </>
+          ) : item.route ? (
             <button
               type="button"
               className={team ? "mc-button" : "mc-button mc-button--primary"}

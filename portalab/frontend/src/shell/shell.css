@@ -58,6 +58,17 @@
 .shell-main:focus {
   outline: none;
 }
+/* the portal's banners sit at the top of the content column, aligned with the page */
+.shell-banners {
+  display: grid;
+  gap: var(--space-2);
+}
+.shell-banners:not(:empty) {
+  margin-block-end: var(--space-4);
+}
+.shell-banners .status-banner {
+  margin: 0;
+}
 
 /* ---------------------------------------------------------------- header */
 .shell-header {

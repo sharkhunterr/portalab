@@ -552,6 +552,53 @@ describe("my tickets", () => {
     );
   });
 
+  it("lets the team read and write internal notes, take the ticket and move it (the administration's view)", async () => {
+    const { bodies } = serve({
+      "/api/v1/me": { ...ME, id: "s-1", login: "sam", display_name: "Sam" },
+      "/api/v1/tickets/t-1": {
+        ...TICKET,
+        staff: true,
+        requester_name: "Noémie",
+        people: { "u-1": "Noémie", "s-1": "Sam" },
+        transitions: [{ key: "resolve", label: "Resolve", comment_required: false }],
+      },
+    });
+    // the administration's screen names the ticket itself: its address holds it under another name
+    mount(
+      [["/app/admin/*", <TicketView key="t" scrolled={false} team ticketId="t-1" />]],
+      "/app/admin/support/queue/t-1",
+    );
+    expect(await screen.findByText("secret note")).toBeTruthy(); // the team reads its notes
+    const details = screen.getByRole("region", { name: "Details" });
+    expect(within(details).getByText("Noémie")).toBeTruthy(); // who asked
+    fireEvent.click(screen.getByRole("button", { name: /Assign to me/ }));
+    await vi.waitFor(() =>
+      expect(bodies).toContainEqual({ path: "/api/v1/tickets/t-1/assign", body: { assignee_id: "s-1" } }),
+    );
+    expect(screen.getByRole("button", { name: /Resolve/ })).toBeTruthy();
+    const note = screen.getByRole("button", { name: "Internal note" });
+    expect(note.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(note);
+    expect(note.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.change(screen.getByLabelText("Your message"), { target: { value: "Checked the file" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add the note" }));
+    await vi.waitFor(() =>
+      expect(bodies).toContainEqual({
+        path: "/api/v1/tickets/t-1/internal-notes",
+        body: { body: "Checked the file" },
+      }),
+    );
+  });
+
+  it("keeps a member's view free of the team's tools, even on a team ticket page", async () => {
+    serve({ "/api/v1/me": ME, "/api/v1/tickets/t-1": TICKET });
+    mount([["/app/support/:id", <TicketView key="t" scrolled={false} team />]], "/app/support/t-1");
+    expect(await screen.findByText("Which episode?")).toBeTruthy();
+    expect(screen.queryByText("secret note")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Internal note" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Assign to me/ })).toBeNull();
+  });
+
   it("opens a ticket: its kind, a few words, then its page", async () => {
     const { bodies } = serve({
       "/api/v1/tickets/types": [

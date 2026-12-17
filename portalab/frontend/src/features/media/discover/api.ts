@@ -38,6 +38,7 @@ export interface RequestableDetails extends Requestable {
   seasons: RequestableSeason[];
   /** the request service has a 4K server for this kind */
   four_k: boolean;
+  age?: number | null; // the minimum age its certification stands for (0: « TP », for everyone)
   /** the enriched details, in the library metadata's shape */
   metadata: Partial<Metadata>;
 }
@@ -108,6 +109,23 @@ export function useDiscoverTitle(kind: string, tmdb: string, enabled = true) {
       });
       if (error) throw error;
       return data as unknown as RequestableDetails;
+    },
+  });
+}
+
+/** Titles like one the library lacks (« You'll also like »), each as the portal knows it. */
+export function useDiscoverRelated(kind: string, tmdb: string) {
+  return useQuery({
+    queryKey: [...KEY, "related", kind, tmdb],
+    enabled: Boolean(tmdb),
+    retry: false,
+    staleTime: 10 * 60_000,
+    queryFn: async () => {
+      const { data, error } = await api.GET("/api/v1/media/discover/{kind}/{tmdb_id}/related", {
+        params: { path: { kind, tmdb_id: tmdb } },
+      });
+      if (error) throw error;
+      return ((data as { items?: unknown[] } | undefined)?.items ?? []) as Requestable[];
     },
   });
 }

@@ -17,6 +17,7 @@ import { nextStep, type PackRow, packPath, useVisualAction, useVisualPacks, type
 import { nameOf } from "./parts";
 import { VisualPackImport } from "./VisualPackImport";
 import "./visuals.css";
+import { useInApp } from "../mediacenter/app/links";
 
 /**
  * 028: Extensions → « Visual packs » — where every look comes in. The import first (the inbox, a .zip, a GitHub
@@ -153,6 +154,7 @@ function PackCard({
 }) {
   const t = useT();
   const navigate = useNavigate();
+  const inApp = useInApp(); // issue 640: inside the phone app, its screen
   const name = nameOf(pack.names, pack.id, language);
   const [removing, setRemoving] = useState(false);
   const [outcome, setOutcome] = useState<string | null>(null);
@@ -180,7 +182,7 @@ function PackCard({
             key: "open",
             icon: "eye",
             label: t("admin:visuals.openVersion", { version: shown.version }),
-            onSelect: () => navigate(`/admin/visuals/${pack.id}/${shown.version}`),
+            onSelect: () => navigate(inApp(`/admin/visuals/${pack.id}/${shown.version}`)),
           },
         ]
       : []),

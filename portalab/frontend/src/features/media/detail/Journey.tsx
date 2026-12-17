@@ -519,9 +519,16 @@ function JourneyView({
           </button>
         ) : null}
       </header>
-      <ol className="journey-steps">
+      {/* the steps one under the other, as in the phone app: a dot each on a line lit up to the step reached,
+          the step's name, then what explains it — its dates, what the download manager says */}
+      <ol className="journey-line">
         {data.steps.map((step) => (
-          <li key={step.key} className="journey-step" data-status={step.status}>
+          <li
+            key={step.key}
+            className="journey-line__step"
+            data-status={step.status}
+            aria-current={step === active ? "step" : undefined}
+          >
             <span className="journey-step__dot" aria-hidden="true">
               <Icon
                 name={
@@ -536,19 +543,18 @@ function JourneyView({
                 size={14}
               />
             </span>
-            <span className="journey-step__name">{t(`media:journey.step.${step.key}`)}</span>
-            <span className="visually-hidden">{t(`media:journey.status.${step.status}`)}</span>
+            <span className="journey-line__text">
+              <strong>{t(`media:journey.step.${step.key}`)}</strong>
+              <span className="visually-hidden">{t(`media:journey.status.${step.status}`)}</span>
+              {step.status !== "upcoming" ? (
+                <small>
+                  <StepText step={step} />
+                </small>
+              ) : null}
+            </span>
           </li>
         ))}
       </ol>
-      {active ? (
-        <div className="journey-now" data-status={active.status}>
-          <strong>{t(`media:journey.step.${active.key}`)}</strong>
-          <p>
-            <StepText step={active} />
-          </p>
-        </div>
-      ) : null}
       {transfers.length ? (
         <ul className="journey-transfers" aria-label={t("media:journey.transfers")}>
           {transfers.map((item) => (
@@ -565,16 +571,6 @@ function JourneyView({
         </p>
       ) : null}
       {data.asked ? <Asked asked={data.asked} /> : null}
-      <details className="journey-details">
-        <summary>{t("media:journey.details")}</summary>
-        <ul className="journey-list">
-          {data.steps.map((step) => (
-            <li key={step.key} data-status={step.status}>
-              <strong>{t(`media:journey.step.${step.key}`)}</strong> — <StepText step={step} />
-            </li>
-          ))}
-        </ul>
-      </details>
       {data.can_search && objectId ? (
         <div className="journey-search">
           <Button variant="secondary" disabled={search.isPending} onClick={() => search.mutate()}>

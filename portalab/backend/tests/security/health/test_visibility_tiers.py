@@ -118,3 +118,60 @@ async def test_alert_rules_round_trip(app: FastAPI, client: httpx.AsyncClient, h
     assert item["importance"] == "major" and item["degrades_portal"] is False
     bad = {**rules, "minor": {**rules["minor"], "incident_after": 0}}
     assert (await client.put("/api/v1/health/alert-rules", json=bad)).status_code == 422
+
+
+async def test_servers_pulse_tiers(app: FastAPI, client: httpx.AsyncClient, hl: HealthHarness) -> None:
+    """The phone app's status sheet: a server's storage for any member, its processor and memory (now and
+    their last hour) only for ``infrastructure.read``; anonymous 401."""
+    assert (await client.get("/api/v1/infrastructure/pulse")).status_code == 401
+    service_id = await hl.service()
+    await hl.module.scheduler.sample({"service_id": service_id})
+    identity = module_of(app)
+    await create_user(identity, "plain")
+    helper_id = await create_user(identity, "helper")
+    await hl.cn.full.authz.grants.assign_role(hl.cn.admin, helper_id, "support")
+
+    await login(client, "plain")
+    plain = (await client.get("/api/v1/infrastructure/pulse")).json()["items"]
+    # the fake server reports no storage: nothing a plain member may see, so no server at all
+    assert plain == []
+
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="https://portal.test"
+    ) as other:
+        await login(other, "helper")
+        deep = (await other.get("/api/v1/infrastructure/pulse")).json()["items"]
+        assert [item["service_id"] for item in deep] == [service_id]
+        assert deep[0]["cpu"] == 12.5 and deep[0]["cpu_trend"] == [12.5] and deep[0]["storage"] is None
+
+
+async def test_servers_pulse_hidden_by_administrators(
+    app: FastAPI, client: httpx.AsyncClient, hl: HealthHarness
+) -> None:
+    """An administrator picks which servers the status sheet shows (none at all, if so); others may not."""
+    service_id = await hl.service()
+    await hl.module.scheduler.sample({"service_id": service_id})
+    await create_user(module_of(app), "plain")
+    await login(client, "plain")
+    assert "servers" not in (await client.get("/api/v1/infrastructure/pulse")).json()
+    refused = await client.put("/api/v1/infrastructure/pulse/hidden", json={"hidden": [service_id]})
+    assert refused.status_code == 403
+
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="https://portal.test"
+    ) as boss:
+        await admin_client(app, boss, hl.cn)
+        shown = (await boss.get("/api/v1/infrastructure/pulse")).json()
+        assert [i["service_id"] for i in shown["items"]] == [service_id]
+        assert shown["servers"] == [{"service_id": service_id, "name": "Fake", "shown": True}]
+        hidden = await boss.put(
+            "/api/v1/infrastructure/pulse/hidden", json={"hidden": [service_id, service_id]}
+        )
+        assert hidden.status_code == 200 and hidden.json() == {"hidden": [service_id]}
+        after = (await boss.get("/api/v1/infrastructure/pulse")).json()
+        assert after["items"] == [] and after["servers"][0]["shown"] is False
+        assert (
+            await boss.put("/api/v1/infrastructure/pulse/hidden", json={"hidden": ["x" * 65]})
+        ).status_code == 422
+        assert (await boss.put("/api/v1/infrastructure/pulse/hidden", json={"hidden": []})).status_code == 200
+        assert (await boss.get("/api/v1/infrastructure/pulse")).json()["items"]

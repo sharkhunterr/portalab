@@ -6,6 +6,7 @@ import { Dialog, DialogActions } from "../../design-system/components/Overlays";
 import { FunctionalState } from "../../design-system/state/FunctionalState";
 import { useT } from "../../i18n/hooks/useT";
 import { ImportPanel } from "../extensions/ImportPanel";
+import { useInApp } from "../mediacenter/app/links";
 import { useVisualAction, useVisualPacks } from "./api";
 import { param } from "./parts";
 
@@ -17,6 +18,7 @@ import { param } from "./parts";
 export function VisualPackImport({ widgets = false }: { widgets?: boolean }) {
   const t = useT();
   const navigate = useNavigate();
+  const inApp = useInApp(); // issue 640: inside the phone app, its screen
   const packs = useVisualPacks();
   const action = useVisualAction();
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
@@ -34,7 +36,7 @@ export function VisualPackImport({ widgets = false }: { widgets?: boolean }) {
     }
   };
   const open = (result: Record<string, unknown> | null) => {
-    if (result?.pack && result.version) navigate(`/admin/visuals/${result.pack}/${result.version}`);
+    if (result?.pack && result.version) navigate(inApp(`/admin/visuals/${result.pack}/${result.version}`));
   };
 
   return (

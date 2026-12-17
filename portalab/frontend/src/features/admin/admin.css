@@ -1796,3 +1796,9 @@ code.provider-setup__value {
   gap: var(--space-2);
   margin-block-start: var(--space-3);
 }
+
+/* correcting a live announcement, under its line in the history */
+.announce-edit {
+  flex-basis: 100%;
+  padding-block-start: var(--space-2);
+}

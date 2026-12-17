@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Icon } from "../../../design-system/components/Icon";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
@@ -16,14 +16,19 @@ import { UptimeBars } from "../../services/UptimeBars";
 import { useMyTickets, useSharedTickets } from "../../support/tickets/api";
 import { isActive } from "../../support/tickets/TicketBadges";
 import { useGo } from "./kit";
+import { ServerPulse } from "./serverPulse";
 import { BottomSheet } from "./ui";
+
+// a broadcaster's correction of an announcement: loaded when opened
+const AnnouncementSheet = lazy(() => import("./announcementSheet"));
 
 /**
  * The portal's heart in the phone app (issue 548): a small pulse in the top bar — a heart beating while all is
  * well, the danger sign during an incident, a wrench during a maintenance, a warning when services are in
  * trouble, a megaphone while an announcement is shown, with how many (going round them when there are
  * several, the most serious first). Tapped, a sheet tells it all: the heart and its trace, the incidents and
- * where each stands, the maintenances (how far along), the announcements, the services one by one.
+ * where each stands, the maintenances (how far along), the announcements (a broadcaster corrects one from
+ * here), the servers (processor, memory, storage — when a server is watched) and the services one by one.
  */
 const STEPS = ["investigating", "identified", "monitoring", "resolved"] as const;
 const IMPORTANCE: Record<string, number> = { critical: 0, major: 1, minor: 2, internal: 3 };
@@ -91,6 +96,8 @@ export function StatusSheet({ signals, onClose }: { signals: PortalSignals; onCl
   const working = services.filter((s) => s.state === "operational").length;
   const open = useGo();
   const ticketing = useHasPermission("tickets.create");
+  const broadcaster = useHasPermission("notifications.broadcast");
+  const [editing, setEditing] = useState<(typeof announcements)[number] | null>(null);
   const mine = useMyTickets(ticketing).data ?? [];
   const shared = useSharedTickets(ticketing).data?.items ?? [];
   const buttons = [
@@ -280,7 +287,7 @@ export function StatusSheet({ signals, onClose }: { signals: PortalSignals; onCl
                 </>
               );
               const link = a.link;
-              return link ? (
+              const card = link ? (
                 <button
                   key={a.id}
                   type="button"
@@ -295,9 +302,26 @@ export function StatusSheet({ signals, onClose }: { signals: PortalSignals; onCl
                   {inner}
                 </div>
               );
+              return broadcaster ? (
+                <div key={a.id} className="mc-status__editable">
+                  {card}
+                  <button
+                    type="button"
+                    className="mc-status__edit"
+                    aria-label={`${t("media:center.status.editAnnouncement")} — ${a.title}`}
+                    onClick={() => setEditing(a)}
+                  >
+                    <Icon name="edit" size={16} />
+                  </button>
+                </div>
+              ) : (
+                card
+              );
             })}
           </section>
         ) : null}
+
+        <ServerPulse enabled={canRead} />
 
         {canRead && services.length ? (
           <section className="mc-status__group" aria-label={t("shell:status.services")}>
@@ -318,6 +342,11 @@ export function StatusSheet({ signals, onClose }: { signals: PortalSignals; onCl
           </section>
         ) : null}
       </div>
+      {editing ? (
+        <Suspense fallback={null}>
+          <AnnouncementSheet announcement={editing} onClose={() => setEditing(null)} />
+        </Suspense>
+      ) : null}
     </BottomSheet>
   );
 }

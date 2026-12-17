@@ -150,6 +150,18 @@ async def test_my_requests_page_and_widgets(
     first = acquisition["points"][0]
     assert first["moment"] == "catalog" and first["asked_after_days"] > 365
     assert data["top_watched"][0]["title"] == "Dune" and data["top_watched"][0]["route"] == f"/media/{dune}"
+    assert data["scope"] == "me" and "audience" in data
+    # the app's statistics: the whole server's requests — Max's refused one too —, not my titles' audience
+    server = (
+        await client.get("/api/v1/me/media/requests/insights", params={"period": "30d", "scope": "all"})
+    ).json()
+    assert server["scope"] == "all" and server["summary"]["total"] == 5 and server["summary"]["declined"] == 1
+    assert "audience" not in server and "leaders" in server
+    assert server["watched"] == {"requested": 5, "watched": 1, "rate": 0.2}
+    household = (
+        await client.get("/api/v1/me/media/requests/insights", params={"period": "30d", "scope": "household"})
+    ).json()
+    assert household["summary"]["total"] == 4 and "leaders" not in household
 
     listed = (await client.get("/api/v1/me/media/requests/list")).json()["items"]
     assert [i["title"] for i in listed][:1] and {i["state"] for i in listed} == {

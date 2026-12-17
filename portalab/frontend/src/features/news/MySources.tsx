@@ -1,22 +1,20 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ChangeEvent, type FormEvent, useState } from "react";
-import { api } from "../../api/client";
 import { Button } from "../../design-system/components/Button";
 import { TextField } from "../../design-system/components/Field";
 import { Icon } from "../../design-system/components/Icon";
 import { useT } from "../../i18n/hooks/useT";
 import { SourceCard } from "./ExternalNews";
+import {
+  problem,
+  useFollowSource,
+  useImportOpml,
+  useMySourceItems,
+  useMySources,
+  useSourceSuggestions,
+  useUnfollowSource,
+} from "./mySourcesApi";
 import { sourceIcon } from "./sourceKind";
 import "./news.css";
-
-const KEY = ["news", "sources", "mine"] as const;
-const TIMELINE = ["news", "timeline"] as const;
-
-function problem(error: unknown): string | null {
-  if (!error) return null;
-  const detail = (error as { detail?: unknown }).detail;
-  return typeof detail === "string" ? detail : String(error);
-}
 
 /**
  * issue 299: my own sources in « Mon fil » — RSS or Atom feeds (a site's address will do) only I read, their
@@ -24,55 +22,24 @@ function problem(error: unknown): string | null {
  */
 export function MySources({ items: listed = true }: { items?: boolean }) {
   const t = useT();
-  const client = useQueryClient();
   const [url, setUrl] = useState("");
   const [note, setNote] = useState<string | null>(null);
-  const sources = useQuery({
-    queryKey: [...KEY, "list"],
-    queryFn: async () => (await api.GET("/api/v1/me/news/sources")).data?.items ?? [],
-  });
-  const items = useQuery({
-    enabled: listed,
-    queryKey: [...KEY, "items"],
-    queryFn: async () =>
-      (await api.GET("/api/v1/me/news/sources/items", { params: { query: { limit: 20 } } })).data?.items ??
-      [],
-  });
-  const settle = () => {
-    void client.invalidateQueries({ queryKey: KEY });
-    void client.invalidateQueries({ queryKey: TIMELINE });
-  };
-  const follow = useMutation({
-    mutationFn: async () => {
-      const { error } = await api.POST("/api/v1/me/news/sources", { body: { url } });
-      if (error) throw error;
-    },
-    onSuccess: () => setUrl(""),
-    onSettled: settle,
-  });
-  const unfollow = useMutation({
-    mutationFn: async (id: string) => {
-      await api.DELETE("/api/v1/me/news/sources/{source_id}", { params: { path: { source_id: id } } });
-    },
-    onSettled: settle,
-  });
-  const importing = useMutation({
-    mutationFn: async (opml: string) => {
-      const { data, error } = await api.POST("/api/v1/me/news/sources/opml", { body: { opml } });
-      if (error || !data) throw error;
-      return data;
-    },
-    onSuccess: (data) => setNote(t("news:mine.imported", { added: data.added, skipped: data.skipped })),
-    onSettled: settle,
-  });
+  const sources = useMySources();
+  const items = useMySourceItems(20, listed);
+  const follow = useFollowSource(() => setUrl(""));
+  const unfollow = useUnfollowSource();
+  const importing = useImportOpml();
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (url.trim()) follow.mutate();
+    if (url.trim()) follow.mutate(url);
   };
   const pick = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = "";
-    if (file) importing.mutate(await file.text());
+    if (file)
+      importing.mutate(await file.text(), {
+        onSuccess: (data) => setNote(t("news:mine.imported", { added: data.added, skipped: data.skipped })),
+      });
   };
   const mine = sources.data ?? [];
   return (
@@ -163,21 +130,8 @@ export function MySources({ items: listed = true }: { items?: boolean }) {
  */
 export function SourceSuggestions() {
   const t = useT();
-  const client = useQueryClient();
-  const suggestions = useQuery({
-    queryKey: [...KEY, "suggestions"],
-    queryFn: async () => (await api.GET("/api/v1/me/news/suggestions")).data ?? [],
-  });
-  const follow = useMutation({
-    mutationFn: async (url: string) => {
-      const { error } = await api.POST("/api/v1/me/news/sources", { body: { url } });
-      if (error) throw error;
-    },
-    onSettled: () => {
-      void client.invalidateQueries({ queryKey: KEY });
-      void client.invalidateQueries({ queryKey: TIMELINE });
-    },
-  });
+  const suggestions = useSourceSuggestions();
+  const follow = useFollowSource();
   const offered = suggestions.data ?? [];
   if (!offered.length) return null;
   return (

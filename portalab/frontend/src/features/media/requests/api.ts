@@ -104,20 +104,23 @@ export interface RequestInsights {
   > | null;
   /** 061: the statistics still to unlock in the shop (their data left out) */
   locked?: string[];
+  /** whose requests: mine, my household's or the whole server's (the app's statistics) */
+  scope?: "me" | "household" | "all";
 }
 
-export function useRequestInsights(period: string) {
+export function useRequestInsights(period: string, scope: "me" | "household" | "all" = "me") {
   return useQuery({
-    queryKey: ["media", "requests", "insights", period],
+    queryKey: ["media", "requests", "insights", period, scope],
     queryFn: async () =>
-      (await api.GET("/api/v1/me/media/requests/insights", { params: { query: { period } } }))
+      (await api.GET("/api/v1/me/media/requests/insights", { params: { query: { period, scope } } }))
         .data as unknown as RequestInsights,
   });
 }
 
-export function useRequestList() {
+export function useRequestList(enabled = true) {
   return useQuery({
     queryKey: ["media", "requests", "list"],
+    enabled,
     queryFn: async () =>
       ((await api.GET("/api/v1/me/media/requests/list")).data as unknown as { items: RequestCard[] }).items,
   });

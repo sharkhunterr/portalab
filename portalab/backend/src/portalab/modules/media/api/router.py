@@ -668,6 +668,21 @@ async def discover_title(
     )
 
 
+@router.get("/media/discover/{kind}/{tmdb_id}/related")
+async def discover_related(
+    principal: Reader,
+    module: Module,
+    kind: Annotated[str, Path(pattern=r"^(movie|series)$")],
+    tmdb_id: Annotated[str, Path(pattern=r"^[0-9]{1,12}$")],
+) -> dict[str, Any]:
+    """Titles like one not in the library yet (« You'll also like »), each as the portal knows it."""
+    items = await module.requestable.related(
+        kind, tmdb_id, _me(principal), await module.member_language(principal)
+    )
+    items = await module.gate.requestable(principal, items)  # 032: a household profile's restrictions
+    return {"items": items}
+
+
 @router.get("/media/requests/recent")
 async def recent_requests(principal: Reader, module: Module) -> dict[str, Any]:
     """Issue 475: the media home's « Recently requested » — what the members asked for last through the
@@ -1468,18 +1483,21 @@ async def my_requests_insights(
     principal: Requester,
     module: Module,
     period: Annotated[str, Query(pattern=INSIGHT_PERIOD)] = "365d",
+    scope: Literal["me", "household", "all"] = "me",
 ) -> dict[str, Any]:
-    """027: my requests over a period — funnel, kinds, over time, watched ratio, rank, top, genres."""
+    """027: my requests over a period — funnel, kinds, over time, watched ratio, rank, top, genres; (the
+    app's statistics) my household's or the whole server's too, as the media statistics."""
     user = _me(principal)
-    locked_all = await _guard_filters(module, principal, period, "me")
-    data = await module.request_insights.overview(user, period, principal)
+    locked_all = await _guard_filters(module, principal, period, scope)
+    whose = await _scoped(module, principal, scope) if scope != "me" else user
+    data = await module.request_insights.overview(user, period, principal, scope=scope, whose=whose)
     locked = sorted(name for name in LOCKABLE_REQUESTS if f"media.requests.{name}" in locked_all)
     for name in locked:  # 061: the deeper statistics are sold; their data stays on the server
         key, empty = LOCKABLE_REQUESTS[name]
         data[key] = empty
     data["locked"] = locked
     data["top_watched"] = await with_posters(module.database, module.enricher, data["top_watched"])
-    if data["audience_titles"]:
+    if data.get("audience_titles"):
         items = data["audience_titles"]["items"]
         data["audience_titles"]["items"] = await with_posters(
             module.database, module.enricher, items, lookups=8

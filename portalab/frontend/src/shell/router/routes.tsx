@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "react";
 import { createBrowserRouter, type RouteObject, redirect } from "react-router";
+import { ADMIN_PAGES, ADMIN_REDIRECTS } from "./adminRoutes";
 import type { RouteHandle } from "./handle";
 import { RouteErrorElement } from "./RouteBoundary";
 import { LoadingPage } from "./StatusPages";
@@ -16,27 +17,10 @@ const Appearance = lazy(() => import("../../pages/AppearanceRoute"));
 const Privacy = lazy(() => import("../../pages/PrivacyRoute"));
 const Services = lazy(() => import("../../pages/ServicesRoute"));
 const ServiceDetail = lazy(() => import("../../pages/ServiceDetailRoute"));
-const ControlCenter = lazy(() => import("../../pages/admin/ControlCenterRoute"));
-const Configuration = lazy(() => import("../../pages/admin/ConfigurationRoute"));
-const ServicesAdmin = lazy(() => import("../../pages/admin/ServicesAdminRoute"));
-const Roles = lazy(() => import("../../pages/admin/RolesRoute"));
-const PrivacyAdmin = lazy(() => import("../../pages/admin/PrivacyAdminRoute"));
-const TermsAdmin = lazy(() => import("../../features/terms/TermsAdmin"));
-const Audit = lazy(() => import("../../pages/admin/AuditRoute"));
-const Events = lazy(() => import("../../pages/admin/EventsRoute"));
-const Observability = lazy(() => import("../../pages/admin/ObservabilityRoute"));
-const Logs = lazy(() => import("../../pages/admin/LogsRoute"));
-const RuntimeAdmin = lazy(() => import("../../features/admin/observability/RuntimeAdmin"));
-const Site = lazy(() => import("../../pages/admin/SiteRoute")); // issue 159
-const SetupAssistant = lazy(() => import("../../features/admin/setup/SetupAssistant"));
 const ArrivalContinue = lazy(() => import("../../features/admin/arrival/ArrivalContinue")); // issue 249
-const BackupsAdmin = lazy(() => import("../../features/admin/backup/BackupsAdmin"));
-const SystemVersion = lazy(() => import("../../features/admin/backup/SystemVersion"));
 const Incidents = lazy(() => import("../../features/support/incidents/IncidentsPage"));
-const IncidentConsole = lazy(() => import("../../features/support/incidents/IncidentConsole"));
 const Statistics = lazy(() => import("../../features/statistics/StatisticsPage"));
 const Wrapped = lazy(() => import("../../features/statistics/wrapped/WrappedStory"));
-const StatisticsAdmin = lazy(() => import("../../features/statistics/admin/DefinitionsAdmin"));
 const Notifications = lazy(() => import("../../features/notifications/bell/OpenNotifications")); // issue 112
 const NotificationSettings = lazy(
   () => import("../../features/notifications/preferences/NotificationPreferences"),
@@ -68,13 +52,8 @@ const WatchParties = lazy(() => import("../../features/media/watchparty/WatchPar
 const WatchPartyNew = lazy(() => import("../../features/media/watchparty/CreateParty"));
 const WatchParty = lazy(() => import("../../features/media/watchparty/PartyPage"));
 const MediaAccounts = lazy(() => import("../../features/media/links/LinksSettings"));
-const MediaAdmin = lazy(() => import("../../features/media/admin/MatchingScreen"));
-const MediaOverviewAdmin = lazy(() => import("../../features/admin/media/MediaOverviewAdmin"));
-const MediaQuotasAdmin = lazy(() => import("../../features/admin/media/RequestQuotasAdmin"));
-const MediaRequestsAdmin = lazy(() => import("../../features/admin/media/RequestsAdmin"));
 const NewsPage = lazy(() => import("../../features/news/NewsPage"));
 const Article = lazy(() => import("../../features/news/ArticlePage"));
-const NewsAdmin = lazy(() => import("../../features/news/NewsAdmin"));
 const Edition = lazy(() =>
   import("../../features/news/editions/EditionsPage").then((m) => ({ default: m.EditionPage })),
 );
@@ -89,13 +68,7 @@ const TicketPage = lazy(() => import("../../features/support/tickets/TicketPage"
 const SupportQueue = lazy(() => import("../../features/support/staff/Queue"));
 const FeedbackReview = lazy(() => import("../../features/support/feedback/ReviewQueue"));
 const FeedbackPage = lazy(() => import("../../features/support/feedback/FeedbackPage"));
-const DashboardAdmin = lazy(() => import("../../features/dashboard/admin/DashboardAdmin"));
-const SupportDefinitions = lazy(() => import("../../features/support/admin/Definitions"));
-const AiAdmin = lazy(() => import("../../features/ai/admin/AiAdminPage"));
-const Automations = lazy(() => import("../../features/automations/AutomationsPage"));
-const CampaignConsole = lazy(() => import("../../features/campaigns/console/CampaignConsole"));
 const Campaigns = lazy(() => import("../../features/campaigns/CampaignsPage"));
-const GamificationAdmin = lazy(() => import("../../features/gamification/admin/GamificationAdmin"));
 const Progression = lazy(() => import("../../features/gamification/progression/ProgressionPage"));
 const Cards = lazy(() => import("../../features/cards/CollectionPage")); // issue 229
 // issue 265: the games page — alone, the day's title, the parties, and its administration
@@ -104,40 +77,19 @@ const GameSolo = lazy(() => import("../../features/games/SoloPage"));
 const GameCinemot = lazy(() => import("../../features/games/CinemotPage"));
 const GameParties = lazy(() => import("../../features/games/PartyHomePage"));
 const GameParty = lazy(() => import("../../features/games/PartyPage"));
-const GamesAdmin = lazy(() => import("../../features/games/AdminGames"));
 // issue 363: the members' requests for titles no service asks for, and the team's queue
 const Requests = lazy(() => import("../../features/requests/RequestsPage"));
 const Household = lazy(() => import("../../features/household/HouseholdPage"));
 const CardSet = lazy(() => import("../../features/cards/SetPage"));
 const CardPerson = lazy(() => import("../../features/cards/PersonPage"));
 const Community = lazy(() => import("../../features/community/CommunityPage"));
-const ModerationQueue = lazy(() => import("../../features/community/projects/ModerationQueue"));
 const Projects = lazy(() => import("../../features/marketplace/projects/ProjectsPage"));
 const Project = lazy(() => import("../../features/marketplace/projects/ProjectRoute"));
-const ProjectConsole = lazy(() => import("../../features/marketplace/admin/ProjectConsole"));
 const ProductRoute = lazy(() => import("../../features/marketplace/product/ProductRoute"));
 const Owned = lazy(() => import("../../features/marketplace/owned/OwnedPage"));
 const Reserve = lazy(() => import("../../features/marketplace/reserve/ReservePage"));
 const Shop = lazy(() => import("../../features/marketplace/vitrine/VitrinePage")); // issue 244: the showcase is the shop
-const MarketplaceAdmin = lazy(() => import("../../features/marketplace/admin/MarketplaceAdmin"));
-const ThemeStudio = lazy(() => import("../../features/appearance/studio/ThemeStudio"));
-const ChartGallery = lazy(() => import("../../features/appearance/charts/ChartGallery")); // issue 117
-const MembersAdmin = lazy(() => import("../../features/admin/members/MembersAdmin"));
-const AnnouncementsAdmin = lazy(() => import("../../features/admin/communication/AnnouncementsAdmin"));
 // admin reorganisation (trial): pages of their own for what was tucked in a tab or a dialog, a member's card
-const MaintenanceAdmin = lazy(() => import("../../features/admin/communication/MaintenanceAdmin"));
-const NewslettersAdmin = lazy(() => import("../../features/admin/communication/NewslettersAdmin"));
-const BannersAdmin = lazy(() => import("../../features/admin/communication/BannersAdmin"));
-const AlertRulesPage = lazy(() => import("../../features/admin/services/AlertRulesPage"));
-const AbuseAdmin = lazy(() => import("../../features/gamification/admin/AbuseAdmin"));
-const MemberCard = lazy(() => import("../../features/admin/members/MemberCard"));
-const WikiAdmin = lazy(() => import("../../features/wiki/WikiAdmin"));
-const PluginsAdmin = lazy(() => import("../../features/plugins/manager/PluginsAdmin"));
-const VisualsAdmin = lazy(() => import("../../features/visuals/VisualsAdmin")); // 028
-const VersionWorkflow = lazy(() => import("../../features/visuals/VersionWorkflow")); // 028
-const WidgetPacksAdmin = lazy(() => import("../../features/visuals/WidgetPacksAdmin")); // 028
-const SecurityBlocks = lazy(() => import("../../features/security/SecurityBlocks")); // issue 1 (POC)
-const ModulesAdmin = lazy(() => import("../../features/plugins/manager/ModulesAdmin"));
 const PluginPage = lazy(() => import("../../features/plugins/pages/PageRenderer"));
 const Search = lazy(() => import("../../features/search/SearchPage"));
 const Language = lazy(() => import("../../features/settings/LanguageSettings"));
@@ -560,101 +512,8 @@ export function routes(shell: RouteObject["element"]): RouteObject[] {
           path: "admin",
           handle: h({ crumb: "Administration" }),
           children: [
-            { index: true, element: <ControlCenter /> },
-            { path: "setup", element: <SetupAssistant />, handle: h({ crumb: "Setup assistant" }) }, // issue 6
-            { path: "backups", element: <BackupsAdmin />, handle: h({ crumb: "Backups" }) }, // issue 247
-            { path: "version", element: <SystemVersion />, handle: h({ crumb: "Version" }) }, // issue 247
-            {
-              path: "statistics",
-              element: <StatisticsAdmin />,
-              handle: h({ crumb: "Statistic definitions" }),
-            },
-            { path: "support", element: <SupportDefinitions />, handle: h({ crumb: "Support settings" }) },
-            { path: "ai", element: <AiAdmin />, handle: h({ crumb: "Assistant" }) },
-            // issue 176: the assistant's hub — its model, its identity, its tools
-            ...(["model", "identity", "tools", "shop"] as const).map((view) => ({
-              path: `ai/${view}`,
-              element: <AiAdmin view={view} />,
-              handle: h({ crumb: "Assistant" }),
-            })),
-            { path: "gamification", element: <GamificationAdmin />, handle: h({ crumb: "Gamification" }) },
-            { path: "games", element: <GamesAdmin />, handle: h({ crumb: "Games" }) },
-            // issue 375: the title requests are tabs of the media's « Requests » page
-            { path: "requests", loader: () => redirect("/admin/media-requests?tab=titleSettings") },
-            { path: "campaigns", element: <CampaignConsole />, handle: h({ crumb: "Campaigns" }) },
-            { path: "automations", element: <Automations />, handle: h({ crumb: "Automations" }) },
-            { path: "projects", element: <ProjectConsole />, handle: h({ crumb: "Projects" }) },
-            { path: "marketplace", element: <MarketplaceAdmin />, handle: h({ crumb: "Marketplace" }) },
-            // #98: the shop's console, one page each in the Shop hub
-            ...["members", "requests", "catalog", "boosters"].map((view) => ({
-              path: `marketplace/${view}`,
-              element: <MarketplaceAdmin />,
-              handle: h({ crumb: "Marketplace" }),
-            })),
-            { path: "themes", element: <ThemeStudio />, handle: h({ crumb: "Theme studio" }) },
-            { path: "charts", element: <ChartGallery />, handle: h({ crumb: "Charts" }) },
-            { path: "members", element: <MembersAdmin />, handle: h({ crumb: "Members" }) },
-            { path: "announcements", element: <AnnouncementsAdmin />, handle: h({ crumb: "Announcements" }) },
-            { path: "terms", element: <TermsAdmin />, handle: h({ crumb: "Terms of use" }) },
-            { path: "dashboard", element: <DashboardAdmin />, handle: h({ crumb: "Members' dashboard" }) },
-            { path: "maintenance", element: <MaintenanceAdmin />, handle: h({ crumb: "Maintenance" }) },
-            {
-              path: "newsletters",
-              element: <NewslettersAdmin />,
-              handle: h({ crumb: "Newsletters & e-mail" }),
-            },
-            { path: "banners", element: <BannersAdmin />, handle: h({ crumb: "Banners showing" }) },
-            { path: "services/alerts", element: <AlertRulesPage />, handle: h({ crumb: "Alert rules" }) },
-            { path: "gamification/abuse", element: <AbuseAdmin />, handle: h({ crumb: "Abuse control" }) },
-            {
-              path: "members/:userId",
-              element: <MemberCard />,
-              handle: h({ crumb: "Member", existenceSensitive: true }),
-            },
-            { path: "wiki", element: <WikiAdmin />, handle: h({ crumb: "Wiki" }) },
-            { path: "plugins", element: <PluginsAdmin />, handle: h({ crumb: "Plugins" }) },
-            { path: "visuals", element: <VisualsAdmin />, handle: h({ crumb: "Visual packs" }) },
-            { path: "widgets", element: <WidgetPacksAdmin />, handle: h({ crumb: "Widgets" }) },
-            {
-              path: "visuals/:pack/:version",
-              element: <VersionWorkflow />,
-              handle: h({ crumb: "Pack version" }),
-            },
-            { path: "security-blocks", element: <SecurityBlocks />, handle: h({ crumb: "Security blocks" }) },
-            { path: "modules", element: <ModulesAdmin />, handle: h({ crumb: "Modules" }) },
-            {
-              path: "community/moderation",
-              element: <ModerationQueue />,
-              handle: h({ crumb: "Moderation" }),
-            },
-            { path: "automations/new", element: <Automations />, handle: h({ crumb: "New automation" }) },
-            { path: "automations/history", element: <Automations />, handle: h({ crumb: "Run history" }) },
-            { path: "automations/templates", element: <Automations />, handle: h({ crumb: "Templates" }) },
-            { path: "automations/approvals", element: <Automations />, handle: h({ crumb: "Approvals" }) },
-            { path: "automations/:id", element: <Automations />, handle: h({ crumb: "Automation" }) },
-            { path: "automations/:id/edit", element: <Automations />, handle: h({ crumb: "Edit" }) },
-            { path: "news", element: <NewsAdmin />, handle: h({ crumb: "News desk" }) },
-            { path: "media", element: <MediaAdmin />, handle: h({ crumb: "Media identity" }) },
-            { path: "media-quotas", element: <MediaQuotasAdmin />, handle: h({ crumb: "Request quotas" }) },
-            { path: "media-requests", element: <MediaRequestsAdmin />, handle: h({ crumb: "Requests" }) },
-            {
-              path: "media-overview",
-              element: <MediaOverviewAdmin />,
-              handle: h({ crumb: "Media overview" }),
-            },
-            // issue 580: merged into the media overview (its play history section)
-            { path: "media-sources", loader: () => redirect("/admin/media-overview") },
-            { path: "incidents", element: <IncidentConsole />, handle: h({ crumb: "Incident console" }) },
-            { path: "configuration", element: <Configuration />, handle: h({ crumb: "Configuration" }) },
-            { path: "services", element: <ServicesAdmin />, handle: h({ crumb: "Services" }) },
-            { path: "roles", element: <Roles />, handle: h({ crumb: "Roles & permissions" }) },
-            { path: "privacy", element: <PrivacyAdmin />, handle: h({ crumb: "Privacy policies" }) },
-            { path: "audit", element: <Audit />, handle: h({ crumb: "Audit" }) },
-            { path: "events", element: <Events />, handle: h({ crumb: "Events" }) },
-            { path: "observability", element: <Observability />, handle: h({ crumb: "Observability" }) },
-            { path: "observability/logs", element: <Logs />, handle: h({ crumb: "Logs" }) },
-            { path: "observability/runtime", element: <RuntimeAdmin />, handle: h({ crumb: "Runtime" }) },
-            { path: "site", element: <Site />, handle: h({ crumb: "Site identity" }) },
+            ...ADMIN_PAGES,
+            ...Object.entries(ADMIN_REDIRECTS).map(([path, to]) => ({ path, loader: () => redirect(to) })),
           ],
         },
         { path: "*", element: <NotAvailable /> },

@@ -17,6 +17,7 @@ import { SiteIdentityAdmin } from "../site/SiteIdentityAdmin";
 import { SystemLanguage } from "../site/SystemLanguage";
 import { type Progress, STEPS, type Step, type StepKey, useReadiness, useSetupProgress } from "./progress";
 import "./setup.css";
+import { useInApp } from "../../mediacenter/app/links";
 
 /**
  * Issue 6 — the setup assistant: the portal set up step by step after its first run — its identity, its
@@ -140,6 +141,7 @@ function Summary({
 export function SetupAssistant() {
   const t = useT();
   const navigate = useNavigate();
+  const inApp = useInApp(); // issue 640: inside the phone app, its screen
   const titleId = useId();
   const { settings, progress, save } = useSetupProgress();
   const ready = useReadiness(settings.data);
@@ -159,7 +161,7 @@ export function SetupAssistant() {
   const finish = () =>
     save.mutate(
       { ...progress, step: "summary", finished_at: new Date().toISOString() },
-      { onSuccess: () => navigate("/admin") },
+      { onSuccess: () => navigate(inApp("/admin")) },
     );
   return (
     <AdminPage icon="rocket" title={t("admin:setup.title")} description={t("admin:setup.subtitle")} wide>

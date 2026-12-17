@@ -22,7 +22,8 @@ import {
   useTicketTypes,
 } from "../../support/tickets/api";
 import { FieldInputs, optionLabel } from "../../support/tickets/FieldInputs";
-import { isActive, stateLabel } from "../../support/tickets/TicketBadges";
+import { MediaSheet } from "../../support/tickets/MediaSheet";
+import { isActive, moveLabel, stateLabel } from "../../support/tickets/TicketBadges";
 import {
   Empty,
   Fab,
@@ -154,18 +155,35 @@ export function SupportView({ scrolled }: { scrolled: boolean }) {
   );
 }
 
-export function TicketView({ scrolled }: { scrolled: boolean }) {
+/**
+ * A ticket (issue 548); ``team`` (issue 640): the support team's page of it, inside the app's administration — the
+ * internal notes among the messages (and one to write), every state change, taking it, who asked, the feedback it
+ * came from and the media's technical sheet.
+ */
+export function TicketView({
+  scrolled,
+  team = false,
+  ticketId: given,
+}: {
+  scrolled: boolean;
+  team?: boolean;
+  /** the ticket, when the address holds it under another name (the administration's own routes) */
+  ticketId?: string;
+}) {
   const t = useT();
   const ago = useAgo();
   const format = useFormat();
   const id = useId();
-  const { id: ticketId = "" } = useParams();
+  const params = useParams();
+  const ticketId = given ?? params.id ?? "";
   const navigate = useNavigate();
   const me = useMe().data;
   const ticket = useTicket(ticketId);
   const actions = useTicketActions(ticketId);
   const [text, setText] = useState("");
+  const [internal, setInternal] = useState(false);
   const data = ticket.data;
+  const staff = team && Boolean(data?.staff);
   const people = (data?.people ?? {}) as Record<string, string>;
   const who = (author: string | null) =>
     author && author === me?.id
@@ -174,17 +192,30 @@ export function TicketView({ scrolled }: { scrolled: boolean }) {
   const send = () => {
     const body = text.trim();
     if (!body) return;
-    actions.comment.mutate(body, { onSuccess: () => setText("") });
+    (staff && internal ? actions.note : actions.comment).mutate(body, {
+      onSuccess: () => {
+        setText("");
+        setInternal(false);
+      },
+    });
   };
+  const sending = actions.comment.isPending || actions.note.isPending;
   const closed = data ? ["closed", "cancelled"].includes(data.state) : true;
-  const comments = (data?.comments ?? []).filter((c) => !c.internal);
+  // the team reads its internal notes among the messages; a member never sees them
+  const comments = (data?.comments ?? []).filter((c) => staff || !c.internal);
   const file = useRef<HTMLInputElement>(null);
   const types = useTicketTypes();
   const typeLabel = (Array.isArray(types.data) ? types.data : []).find(
     (x) => x.key === data?.type_key,
   )?.label;
   // the member's own ticket: the changes it allows them (close it, reopen it…), as on the portal's page
-  const transitions = data && !data.staff ? data.transitions : [];
+  // the team's page: every change the workflow allows
+  const transitions = data && (staff || !data.staff) ? data.transitions : [];
+  const canTake = staff && Boolean(me?.id) && data?.assignee_id !== me?.id && !closed;
+  const origin = data?.feedback as
+    | { id: string; form: string; at: string; answers: { label: string; value: string }[] }
+    | null
+    | undefined;
   // one conversation: the messages and what happened in between (a state, an assignment, a file)
   const lines = [
     ...comments.map((c) => ({
@@ -192,6 +223,7 @@ export function TicketView({ scrolled }: { scrolled: boolean }) {
       id: c.id,
       at: c.created_at,
       body: c.body,
+      internal: c.internal,
       author: c.author_id ?? null,
     })),
     ...(data?.history ?? [])
@@ -215,7 +247,7 @@ export function TicketView({ scrolled }: { scrolled: boolean }) {
     <Screen
       title={data?.reference ?? t("support:mine.title")}
       scrolled={scrolled}
-      back="/app/support"
+      back={team ? "/app/admin/support/queue" : "/app/support"}
       className="mc-ticket"
     >
       {ticket.isPending ? (
@@ -241,8 +273,21 @@ export function TicketView({ scrolled }: { scrolled: boolean }) {
             </p>
           </header>
           {data.media_id ? <TicketTitle id={data.media_id} /> : null}
+          {/* the team: the media's files, streams and download, asked of the services when opened */}
+          {staff && data.media_id ? (
+            <div className="mc-portal__page mc-ticket__sheet">
+              <MediaSheet ticketId={data.id} />
+            </div>
+          ) : null}
           {/* what the portal's page tells too: who has it, what it is about, its form's answers */}
           <Group title={t("media:center.support.details")}>
+            {staff ? (
+              <Item
+                icon="user"
+                title={t("media:center.support.requester")}
+                meta={people[data.requester_id ?? ""] ?? data.requester_name ?? "—"}
+              />
+            ) : null}
             <Item
               icon="user"
               title={t("media:center.support.assignee")}
@@ -273,6 +318,19 @@ export function TicketView({ scrolled }: { scrolled: boolean }) {
               <Item icon="tag" title={t("support:history.tag")} meta={data.tags.join(", ")} />
             ) : null}
           </Group>
+          {/* the feedback it came from: its answers, as rows */}
+          {origin ? (
+            <Group
+              title={t(staff ? "support:ticket.fromFeedback" : "support:ticket.fromMyFeedback", {
+                form: origin.form,
+                when: ago(origin.at),
+              })}
+            >
+              {origin.answers.map((answer) => (
+                <Item key={answer.label} icon="message" title={answer.label} subtitle={answer.value} />
+              ))}
+            </Group>
+          ) : null}
           <ol className="mc-thread mc-pad" aria-label={t("support:ticket.conversation")}>
             {data.description ? (
               <li className="mc-bubble" data-mine={data.requester_id === me?.id || undefined}>
@@ -285,8 +343,18 @@ export function TicketView({ scrolled }: { scrolled: boolean }) {
             ) : null}
             {lines.map((line) =>
               line.kind === "comment" ? (
-                <li key={line.id} className="mc-bubble" data-mine={line.author === me?.id || undefined}>
+                <li
+                  key={line.id}
+                  className="mc-bubble"
+                  data-mine={line.author === me?.id || undefined}
+                  data-internal={line.internal || undefined}
+                >
                   <span className="mc-bubble__who">
+                    {line.internal ? (
+                      <>
+                        <Icon name="lock" size={11} /> {t("support:ticket.internal")} ·{" "}
+                      </>
+                    ) : null}
                     {who(line.author)} · {ago(line.at)}
                   </span>
                   <p>{line.body}</p>
@@ -306,7 +374,7 @@ export function TicketView({ scrolled }: { scrolled: boolean }) {
               <li className="mc-muted mc-thread__none">{t("support:ticket.noComment")}</li>
             ) : null}
           </ol>
-          {transitions.length || !closed ? (
+          {transitions.length || !closed || canTake ? (
             <div
               className="mc-ticket__actions mc-pad"
               role="toolbar"
@@ -323,9 +391,20 @@ export function TicketView({ scrolled }: { scrolled: boolean }) {
                   }
                 >
                   <Icon name="chevron-right" size={14} />
-                  {String(tr.label)}
+                  {moveLabel(t, String(tr.key), String(tr.label))}
                 </button>
               ))}
+              {canTake ? (
+                <button
+                  type="button"
+                  className="mc-chip"
+                  disabled={actions.assign.isPending}
+                  onClick={() => me?.id && actions.assign.mutate(me.id)}
+                >
+                  <Icon name="user" size={14} />
+                  {t("support:ticket.takeIt")}
+                </button>
+              ) : null}
               {closed ? null : (
                 <button type="button" className="mc-chip" onClick={() => file.current?.click()}>
                   <Icon name={actions.upload.isPending ? "spinner" : "plus"} size={14} />
@@ -374,6 +453,7 @@ export function TicketView({ scrolled }: { scrolled: boolean }) {
           {closed ? null : (
             <form
               className="mc-composer"
+              data-internal={internal || undefined}
               onSubmit={(event) => {
                 event.preventDefault();
                 send();
@@ -382,23 +462,37 @@ export function TicketView({ scrolled }: { scrolled: boolean }) {
               <label className="mc-sr" htmlFor={`${id}-reply`}>
                 {t("support:ticket.comment")}
               </label>
+              {staff ? (
+                <button
+                  type="button"
+                  className="mc-composer__note"
+                  aria-pressed={internal}
+                  aria-label={t("support:ticket.internal")}
+                  title={t("support:ticket.internal")}
+                  onClick={() => setInternal(!internal)}
+                >
+                  <Icon name="lock" size={16} />
+                </button>
+              ) : null}
               <textarea
                 id={`${id}-reply`}
                 rows={1}
                 value={text}
                 maxLength={8000}
-                placeholder={t("support:ticket.writePlaceholder")}
+                placeholder={t(
+                  internal ? "support:ticket.notePlaceholder" : "support:ticket.writePlaceholder",
+                )}
                 onChange={(event) => setText(event.target.value)}
               />
               <button
                 type="submit"
                 className="mc-composer__send"
-                aria-label={t("support:ticket.send")}
-                disabled={!text.trim() || actions.comment.isPending}
+                aria-label={t(internal ? "support:ticket.sendNote" : "support:ticket.send")}
+                disabled={!text.trim() || sending}
               >
-                <Icon name={actions.comment.isPending ? "spinner" : "send"} size={18} />
+                <Icon name={sending ? "spinner" : "send"} size={18} />
               </button>
-              {actions.comment.isError ? (
+              {actions.comment.isError || actions.note.isError ? (
                 <p className="mc-error" role="alert">
                   {t("support:ticket.sendFailed")}
                 </p>
@@ -1058,7 +1152,7 @@ function TicketTitle({ id }: { id: string }) {
 }
 
 /** A ticket about a title, in the list: the title's poster instead of the ticket's icon (issue 620). */
-function MediaTicketItem({ mediaId, ...row }: { mediaId: string } & Parameters<typeof Item>[0]) {
+export function MediaTicketItem({ mediaId, ...row }: { mediaId: string } & Parameters<typeof Item>[0]) {
   const art = imageUrl(useMediaDetail(mediaId).data?.image_id);
   return <Item {...row} art={art} />;
 }

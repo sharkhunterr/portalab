@@ -1,0 +1,725 @@
+/* --- the administration inside the phone app (issue 640) ---------------------------------------------------- */
+/* The portal's admin pages, dressed as the app's own screens: a section is a title with the glowing bar over a
+   glass group, the key figures one gradient card (as « my last 30 days »), buttons are the app's capsules, the
+   in-page tabs its segmented choice, fields its rounded glass. Nothing runs out of the screen sideways. */
+.mc-admin__page {
+  --admin-ok: var(--state-available-fg);
+  --admin-warn: var(--rarity-legendary, var(--state-partial-fg));
+  --admin-bad: var(--cal-incident, var(--state-error-fg));
+  --admin-info: var(--mc-glow);
+  --admin-neutral: var(--mc-muted);
+  --mc-admin-group: calc(var(--mc-radius) * 1.2);
+  gap: 1.6rem;
+  /* a long word (an address, a key) breaks rather than widen the screen; break-word keeps the tabs and the
+     buttons their own width (anywhere would let a flex row squeeze them one letter wide) */
+  overflow-wrap: break-word;
+}
+.mc-admin__page > *,
+.mc-admin__page .admin-page,
+.mc-admin__page .admin-page__body {
+  min-inline-size: 0;
+}
+.mc-admin__page .admin-page,
+.mc-admin__page .admin-page__body,
+.mc-admin__page .admin-grid {
+  gap: 1.6rem;
+}
+/* the screen says the title (and the hub's pages are its chips): the page's own header stays for readers only */
+.mc-admin__page .admin-page > .ds-page-header {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* --- a section: the app's section title over a glass group ------------------------------------------------- */
+.mc-admin__page .admin-section {
+  gap: 0.6rem;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.mc-admin__page .admin-section__header {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0;
+  border: 0;
+}
+.mc-admin__page .admin-section__titles {
+  flex: 1 1 12rem;
+}
+.mc-admin__page .admin-section__title {
+  gap: 0.55rem;
+  font-family: var(--font-display);
+  font-size: 1.12rem;
+  letter-spacing: -0.01em;
+}
+.mc-admin__page .admin-section__title::before {
+  flex: none;
+  inline-size: 0.25rem;
+  block-size: 1.05em;
+  border-radius: 999px;
+  background: linear-gradient(var(--mc-glow), var(--color-accent-alt));
+  content: "";
+}
+/* the rows carry the icons: the title reads as the app's, a bar and a name */
+.mc-admin__page .admin-section__title > .ds-icon {
+  display: none;
+}
+.mc-admin__page .admin-section__description {
+  margin-block-start: 0.15rem;
+  color: var(--mc-muted);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+.mc-admin__page .admin-section__actions {
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.mc-admin__page .admin-section__body {
+  gap: 0.8rem;
+  padding: 0.9rem;
+  overflow: hidden;
+  border-radius: var(--mc-admin-group);
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+}
+.mc-admin__page .admin-section__body[data-flush] {
+  padding: 0;
+  gap: 0;
+}
+.mc-admin__page .admin-section__body[data-flush] > :not(.admin-table-wrap, .admin-list, ul, ol) {
+  padding: 0.9rem;
+}
+/* a section inside a section: no glass on glass */
+.mc-admin__page .admin-section__body .admin-section__body {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* --- the key figures: one gradient card, the figures side by side ------------------------------------------ */
+.mc-admin__page .admin-stats {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 0.8rem;
+  padding: 1rem 1.1rem;
+  border-radius: calc(var(--mc-radius) * 1.3);
+  background: linear-gradient(
+    150deg,
+    color-mix(in oklab, var(--color-accent) 26%, transparent),
+    var(--mc-glass) 65%
+  );
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+}
+.mc-admin__page .admin-stats:has(> :nth-child(3):last-child),
+.mc-admin__page .admin-stats:has(> :nth-child(6):last-child) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.mc-admin__page .admin-stat {
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 0.15rem;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.mc-admin__page .admin-stat::before {
+  content: none;
+}
+.mc-admin__page .admin-stat:has(.admin-stat__link) {
+  display: block;
+}
+.mc-admin__page .admin-stat__link {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 0.15rem;
+}
+.mc-admin__page .admin-stat__value {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+.mc-admin__page .admin-stat__label {
+  gap: 0.3rem;
+  color: var(--mc-muted);
+  font-size: 0.74rem;
+  font-weight: var(--font-weight-medium);
+  text-transform: none;
+  letter-spacing: 0;
+}
+/* the tone: a dot before the name rather than a stripe */
+.mc-admin__page .admin-stat__label .ds-icon {
+  display: none;
+}
+.mc-admin__page .admin-stat__label::before {
+  flex: none;
+  inline-size: 0.45rem;
+  block-size: 0.45rem;
+  border-radius: 50%;
+  background: var(--tone);
+  content: "";
+}
+.mc-admin__page .admin-stat[data-tone="neutral"] .admin-stat__label::before {
+  content: none;
+}
+.mc-admin__page .admin-stat__hint {
+  order: -1;
+  color: var(--mc-muted);
+  font-size: 0.72rem;
+}
+
+/* --- rows ---------------------------------------------------------------------------------------------------- */
+.mc-admin__page .admin-list {
+  gap: 0;
+}
+.mc-admin__page .admin-list > li,
+.mc-admin__page .admin-list > article {
+  padding: 0.75rem 0.9rem;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.mc-admin__page .admin-list > :is(li, article) + :is(li, article) {
+  border-block-start: 1px solid var(--mc-line);
+}
+.mc-admin__page .admin-section__body:not([data-flush]) > .admin-list {
+  margin: -0.9rem;
+}
+.mc-admin__page .admin-section__body:not([data-flush]) > .admin-list:not(:first-child) {
+  margin-block-start: 0;
+  border-block-start: 1px solid var(--mc-line);
+}
+.mc-admin__page .admin-section__body:not([data-flush]) > .admin-list:not(:last-child) {
+  margin-block-end: 0;
+}
+.mc-admin__page .admin-kv {
+  gap: 0;
+}
+.mc-admin__page .admin-kv > div {
+  padding-block: 0.45rem;
+}
+.mc-admin__page .admin-kv > div + div {
+  border-block-start: 1px solid var(--mc-line);
+}
+.mc-admin__page :is(.admin-kv dt, .admin-muted, .ds-field__hint) {
+  color: var(--mc-muted);
+}
+
+/* tables: one card per row already on a phone — the rows as the app's, separated by its hairlines */
+.mc-admin__page .admin-table-wrap {
+  padding-block-end: 0;
+}
+.mc-admin__page .admin-table {
+  font-size: 0.88rem;
+}
+.mc-admin__page .admin-table tr {
+  padding: 0.75rem 0.9rem;
+  border-block-end: 1px solid var(--mc-line);
+}
+.mc-admin__page .admin-table[data-selectable] tr {
+  padding-inline-start: 2.9rem;
+}
+.mc-admin__page .admin-table[data-selectable] td.admin-table__pick {
+  inset-block-start: 0.8rem;
+  inset-inline-start: 0.9rem;
+}
+.mc-admin__page .admin-table td[data-primary] {
+  font-size: 0.98rem;
+}
+.mc-admin__page .admin-table td::before {
+  color: var(--mc-muted);
+  font-size: 0.74rem;
+}
+
+/* a row whose title opens a page is tapped as a whole, like the app's rows, with its chevron */
+.mc-admin__page .admin-table tr:has(td[data-primary] a[href]) {
+  position: relative;
+  padding-inline-end: 2.2rem;
+}
+.mc-admin__page .admin-table tr:has(td[data-primary] a[href])::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: 1rem;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-block-start: 2px solid var(--mc-muted);
+  border-inline-end: 2px solid var(--mc-muted);
+  transform: translateY(-50%) rotate(45deg);
+}
+.mc-admin__page .admin-table td[data-primary] a[href]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.mc-admin__page .admin-table td.admin-table__actions {
+  position: relative;
+  z-index: 1;
+}
+.mc-admin__page .admin-table td.admin-table__pick {
+  z-index: 1;
+}
+.mc-admin__page .admin-table td[data-primary] a[href] {
+  color: inherit;
+  text-decoration: none;
+}
+/* the members: suspending, deleting and editing live on the member's own page */
+.mc-admin__page .members-list .admin-table td.admin-table__actions {
+  display: none;
+}
+.mc-admin__page table:not(.admin-table) {
+  display: block;
+  max-inline-size: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+.mc-admin__page .bulk-bar {
+  inset-block-start: 0.5rem;
+  border-radius: var(--mc-radius);
+  background: color-mix(in oklab, var(--mc-stage) 70%, var(--mc-glass));
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+  backdrop-filter: blur(16px);
+}
+
+/* --- the in-page tabs: the app's segmented choice ---------------------------------------------------------- */
+.mc-admin__page :is(.ds-subnav, .admin-tabs, .community-tabs) {
+  flex-wrap: nowrap;
+  gap: 0.25rem;
+  inline-size: auto;
+  max-inline-size: 100%;
+  padding: 0.25rem;
+  overflow-x: auto;
+  border-radius: 999px;
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+  scrollbar-width: none;
+}
+.mc-admin__page :is(.ds-subnav, .community-tabs)::-webkit-scrollbar {
+  display: none;
+}
+.mc-admin__page :is(.ds-subnav, .community-tabs) :is(a, button) {
+  flex: 1 0 auto;
+  justify-content: center;
+  padding: 0.45rem 0.85rem;
+  color: var(--mc-muted);
+  font-size: 0.88rem;
+  font-weight: var(--font-weight-semibold);
+}
+.mc-admin__page :is(.ds-subnav, .community-tabs) :is(a[aria-current="page"], button[aria-pressed="true"]) {
+  background: color-mix(in oklab, white 16%, transparent);
+  box-shadow: none;
+  color: var(--mc-ink);
+}
+.mc-admin__page .admin-tabs__count {
+  background: color-mix(in oklab, white 12%, transparent);
+}
+.mc-admin__page [role="tablist"]:not(.ds-subnav, .admin-tabs) {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.25rem;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  padding: 0.25rem;
+  overflow-x: auto;
+  border-radius: 999px;
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+  scrollbar-width: none;
+}
+.mc-admin__page [role="tablist"] > * {
+  flex: none;
+  white-space: nowrap;
+}
+.mc-admin__page [role="tablist"]:not(.ds-subnav, .admin-tabs) > [role="tab"] {
+  padding: 0.45rem 0.85rem;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  box-shadow: none;
+  color: var(--mc-muted);
+  font-size: 0.88rem;
+  font-weight: var(--font-weight-semibold);
+}
+.mc-admin__page [role="tablist"]:not(.ds-subnav, .admin-tabs) > [role="tab"][aria-selected="true"] {
+  background: color-mix(in oklab, white 16%, transparent);
+  color: var(--mc-ink);
+}
+
+/* --- buttons: the app's capsules --------------------------------------------------------------------------- */
+.mc-admin__page .ds-button {
+  min-block-size: 2.5rem;
+  padding: 0.5rem 1rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+  color: var(--mc-ink);
+  font-size: 0.88rem;
+  font-weight: var(--font-weight-semibold);
+  transition:
+    transform 150ms ease,
+    background 200ms ease;
+}
+.mc-admin__page .ds-button:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.mc-admin__page .ds-button--primary {
+  background: var(--mc-ink);
+  box-shadow: none;
+  color: var(--mc-stage);
+}
+.mc-admin__page .ds-button--ghost {
+  background: none;
+  box-shadow: none;
+}
+.mc-admin__page :is(.ds-button--danger, .ds-button--quiet-danger) {
+  background: color-mix(in oklab, var(--admin-bad) 20%, transparent);
+  box-shadow: none;
+  color: color-mix(in oklab, var(--admin-bad) 55%, white);
+}
+.mc-admin__page .ds-button--icon {
+  inline-size: 2.5rem;
+  min-inline-size: 2.5rem;
+  padding: 0;
+  justify-content: center;
+}
+.mc-admin__page .admin-section__actions .ds-button {
+  min-block-size: 2.2rem;
+  padding-inline: 0.8rem;
+  font-size: 0.82rem;
+}
+.mc-admin__page :is(.admin-form-actions, .ds-card__actions) {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* --- fields: rounded glass -------------------------------------------------------------------------------- */
+.mc-admin__page
+  :is(.ds-field, .admin-search)
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea),
+.mc-admin__page .admin-search input {
+  min-block-size: 2.75rem;
+  border: 0;
+  border-radius: var(--mc-radius);
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+  color: var(--mc-ink);
+  font-size: 1rem; /* no zoom on focus (iOS) */
+}
+.mc-admin__page :is(.ds-field, .admin-search) :is(input, select, textarea):focus {
+  outline: 2px solid var(--mc-glow);
+  outline-offset: 1px;
+}
+.mc-admin__page .admin-search input {
+  border-radius: 999px;
+}
+.mc-admin__page .ds-field > :is(label, span:first-child) {
+  color: var(--mc-ink);
+  font-size: 0.86rem;
+  font-weight: var(--font-weight-semibold);
+}
+.mc-admin__page :is(.admin-form-grid, .ds-stack--row) {
+  grid-template-columns: minmax(0, 1fr);
+  flex-wrap: wrap;
+}
+.mc-admin__page :is(pre, textarea) {
+  max-inline-size: 100%;
+}
+.mc-admin__page pre {
+  overflow-x: auto;
+}
+
+/* --- small words: the app's pills -------------------------------------------------------------------------- */
+.mc-admin__page .status-badge {
+  padding: 0.12rem 0.55rem;
+  background: color-mix(in oklab, var(--tone) 24%, transparent);
+  color: color-mix(in oklab, var(--tone) 55%, white);
+  font-size: 0.74rem;
+  font-weight: var(--font-weight-semibold);
+}
+.mc-admin__page .status-badge__dot {
+  display: none;
+}
+.mc-admin__page .ds-badge {
+  border: 0;
+  border-radius: 999px;
+  background: var(--mc-glass);
+  color: var(--mc-ink);
+  font-size: 0.74rem;
+  font-weight: var(--font-weight-semibold);
+}
+
+/* --- cards and panels of the portal: glass groups like the sections' ------------------------------------- */
+.mc-admin__page :is(.ds-card, .ds-panel) {
+  border: 0;
+  border-radius: var(--mc-admin-group);
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+}
+.mc-admin__page .admin-section__body :is(.ds-card, .ds-panel) {
+  background: color-mix(in oklab, white 4%, transparent);
+}
+.mc-admin__page :is(.admin-empty, .ds-empty) {
+  padding: 1.4rem 1rem;
+  color: var(--mc-muted);
+  text-align: center;
+}
+/* waiting: a quiet line, like the app's own loading — no frame */
+.mc-admin__page .live-progress {
+  border: 0;
+  background: none;
+  box-shadow: none;
+  padding-inline: 0.2rem;
+  color: var(--mc-muted);
+  font-size: 0.85rem;
+}
+.mc-admin__page .live-progress .ds-progress-field {
+  block-size: 2px;
+  opacity: 0.6;
+}
+
+/* --- the hubs' list: the portal at a glance on top ---------------------------------------------------------- */
+.mc-admin__pulse {
+  padding-block-end: 1rem;
+  margin-block-end: 0.4rem;
+}
+.mc-admin__pulse .mc-pill {
+  font-family: var(--font-body, inherit);
+  font-size: 0.8rem;
+  vertical-align: middle;
+}
+.mc-admin__of {
+  color: var(--mc-muted);
+  font-size: 0.8rem;
+}
+
+/* --- the portal's plain tables: one app row per line (issue 640) -------------------------------------------- */
+/* each cell is labelled with its column (adminTables.ts): the first cell heads the row, the others read as
+   « name … value » lines under it; no columns, no sideways scroll, no sticky first column */
+.mc-admin__page :has(> table.mc-table) {
+  min-inline-size: 0;
+  padding: 0;
+  max-inline-size: 100%;
+  overflow: visible;
+}
+.mc-admin__page table.mc-table {
+  display: block;
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow: hidden;
+  border: 0;
+  border-collapse: separate;
+  border-radius: var(--mc-admin-group);
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+  font-size: 0.86rem;
+}
+.mc-admin__section-body table.mc-table,
+.mc-admin__page .admin-section__body > table.mc-table,
+.mc-admin__page .admin-section__body > * > table.mc-table {
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.mc-admin__page table.mc-table:not(.admin-table) :is(thead, caption) {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.mc-admin__page table.mc-table:not(.admin-table) :is(tbody, tfoot) {
+  display: block;
+}
+.mc-admin__page table.mc-table:not(.admin-table) tr {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: row dense;
+  gap: 0.55rem 0.9rem;
+  padding: 0.8rem 0.95rem;
+  background: none;
+}
+.mc-admin__page table.mc-table:not(.admin-table) tr + tr,
+.mc-admin__page table.mc-table:not(.admin-table) tbody + tbody tr:first-child {
+  border-block-start: 1px solid var(--mc-line);
+}
+/* two short facts side by side, the name small over the value; a long one takes the whole line */
+.mc-admin__page table.mc-table:not(.admin-table) :is(td, th) {
+  position: static;
+  display: block;
+  inline-size: auto;
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--mc-ink);
+  font-size: inherit;
+  letter-spacing: normal;
+  text-align: start;
+  text-transform: none;
+  white-space: normal;
+}
+.mc-admin__page table.mc-table:not(.admin-table) :is(td, th)[data-wide] {
+  grid-column: 1 / -1;
+}
+.mc-admin__page table.mc-table:not(.admin-table) :is(td, th)::before {
+  content: attr(data-label);
+  display: block;
+  margin-block-end: 0.1rem;
+  color: var(--mc-muted);
+  font-size: 0.72rem;
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0.01em;
+}
+.mc-admin__page table.mc-table:not(.admin-table) :is(td, th):not([data-label])::before,
+.mc-admin__page table.mc-table:not(.admin-table) :is(td, th)[data-label=""]::before {
+  content: none;
+}
+.mc-admin__page table.mc-table:not(.admin-table) :is(td, th):empty {
+  display: none;
+}
+.mc-admin__page table.mc-table:not(.admin-table) :is(td, th) > * {
+  max-inline-size: 100%;
+}
+.mc-admin__page table.mc-table:not(.admin-table) :is(a:not(.ds-button), .ds-link) {
+  color: inherit;
+  font-weight: var(--font-weight-semibold);
+  text-decoration: none;
+}
+/* the first cell heads the row: on its own line, larger, no label */
+.mc-admin__page table.mc-table:not(.admin-table) tr > :first-child {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.1rem 0.5rem;
+  font-size: 0.97rem;
+  font-weight: var(--font-weight-semibold);
+}
+.mc-admin__page table.mc-table:not(.admin-table) tr > :first-child::before {
+  content: none;
+}
+/* a row of buttons in a cell: the app's capsules, at the start */
+.mc-admin__page table.mc-table:not(.admin-table) td:has(> :is(button, .ds-button, a.ds-button)) {
+  justify-content: flex-start;
+}
+
+/* --- the portal's own « back to … » links: the screen has its back already ------------------------------- */
+.mc-admin__page :is(.support-back, .admin-back, .ds-back) {
+  display: none;
+}
+
+/* --- the app's own administration screens (issue 640) -------------------------------------------------------- */
+.mc-admin__native {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  padding-block-end: 2rem;
+}
+.mc-admin__tools {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.mc-admin__tools .mc-search {
+  flex: 1;
+  min-inline-size: 0;
+}
+.mc-admin__ticket-meta {
+  display: grid;
+  justify-items: end;
+  gap: 0.2rem;
+}
+.mc-admin__ticket-meta small {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  color: var(--mc-muted);
+  font-size: 0.7rem;
+  white-space: nowrap;
+}
+
+/* the team's ticket: its internal notes apart from the messages, the note switch in the composer */
+.mc-bubble[data-internal] {
+  background: color-mix(in oklab, var(--rarity-legendary) 18%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--rarity-legendary) 40%, transparent);
+}
+.mc-bubble[data-internal] .mc-bubble__who {
+  color: color-mix(in oklab, var(--rarity-legendary) 55%, white);
+}
+.mc-composer__note {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2.6rem;
+  block-size: 2.6rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--mc-glass);
+  color: var(--mc-muted);
+  cursor: pointer;
+}
+.mc-composer__note[aria-pressed="true"] {
+  background: color-mix(in oklab, var(--rarity-legendary) 30%, transparent);
+  color: color-mix(in oklab, var(--rarity-legendary) 55%, white);
+}
+.mc-composer__note:focus-visible {
+  outline: 2px solid var(--mc-glow);
+  outline-offset: 2px;
+}
+.mc-composer[data-internal] textarea {
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--rarity-legendary) 45%, transparent);
+}
+.mc-ticket__sheet {
+  padding-block-end: 0;
+}
+.mc-ticket__sheet .media-sheet {
+  border-radius: calc(var(--mc-radius) * 1.2);
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+}
+.mc-ticket__sheet .media-sheet > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.85rem 0.9rem;
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+/* --- the portal's cards with a side of actions (forms, rules, levels): the text keeps the room ---------------- */
+.mc-admin__page :is(.gam-card, .gam-rule, .gam-level) {
+  padding: 0.8rem 0.9rem;
+  border: 0;
+  border-radius: var(--mc-admin-group);
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+}
+.mc-admin__page :is(.gam-card__actions, .gam-rule__actions) {
+  flex: none;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: flex-end;
+  gap: 0.35rem;
+}
+.mc-admin__page .admin-section__body ul.gam-cards,
+.mc-admin__page ul.gam-cards {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+}

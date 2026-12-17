@@ -27,6 +27,33 @@
   overflow: hidden;
   animation: ai-rise var(--motion-duration-base, 220ms) ease-out;
 }
+/* on a computer: a window docked at the bottom right, the page left as it is behind it */
+.ai-modal[data-docked] {
+  inset-block: auto var(--space-4);
+  inset-inline: auto var(--space-4);
+  translate: none;
+  inline-size: min(32rem, calc(100vw - 2rem));
+  block-size: min(44rem, calc(100dvh - var(--header-height, 4rem) - 2rem));
+  box-shadow:
+    var(--shadow-3),
+    0 0 0 1px color-mix(in srgb, var(--color-accent) 18%, transparent);
+  transform-origin: bottom right;
+  animation-name: ai-dock;
+}
+.ai-modal[data-docked] .ai-modal__description {
+  display: none; /* a narrow window: its title says enough */
+}
+@keyframes ai-dock {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem) scale(0.97);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-modal[data-docked] {
+    animation: none;
+  }
+}
 @media (max-width: 40rem) {
   /* a sheet from the bottom on a phone: the page stays in sight above it */
   .ai-modal {

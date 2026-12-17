@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 const fake = vi.hoisted(() => ({
   handler: (_: Request): Response | Promise<Response> => new Response(null),
   services: false,
+  entries: [] as string[],
 }));
 vi.mock("../../../src/api/client", async (importOriginal) => {
   const { installFakeApi } = await import("../../support/fake-api");
@@ -21,7 +22,13 @@ vi.mock("../../../src/shell/nav/NavigationProvider", async (importOriginal) => {
   return {
     ...actual,
     useNavigationView: () => ({
-      view: { groups: fake.services ? [{ entries: [{ key: "health.services" }] }] : [] },
+      view: {
+        groups: [
+          {
+            entries: [...(fake.services ? ["health.services"] : []), ...fake.entries].map((key) => ({ key })),
+          },
+        ],
+      },
     }),
   };
 });
@@ -72,6 +79,7 @@ function mount(children: ReactNode, at = "/app") {
 
 afterEach(() => {
   fake.services = false;
+  fake.entries = [];
 });
 
 const NOW = Date.now();
@@ -155,6 +163,176 @@ describe("the app's heart", () => {
   });
 });
 
+describe("the status sheet's servers and announcements", () => {
+  it("shows each watched server: processor and memory over the hour, the storage — none when none", async () => {
+    fake.services = true;
+    serve({
+      "/api/v1/maintenance": { items: [] },
+      "/api/v1/infrastructure/pulse": {
+        items: [
+          {
+            service_id: "g-1",
+            name: "Tower",
+            cpu: 31,
+            ram: 64.5,
+            storage: 92,
+            cpu_trend: [10, 20, 45],
+            ram_trend: [60, 62, 63],
+          },
+        ],
+      },
+    });
+    mount(<StatusPulse />);
+    fireEvent.click(await screen.findByRole("button", { name: /Service status/ }));
+    const sheet = await screen.findByRole("dialog", { name: "Service status" });
+    const servers = await within(sheet).findByRole("region", { name: "Servers" });
+    const cpu = within(servers).getByRole("img", { name: /^Processor, last hour/ });
+    expect(cpu.getAttribute("aria-label")).toContain("now 31%");
+    expect(cpu.getAttribute("aria-label")).toContain("lowest 10%");
+    expect(within(servers).getByRole("img", { name: /^Memory, last hour/ })).toBeTruthy();
+    const disk = within(servers).getByRole("meter", { name: "Storage" });
+    expect(disk.getAttribute("value")).toBe("92");
+    expect(disk.closest("[data-full]")).toBeTruthy();
+  });
+
+  it("leaves the servers out when no server is watched", async () => {
+    fake.services = true;
+    serve({ "/api/v1/maintenance": { items: [] }, "/api/v1/infrastructure/pulse": { items: [] } });
+    mount(<StatusPulse />);
+    fireEvent.click(await screen.findByRole("button", { name: /Service status/ }));
+    const sheet = await screen.findByRole("dialog", { name: "Service status" });
+    expect(within(sheet).queryByRole("region", { name: "Servers" })).toBeNull();
+  });
+
+  it("lets an administrator choose the servers shown, all of them off included", async () => {
+    fake.services = true;
+    const { bodies } = serve({
+      "/api/v1/maintenance": { items: [] },
+      "/api/v1/infrastructure/pulse": {
+        items: [
+          { service_id: "g-1", name: "Tower", cpu: 5, ram: 50, storage: 40, cpu_trend: [], ram_trend: [] },
+        ],
+        servers: [
+          { service_id: "g-1", name: "Tower", shown: true },
+          { service_id: "u-1", name: "Unraid", shown: false },
+        ],
+      },
+    });
+    mount(<StatusPulse />);
+    fireEvent.click(await screen.findByRole("button", { name: /Service status/ }));
+    const sheet = await screen.findByRole("dialog", { name: "Service status" });
+    const servers = await within(sheet).findByRole("region", { name: "Servers" });
+    fireEvent.click(within(servers).getByRole("button", { name: "Servers shown" }));
+    const chooser = await screen.findByRole("dialog", { name: "Servers shown" });
+    const tower = within(chooser).getByRole("checkbox", { name: "Tower" }) as HTMLInputElement;
+    expect(tower.checked).toBe(true);
+    expect((within(chooser).getByRole("checkbox", { name: "Unraid" }) as HTMLInputElement).checked).toBe(
+      false,
+    );
+    fireEvent.click(tower);
+    await vi.waitFor(() =>
+      expect(bodies.find((b) => b.path === "/api/v1/infrastructure/pulse/hidden")?.body).toEqual({
+        hidden: ["g-1", "u-1"],
+      }),
+    );
+  });
+
+  it("keeps the choice button for an administrator when every server is hidden", async () => {
+    fake.services = true;
+    serve({
+      "/api/v1/maintenance": { items: [] },
+      "/api/v1/infrastructure/pulse": {
+        items: [],
+        servers: [{ service_id: "g-1", name: "Tower", shown: false }],
+      },
+    });
+    mount(<StatusPulse />);
+    fireEvent.click(await screen.findByRole("button", { name: /Service status/ }));
+    const sheet = await screen.findByRole("dialog", { name: "Service status" });
+    const servers = await within(sheet).findByRole("region", { name: "Servers" });
+    expect(within(servers).getByText("No server is shown to members.")).toBeTruthy();
+    expect(within(servers).getByRole("button", { name: "Servers shown" })).toBeTruthy();
+  });
+
+  it("lets a broadcaster correct an announcement, and only a broadcaster", async () => {
+    const BANNER = {
+      id: "a-1",
+      title: "Portal movng",
+      body: "Soon",
+      link: null,
+      tone: "info",
+      banner_until: null,
+      dismissible: true,
+      created_at: new Date(NOW).toISOString(),
+    };
+    const { bodies } = serve({
+      "/api/v1/maintenance": { items: [] },
+      "/api/v1/announcements/banners": [BANNER],
+      "/api/v1/me/permissions": { permissions: ["notifications.broadcast"], roles: [] },
+    });
+    mount(<StatusPulse />);
+    fireEvent.click(await screen.findByRole("button", { name: /Service status/ }));
+    const sheet = await screen.findByRole("dialog", { name: "Service status" });
+    fireEvent.click(
+      await within(sheet).findByRole("button", { name: "Edit the announcement — Portal movng" }),
+    );
+    const editor = await screen.findByRole("dialog", { name: "Edit the announcement" });
+    fireEvent.change(within(editor).getByLabelText("Title"), { target: { value: "Portal moving" } });
+    fireEvent.click(within(editor).getByRole("button", { name: "Warning" }));
+    fireEvent.click(within(editor).getByRole("button", { name: "Save" }));
+    await vi.waitFor(() =>
+      expect(bodies.some((b) => b.path === "/api/v1/admin/announcements/a-1")).toBe(true),
+    );
+    const sent = bodies.find((b) => b.path === "/api/v1/admin/announcements/a-1")?.body as Record<
+      string,
+      unknown
+    >;
+    expect(sent).toMatchObject({
+      title: "Portal moving",
+      tone: "warning",
+      body: "Soon",
+      link: null,
+      dismissible: true,
+    });
+  });
+
+  it("offers no correction to a member", async () => {
+    serve({
+      "/api/v1/maintenance": { items: [] },
+      "/api/v1/announcements/banners": [
+        {
+          id: "a-1",
+          title: "Hello",
+          body: "",
+          link: null,
+          tone: "info",
+          banner_until: null,
+          dismissible: true,
+        },
+      ],
+      "/api/v1/me/permissions": { permissions: [], roles: [] },
+    });
+    mount(<StatusPulse />);
+    fireEvent.click(await screen.findByRole("button", { name: /Service status/ }));
+    const sheet = await screen.findByRole("dialog", { name: "Service status" });
+    expect(await within(sheet).findByText("Hello")).toBeTruthy();
+    expect(within(sheet).queryByRole("button", { name: /Edit the announcement/ })).toBeNull();
+  });
+});
+
+const REQUESTS = {
+  period: { key: "30d", start: null },
+  summary: { total: 3, pending: 1, approved: 1, available: 1, declined: 0 },
+  previous_total: 1,
+  by_kind: { movie: 3, series: 0 },
+  timeline: { unit: "day", points: [] },
+  watched: { requested: 3, watched: 1, rate: 0.33 },
+  ranking: { position: 1, total: 2, count: 3, delta: null },
+  top_watched: [],
+  genres: { requested: [], watched: [] },
+  quota: {},
+  locked: [],
+};
 const INSIGHTS = {
   period: { key: "30d", start: null, end: new Date(NOW).toISOString() },
   scope: "me",
@@ -271,6 +449,67 @@ describe("my statistics", () => {
     );
   });
 
+  it("tells the household's or the server's requests, not only mine", async () => {
+    const { asked } = serve({
+      "/api/v1/media/insights": INSIGHTS,
+      "/api/v1/media/insights/categories": { categories: ["all", "movies", "requests"] },
+      "/api/v1/me/media/insights/locked": { locked: [] },
+      "/api/v1/me/media/requests/insights": (request: Request) => {
+        const scope = new URL(request.url).searchParams.get("scope");
+        return { ...REQUESTS, scope, summary: { ...REQUESTS.summary, total: scope === "all" ? 9 : 3 } };
+      },
+    });
+    mount(<StatsView scrolled={false} />, "/app/me/stats?category=requests");
+    expect(await screen.findByText("My requests' status")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Whole server" }));
+    expect(await screen.findByText("The server's requests")).toBeTruthy();
+    expect(
+      asked.some(
+        (u) => u.pathname === "/api/v1/me/media/requests/insights" && u.searchParams.get("scope") === "all",
+      ),
+    ).toBe(true);
+  });
+
+  it("tells my activity on the portal, mine alone, each figure with its days", async () => {
+    const day = (n: number) => new Date(NOW - n * 86_400_000).toISOString().slice(0, 10);
+    const stat = (key: string, value: number) => ({
+      key,
+      state: "available",
+      value,
+      series: [
+        { day: day(3), value: value / 2 },
+        { day: day(1), value: value / 2 },
+      ],
+      previous_series: [{ day: day(40), value: value / 4 }],
+      breakdown: [],
+    });
+    const entry = (key: string, title_key: string) => ({ key, title_key, scope: "personal", viz: "bar" });
+    serve({
+      "/api/v1/media/insights": INSIGHTS,
+      "/api/v1/media/insights/categories": { categories: ["all", "movies"] },
+      "/api/v1/me/media/insights/locked": { locked: [] },
+      "/api/v1/statistics/catalog": [
+        entry("activity.my_visits", "statistics:stat.activity_my_visits.title"),
+        entry("activity.my_actions", "statistics:stat.activity_my_actions.title"),
+        { ...entry("activity.member_actions", "statistics:x"), scope: "community" },
+      ],
+      "/api/v1/statistics/activity.my_actions": stat("activity.my_actions", 88),
+      "/api/v1/statistics/activity.my_visits": stat("activity.my_visits", 12),
+    });
+    mount(<StatsView scrolled={false} />, "/app/me/stats");
+    fireEvent.click(await screen.findByRole("button", { name: "Activity" }));
+    const hero = await screen.findByRole("region", { name: "My activity" });
+    expect(await within(hero).findByText("88")).toBeTruthy();
+    expect(within(hero).getByText(/300% against the previous period/)).toBeTruthy();
+    const visits = screen.getByRole("region", { name: "Days I came by" });
+    expect(await within(visits).findByText("12")).toBeTruthy();
+    // in words for those who do not see the bars
+    expect(within(visits).getByText(/2 active days/)).toBeTruthy();
+    // mine alone: no « whose » choice
+    expect(screen.queryByRole("button", { name: "Whole server" })).toBeNull();
+    expect(screen.getByTestId("where").textContent).toContain("category=activity");
+  });
+
   it("leaves out the long periods while the full history is not unlocked", async () => {
     serve({
       "/api/v1/media/insights": { ...INSIGHTS, totals: { ...INSIGHTS.totals, plays: 0 } },
@@ -348,6 +587,55 @@ describe("me", () => {
     mount(<AppTop scrolled={false} />);
     const hello = await screen.findByRole("button", { name: "My profile" });
     expect(hello.querySelector(".mc-hello__ring")).toBeNull();
+  });
+
+  it("follows my requests, feed, reserve and tickets, each counted — my lists left to the media tab", async () => {
+    fake.entries = [
+      "media.requests",
+      "media.feed",
+      "marketplace.reserve",
+      "marketplace.owned",
+      "support.tickets",
+      "support.incidents",
+    ];
+    serve({
+      "/api/v1/me": ME,
+      "/api/v1/me/attention": { items: { "media.feed": 3 } },
+      "/api/v1/me/media/requests/list": {
+        items: [
+          { request_id: "r1", title: "Dune", state: "pending", requested_at: "2026-11-01T10:00:00Z" },
+          { request_id: "r2", title: "Heat", state: "processing", requested_at: "2026-11-01T10:00:00Z" },
+          { request_id: "r3", title: "Alien", state: "available", requested_at: "2026-11-01T10:00:00Z" },
+        ],
+      },
+      "/api/v1/me/tickets": [
+        { id: "t1", state: "open" },
+        { id: "t2", state: "closed" },
+      ],
+      "/api/v1/me/media/taste/lists/later": { items: [{ id: "c1", title: "Arrival", kind: "movie" }] },
+      // my reserve: a booster twice to open, a purchase to complete — what waits for a level does not count
+      "/api/v1/marketplace/reserve": [
+        { product: { key: "b", name: "Booster" }, quantity: 2, needs_configuration: false, booster: true },
+      ],
+      "/api/v1/me/marketplace/purchases": [
+        { id: "p1", product_key: "x", product_name: "X", state: "needs_configuration" },
+        { id: "p2", product_key: "y", product_name: "Y", state: "locked" },
+      ],
+      "/api/v1/incidents": [{ id: "i1", title: "Plex down", status: "investigating" }],
+    });
+    mount(<ProfileView scrolled={false} />, "/app/me");
+    const following = await screen.findByRole("region", { name: "What I follow" });
+    expect(await within(following).findByRole("button", { name: "My requests, 2 under way" })).toBeTruthy();
+    expect(await within(following).findByRole("button", { name: "My feed, 3 under way" })).toBeTruthy();
+    expect(await within(following).findByRole("button", { name: "My reserve, 3 under way" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Incidents, 1 under way" })).toBeTruthy();
+    expect(within(following).getByRole("button", { name: "My purchases" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "My tickets, 1 under way" })).toBeTruthy();
+    // the carousels are gone: the lists live on the media tab, the requests on their screen
+    expect(screen.queryByRole("region", { name: "My “later” list" })).toBeNull();
+    expect(screen.queryByText("Arrival")).toBeNull();
+    fireEvent.click(within(following).getByRole("button", { name: "My requests, 2 under way" }));
+    expect(screen.getByTestId("where").textContent).toBe("/app/requests?group=approved");
   });
 
   it("opens the portal's state from the settings", async () => {

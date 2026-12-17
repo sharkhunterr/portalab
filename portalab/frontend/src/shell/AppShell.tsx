@@ -211,10 +211,6 @@ export function AppShell({
         <BoosterStageHost />
         <ListenHost />
         <RadioHost />
-        <AnnouncementBanner />
-        <IncidentBanner />
-        <MaintenanceBanner />
-        {isSafeMode() ? <SafeModeBanner /> : null}
         {nav === "topbar" ? (
           <nav aria-label={shellStrings.mainNav} className="shell-topnav">
             <NavContent variant="bar" />
@@ -243,6 +239,13 @@ export function AppShell({
             data-protected={protectedSurface ? "" : undefined}
           >
             <div className="shell-content">
+              {/* told in the content column, so a side navigation keeps its full height */}
+              <div className="shell-banners">
+                <AnnouncementBanner />
+                <IncidentBanner />
+                <MaintenanceBanner />
+                {isSafeMode() ? <SafeModeBanner /> : null}
+              </div>
               <Breadcrumbs />
               {nav === "terminal" ? null : <HubTabs />}
               {adminLocked ? (

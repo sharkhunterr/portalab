@@ -2464,6 +2464,92 @@
         "title": "AnnouncementOut",
         "type": "object"
       },
+      "AnnouncementPatch": {
+        "additionalProperties": false,
+        "description": "What an announcement's banner may change once out (its wording, link, tone, end, whether it closes);\nthe notifications and e-mails already sent stay as they went.",
+        "properties": {
+          "banner_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Banner Until"
+          },
+          "body": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body"
+          },
+          "dismissible": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dismissible"
+          },
+          "link": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "pattern": "^/[A-Za-z0-9/_:.\\-?=&]*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 3,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "tone": {
+            "anyOf": [
+              {
+                "enum": [
+                  "info",
+                  "success",
+                  "warning",
+                  "critical"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tone"
+          }
+        },
+        "title": "AnnouncementPatch",
+        "type": "object"
+      },
       "AnomalyDecisionIn": {
         "additionalProperties": false,
         "properties": {
@@ -21663,6 +21749,26 @@
         "title": "ProjectsSeenOut",
         "type": "object"
       },
+      "PulseHiddenBody": {
+        "additionalProperties": false,
+        "properties": {
+          "hidden": {
+            "items": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 64,
+            "title": "Hidden",
+            "type": "array"
+          }
+        },
+        "required": [
+          "hidden"
+        ],
+        "title": "PulseHiddenBody",
+        "type": "object"
+      },
       "PurgeIn": {
         "additionalProperties": false,
         "properties": {
@@ -32328,6 +32434,60 @@
           }
         },
         "summary": "Announcements",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/v1/admin/announcements/{announcement_id}": {
+      "patch": {
+        "description": "Correct an announcement: its banner shows the new wording at once. Only the fields given change\n(``link`` and ``banner_until`` given as null clear them); an ended one stays ended.",
+        "operationId": "update_announcement_api_v1_admin_announcements__announcement_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "announcement_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Announcement Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnnouncementPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnnouncementOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Announcement",
         "tags": [
           "notifications"
         ]
@@ -54494,6 +54654,74 @@
         ]
       }
     },
+    "/api/v1/infrastructure/pulse": {
+      "get": {
+        "description": "Each enabled server that reports metrics (Glances, Unraid) and that the administrator shows: how full\nits storage is (any member, as in the hosts' summary) and, for ``infrastructure.read`` (the tiers of\n006), its processor and memory now and over the last hour (for a small chart). A server with nothing to\nsay is left out; no server, no items. Administrators (``services.manage``) also get every server that\ncould be shown and whether it is (``servers``), to choose.",
+        "operationId": "servers_pulse_api_v1_infrastructure_pulse_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Servers Pulse Api V1 Infrastructure Pulse Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Servers Pulse",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/api/v1/infrastructure/pulse/hidden": {
+      "put": {
+        "description": "Which servers the status sheet leaves out (all of them: no \u00ab Servers \u00bb there at all).",
+        "operationId": "hide_servers_api_v1_infrastructure_pulse_hidden_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PulseHiddenBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Hide Servers Api V1 Infrastructure Pulse Hidden Put",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Hide Servers",
+        "tags": [
+          "health"
+        ]
+      }
+    },
     "/api/v1/leaderboards": {
       "get": {
         "operationId": "leaderboard_metrics_api_v1_leaderboards_get",
@@ -57522,7 +57750,7 @@
     },
     "/api/v1/me/media/requests/insights": {
       "get": {
-        "description": "027: my requests over a period \u2014 funnel, kinds, over time, watched ratio, rank, top, genres.",
+        "description": "027: my requests over a period \u2014 funnel, kinds, over time, watched ratio, rank, top, genres; (the\napp's statistics) my household's or the whole server's too, as the media statistics.",
         "operationId": "my_requests_insights_api_v1_me_media_requests_insights_get",
         "parameters": [
           {
@@ -57533,6 +57761,21 @@
               "default": "365d",
               "pattern": "^(7d|30d|90d|365d|ytd|all|\\d{4})$",
               "title": "Period",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "scope",
+            "required": false,
+            "schema": {
+              "default": "me",
+              "enum": [
+                "me",
+                "household",
+                "all"
+              ],
+              "title": "Scope",
               "type": "string"
             }
           }
@@ -62193,6 +62436,62 @@
           }
         },
         "summary": "Discover Title",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/media/discover/{kind}/{tmdb_id}/related": {
+      "get": {
+        "description": "Titles like one not in the library yet (\u00ab You'll also like \u00bb), each as the portal knows it.",
+        "operationId": "discover_related_api_v1_media_discover__kind___tmdb_id__related_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "pattern": "^(movie|series)$",
+              "title": "Kind",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "tmdb_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9]{1,12}$",
+              "title": "Tmdb Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Discover Related Api V1 Media Discover  Kind   Tmdb Id  Related Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Discover Related",
         "tags": [
           "media"
         ]

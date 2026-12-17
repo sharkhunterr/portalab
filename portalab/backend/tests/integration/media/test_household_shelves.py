@@ -177,6 +177,9 @@ class PagedDiscovery:
         self.pages.append(page)
         return [RequestableTitle(str(page * 100 + n), "movie", f"Film {page}-{n}", 2024) for n in range(20)]
 
+    async def related(self, kind: str, tmdb_id: str, language: str) -> list[Any]:
+        return []
+
     async def details(self, kind: str, tmdb_id: str, language: str) -> None:
         return None
 

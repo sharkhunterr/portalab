@@ -275,18 +275,23 @@ export function Overview({ data }: { data: RequestInsights }) {
   const t = useT();
   const locked = (name: string) => Boolean(data.locked?.includes(name)); // 061: sold in the shop
   const measures = useMeasures();
+  // the app's statistics: my household's or the server's requests — my rank and my titles' audience stay mine
+  const others = data.scope === "household" || data.scope === "all" ? data.scope : null;
   if (!data.summary.total) {
     return (
       <AdminEmpty
         icon="inbox"
-        title={t("media:myRequests.empty")}
+        title={t(others ? "media:myRequests.emptyOthers" : "media:myRequests.empty")}
         action={<Link to="/media/browse">{t("media:home.browse")}</Link>}
       />
     );
   }
   return (
     <AdminGrid>
-      <AdminSection title={t("media:myRequests.status")} icon="target">
+      <AdminSection
+        title={t(others ? `media:myRequests.statusOf.${others}` : "media:myRequests.status")}
+        icon="target"
+      >
         <Funnel data={data} />
       </AdminSection>
       {locked("watched") ? (
@@ -296,7 +301,7 @@ export function Overview({ data }: { data: RequestInsights }) {
           <Watched data={data} />
         </AdminSection>
       )}
-      {locked("ranking") ? (
+      {others ? null : locked("ranking") ? (
         <LockedStat name="req_ranking" icon="trophy" span="full" />
       ) : (
         <AdminSection
@@ -320,7 +325,9 @@ export function Overview({ data }: { data: RequestInsights }) {
       {data.acquisition ? (
         <AdminSection
           title={t("media:myRequests.acquisition")}
-          description={t("media:myRequests.acquisitionHint")}
+          description={t(
+            others ? "media:myRequests.acquisitionHintOthers" : "media:myRequests.acquisitionHint",
+          )}
           icon="clock"
           span="full"
         >
@@ -382,7 +389,7 @@ export function Overview({ data }: { data: RequestInsights }) {
         >
           <AudienceTitles data={data.audience_titles} />
         </AdminSection>
-      ) : locked("audience_titles") ? (
+      ) : !others && locked("audience_titles") ? (
         <LockedStat name="req_audience_titles" icon="users" span="full" />
       ) : null}
       {data.audience_depth ? (
@@ -394,7 +401,7 @@ export function Overview({ data }: { data: RequestInsights }) {
         >
           <AudienceDepth data={data.audience_depth} />
         </AdminSection>
-      ) : locked("audience_depth") ? (
+      ) : !others && locked("audience_depth") ? (
         <LockedStat name="req_audience_depth" icon="activity" span="full" />
       ) : null}
       {data.leaders ? (
@@ -406,7 +413,7 @@ export function Overview({ data }: { data: RequestInsights }) {
         >
           <Leaders data={data.leaders} />
         </AdminSection>
-      ) : locked("leaders") ? (
+      ) : others !== "household" && locked("leaders") ? (
         <LockedStat name="req_leaders" icon="medal" span="full" />
       ) : null}
       {locked("genres") ? (
@@ -414,7 +421,7 @@ export function Overview({ data }: { data: RequestInsights }) {
       ) : (
         <AdminSection
           title={t("media:myRequests.genres")}
-          description={t("media:myRequests.genresHint")}
+          description={t(others ? "media:myRequests.genresHintOthers" : "media:myRequests.genresHint")}
           icon="palette"
           span="full"
         >

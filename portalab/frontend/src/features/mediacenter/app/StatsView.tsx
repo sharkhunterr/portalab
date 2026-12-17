@@ -25,6 +25,7 @@ import {
   ProfileTab,
   RequestsTab,
 } from "../../media/insights/DeepTabs";
+import { ActivityStats, useMyActivity } from "./activity";
 import { AppTop } from "./home";
 import { PersonFace } from "./person";
 import "../../media/insights/insights.css";
@@ -64,15 +65,26 @@ export function StatsView({ scrolled }: { scrolled: boolean }) {
     ...(household ? (["household"] as const) : []),
     ...(locked.server ? [] : (["all"] as const)),
   ];
-  const categories = useInsightCategories().data ?? ["all"];
+  // « My activity » (the portal's /statistics/me): my life on the portal, after the media kinds and requests
+  const activity = useMyActivity().length > 0;
+  const categories = [...(useInsightCategories().data ?? ["all"]), ...(activity ? ["activity"] : [])];
   const askedCategory = params.get("category") ?? "all";
-  const category = (categories.includes(askedCategory) ? askedCategory : "all") as Category | "requests";
+  const category = (categories.includes(askedCategory) ? askedCategory : "all") as
+    | Category
+    | "requests"
+    | "activity";
   const requests = category === "requests";
+  const mine = category === "activity"; // mine alone: no household's nor server's
   // the portal's deeper tabs (casting, production, playback, profile) for the categories that have them
-  const sections = requests ? [] : (INSIGHT_SECTIONS[category as Category] ?? ["overview"]);
+  const sections = requests || mine ? [] : (INSIGHT_SECTIONS[category as Category] ?? ["overview"]);
   const askedTab = params.get("tab") ?? "overview";
   const section = sections.includes(askedTab) && !locked.tab(askedTab) ? askedTab : "overview";
-  const query = useInsights(scope, category as Category, period, !requests && section === "overview");
+  const query = useInsights(
+    scope,
+    category as Category,
+    period,
+    !requests && !mine && section === "overview",
+  );
   const data = query.data;
   const set = (key: string, value: string, fallback: string) =>
     setParams(
@@ -102,7 +114,7 @@ export function StatsView({ scrolled }: { scrolled: boolean }) {
         />
       </AppTop>
       <main className="mc-stats">
-        {scopes.length > 1 ? (
+        {scopes.length > 1 && !mine ? (
           <fieldset className="mc-segments mc-stats__scopes">
             <legend className="mc-sr">{t("media:center.stats.whose")}</legend>
             {scopes.map((value) => (
@@ -124,7 +136,7 @@ export function StatsView({ scrolled }: { scrolled: boolean }) {
             value={category}
             onChange={(value) => set("category", value, "all")}
             options={categories.map((c) => ({
-              value: c as Category | "requests",
+              value: c as Category | "requests" | "activity",
               label: t(`media:insights.categories.${c}`),
             }))}
           />
@@ -139,9 +151,11 @@ export function StatsView({ scrolled }: { scrolled: boolean }) {
               .map((key) => ({ value: key, label: t(`media:deep.tabs.${key}`) }))}
           />
         ) : null}
-        {requests ? (
+        {mine ? (
+          <ActivityStats period={period} />
+        ) : requests ? (
           <div className="mc-stats__deep">
-            <RequestsTab period={period} />
+            <RequestsTab period={period} scope={scope} />
           </div>
         ) : section !== "overview" ? (
           <div className="mc-stats__deep">

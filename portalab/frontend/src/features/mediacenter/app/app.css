@@ -2083,3 +2083,119 @@ body:has(.mc) .ai-overlay {
 body:has(.mc) .ai-modal {
   z-index: 961;
 }
+
+/* --- the search's « All »: the server's titles, people, what to ask for, then every other source ----------- */
+.mc-search-all {
+  display: grid;
+  gap: 1.5rem;
+}
+.mc-search-all .mc-row__title {
+  padding-inline: 0;
+}
+.mc-search-all .mc-settings ul {
+  margin-inline: 0;
+}
+.mc-search-all__more {
+  justify-self: start;
+  margin-block-start: 0.4rem;
+}
+.mc-elsewhere__art {
+  display: grid;
+  place-items: center;
+  background: var(--mc-glass);
+  color: var(--mc-muted);
+}
+.mc-elsewhere__asked {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.4rem 0.7rem;
+  border-radius: 999px;
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+  color: var(--mc-muted);
+  font-size: 0.78rem;
+  font-weight: var(--font-weight-bold);
+}
+
+/* --- a film or a series the library lacks: its page, and asking for it right here -------------------------- */
+.mc-discover__seasons {
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--mc-radius);
+  list-style: none;
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+}
+.mc-discover__season {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  padding: 0.75rem 1rem;
+  background: var(--mc-glass);
+}
+.mc-discover__season > span:first-child {
+  display: grid;
+  gap: 0.1rem;
+}
+.mc-discover__season small {
+  color: var(--mc-muted);
+  font-size: 0.8rem;
+}
+.mc-discover__state {
+  flex: none;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, white 8%, transparent);
+  color: var(--mc-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.mc-discover__season[data-status="available"] .mc-discover__state {
+  background: color-mix(in oklab, var(--mc-like) 25%, transparent);
+  color: var(--mc-ink);
+}
+.mc-discover__season:is([data-status="pending"], [data-status="processing"], [data-status="partial"])
+  .mc-discover__state {
+  background: color-mix(in oklab, var(--mc-glow) 25%, transparent);
+  color: var(--mc-ink);
+}
+.mc-request-form {
+  display: grid;
+  gap: 0.9rem;
+}
+.mc-request-form__seasons {
+  display: grid;
+  gap: 0.7rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.mc-request-form__seasons legend {
+  margin-block-end: 0.5rem;
+  color: var(--mc-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.mc-request-form .mc-chips {
+  padding: 0;
+}
+.mc-request-form .mc-chip small {
+  opacity: 0.75;
+}
+.mc-request-form [data-blocked] {
+  color: var(--state-error-fg);
+}
+.mc-ask__sent {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  font-weight: 600;
+}
+.mc-ask__sent svg {
+  color: var(--mc-like);
+}

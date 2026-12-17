@@ -5,11 +5,12 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // Issue 548: the phone app as the portal for its members — its tabs as the menu allows, the portal's links opened
-// in the app, my notifications, « today », my requests, the search everywhere.
+// in the app, my notifications, « today », my requests, the search's « All » (every source, in the app).
 
 const fake = vi.hoisted(() => ({
   handler: (_: Request): Response | Promise<Response> => new Response(null),
   entries: [] as string[],
+  sections: [] as unknown[],
 }));
 vi.mock("../../../src/api/client", async (importOriginal) => {
   const { installFakeApi } = await import("../../support/fake-api");
@@ -22,7 +23,11 @@ vi.mock("../../../src/shell/nav/NavigationProvider", async (importOriginal) => {
   return {
     ...actual,
     useNavigationView: () => ({
-      view: { groups: [{ entries: fake.entries.map((key) => ({ key })) }], sections: [], personal: [] },
+      view: {
+        groups: [{ entries: fake.entries.map((key) => ({ key })) }],
+        sections: fake.sections,
+        personal: [],
+      },
     }),
   };
 });
@@ -75,6 +80,7 @@ function mount(children: ReactNode, at = "/app", path = "*") {
 
 afterEach(() => {
   fake.entries = [];
+  fake.sections = [];
 });
 
 describe("the portal's addresses in the app", () => {
@@ -91,7 +97,7 @@ describe("the portal's addresses in the app", () => {
     expect(appPath("/support/tickets/t-9")).toBe("/app/support/t-9");
     expect(appPath("/community/quests")).toBe("/app/play/quests");
     expect(appPath("/marketplace/products/frame-gold")).toBe("/app/shop/product/frame-gold");
-    expect(appPath("/admin/services")).toBeNull();
+    expect(appPath("/admin/services")).toBe("/app/admin/services"); // issue 640
     // issue 548: my settings stay in the app
     expect(appPath("/settings")).toBe("/app/me/settings");
     expect(appPath("/settings/appearance")).toBe("/app/me/settings/appearance");
@@ -111,8 +117,11 @@ describe("the portal's addresses in the app", () => {
     expect(tabOf("/app")).toBe("home");
     expect(tabOf("/app/title/x")).toBe("media");
     expect(tabOf("/app/news/x")).toBe("community");
-    expect(tabOf("/app/shop/owned")).toBe("play");
+    expect(tabOf("/app/shop/owned")).toBe("me"); // reached from « Mon suivi »
+    expect(tabOf("/app/shop/reserve")).toBe("me");
+    expect(tabOf("/app/shop/x")).toBe("play");
     expect(tabOf("/app/support/new")).toBe("me");
+    expect(tabOf("/app/admin/members")).toBe("admin"); // issue 640
   });
 });
 
@@ -128,6 +137,33 @@ describe("the tabs", () => {
     expect(labels).toEqual(["Home", "Media", "Shop", "Me"]);
     fireEvent.click(within(dock).getByRole("button", { name: "Media" }));
     expect(screen.getByTestId("where").textContent).toBe("/app/media");
+  });
+
+  it("add the administration for the members who hold some of it (issue 640)", async () => {
+    fake.sections = [
+      {
+        key: "admin",
+        label_key: "nav.section.admin",
+        audience: "administration",
+        entries: [],
+        topics: [
+          {
+            key: "people",
+            label_key: "x",
+            entries: [{ key: "admin.members", label_key: "nav.admin.members", route: "/admin/members" }],
+          },
+        ],
+      },
+    ];
+    serve({});
+    mount(<AppShell />, "/app/notifications", "/app/*");
+    const dock = await screen.findByRole("navigation", { name: "Sections" });
+    const labels = within(dock)
+      .getAllByRole("button")
+      .map((b) => b.textContent);
+    expect(labels).toEqual(["Home", "Media", "Me", "Admin"]);
+    fireEvent.click(within(dock).getByRole("button", { name: "Admin" }));
+    expect(screen.getByTestId("where").textContent).toBe("/app/admin");
   });
 });
 
@@ -306,41 +342,133 @@ describe("my requests", () => {
   });
 });
 
-describe("the search everywhere", () => {
-  it("finds the portal's pages too, and opens them in the app", async () => {
-    fake.entries = ["search.page"];
+describe("the search's « All »", () => {
+  const hit = (
+    kind: string,
+    id: string,
+    title: string,
+    url_ref: string,
+    facets: Record<string, string> = {},
+  ) => ({
+    id,
+    kind,
+    title,
+    url_ref,
+    score: 1,
+    matched_by: "exact",
+    language: "en",
+    facets,
+    snippet: [],
+  });
+  const group = (kind: string, items: unknown[]) => ({
+    kind,
+    label_key: `search.kind.${kind}`,
+    state: "ok",
+    next_cursor: null,
+    facets: [],
+    items,
+  });
+  const MEMBER = "01a1041a-945d-7a7e-b623-9562492f53d5";
+  const ANSWER = {
+    groups: [
+      group("wiki", [hit("wiki", "w-1", "How to ask for a film", "/wiki/ask-a-film")]),
+      group("person", [
+        hit("person", "p-1", "Mark Hamill", "/media/people/Mark%20Hamill", { roles: "cast" }),
+      ]),
+      group("request", [
+        hit("request", "series:4194", "The Clone Wars (2008)", "/media/discover/series/4194", {
+          type: "series",
+          year: "2008",
+        }),
+        hit("request", "m-9", "Dune 3 (2026)", "/media/0190aaaa-0000-7000-8000-000000000009", {
+          type: "movie",
+          year: "2026",
+          status: "requested",
+        }),
+        hit("request", "b-1", "Star Wars (2010)", "/media/book?service=s&id=1", {
+          type: "book",
+          year: "2010",
+          creator: "Aaron Allston, Troy Denning",
+        }),
+      ]),
+      group("users", [hit("users", MEMBER, "Chloé", `/users/${MEMBER}`)]),
+      group("news", [hit("news", "n-1", "Star night", "/news/star-night")]),
+    ],
+    total: 6,
+    took_ms: 3,
+    request_id: "q",
+    semantic: "off",
+  };
+
+  it("gathers people, what to ask for, members, news and the wiki — each opening in the app", async () => {
     serve({
-      "POST /api/v1/search": {
-        groups: [
-          {
-            kind: "wiki",
-            label_key: "search.kind.wiki",
-            state: "ok",
-            next_cursor: null,
-            facets: [],
-            items: [
-              {
-                id: "w-1",
-                kind: "wiki",
-                title: "How to ask for a film",
-                url_ref: "/wiki/ask-a-film",
-                score: 1,
-                matched_by: "exact",
-                language: "en",
-                facets: {},
-                snippet: [],
-              },
-            ],
-          },
-        ],
-        total: 1,
-        took_ms: 3,
-        request_id: "q",
-        semantic: "off",
-      },
+      "/api/v1/me/permissions": { permissions: ["search.use"], roles: [] },
+      "POST /api/v1/search": ANSWER,
+      "/api/v1/media": { items: [], next_cursor: null },
     });
-    mount(<SearchView scrolled={false} />, "/app/search?q=film&kind=everywhere");
-    fireEvent.click(await screen.findByRole("button", { name: /How to ask for a film/ }));
-    expect(screen.getByTestId("where").textContent).toBe("/app/wiki/ask-a-film");
+    mount(<SearchView scrolled={false} />, "/app/search?q=star");
+    const sections = await screen.findAllByRole("region");
+    await vi.waitFor(() =>
+      expect(screen.getAllByRole("region").map((r) => r.getAttribute("aria-label"))).toEqual([
+        "People",
+        "To request",
+        "Members",
+        "News",
+        "Wiki",
+      ]),
+    );
+    expect(sections.length).toBeGreaterThan(0);
+    const people = screen.getByRole("region", { name: "People" });
+    fireEvent.click(within(people).getByRole("button", { name: /Mark Hamill/ }));
+    expect(screen.getByTestId("where").textContent).toBe("/app/person/Mark%20Hamill");
+  });
+
+  it("asks for a title in a sheet, opens one already asked, and a member's card", async () => {
+    serve({
+      "/api/v1/me/permissions": { permissions: ["search.use"], roles: [] },
+      "POST /api/v1/search": ANSWER,
+      "/api/v1/media": { items: [], next_cursor: null },
+    });
+    mount(<SearchView scrolled={false} />, "/app/search?q=star");
+    const toAsk = await screen.findByRole("region", { name: "To request" });
+    expect(within(toAsk).getByText("Requested")).toBeTruthy();
+    fireEvent.click(within(toAsk).getByRole("button", { name: /The Clone Wars/ }));
+    expect(await screen.findByRole("dialog", { name: "The Clone Wars" })).toBeTruthy();
+    fireEvent.click(within(toAsk).getByRole("button", { name: /Dune 3/ }));
+    expect(screen.getByTestId("where").textContent).toBe("/app/title/0190aaaa-0000-7000-8000-000000000009");
+  });
+
+  it("offers a book found on Hardcover to ask for, with its author", async () => {
+    serve({
+      "/api/v1/me/permissions": { permissions: ["search.use"], roles: [] },
+      "POST /api/v1/search": ANSWER,
+      "/api/v1/media": { items: [], next_cursor: null },
+    });
+    mount(<SearchView scrolled={false} />, "/app/search?q=star");
+    const toAsk = await screen.findByRole("region", { name: "To request" });
+    const book = within(toAsk).getByRole("button", { name: /Star Wars/ });
+    expect(within(book).getByText(/Aaron Allston · 2010/)).toBeTruthy();
+    expect(within(book).queryByText("Requested")).toBeNull();
+    fireEvent.click(book);
+    expect(await screen.findByRole("dialog", { name: "Star Wars" })).toBeTruthy();
+  });
+
+  it("opens a member found in the directory on their card in the app", async () => {
+    serve({
+      "/api/v1/me/permissions": { permissions: ["search.use"], roles: [] },
+      "POST /api/v1/search": ANSWER,
+      "/api/v1/media": { items: [], next_cursor: null },
+    });
+    mount(<SearchView scrolled={false} />, "/app/search?q=star");
+    const members = await screen.findByRole("region", { name: "Members" });
+    fireEvent.click(within(members).getByRole("button", { name: /Chloé/ }));
+    expect(screen.getByTestId("where").textContent).toBe(`/app/community/members/${MEMBER}`);
+  });
+
+  it("keeps to the library for a member without the portal's search", async () => {
+    serve({ "POST /api/v1/search": ANSWER, "/api/v1/media": { items: [], next_cursor: null } });
+    mount(<SearchView scrolled={false} />, "/app/search?q=star");
+    expect(await screen.findByText(/Nothing found for/)).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "People" })).toBeNull();
   });
 });
