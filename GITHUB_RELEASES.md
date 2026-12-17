@@ -55,6 +55,40 @@
 
 ---
 
+# v1.26.0
+
+## Portalab v1.26.0 — administration, search and asking for titles in the phone app
+
+The phone app can now be used to run the portal: every administration page opens inside it, and an announcement or the servers' health are one tap away. Searching covers everything, as on the portal. A film or a series not on the server yet has its own page, laid out like a library title, and can be asked for without leaving the app. On a computer, the banners, the notifications and the assistant leave more room to the page.
+
+<img src="https://raw.githubusercontent.com/sharkhunterr/portalab/v1.26.0/assets/screenshots/phone-discover-title.jpg" alt="A film not on the server yet in the phone app: its backdrop, poster, scores and age, a Request button, then its About, Cast and Videos tabs" width="260">
+<img src="https://raw.githubusercontent.com/sharkhunterr/portalab/v1.26.0/assets/screenshots/phone-search-all.jpg" alt="The phone app's search, Everything view: the library, people and titles to request in one list" width="260">
+<img src="https://raw.githubusercontent.com/sharkhunterr/portalab/v1.26.0/assets/screenshots/phone-admin.jpg" alt="The administration inside the phone app: the hubs an administrator holds, with what waits in each" width="260">
+
+### Highlights
+- **Administration in the phone app.** Administrators get a shield in the app's dock. It lists the administration hubs they hold, with a search and a count of what waits. Every page opens inside the app. Support tickets, the queue and member pages are the app's own screens, and tables become rows that fit a phone.
+- **Announcements corrected after they are out.** Whoever can broadcast can change an announcement's title, message, link, tone, end date and whether members may close it, from the app's status sheet or **Admin > Announcements**. The banner changes at once. Messages already sent stay as they were.
+- **The servers in the status sheet.** Each server that reports metrics (Glances, Unraid) shows its storage, and to the infrastructure team its processor and memory with the last hour as a small chart. Administrators choose which servers appear.
+- **Search everything from the app.** The search's **Everything** view brings the library, people, members, news, tickets and titles to request together, as on the portal. Books no longer push games out of the titles to request.
+- **Titles to request, with their own page.** A film or a series the server does not have opens a page in the app laid out like a library title's: scores and age, seasons and where each stands, About (facts, studios, budget, keywords), Cast, Videos and pictures from the connected providers, and titles like it. **Request** asks for it right there (seasons, 4K, the requests left). The upcoming titles of the charts and the feed offer **See** and **Request** too.
+- **Me, Media and Statistics in the app.** **My follow-up** gathers my requests, my feed, my reserve and my purchases, each with a count of what is under way. **My feed** manages my sources (RSS, YouTube, podcasts, Reddit, OPML import and export). The request statistics show me, my household or the whole server. **My activity** sums up what I did on the portal. Media adds **For later**, **Favourites** and **Leaving soon** rows.
+- **More room on a computer.** Banners stop at the sidebar, the notification panel is wider, a title's synopsis uses the full width and its journey reads as a timeline. The assistant opens as a window at the bottom right and leaves the page usable.
+
+### Closed issues
+
+#### New
+- `feat` Every administration page can be reached and used inside the phone app, from a new dock tab.
+- `feat` A live announcement can be corrected from the app's status sheet and the administration page.
+- `feat` The app's status sheet shows the servers' storage, processor and memory.
+- `feat` The app's search has an Everything view, with games among the titles to request.
+- `feat` The app's Me, Media and Statistics areas: my follow-up with counts, my feed, my reserve, my activity, request statistics by scope, new media rows.
+- `feat` On a computer: banners beside the sidebar, a wider notification panel, a full-width synopsis, the journey as a timeline and a docked assistant. In the app: feed sources, reserve and incident counts, Leaving soon, and a page and a request flow for titles not on the server.
+
+### Upgrading
+- `docker compose pull && docker compose up -d`. Nothing else to do.
+
+---
+
 # v1.25.0
 
 ## Portalab v1.25.0 — videos in the news, the household in the app, French answers
