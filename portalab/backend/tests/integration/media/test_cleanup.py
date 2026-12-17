@@ -75,6 +75,13 @@ async def test_leaving_and_rescue(app: FastAPI, client: httpx.AsyncClient, media
     shelf = (await client.get("/api/v1/media/discovery/leaving")).json()
     assert [(c["title"], c["at"]) for c in shelf["items"]] == [("Heat", GOES.isoformat()), ("Season 1", None)]
 
+    # the badge on the posters, wherever they show: the movie, the series through its leaving season
+    marks = {m["id"]: m for m in (await client.get("/api/v1/media/leaving")).json()["items"]}
+    assert marks == {
+        str(ids["Heat"]): {"id": str(ids["Heat"]), "at": GOES.isoformat(), "seasons": 0},
+        str(ids["Lost"]): {"id": str(ids["Lost"]), "at": None, "seasons": 1},
+    }
+
     # no rescue yet: refused, nothing excluded
     refused = await client.post(f"/api/v1/media/{ids['Heat']}/leaving/keep")
     assert refused.status_code == 409 and refused.json()["code"] == "media.no_rescue" and tool.kept == []
@@ -84,6 +91,8 @@ async def test_leaving_and_rescue(app: FastAPI, client: httpx.AsyncClient, media
     assert await media.module.cleanup.grant(people["zoe"], 2, "marketplace:p1") == 2
     saved = (await client.post(f"/api/v1/media/{ids['Lost']}/leaving/keep")).json()
     assert tool.kept == ["se1"] and saved["leaving"] == [] and saved["credits"] == 1
+    after = (await client.get("/api/v1/media/leaving")).json()["items"]
+    assert [m["id"] for m in after] == [str(ids["Heat"])]  # saved: its posters lose the badge
     assert saved["saved"]["me"] is True
     # saved for everyone: another member sees it saved, not by them; the season is saved too
     await login(client, "max")

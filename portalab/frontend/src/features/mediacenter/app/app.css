@@ -1858,59 +1858,114 @@
 }
 
 /* issue 620: « where does this title stand » — one step under the other along a line */
-.mc-journey {
+/* a folding row (the journey, « leaving soon »): one header row, a pill while folded, a card once open —
+   what it holds unfolds under it */
+.mc-fold {
+  --mc-fold-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   display: grid;
-  gap: 0.85rem;
-  padding: 1rem 1rem 1.1rem;
-  border-radius: calc(var(--mc-radius) * 1.2);
-  background: var(--mc-glass);
-  box-shadow: inset 0 0 0 1px var(--mc-line);
+  padding: 0.3rem 0.4rem 0.3rem 0.3rem;
+  /* half the row's height: a pill folded; radii animate where 999px would jump */
+  border-radius: 1.35rem;
+  transition: border-radius 260ms var(--mc-fold-ease);
 }
-.mc-journey[data-compact] {
+.mc-fold[data-open="true"] {
+  border-radius: calc(var(--mc-radius) * 1.2);
+}
+.mc-fold__head {
+  display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.6rem;
-  padding: 0.3rem 0.4rem 0.3rem 0.3rem;
-  border-radius: 999px;
 }
-.mc-journey[data-compact] p {
+.mc-fold__head > :is(h2, p) {
   margin: 0;
   overflow: hidden;
   font-size: 0.88rem;
+  font-weight: var(--font-weight-regular);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.mc-journey__since {
-  color: var(--mc-muted);
-}
-.mc-journey[data-compact] .mc-journey__dot {
-  inline-size: 2.1rem;
-  block-size: 2.1rem;
-}
-/* « voir le parcours »: a small pill, like a tab of the control right under it */
-.mc-journey[data-compact] .mc-link {
+/* « Parcours », « Sauver »: a small pill whose chevron turns as the row unfolds */
+.mc-fold__toggle {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
   padding: 0.45rem 0.7rem 0.45rem 0.85rem;
+  border: 0;
   border-radius: 999px;
   background: color-mix(in oklab, white 10%, transparent);
   color: var(--mc-ink);
+  font: inherit;
   font-size: 0.85rem;
   white-space: nowrap;
+  cursor: pointer;
 }
-.mc-journey__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.6rem;
+.mc-fold__toggle:hover {
+  background: color-mix(in oklab, white 16%, transparent);
 }
-.mc-journey__head h2 {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  margin: 0;
-  font-size: 1.05rem;
+.mc-fold__toggle:active {
+  transform: scale(0.97);
+}
+.mc-fold__toggle > svg:last-child {
+  transition: rotate 260ms var(--mc-fold-ease);
+}
+.mc-fold__toggle[aria-expanded="true"] > svg:last-child {
+  rotate: 180deg;
+}
+/* a row of 0fr → 1fr: the height follows the content without being measured */
+.mc-fold__body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 260ms var(--mc-fold-ease);
+}
+.mc-fold[data-open="true"] .mc-fold__body {
+  grid-template-rows: 1fr;
+}
+.mc-fold__inner {
+  display: grid;
+  gap: 0.85rem;
+  min-block-size: 0;
+  overflow: hidden;
+  /* what unfolds lines up under the header's dot */
+  padding-inline: 0.1rem 0.4rem;
+}
+.mc-fold__inner > :first-child {
+  margin-block-start: 0.85rem;
+}
+.mc-fold__inner > :last-child {
+  margin-block-end: 0.55rem;
+}
+.mc-fold__item {
+  opacity: 0;
+  translate: 0 -0.3rem;
+  transition:
+    opacity 180ms ease-out,
+    translate 220ms var(--mc-fold-ease);
+}
+.mc-fold[data-open="true"] .mc-fold__item {
+  opacity: 1;
+  translate: none;
+  transition-delay: calc(60ms + var(--i, 0) * 35ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mc-fold,
+  .mc-fold__body,
+  .mc-fold__item,
+  .mc-fold__toggle > svg:last-child {
+    transition: none;
+  }
+}
+/* « Où en est ce titre » */
+.mc-journey {
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+}
+.mc-fold__head .mc-journey__dot {
+  inline-size: 2.1rem;
+  block-size: 2.1rem;
+}
+.mc-journey__since {
+  color: var(--mc-muted);
 }
 .mc-journey__steps {
   display: grid;
@@ -1978,7 +2033,7 @@
   padding-block-start: 0.3rem;
 }
 .mc-journey__text strong {
-  font-size: 0.92rem;
+  font-size: 0.88rem;
 }
 .mc-journey__step[data-status="upcoming"] .mc-journey__text strong {
   color: var(--mc-muted);
@@ -1986,7 +2041,7 @@
 }
 .mc-journey__text small {
   color: var(--mc-muted);
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   line-height: 1.35;
 }
 .mc-journey__step[aria-current="step"] .mc-journey__text small {
@@ -2198,4 +2253,86 @@ body:has(.mc) .ai-modal {
 }
 .mc-ask__sent svg {
   color: var(--mc-like);
+}
+
+/* --- issue 110: a title the library's cleanup will delete — on its poster, and on its page (as the portal's) */
+.mc-leaving {
+  min-block-size: 2.7rem;
+  background: color-mix(in oklab, var(--state-error-fg) 9%, var(--mc-glass));
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--state-error-fg) 35%, var(--mc-line));
+}
+.mc-leaving[data-state="saved"] {
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+}
+.mc-leaving[data-state="saved"] .mc-fold__head {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.mc-leaving__when {
+  color: var(--mc-muted);
+}
+.mc-leaving__dot {
+  display: grid;
+  place-items: center;
+  inline-size: 2.1rem;
+  block-size: 2.1rem;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--state-error-fg) 22%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--state-error-fg) 60%, transparent);
+  color: var(--state-error-fg);
+}
+.mc-leaving[data-state="saved"] .mc-leaving__dot {
+  background: var(--mc-like);
+  box-shadow: none;
+  color: var(--mc-stage);
+}
+.mc-leaving .mc-fold__toggle {
+  font-weight: var(--font-weight-semibold);
+}
+/* what unfolds: the why under the dot's line, the rules, the rescues left, then what to do */
+.mc-leaving .mc-fold__inner {
+  gap: 0.65rem;
+  padding-inline-start: 0.5rem;
+}
+p.mc-leaving__message {
+  margin: 0;
+  color: var(--mc-ink);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+.mc-leaving__rules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mc-leaving__rules li {
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+  color: var(--mc-muted);
+  font-size: 0.78rem;
+}
+p.mc-leaving__credits {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  color: var(--mc-muted);
+  font-size: 0.8rem;
+}
+.mc-leaving__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+/* compact, as the row they unfold from */
+.mc-leaving__actions .mc-button {
+  flex: 1 1 auto;
+  justify-content: center;
+  padding: 0.6rem 1rem;
+  font-size: 0.85rem;
 }

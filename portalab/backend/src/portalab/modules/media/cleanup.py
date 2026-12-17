@@ -280,6 +280,40 @@ class CleanupService:
             if entry.object_id in objects
         ]
 
+    async def marks(self, hidden: frozenset[UUID] = frozenset()) -> list[dict[str, Any]]:
+        """The badge on the posters: every title the cleanup will touch, with the day it goes first — a
+        season counts for its series (``seasons``: how many go, ``0`` when the whole title does). Issue 474:
+        past those a profile's age rating hides."""
+        entries = await self.leaving()
+        if not entries:
+            return []
+        async with self.database.session() as session:
+            rows = await session.execute(
+                select(MediaObject.id, MediaObject.parent_id).where(
+                    MediaObject.id.in_({e.object_id for e in entries if e.item.kind == "season"}),
+                    MediaObject.parent_id.is_not(None),
+                )
+            )
+            parents: dict[UUID, UUID | None] = {child: parent for child, parent in rows}
+        marks: dict[UUID, dict[str, Any]] = {}
+        for entry in entries:
+            season = entry.item.kind == "season"
+            target = parents.get(entry.object_id) if season else entry.object_id
+            if target is None or target in hidden:
+                continue
+            mark = marks.setdefault(target, {"id": str(target), "at": None, "seasons": 0, "whole": False})
+            if season:
+                mark["seasons"] += 1
+            else:
+                mark["whole"] = True
+            at = entry.item.delete_at
+            if at and (mark["at"] is None or at < mark["at"]):
+                mark["at"] = at
+        return [
+            {"id": m["id"], "at": _iso(m["at"]), "seasons": 0 if m["whole"] else m["seasons"]}
+            for m in marks.values()
+        ]
+
 
 def _key(entry: Leaving) -> tuple[int, datetime]:
     at = entry.item.delete_at

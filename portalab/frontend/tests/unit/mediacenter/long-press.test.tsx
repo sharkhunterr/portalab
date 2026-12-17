@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { MediaCard } from "../../../src/features/media/api";
@@ -12,7 +13,13 @@ afterEach(() => vi.useRealTimers());
 function show() {
   const onOpen = vi.fn();
   const onPeek = vi.fn();
-  render(<CardView card={CARD} variant="app" onFocus={() => {}} onOpen={onOpen} onPeek={onPeek} />);
+  // the poster asks which titles are leaving (#57): a query client, nothing answering
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, enabled: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <CardView card={CARD} variant="app" onFocus={() => {}} onOpen={onOpen} onPeek={onPeek} />
+    </QueryClientProvider>,
+  );
   return { card: screen.getByRole("button", { name: /Alien/ }), onOpen, onPeek };
 }
 

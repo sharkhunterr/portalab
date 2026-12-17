@@ -11485,6 +11485,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/media/leaving": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Leaving Marks
+         * @description #57: every title the library's cleanup will delete (or some of its seasons), with the day it goes —
+         *     the badge on the posters wherever they show; empty when no cleanup tool is set up.
+         */
+        get: operations["leaving_marks_api_v1_media_leaving_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/media/library-access": {
         parameters: {
             query?: never;
@@ -47424,6 +47445,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MediaKinds"];
+                };
+            };
+        };
+    };
+    leaving_marks_api_v1_media_leaving_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };

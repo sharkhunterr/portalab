@@ -14,6 +14,7 @@ import { useFormat } from "../../i18n/format/useFormat";
 import { useT } from "../../i18n/hooks/useT";
 import { imageUrl, type MediaCard, type ShelfName, useCatalogPage, useSection, useShelf } from "../media/api";
 import { type Metadata, metadataImage, normalize } from "../media/detail/Enrichment";
+import { useLeavingFlag } from "../media/detail/Leaving";
 import { coverOf, openBook, toggle, useListen, useListenValue } from "../media/listen/store";
 import { useInterests } from "../onboarding/interests";
 import { useSpatialNav } from "./spatial";
@@ -199,13 +200,8 @@ function RowBody({
             onOpen={onOpen}
             onPeek={onPeek}
             percent={progress?.[card.id]?.percent}
-            sub={
-              row.key === "continue" && progress
-                ? line(card, progress[card.id])
-                : row.shelf === "leaving"
-                  ? goes(card)
-                  : undefined
-            }
+            sub={row.key === "continue" && progress ? line(card, progress[card.id]) : undefined}
+            flag={row.shelf === "leaving" ? { icon: "trash", label: goes(card), tone: "danger" } : undefined}
           />
         ),
       )}
@@ -274,6 +270,7 @@ export function CardView({
   percent,
   sub: told,
   place,
+  flag,
 }: {
   card: MediaCard;
   variant: Variant;
@@ -286,11 +283,16 @@ export function CardView({
   sub?: string | undefined;
   /** issue 624: its number in its series or saga — the figure on the poster, the words said for it */
   place?: { figure: string; label: string } | undefined;
+  /** issue 110: a word on its poster's top (« leaving in 3 days »), as the portal's leaving shelf */
+  flag?: { icon: string; label: string; tone?: string } | undefined;
 }) {
   const t = useT();
   const format = useFormat();
   const press = useLongPress(onPeek ? (el) => onPeek(card, el) : undefined);
   const tenth = (value: number) => format.number(Math.round(value * 10) / 10);
+  // #57: a title leaving the library says so on its poster, wherever it shows
+  const leaving = useLeavingFlag()(card.id);
+  const badge = flag ?? (leaving ? { icon: "trash", label: leaving, tone: "danger" } : undefined);
   const src = imageUrl(card.image_id);
   const sub = told ?? card.episode ?? (card.year ? String(card.year) : t(`media:kind.${card.kind}`));
   return (
@@ -324,6 +326,12 @@ export function CardView({
           <span className="mc-card__place">
             <span aria-hidden="true">{place.figure}</span>
             <span className="visually-hidden">{place.label}</span>
+          </span>
+        ) : null}
+        {badge ? (
+          <span className="mc-card__flag" data-tone={badge.tone}>
+            <Icon name={badge.icon} size={11} />
+            <span>{badge.label}</span>
           </span>
         ) : null}
         {/* issue 620: its provider's rating (out of 10), a small badge on the poster */}

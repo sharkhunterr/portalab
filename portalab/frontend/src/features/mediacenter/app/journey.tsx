@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
 import { useLocation } from "react-router";
 import { Icon } from "../../../design-system/components/Icon";
 import { useFormat } from "../../../i18n/format/useFormat";
@@ -33,90 +33,105 @@ export function TitleJourney({ id, title }: { id: string; title: string }) {
     s.key === "downloading" || s.key === "imported" ? (s.items ?? []) : [],
   );
   const settled = data.available && !active && transfers.length === 0;
-  if (settled && !open) {
-    const arrived =
-      data.steps.find((s) => s.key === "available")?.at ?? data.steps.find((s) => s.key === "imported")?.at;
-    return (
-      <section className="mc-journey" data-compact="true" aria-label={t("media:journey.title")}>
-        <span className="mc-journey__dot" data-status="done" aria-hidden="true">
-          <Icon name="check" size={14} />
-        </span>
-        <p>
-          <strong>{t("media:journey.compact.here")}</strong>
-          {arrived ? <span className="mc-journey__since"> · {format.date(arrived, "medium")}</span> : null}
-        </p>
-        <button type="button" className="mc-link" aria-expanded={false} onClick={() => setOpen(true)}>
-          {t("media:journey.compact.more")}
-          <Icon name="chevron-down" size={14} />
-        </button>
-      </section>
-    );
-  }
+  const arrived = settled
+    ? (data.steps.find((s) => s.key === "available")?.at ?? data.steps.find((s) => s.key === "imported")?.at)
+    : null;
+  // one header row, folded or not: a settled title opens its steps under it, the others always show them
+  const expanded = !settled || open;
   return (
-    <section className="mc-journey" id="mc-journey" aria-labelledby="mc-journey-title">
-      <header className="mc-journey__head">
+    <section
+      className="mc-journey mc-fold"
+      id="mc-journey"
+      data-open={expanded}
+      aria-label={t("media:journey.title")}
+    >
+      <header className="mc-fold__head">
+        <span className="mc-journey__dot" data-status={settled ? "done" : undefined} aria-hidden="true">
+          <Icon name={settled ? "check" : "activity"} size={14} />
+        </span>
         <h2 id="mc-journey-title">
-          <Icon name="activity" size={18} /> {t("media:journey.title")}
+          {settled ? (
+            <>
+              <strong>{t("media:journey.compact.here")}</strong>
+              {arrived ? (
+                <span className="mc-journey__since"> · {format.date(arrived, "medium")}</span>
+              ) : null}
+            </>
+          ) : (
+            <strong>{t("media:journey.title")}</strong>
+          )}
         </h2>
         {settled ? (
-          <button type="button" className="mc-link" aria-expanded={true} onClick={() => setOpen(false)}>
-            {t("media:journey.compact.hide")}
+          <button
+            type="button"
+            className="mc-fold__toggle"
+            aria-expanded={open}
+            aria-controls="mc-journey-body"
+            onClick={() => setOpen((was) => !was)}
+          >
+            {t("media:journey.compact.more")}
+            <Icon name="chevron-down" size={14} />
           </button>
         ) : null}
       </header>
-      <ol className="mc-journey__steps">
-        {data.steps.map((step) => (
-          <li
-            key={step.key}
-            className="mc-journey__step"
-            data-status={step.status}
-            aria-current={step === active ? "step" : undefined}
-          >
-            <span className="mc-journey__dot" data-status={step.status} aria-hidden="true">
-              <Icon name={dotIcon(step)} size={14} />
-            </span>
-            <span className="mc-journey__text">
-              <strong>{t(`media:journey.step.${step.key}`)}</strong>
-              <span className="mc-sr">{t(`media:journey.status.${step.status}`)}</span>
-              {step.status !== "upcoming" ? (
-                <small>
-                  <StepText step={step} />
-                </small>
-              ) : null}
-            </span>
-          </li>
-        ))}
-      </ol>
-      {transfers.length ? (
-        <ul className="mc-journey__transfers" aria-label={t("media:journey.transfers")}>
-          {transfers.map((item) => {
-            const percent = Math.round((item.torrent?.progress ?? item.progress) * 100);
-            const label =
-              item.season !== null && item.episode !== null
-                ? `S${String(item.season).padStart(2, "0")}E${String(item.episode).padStart(2, "0")}`
-                : item.title;
-            return (
-              <li key={`${item.title}-${item.season ?? ""}-${item.episode ?? ""}-${item.release ?? ""}`}>
-                <span>
-                  <strong>{label}</strong>
-                  <small>{percent} %</small>
+      <div className="mc-fold__body" id="mc-journey-body" inert={!expanded || undefined}>
+        <div className="mc-fold__inner">
+          <ol className="mc-journey__steps">
+            {data.steps.map((step, index) => (
+              <li
+                key={step.key}
+                className="mc-journey__step mc-fold__item"
+                data-status={step.status}
+                aria-current={step === active ? "step" : undefined}
+                style={{ "--i": index } as CSSProperties}
+              >
+                <span className="mc-journey__dot" data-status={step.status} aria-hidden="true">
+                  <Icon name={dotIcon(step)} size={14} />
                 </span>
-                <Progress percent={percent} label={label} />
+                <span className="mc-journey__text">
+                  <strong>{t(`media:journey.step.${step.key}`)}</strong>
+                  <span className="mc-sr">{t(`media:journey.status.${step.status}`)}</span>
+                  {step.status !== "upcoming" ? (
+                    <small>
+                      <StepText step={step} />
+                    </small>
+                  ) : null}
+                </span>
               </li>
-            );
-          })}
-        </ul>
-      ) : null}
-      {!settled && ask ? (
-        <button
-          type="button"
-          className="mc-journey__ask"
-          onClick={() => ask(t("media:journey.ask", { title }))}
-        >
-          <Icon name="sparkles" size={18} />
-          {t("media:journey.askButton")}
-        </button>
-      ) : null}
+            ))}
+          </ol>
+          {transfers.length ? (
+            <ul className="mc-journey__transfers" aria-label={t("media:journey.transfers")}>
+              {transfers.map((item) => {
+                const percent = Math.round((item.torrent?.progress ?? item.progress) * 100);
+                const label =
+                  item.season !== null && item.episode !== null
+                    ? `S${String(item.season).padStart(2, "0")}E${String(item.episode).padStart(2, "0")}`
+                    : item.title;
+                return (
+                  <li key={`${item.title}-${item.season ?? ""}-${item.episode ?? ""}-${item.release ?? ""}`}>
+                    <span>
+                      <strong>{label}</strong>
+                      <small>{percent} %</small>
+                    </span>
+                    <Progress percent={percent} label={label} />
+                  </li>
+                );
+              })}
+            </ul>
+          ) : null}
+          {!settled && ask ? (
+            <button
+              type="button"
+              className="mc-journey__ask"
+              onClick={() => ask(t("media:journey.ask", { title }))}
+            >
+              <Icon name="sparkles" size={18} />
+              {t("media:journey.askButton")}
+            </button>
+          ) : null}
+        </div>
+      </div>
     </section>
   );
 }

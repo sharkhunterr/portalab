@@ -76,9 +76,18 @@ describe("a title's journey in the app", () => {
     };
     show(<TitleJourney id="m-1" title="Dune" />, here);
     const more = await screen.findByRole("button", { name: /Journey/i });
-    expect(document.querySelector(".mc-journey__steps")).toBeNull();
+    // the same header row folded or not: « Available », the toggle unfolding the steps under it
+    expect(screen.getByRole("heading", { name: /Available/ })).toBeTruthy();
+    const body = document.getElementById("mc-journey-body");
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+    expect(body?.hasAttribute("inert")).toBe(true);
     fireEvent.click(more);
+    expect(more.getAttribute("aria-expanded")).toBe("true");
+    expect(body?.hasAttribute("inert")).toBe(false);
     expect(document.querySelectorAll(".mc-journey__step")).toHaveLength(5);
+    expect(screen.getByRole("heading", { name: /Available/ })).toBeTruthy();
+    fireEvent.click(more);
+    expect(body?.hasAttribute("inert")).toBe(true);
   });
 });
 

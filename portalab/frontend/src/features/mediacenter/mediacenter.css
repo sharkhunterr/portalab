@@ -1445,3 +1445,36 @@
   gap: 1rem;
   padding: 3rem 1rem;
 }
+
+/* issue 110: a word on a poster's top — « leaving in 3 days » on the leaving shelf, as the portal's */
+.mc-card__flag {
+  position: absolute;
+  inset-block-start: 0.4rem;
+  inset-inline-start: 0.4rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  max-inline-size: calc(100% - 0.8rem);
+  padding: 0.18rem 0.5rem 0.18rem 0.38rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--mc-stage) 78%, transparent);
+  backdrop-filter: blur(8px);
+  color: var(--mc-ink);
+  font-size: 0.68rem;
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+}
+/* beside its number in a saga, not over it */
+.mc-card__place ~ .mc-card__flag {
+  inset-inline-start: 2.3rem;
+  max-inline-size: calc(100% - 2.7rem);
+}
+.mc-card__flag > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mc-card__flag[data-tone="danger"] {
+  background: color-mix(in oklab, var(--state-error-fg) 78%, var(--mc-stage));
+  color: var(--mc-stage);
+}

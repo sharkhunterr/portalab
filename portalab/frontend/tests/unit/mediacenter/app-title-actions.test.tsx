@@ -196,4 +196,65 @@ describe("a title's page", () => {
     expect(within(row).getByRole("button", { name: "Dirk Maggs" })).toBeTruthy();
     expect(within(row).getByRole("button", { name: "James A. Moore" })).toBeTruthy();
   });
+
+  it("says when the library's cleanup deletes it, by which rule, and offers to buy a rescue", async () => {
+    fake.handler = (request) => {
+      const url = new URL(request.url);
+      if (url.pathname === "/api/v1/media/m-3")
+        return json(200, {
+          id: "m-3",
+          kind: "movie",
+          title: "Borderlands",
+          year: 2024,
+          available: true,
+          fields: {},
+          sources: [],
+          parent_id: null,
+        });
+      if (url.pathname === "/api/v1/media/m-3/leaving")
+        return json(200, {
+          configured: true,
+          leaving: [
+            {
+              kind: "movie",
+              title: "Borderlands",
+              collection: "Unwatched requests",
+              added_at: "2026-12-01T00:00:00Z",
+              delete_at: null,
+              size: null,
+            },
+          ],
+          delete_at: null,
+          saved: null,
+          credits: 0,
+        });
+      if (url.pathname.endsWith("/collection")) return json(200, null);
+      return json(200, url.pathname.endsWith("/list") ? { items: [] } : []);
+    };
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter initialEntries={["/app/title/m-3"]}>
+          <Routes>
+            <Route path="/app/title/:id" element={<TitlePage scrolled={false} />} />
+            <Route path="/app/shop" element={<p>the shop</p>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    // the journey's folding row: « Save » unfolds, under it, why and how
+    const notice = await screen.findByRole("region", { name: "Leaving soon" });
+    expect(within(notice).getByText("Leaving soon")).toBeTruthy();
+    const toggle = within(notice).getByRole("button", { name: "Save" });
+    const body = document.getElementById("mc-leaving-body");
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(body?.hasAttribute("inert")).toBe(true);
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(body?.hasAttribute("inert")).toBe(false);
+    expect(within(notice).getByText(/Unwatched requests/)).toBeTruthy();
+    expect(within(notice).getByText("No rescue")).toBeTruthy();
+    fireEvent.click(within(notice).getByRole("button", { name: "Buy a rescue" }));
+    expect(await screen.findByText("the shop")).toBeTruthy();
+  });
 });

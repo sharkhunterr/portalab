@@ -29,6 +29,7 @@ import { CardView, Facts, Track, usePrimary } from "../shared";
 import { TitleBackdrop } from "./backdrop";
 import { TitleJourney } from "./journey";
 import { useAgo } from "./kit";
+import { TitleLeaving } from "./leaving";
 import { appPersonPath, PersonFace } from "./person";
 import { ReportSheet } from "./ReportSheet";
 import { TitleReports } from "./reports";
@@ -215,6 +216,7 @@ export function TitlePage({ scrolled }: { scrolled: boolean }) {
           }
         />
         <Actions id={id} title={d.title} onReport={() => setReport(true)} />
+        <TitleLeaving id={id} title={d.title} />
         <TitleJourney id={id} title={d.title} />
       </section>
 

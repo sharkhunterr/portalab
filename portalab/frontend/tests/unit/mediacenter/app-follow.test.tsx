@@ -333,7 +333,13 @@ describe("leaving the library", () => {
     );
     const row = await screen.findByRole("region", { name: "Leaving soon" });
     expect(within(row).getByText("Borderlands")).toBeTruthy();
-    expect(within(row).getByText(/deleted in 3 days/)).toBeTruthy();
+    // as on the portal's shelf: on its poster, its year under its title
+    expect(
+      within(row)
+        .getByText(/deleted in 3 days/)
+        .closest(".mc-card__flag"),
+    ).toBeTruthy();
+    expect(within(row).getByText("2024")).toBeTruthy();
     expect(asked.some((u) => u.pathname === "/api/v1/media/discovery/leaving")).toBe(true);
   });
 });

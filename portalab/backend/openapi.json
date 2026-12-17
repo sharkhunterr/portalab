@@ -63261,6 +63261,30 @@
         ]
       }
     },
+    "/api/v1/media/leaving": {
+      "get": {
+        "description": "#57: every title the library's cleanup will delete (or some of its seasons), with the day it goes \u2014\nthe badge on the posters wherever they show; empty when no cleanup tool is set up.",
+        "operationId": "leaving_marks_api_v1_media_leaving_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Leaving Marks Api V1 Media Leaving Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Leaving Marks",
+        "tags": [
+          "media"
+        ]
+      }
+    },
     "/api/v1/media/library-access": {
       "get": {
         "description": "Whether the member reads and listens as themselves in each library that offers a sign-in.",

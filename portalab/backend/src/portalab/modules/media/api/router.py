@@ -1215,6 +1215,15 @@ async def _provider_posters(module: MediaModule, data: dict[str, Any]) -> None:
     await asyncio.gather(*pending[:30])
 
 
+@router.get("/media/leaving")
+async def leaving_marks(principal: Reader, module: Module) -> dict[str, Any]:
+    """#57: every title the library's cleanup will delete (or some of its seasons), with the day it goes —
+    the badge on the posters wherever they show; empty when no cleanup tool is set up."""
+    if not module.cleanup.configured():
+        return {"items": []}
+    return {"items": await module.cleanup.marks(await module.gate.hidden(principal))}
+
+
 @router.get("/media/upcoming")
 async def upcoming(
     _: Reader, module: Module, days: Annotated[int, Query(ge=1, le=120)] = 30

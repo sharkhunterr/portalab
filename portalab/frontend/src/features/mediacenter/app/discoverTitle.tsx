@@ -4,6 +4,7 @@ import { Icon } from "../../../design-system/components/Icon";
 import { useT } from "../../../i18n/hooks/useT";
 import { metadataImage, normalize } from "../../media/detail/Enrichment";
 import { useDiscoverExtras } from "../../media/detail/Extras";
+import { useLeavingFlag } from "../../media/detail/Leaving";
 import {
   type Requestable,
   type RequestableDetails,
@@ -196,6 +197,7 @@ function Seasons({ data }: { data: RequestableDetails }) {
 function Related({ kind, tmdb }: { kind: string; tmdb: string }) {
   const t = useT();
   const navigate = useNavigate();
+  const leaving = useLeavingFlag();
   const items = (useDiscoverRelated(kind, tmdb).data ?? []).filter((item) => !item.locked).slice(0, 14);
   if (!items.length) return null;
   const open = (item: Requestable) =>
@@ -207,6 +209,7 @@ function Related({ kind, tmdb }: { kind: string; tmdb: string }) {
       {items.map((item) => {
         const poster = metadataImage(item.poster, "w342");
         const toAsk = !item.object_id && !item.request && item.status === "unknown";
+        const goes = leaving(item.object_id);
         return (
           <button
             key={`${item.kind}-${item.tmdb_id}`}
@@ -223,6 +226,12 @@ function Related({ kind, tmdb }: { kind: string; tmdb: string }) {
                   <Icon name={item.kind === "movie" ? "film" : "tv"} size={32} />
                 </span>
               )}
+              {goes ? (
+                <span className="mc-card__flag" data-tone="danger">
+                  <Icon name="trash" size={11} />
+                  <span>{goes}</span>
+                </span>
+              ) : null}
               {toAsk ? (
                 <span className="mc-card__ask">
                   <Icon name="plus" size={12} />
