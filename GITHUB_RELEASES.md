@@ -55,6 +55,27 @@
 
 ---
 
+# v1.26.1
+
+## Portalab v1.26.1 — titles leaving soon, shown everywhere in the phone app
+
+A title the server is about to delete now says so wherever the phone app shows it, and its page explains why and how to save it. The title page's journey and the new deletion notice fold and unfold the same way, with a short animation.
+
+### Highlights
+- **A « leaving soon » badge on every poster.** Library, search, rows, sagas, « You'll like too » and the TV view: a poster whose title is on the deletion list carries a badge with when it goes. A series with only some seasons leaving is marked too. Saving a title removes its badge at once.
+- **Why a title is leaving, on its page.** Under the actions, a red notice says when the title goes (or which seasons). **Save** unfolds the rules that picked it, the rescues left, and **Save this title**, or **Buy a rescue** when none is left. **Ask the assistant** is next to it. A saved title shows a single line.
+- **One folding pattern.** The journey of an available title and the deletion notice share the same header, text sizes and a short unfolding animation (off when the device asks for reduced motion).
+
+### Closed issues
+
+#### New
+- `feat` The phone app shows a « leaving soon » badge on the poster of every title the server is about to delete, and a notice on its page with its rules and a way to save it.
+
+### Upgrading
+- `docker compose pull && docker compose up -d`. Nothing else to do.
+
+---
+
 # v1.26.0
 
 ## Portalab v1.26.0 — administration, search and asking for titles in the phone app
