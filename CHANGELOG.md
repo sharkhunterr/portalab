@@ -3,6 +3,13 @@
 All notable changes to Portalab. The release pages (GitLab, GitHub) show the curated notes of
 [GITHUB_RELEASES.md](GITHUB_RELEASES.md); this file is generated from the commits by `npm run release`.
 
+### [1.26.1](https://github.com/sharkhunterr/portalab/compare/v1.26.0...v1.26.1) (2026-12-17)
+
+
+### Features
+
+* **app:** a leaving-soon badge on every poster, and a folding notice on the title page ([b8be397](https://github.com/sharkhunterr/portalab/commit/b8be397e4468b743abb0779228f0139df68760f6))
+
 ## [1.26.0](https://github.com/sharkhunterr/portalab/compare/v1.25.0...v1.26.0) (2026-12-17)
 
 
