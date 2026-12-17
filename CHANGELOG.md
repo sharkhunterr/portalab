@@ -3,6 +3,13 @@
 All notable changes to Portalab. The release pages (GitLab, GitHub) show the curated notes of
 [GITHUB_RELEASES.md](GITHUB_RELEASES.md); this file is generated from the commits by `npm run release`.
 
+## [1.26.0](https://github.com/sharkhunterr/portalab/compare/v1.25.0...v1.26.0) (2026-12-17)
+
+
+### Features
+
+* **app:** administration, search, title pages and requests in the phone app ([eeaf2e8](https://github.com/sharkhunterr/portalab/commit/eeaf2e8fe5db756489b718f24eecfd9f406dc69f))
+
 ## [1.25.0](https://github.com/sharkhunterr/portalab/compare/v1.24.0...v1.25.0) (2026-12-16)
 
 
