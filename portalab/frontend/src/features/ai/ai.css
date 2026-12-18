@@ -377,6 +377,7 @@
   min-inline-size: 0;
   min-block-size: 2.25rem;
   max-block-size: 10rem;
+  field-sizing: content; /* as tall as its words, without measuring on each key */
   padding: var(--space-2) var(--space-2);
   border: 0;
   background: transparent;

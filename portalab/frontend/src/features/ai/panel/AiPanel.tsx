@@ -1,6 +1,6 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Icon } from "../../../design-system/components/Icon";
 import { ThinkingSteps } from "../../../design-system/components/Thinking";
@@ -58,7 +58,6 @@ export function AiPanel({
   const where = useMemo(() => (open ? pageLabel(context?.route) : undefined), [open, context?.route]);
   const chat = useAiChat(page);
   const conversations = useConversations(open && available);
-  const [draft, setDraft] = useState("");
   const client = useQueryClient();
   // issue 171: the allowance shown is refreshed once an answer is done
   // biome-ignore lint/correctness/useExhaustiveDependencies: on each answer's end only
@@ -87,14 +86,10 @@ export function AiPanel({
   }, [chat.messages.length, last?.content, last?.streaming]);
 
   const ask = (text: string) => {
-    if (!text.trim() || chat.busy) return;
-    setDraft("");
+    if (!text.trim() || chat.busy) return false;
     setHistory(false);
     void chat.send(text);
-  };
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    ask(draft);
+    return true;
   };
   const fresh = () => {
     chat.reset();
@@ -329,58 +324,95 @@ export function AiPanel({
                 ) : null}
               </div>
 
-              <form className="ai-composer" onSubmit={submit}>
-                <label className="visually-hidden" htmlFor="ai-input">
-                  {t("ai:panel.placeholder")}
-                </label>
-                <textarea
-                  id="ai-input"
-                  ref={input}
-                  value={draft}
-                  maxLength={4000}
-                  rows={1}
-                  placeholder={t("ai:panel.placeholder")}
-                  onChange={(event) => {
-                    setDraft(event.target.value);
-                    const node = event.currentTarget;
-                    node.style.blockSize = "auto";
-                    node.style.blockSize = `${Math.min(node.scrollHeight, 160)}px`;
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter" && !event.shiftKey) {
-                      event.preventDefault();
-                      event.currentTarget.form?.requestSubmit();
-                    }
-                  }}
-                />
-                {chat.busy ? (
-                  <button
-                    type="button"
-                    className="ai-send"
-                    data-stop=""
-                    aria-label={t("ai:panel.stop")}
-                    title={t("ai:panel.stop")}
-                    onClick={chat.stop}
-                  >
-                    <Icon name="close" size={18} />
-                  </button>
-                ) : (
-                  <button
-                    type="submit"
-                    className="ai-send"
-                    disabled={!draft.trim()}
-                    aria-label={t("ai:panel.send")}
-                    title={t("ai:panel.send")}
-                  >
-                    <Icon name="send" size={18} />
-                  </button>
-                )}
-              </form>
+              <Composer input={input} busy={chat.busy} onAsk={ask} onStop={chat.stop} />
             </div>
           )}
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
+  );
+}
+
+/** The browser grows the box with its words by itself (`field-sizing`); elsewhere it is measured. */
+const SIZED_BY_CSS = typeof CSS !== "undefined" && Boolean(CSS.supports?.("field-sizing", "content"));
+
+/** The box as tall as its words, up to 10 lines: measured anew only when words go (it may shrink). */
+function fitHeight(node: HTMLTextAreaElement, event: Event) {
+  const removed = "inputType" in event && String(event.inputType).startsWith("delete");
+  if (removed) node.style.blockSize = "auto";
+  else if (node.scrollHeight <= node.clientHeight) return;
+  node.style.blockSize = `${Math.min(node.scrollHeight, 160)}px`;
+}
+
+/**
+ * Where the member writes. Its words are its own state: a key pressed redraws this form only, never the
+ * conversation above it (a long one, laid out, made each key late).
+ */
+function Composer({
+  input,
+  busy,
+  onAsk,
+  onStop,
+}: {
+  input: RefObject<HTMLTextAreaElement | null>;
+  busy: boolean;
+  onAsk: (text: string) => boolean;
+  onStop: () => void;
+}) {
+  const t = useT();
+  const [draft, setDraft] = useState("");
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (!onAsk(draft)) return;
+    setDraft("");
+    if (input.current) input.current.style.blockSize = "";
+  };
+  return (
+    <form className="ai-composer" onSubmit={submit}>
+      <label className="visually-hidden" htmlFor="ai-input">
+        {t("ai:panel.placeholder")}
+      </label>
+      <textarea
+        id="ai-input"
+        ref={input}
+        value={draft}
+        maxLength={4000}
+        rows={1}
+        placeholder={t("ai:panel.placeholder")}
+        onChange={(event) => {
+          setDraft(event.target.value);
+          if (!SIZED_BY_CSS) fitHeight(event.currentTarget, event.nativeEvent);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && !event.shiftKey) {
+            event.preventDefault();
+            event.currentTarget.form?.requestSubmit();
+          }
+        }}
+      />
+      {busy ? (
+        <button
+          type="button"
+          className="ai-send"
+          data-stop=""
+          aria-label={t("ai:panel.stop")}
+          title={t("ai:panel.stop")}
+          onClick={onStop}
+        >
+          <Icon name="close" size={18} />
+        </button>
+      ) : (
+        <button
+          type="submit"
+          className="ai-send"
+          disabled={!draft.trim()}
+          aria-label={t("ai:panel.send")}
+          title={t("ai:panel.send")}
+        >
+          <Icon name="send" size={18} />
+        </button>
+      )}
+    </form>
   );
 }
 
