@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
-import { AiPanel } from "../features/ai/panel/AiPanel";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { AssistantFab } from "../features/ai/panel/AssistantFab";
 import { useAiAssistant } from "../features/ai/panel/useAiAssistant";
 import { ProofDialog } from "../features/auth/ProofDialog";
@@ -14,6 +13,10 @@ import { TermsViewer } from "../features/terms/TermsViewer";
 import { useHelpSlot } from "../features/wiki/useHelpSlot";
 import { AppShell } from "./AppShell";
 import { ShellSlotsProvider } from "./slots/providers";
+
+// the assistant's window loads when first opened (its answers' Markdown, sources and steps are not what a
+// first visit needs: issue 404's budget), then stays mounted so a conversation outlives closing it
+const AiPanel = lazy(() => import("../features/ai/panel/AiPanel").then((m) => ({ default: m.AiPanel })));
 
 /** The shell as the router's root element, fed by the signed-in account and the slot providers. */
 export function ShellLayout() {
@@ -32,6 +35,10 @@ export function ShellLayout() {
   const notifications = bell.summary;
   const help = useHelpSlot(); // 011 contextual help
   const assistant = useAiAssistant(); // 018 assistant
+  const [opened, setOpened] = useState(false);
+  useEffect(() => {
+    if (assistant.panel.open) setOpened(true);
+  }, [assistant.panel.open]);
   const slots = useMemo(
     () => ({ notifications, help, ai: assistant.slot }),
     [notifications, help, assistant.slot],
@@ -41,7 +48,11 @@ export function ShellLayout() {
       <AppShell userName={me.data?.display_name ?? me.data?.login ?? ""} onSignOut={() => logout.mutate()} />
       <ToastRegion />
       <NotificationPanel open={bell.open} onOpenChange={bell.setOpen} />
-      <AiPanel {...assistant.panel} />
+      {opened || assistant.panel.open ? (
+        <Suspense fallback={null}>
+          <AiPanel {...assistant.panel} />
+        </Suspense>
+      ) : null}
       <AssistantFab hidden={assistant.panel.open} />
       <TermsViewer />
       <ProofDialog />

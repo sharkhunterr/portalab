@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { components } from "../../api/generated/schema";
-import { parseSse, postEventStream } from "../../api/postStream";
+import { postEventStream } from "../../api/postStream";
 
 /** AI assistant API (spec 018): status, owner-only conversations, the streamed turn, pending actions, admin. */
 export type AiStatus = components["schemas"]["AiStatusOut"];
@@ -113,10 +113,6 @@ export async function deleteConversation(id: string): Promise<void> {
   await api.DELETE("/api/v1/ai/conversations/{conversation_id}", {
     params: { path: { conversation_id: id } },
   });
-}
-
-export function parseTurnEvents(raw: string): TurnEvent[] {
-  return parseSse(raw) as TurnEvent[];
 }
 
 /** Streams one turn; refusals before streaming (unavailable, rate, budget) throw an ``ApiError``. */
