@@ -345,8 +345,10 @@ function fitHeight(node: HTMLTextAreaElement, event: Event) {
 }
 
 /**
- * Where the member writes. Its words are its own state: a key pressed redraws this form only, never the
- * conversation above it (a long one, laid out, made each key late).
+ * Where the member writes. The words stay the browser's (the box is not driven by React): a key pressed
+ * changes nothing in the page, so nothing is restyled — React rewrote the box's text on each key, and over a
+ * page as full as the media app's that restyled the whole document every time. Only « is there something to
+ * send » is followed, for the send button; and the conversation above is never redrawn while writing.
  */
 function Composer({
   input,
@@ -360,12 +362,14 @@ function Composer({
   onStop: () => void;
 }) {
   const t = useT();
-  const [draft, setDraft] = useState("");
+  const [filled, setFilled] = useState(false);
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (!onAsk(draft)) return;
-    setDraft("");
-    if (input.current) input.current.style.blockSize = "";
+    const box = input.current;
+    if (!box || !onAsk(box.value)) return;
+    box.value = "";
+    box.style.blockSize = "";
+    setFilled(false);
   };
   return (
     <form className="ai-composer" onSubmit={submit}>
@@ -375,12 +379,13 @@ function Composer({
       <textarea
         id="ai-input"
         ref={input}
-        value={draft}
+        defaultValue=""
         maxLength={4000}
         rows={1}
         placeholder={t("ai:panel.placeholder")}
         onChange={(event) => {
-          setDraft(event.target.value);
+          const something = event.target.value.trim().length > 0;
+          if (something !== filled) setFilled(something);
           if (!SIZED_BY_CSS) fitHeight(event.currentTarget, event.nativeEvent);
         }}
         onKeyDown={(event) => {
@@ -405,7 +410,7 @@ function Composer({
         <button
           type="submit"
           className="ai-send"
-          disabled={!draft.trim()}
+          disabled={!filled}
           aria-label={t("ai:panel.send")}
           title={t("ai:panel.send")}
         >

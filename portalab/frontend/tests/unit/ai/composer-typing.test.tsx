@@ -4,8 +4,8 @@ import type { ComponentProps } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 
-// Typing in the assistant was late with a long conversation above it: each key redrew every answer.
-// The words being written are the composer's own — a key redraws the form, never the conversation.
+// Typing in the assistant was late: each key redrew every answer above it, and React rewrote the box's text,
+// which over the media app's full pages restyled the whole document. A key now changes nothing in the page.
 
 const fake = vi.hoisted(() => ({
   handler: (_: Request): Response | Promise<Response> => new Response(null),
@@ -88,10 +88,20 @@ describe("the assistant's composer", () => {
     expect((box as HTMLTextAreaElement).value).toBe("");
 
     const before = drawn.answers;
+    const changes: MutationRecord[] = [];
+    const watch = new MutationObserver((records) => changes.push(...records));
+    watch.observe(box, { childList: true, characterData: true, subtree: true });
     for (const value of ["a", "an", "ano", "anot", "anoth", "anothe", "another"])
       fireEvent.change(box, { target: { value } });
     expect((box as HTMLTextAreaElement).value).toBe("another");
     expect(screen.getByRole("button", { name: "Send" })).toHaveProperty("disabled", false);
     expect(drawn.answers).toBe(before);
+    changes.push(...watch.takeRecords());
+    watch.disconnect();
+    expect(changes).toHaveLength(0);
+    // what is sent is what the box holds, and it is emptied
+    fireEvent.submit(box.closest("form") as HTMLFormElement);
+    expect((box as HTMLTextAreaElement).value).toBe("");
+    expect(await screen.findByText("another")).toBeTruthy();
   });
 });
