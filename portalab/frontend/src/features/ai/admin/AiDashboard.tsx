@@ -175,7 +175,35 @@ export function AiDashboard() {
             ]}
           />
         </AdminSection>
-        <AdminSection title={t("ai:board.tools")} icon="wrench" flush>
+        <AdminSection
+          title={t("ai:board.tools")}
+          icon="wrench"
+          description={t("ai:board.toolsHint")}
+          span="full"
+          flush
+        >
+          {data.tools.length ? (
+            // issue 647: every tool called (« Une envie ? » too), its failures stacked at the end of its bar;
+            // the table below says the same in figures
+            <div className="ai-board__chart ai-board__tools">
+              <BarsChart
+                data={data.tools.map((row) => ({
+                  tool: toolLabel(row.name),
+                  ok: row.calls - row.failed,
+                  failed: row.failed,
+                }))}
+                x="tool"
+                horizontal
+                stacked
+                height={48 + 36 * data.tools.length}
+                format={(value) => format.number(value)}
+                series={[
+                  { key: "ok", label: t("ai:board.chart.calls"), color: "var(--color-accent)" },
+                  { key: "failed", label: t("ai:board.failed"), color: "var(--state-error-fg)" },
+                ]}
+              />
+            </div>
+          ) : null}
           <AdminTable
             label={t("ai:board.tools")}
             rows={data.tools}

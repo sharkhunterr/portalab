@@ -13,6 +13,7 @@ import re
 import time
 from collections.abc import Awaitable, Callable, Mapping
 from typing import Any
+from uuid import UUID
 
 from portalab.capabilities.ai import AIError, ChatMessage, LLMProvider, ProviderError
 from portalab.capabilities.observability import report_ai_call
@@ -51,6 +52,10 @@ def parse_object(text: str) -> dict[str, Any]:
     return value
 
 
+# where a feature's use is kept (the dashboard's): the member, the feature, its outcome, how long it took
+UseRecorder = Callable[[UUID, str, str, int], Awaitable[None]]
+
+
 class StructuredFacade:
     def __init__(
         self,
@@ -58,16 +63,27 @@ class StructuredFacade:
         config: Callable[[], AiConfig],
         governor: Governor,
         authorizer: Authorizer,
+        recorder: UseRecorder | None = None,
     ) -> None:
         self.provider = provider
         self.config = config
         self.governor = governor
         self.authorizer = authorizer
+        self.recorder = recorder
 
     def offers(self, feature: str) -> bool:
         """Whether the Admin keeps this feature built on the assistant on (Settings > AI)."""
         config = self.config()
         return config.enabled and feature not in config.features_disabled
+
+    async def used(self, principal: Principal, feature: str, outcome: str, latency_ms: int) -> None:
+        """Issue 647: the dashboard counts each use of a feature beside the assistant's tools."""
+        if self.recorder is None:
+            return
+        try:
+            await self.recorder(subject_of(principal), feature[:60], outcome[:16], max(0, latency_ms))
+        except Exception:
+            log.warning("ai feature use not recorded")
 
     def candidates(self, feature: str) -> int:
         """How many titles a feature hands the model to choose from (« Une envie ? »: 15 unless set)."""

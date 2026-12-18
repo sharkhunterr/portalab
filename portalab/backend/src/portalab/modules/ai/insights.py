@@ -11,7 +11,7 @@ from statistics import median
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 
 from portalab.capabilities.identity_directory import CAPABILITY as DIRECTORY
@@ -20,8 +20,9 @@ from portalab.core.authz_port import Principal
 from portalab.core.db import Database
 from portalab.core.errors import NotFound
 from portalab.core.event_port import EventPublisher, SubjectRef
+from portalab.core.ids import new_id
 from portalab.core.time import Clock, utc_now
-from portalab.modules.ai.models import Conversation, Feedback, Message
+from portalab.modules.ai.models import Conversation, FeatureUse, Feedback, Message
 
 MAX_RATED = 30
 MAX_MEMBERS = 20
@@ -133,6 +134,26 @@ class Insights:
                 names[user] = summary.display_name
         return names
 
+    # --- issue 647: the features built on the assistant, used beside the chat ----------------------------
+    async def feature_used(self, user: UUID, feature: str, outcome: str, latency_ms: int) -> None:
+        async with self.database.unit_of_work() as uow:
+            uow.session.add(
+                FeatureUse(
+                    id=new_id(),
+                    user_id=user,
+                    feature=feature,
+                    outcome=outcome,
+                    latency_ms=latency_ms,
+                    created_at=utc_now(self.clock),
+                )
+            )
+
+    async def purge(self, retention_days: int) -> int:
+        cutoff = utc_now(self.clock) - timedelta(days=max(1, retention_days))
+        async with self.database.unit_of_work() as uow:
+            result = await uow.session.execute(delete(FeatureUse).where(FeatureUse.created_at < cutoff))
+            return int(getattr(result, "rowcount", 0) or 0)
+
     async def dashboard(self, days: int) -> dict[str, Any]:
         since = utc_now(self.clock) - timedelta(days=max(1, min(days, 365)))
         async with self.database.session() as session:
@@ -142,6 +163,11 @@ class Insights:
                     .join(Conversation, Conversation.id == Message.conversation_id)
                     .where(Message.created_at >= since, Message.role.in_(("user", "assistant")))
                     .order_by(Message.conversation_id, Message.seq)
+                )
+            ).all()
+            uses = (
+                await session.execute(
+                    select(FeatureUse.feature, FeatureUse.outcome).where(FeatureUse.created_at >= since)
                 )
             ).all()
             ratings = {
@@ -178,6 +204,8 @@ class Insights:
             for call in (message.blocks or {}).get("tool_calls") or []:
                 if isinstance(call, dict) and call.get("name"):
                     tools[str(call["name"])][str(call.get("state") or "ok")] += 1
+        for feature, outcome in uses:  # « Une envie ? » on the media page: a tool too, used without the chat
+            tools[feature]["error" if outcome == "error" else "ok"] += 1
         per_day: dict[str, dict[str, Any]] = defaultdict(
             lambda: {"questions": 0, "errors": 0, "members": set()}
         )

@@ -909,6 +909,9 @@ a.ai-card:hover {
   inline-size: 100%;
   min-inline-size: 0;
 }
+.ai-board__tools {
+  padding: var(--space-3) var(--space-4) 0;
+}
 .ai-board__hours {
   display: grid;
   grid-template-columns: repeat(24, minmax(0, 1fr));

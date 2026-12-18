@@ -51,12 +51,16 @@ class FakeAi:
     asked: list[tuple[str, str, Mapping[str, Any]]] = field(default_factory=list)
     off: set[str] = field(default_factory=set)
     many: int = 15
+    uses: list[tuple[str, str]] = field(default_factory=list)
 
     def offers(self, feature: str) -> bool:
         return feature not in self.off
 
     def candidates(self, feature: str) -> int:
         return self.many
+
+    async def used(self, principal: Principal, feature: str, outcome: str, latency_ms: int) -> None:
+        self.uses.append((feature, outcome))
 
     async def ask(
         self,
@@ -214,6 +218,8 @@ async def test_a_wish_told_by_its_themes_and_nothing_found(
 
     nothing = (await client.post("/api/v1/me/media/mood", json={"wish": "des dragons"})).json()
     assert nothing["items"] == [] and len(fake.asked) == 3  # no list to choose from: not asked again
+    # issue 647: each wish is counted on the assistant's dashboard, as it went (never its words)
+    assert fake.uses == [("media.mood", "ok"), ("media.mood", "empty")]
 
 
 async def test_a_wish_is_a_short_sentence(

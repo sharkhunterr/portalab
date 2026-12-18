@@ -141,7 +141,9 @@ class AiModule:
             DIAGNOSIS: DiagnosisFacade(self.orchestrator),
             INVOKE: AutomationInvoker(self.orchestrator),
             # issue 647: an answer as data (« Une envie ? »), on the member's own budget
-            STRUCTURED: StructuredFacade(self.provider_for, lambda: self.config, self.governor, authorizer),
+            STRUCTURED: StructuredFacade(
+                self.provider_for, lambda: self.config, self.governor, authorizer, self.insights.feature_used
+            ),
         }
 
     # --- provider -------------------------------------------------------------------------------------
@@ -295,6 +297,7 @@ class AiModule:
 
         async def purge() -> None:
             await self.conversations.purge(self.config.retention_days)
+            await self.insights.purge(self.config.retention_days)
 
         return [
             self.start,

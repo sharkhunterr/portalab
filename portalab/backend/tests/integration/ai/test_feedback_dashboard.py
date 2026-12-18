@@ -9,6 +9,7 @@ import httpx
 import pytest
 from sqlalchemy import text
 
+from portalab.capabilities.ai import FEATURE_MOOD, STRUCTURED
 from portalab.capabilities.ai.testkit import call
 from tests.integration.ai.conftest import AiHarness, make_tool, parse_sse, start
 from tests.integration.identity.helpers import login
@@ -73,6 +74,12 @@ async def test_verdicts_and_the_dashboard(
     assert (totals["questions"], totals["members"], totals["answered"], totals["errors"]) == (1, 1, 1, 0)
     assert totals["rated_down"] == 1 and totals["rated_up"] == 0 and totals["latency_median_ms"] is not None
     assert board["tools"] == [{"name": "docs.search", "calls": 1, "failed": 0}]
+    # issue 647: « Une envie ? » on the media page is a tool too, counted with how it went
+    facade = ai.full.identity.capabilities.system_providers(STRUCTURED)[0].provider
+    for outcome in ("ok", "empty", "error"):
+        await facade.used(ai.p("ursula"), FEATURE_MOOD, outcome, 1200)
+    tools = (await client.get("/api/v1/admin/ai/dashboard?days=7")).json()["tools"]
+    assert tools[0] == {"name": "media.mood", "calls": 3, "failed": 1}
     [down] = board["rated_down"]
     assert down["question"] == "How do I change my avatar?" and down["comment"] == "The menu moved."
     assert down["answer"] == "Open your account and pick an image." and down["tools"] == ["docs.search"]

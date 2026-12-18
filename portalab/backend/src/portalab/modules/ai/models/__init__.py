@@ -125,3 +125,19 @@ class Perk(AiBase):
     source_ref: Mapped[str] = mapped_column(String(200), nullable=False)
     created_at: Mapped[datetime] = mapped_column(TZDateTime, nullable=False)
     expires_at: Mapped[datetime | None] = mapped_column(TZDateTime)
+
+
+class FeatureUse(AiBase):
+    """Issue 647: one use of a portal feature built on the assistant (« Une envie ? » on the media page) —
+    how it went and how long it took, for the administrators' dashboard. Never the member's words. Gone
+    with the conversations' retention, and with the member."""
+
+    __tablename__ = "feature_uses"
+    __table_args__ = (Index("ix_feature_uses_created_at", "created_at"),)
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=new_id)
+    user_id: Mapped[UUID] = mapped_column(nullable=False)  # FK identity.users (migration), CASCADE
+    feature: Mapped[str] = mapped_column(String(60), nullable=False)
+    outcome: Mapped[str] = mapped_column(String(16), nullable=False)  # ok, empty (nothing fit), error
+    latency_ms: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    created_at: Mapped[datetime] = mapped_column(TZDateTime, nullable=False)

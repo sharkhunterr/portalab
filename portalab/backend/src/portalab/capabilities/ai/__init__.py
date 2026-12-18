@@ -221,6 +221,11 @@ class AiStructured(Protocol):
         """How many titles this feature hands the model to choose from (Settings > AI)."""
         ...
 
+    async def used(self, principal: Principal, feature: str, outcome: str, latency_ms: int) -> None:
+        """One use of this feature, for the administrators' dashboard: ``ok``, ``empty`` (nothing fit) or
+        ``error``, and how long it took — never the member's words. Never raises."""
+        ...
+
     async def ask(
         self,
         principal: Principal,

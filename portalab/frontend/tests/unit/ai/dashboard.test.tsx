@@ -40,7 +40,10 @@ const BOARD = {
   per_day: [{ day: "2026-10-20", questions: 4, members: 2, errors: 1 }],
   hours_utc: Array.from({ length: 24 }, (_, hour) => (hour === 12 ? 4 : 0)),
   members: [{ user_id: "u1", name: "Ursula", questions: 3, last_at: "2026-10-20T12:00:00Z" }],
-  tools: [{ name: "media.status", calls: 3, failed: 1 }],
+  tools: [
+    { name: "media.status", calls: 3, failed: 1 },
+    { name: "media.mood", calls: 2, failed: 0 }, // issue 647: « Une envie ? » is a tool too
+  ],
   rated_down: [
     {
       message_id: "m1",
@@ -73,5 +76,6 @@ describe("AiDashboard", () => {
     expect(screen.getByRole("link", { name: "Ursula" }).getAttribute("href")).toBe("/community/members/u1");
     expect(screen.getByText("qwen3:8b")).toBeTruthy();
     expect(screen.getByText("Provider not answering")).toBeTruthy();
+    expect(screen.getAllByText("« In the mood for… » (Media page)").length).toBeGreaterThan(0);
   });
 });

@@ -18,8 +18,10 @@ it are left out before the list is written, and only available titles are offere
 While it works, ``find`` tells where it is (``STEPS``): the model loading, the wish read, the library
 searched, the titles chosen, the lines written — the page shows them as they come."""
 
+import asyncio
 import math
 import re
+import time
 import unicodedata
 from collections import Counter
 from collections.abc import Awaitable, Callable, Iterable, Mapping
@@ -574,7 +576,33 @@ class MoodFinder:
         ai = self._ai()
         if ai is None or (feature and not ai.offers(FEATURE_MOOD)):
             raise MoodUnavailable("The assistant is not available.")
+        started = time.monotonic()
 
+        async def used(outcome: str) -> None:
+            # issue 647: the dashboard counts « Une envie ? » beside the assistant's tools (the chat's own
+            # « suggest » is counted there as a tool call already)
+            if feature:
+                await ai.used(principal, FEATURE_MOOD, outcome, int((time.monotonic() - started) * 1000))
+
+        try:
+            answer = await self._find(ai, principal, user, wish, language, progress)
+        except asyncio.CancelledError:
+            raise  # the member left: neither an answer nor a failure
+        except Exception:
+            await used("error")
+            raise
+        await used("ok" if answer.picks else "empty")
+        return answer
+
+    async def _find(
+        self,
+        ai: AiStructured,
+        principal: Principal,
+        user: UUID,
+        wish: str,
+        language: str,
+        progress: Progress | None,
+    ) -> MoodAnswer:
         async def step(name: str, count: int | None = None) -> None:
             if progress is not None:
                 await progress(name, count)
