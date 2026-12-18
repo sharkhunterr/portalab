@@ -55,6 +55,37 @@
 
 ---
 
+# v1.27.0
+
+## Portalab v1.27.0 — « In the mood for… »: say what you want, the assistant picks
+
+On the media page, a member says in one sentence what they feel like and the assistant picks up to five titles from the library, each with why. The assistant's chat can do the same, answers the question asked in the member's language, and typing in it is smooth again. Administrators see every tool the assistant used, « In the mood for… » included, and how long each takes.
+
+<img src="https://raw.githubusercontent.com/sharkhunterr/portalab/v1.27.0/assets/screenshots/phone-mood.jpg" alt="« In the mood for… » on the phone app's media page: the wish « Une comédie romantique de Noël », the genres understood, and five titles with their posters and why each fits" width="300">
+<img src="https://raw.githubusercontent.com/sharkhunterr/portalab/v1.27.0/assets/screenshots/ai-dashboard-tools.jpg" alt="The assistant's dashboard: a bar chart of every tool called, succeeded and failed, above a table with each tool's calls, median time and failures" width="560">
+
+### Highlights
+- **« In the mood for… » on the media page.** « Un polar à écouter en voiture », « les pires films », « un jeu de plateforme rétro »: the assistant reads the wish (kind, genres, console, years, length, for children, the best or the worst rated), the library finds the titles that fit and the member may open, and the assistant picks up to five, each with one line on why. Each step shows as it happens. It runs on the model set in **Admin > AI** and each member's allowance.
+- **Under the administrators' control.** **Admin > AI > Tools > Portal AI features** turns it off, and sets how many titles the assistant chooses from (5 to 30, 15 by default).
+- **A chat that answers the question.** Asked for advice (« un film de Noël »), the assistant now looks through the library the same way, and shows the titles as poster cards. It answers in the language of the question, and about the question, even after reading data in English.
+- **Smooth typing in the assistant.** Typing in the assistant's box no longer stutters, whatever the page behind it.
+- **What the assistant does, measured.** The dashboard charts every tool called, succeeded and failed, with « In the mood for… » among them, and how long each tool takes. Usage by hour is a real chart, and every day keeps its label.
+- **« Me » in the phone app** has two tiles: my community page with my achievements, and my progression.
+
+### Closed issues
+
+#### Fixed
+- `bug` Typing in the assistant was choppy when a busy page sat behind it, most of all the phone app's media page. Typing is smooth now.
+
+#### New
+- `feat` Members describe what they want in a sentence and the assistant picks titles from the library, on the media page and in the chat; administrators can turn it off, set how many titles it chooses from, and follow its use and speed on the assistant's dashboard.
+- `feat` The phone app's « Me » screen links to my community page and my progression.
+
+### Upgrading
+- `docker compose pull && docker compose up -d` (a migration adds the table that counts « In the mood for… » for the dashboard). Nothing else to do.
+
+---
+
 # v1.26.1
 
 ## Portalab v1.26.1 — titles leaving soon, shown everywhere in the phone app
