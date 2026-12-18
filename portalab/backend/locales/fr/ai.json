@@ -141,7 +141,7 @@
   "board.errors": "{count, plural, =0 {aucune erreur} one {# sans réponse} other {# sans réponse}}",
   "board.failed": "Échecs",
   "board.figures": "Chiffres clés",
-  "board.hourCount": "{hour} h : {count, plural, =0 {aucune question} one {# question} other {# questions}}",
+  "board.hourTick": "{hour} h",
   "board.hours": "Heures d'utilisation",
   "board.hoursHint": "Questions par heure de la journée, à votre heure.",
   "board.last": "Dernière question",

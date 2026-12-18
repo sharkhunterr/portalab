@@ -912,33 +912,6 @@ a.ai-card:hover {
 .ai-board__tools {
   padding: var(--space-3) var(--space-4) 0;
 }
-.ai-board__hours {
-  display: grid;
-  grid-template-columns: repeat(24, minmax(0, 1fr));
-  align-items: end;
-  gap: 2px;
-  block-size: 6rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.ai-board__hour {
-  display: grid;
-  grid-template-rows: 1fr auto;
-  block-size: 100%;
-  font-size: 0.625rem;
-  color: var(--color-text-muted);
-  text-align: center;
-}
-.ai-board__hour-bar {
-  align-self: end;
-  min-block-size: 2px;
-  border-radius: 2px 2px 0 0;
-  background: var(--color-accent);
-}
-.ai-board__hour[data-empty] .ai-board__hour-bar {
-  background: var(--color-border);
-}
 .ai-board__rated {
   display: grid;
   gap: var(--space-3);

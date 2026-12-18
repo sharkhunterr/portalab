@@ -43,14 +43,23 @@ export function AiDashboard() {
   const seconds = (ms: number | null) =>
     ms === null ? "—" : t("ai:board.seconds", { s: format.number(Math.round(ms / 100) / 10) });
   const rated = totals.rated_up + totals.rated_down;
+  const dayLabel = (value: string) => {
+    const { day, month } = format.dayMonth(value);
+    return `${day} ${month}`;
+  };
   const series = data.per_day.map((day) => ({
-    day: format.date(`${day.day}T12:00:00Z`, "short"),
+    // « 16 déc. »: short enough for every day of the period to keep its label
+    day: dayLabel(`${day.day}T12:00:00Z`),
     questions: day.questions - day.errors > 0 ? day.questions - day.errors : 0,
     errors: day.errors,
     members: day.members,
   }));
-  const hours = localHours(data.hours_utc);
-  const peak = Math.max(1, ...hours);
+  // issue 647: a real chart (one baseline, a scale, each hour's count) — the hand-made strip raised the
+  // labelled hours' bars and drew them shorter
+  const hours = localHours(data.hours_utc).map((count, hour) => ({
+    hour: t("ai:board.hourTick", { hour }),
+    questions: count,
+  }));
   const toolLabel = (name: string) => maybe(t, `ai:tool.${name}.label`, name);
   // issue 647: the slowest first — what makes an answer wait
   const timed = data.tools
@@ -142,24 +151,16 @@ export function AiDashboard() {
           )}
         </AdminSection>
         <AdminSection title={t("ai:board.hours")} icon="clock" description={t("ai:board.hoursHint")}>
-          <ol className="ai-board__hours" aria-label={t("ai:board.hours")}>
-            {hours.map((count, hour) => (
-              <li
-                // biome-ignore lint/suspicious/noArrayIndexKey: the 24 hours of a day
-                key={hour}
-                className="ai-board__hour"
-                data-empty={count ? undefined : true}
-                title={t("ai:board.hourCount", { hour, count })}
-              >
-                <span
-                  className="ai-board__hour-bar"
-                  style={{ blockSize: `${Math.round((count / peak) * 100)}%` }}
-                />
-                <span aria-hidden="true">{hour % 6 === 0 ? hour : ""}</span>
-                <span className="visually-hidden">{t("ai:board.hourCount", { hour, count })}</span>
-              </li>
-            ))}
-          </ol>
+          <div className="ai-board__chart">
+            <BarsChart
+              data={hours}
+              x="hour"
+              height={180}
+              legend={false}
+              format={(value) => format.number(value)}
+              series={[{ key: "questions", label: t("ai:board.questions"), color: "var(--color-accent)" }]}
+            />
+          </div>
         </AdminSection>
         <AdminSection title={t("ai:board.who")} icon="users" flush>
           <AdminTable
