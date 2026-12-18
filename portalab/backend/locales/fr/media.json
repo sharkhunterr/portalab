@@ -2417,5 +2417,10 @@
   "center.stats.streakMembers": "{count, plural, one {# membre} other {# membres}}",
   "center.stats.streakMembersAverage": "{count, plural, one {# membre par jour en moyenne} other {# membres par jour en moyenne}}",
   "center.stats.streakCountedOf": "{count, plural, one {# jour compté} other {# jours comptés}}",
-  "center.stats.streakNow": "{count, plural, one {# en cours} other {# en cours}}"
+  "center.stats.streakNow": "{count, plural, one {# en cours} other {# en cours}}",
+  "center.me.shortcuts": "Mon profil et ma progression",
+  "center.me.progression": "Ma progression",
+  "center.me.profileHint": "Ma page dans la communauté",
+  "center.me.achievements": "{count, plural, one {# succès} other {# succès}}",
+  "center.me.levelShare": "Niveau {level} · {share}"
 }

@@ -638,6 +638,36 @@ describe("me", () => {
     expect(screen.getByTestId("where").textContent).toBe("/app/requests?group=approved");
   });
 
+  it("opens my profile and my progression from two doors under my face (issue 648)", async () => {
+    fake.entries = ["community.members", "community.achievements", "gamification.progression"];
+    serve({
+      "/api/v1/me": ME,
+      "/api/v1/me/progression": { level: 7, xp: 1500, level_floor: 1000, next_level_at: 2000, coins: 320 },
+      "/api/v1/me/achievements": [
+        { key: "a", state: "unlocked" },
+        { key: "b", state: "unlocked" },
+        { key: "c", state: "locked" },
+      ],
+    });
+    mount(<ProfileView scrolled={false} />, "/app/me");
+    const doors = await screen.findByRole("navigation", { name: "My profile and my progression" });
+    expect(await within(doors).findByText("2 achievements")).toBeTruthy();
+    expect(within(doors).getByText("Level 7 · 50%")).toBeTruthy();
+    fireEvent.click(within(doors).getByRole("button", { name: /^My progression/ }));
+    expect(screen.getByTestId("where").textContent).toBe("/app/play/progression");
+  });
+
+  it("opens my own page in the community, and shows no doors I may not open", async () => {
+    fake.entries = ["community.members"];
+    serve({ "/api/v1/me": ME, "/api/v1/me/progression": { level: 7, xp: 1500, level_floor: 1000 } });
+    mount(<ProfileView scrolled={false} />, "/app/me");
+    const doors = await screen.findByRole("navigation", { name: "My profile and my progression" });
+    expect(within(doors).queryByRole("button", { name: /^My progression/ })).toBeNull();
+    expect(within(doors).getByText("My page in the community")).toBeTruthy();
+    fireEvent.click(within(doors).getByRole("button", { name: /^My profile/ }));
+    expect(screen.getByTestId("where").textContent).toBe("/app/community/members/u-1");
+  });
+
   it("opens the portal's state from the settings", async () => {
     serve({ "/api/v1/me": ME, "/api/v1/maintenance": { items: [] } });
     mount(<ProfileView scrolled={false} />, "/app/me");

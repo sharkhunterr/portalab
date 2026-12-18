@@ -633,6 +633,82 @@ button.mc-status__card:focus-visible {
 .mc-me__badge[data-kind="coins"] svg {
   color: var(--chart-9);
 }
+/* my profile and my progression: two doors side by side (issue 648) */
+.mc-me__duo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.6rem;
+  margin-inline: var(--mc-pad);
+}
+.mc-me__door {
+  --door-tone: var(--mc-glow);
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 0.6rem;
+  row-gap: 0.1rem;
+  align-items: center;
+  min-block-size: 3.6rem;
+  padding: 0.75rem 0.85rem;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--mc-radius);
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+  color: var(--mc-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: transform 150ms ease;
+}
+.mc-me__door[data-kind="progression"] {
+  --door-tone: var(--chart-9);
+}
+.mc-me__door:active {
+  transform: scale(0.97);
+}
+.mc-me__door:focus-visible {
+  outline: 2px solid var(--mc-glow);
+  outline-offset: 2px;
+}
+.mc-me__door-icon {
+  display: grid;
+  grid-row: 1 / span 2;
+  place-items: center;
+  inline-size: 2.2rem;
+  block-size: 2.2rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--door-tone) 18%, transparent);
+  color: var(--door-tone);
+}
+.mc-me__door-title {
+  overflow: hidden;
+  font-size: 0.92rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mc-me__door-hint {
+  overflow: hidden;
+  color: var(--mc-muted);
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mc-me__door-bar {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  block-size: 3px;
+  background: var(--mc-line);
+}
+.mc-me__door-fill {
+  display: block;
+  block-size: 100%;
+  border-radius: 0 2px 2px 0;
+  background: var(--door-tone);
+}
 /* my month: three figures and a trace */
 .mc-me__month {
   position: relative;

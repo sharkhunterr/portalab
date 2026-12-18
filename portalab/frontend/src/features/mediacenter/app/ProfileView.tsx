@@ -11,6 +11,7 @@ import { useOpenIncidents } from "../../../shell/status/portalStatus";
 import { usePortalSignals } from "../../../shell/status/signals";
 import { useShellStrings } from "../../../shell/strings";
 import { useLogout, useMe } from "../../auth/useAuth";
+import { useAchievements } from "../../gamification/api";
 import { useMyStreak } from "../../gamification/boost";
 import { chooseProfile, type HouseholdSession, useHouseholdSession } from "../../household/api";
 import { useInsights, useMeasures } from "../../media/insights/api";
@@ -113,6 +114,12 @@ export function ProfileView({ scrolled }: { scrolled: boolean }) {
           ) : null}
         </section>
 
+        <Shortcuts
+          memberId={me && !profile && allowed("community.members") ? me.id : null}
+          progression={gaming && allowed("gamification.progression") ? level : null}
+          achievements={gaming && allowed("community.achievements")}
+          onGo={to}
+        />
         <MonthTeaser onOpen={() => navigate("/app/me/stats", { viewTransition: true })} />
         <Following onGo={to} />
 
@@ -182,6 +189,80 @@ export function ProfileView({ scrolled }: { scrolled: boolean }) {
       </main>
       {sheet === "status" ? <StatusSheet signals={signals} onClose={() => setSheet(null)} /> : null}
     </>
+  );
+}
+
+/**
+ * Two doors side by side, not rows (issue 648): my page as the others see it (with how many achievements I
+ * unlocked) and my progression (where I am in my level, as a bar). Either alone takes the whole width.
+ */
+function Shortcuts({
+  memberId,
+  progression,
+  achievements,
+  onGo,
+}: {
+  memberId: string | null;
+  progression: ReturnType<typeof useLevel>;
+  achievements: boolean;
+  onGo: (path: string) => void;
+}) {
+  const t = useT();
+  const format = useFormat();
+  const list = useAchievements();
+  const unlocked =
+    achievements && Array.isArray(list.data) ? list.data.filter((a) => a.state === "unlocked").length : null;
+  if (!memberId && !progression) return null;
+  return (
+    <nav className="mc-me__duo" aria-label={t("media:center.me.shortcuts")}>
+      {memberId ? (
+        <button
+          type="button"
+          className="mc-me__door"
+          data-kind="profile"
+          onClick={() => onGo(`/app/community/members/${memberId}`)}
+        >
+          <span className="mc-me__door-icon">
+            <Icon name="user" size={18} />
+          </span>
+          <strong className="mc-me__door-title">{t("media:center.me.open")}</strong>
+          <small className="mc-me__door-hint">
+            {unlocked
+              ? t("media:center.me.achievements", { count: unlocked })
+              : t("media:center.me.profileHint")}
+          </small>
+        </button>
+      ) : null}
+      {progression ? (
+        <button
+          type="button"
+          className="mc-me__door"
+          data-kind="progression"
+          onClick={() => onGo("/app/play/progression")}
+        >
+          <span className="mc-me__door-icon">
+            <Icon name="trending" size={18} />
+          </span>
+          <strong className="mc-me__door-title">{t("media:center.me.progression")}</strong>
+          <small className="mc-me__door-hint">
+            {progression.next_level_at
+              ? t("media:center.me.levelShare", {
+                  level: progression.level,
+                  share: format.percent(progression.ratio),
+                })
+              : t("media:center.me.level", { level: progression.level })}
+          </small>
+          {progression.next_level_at ? (
+            <span className="mc-me__door-bar" aria-hidden="true">
+              <span
+                className="mc-me__door-fill"
+                style={{ inlineSize: `${Math.round(progression.ratio * 100)}%` }}
+              />
+            </span>
+          ) : null}
+        </button>
+      ) : null}
+    </nav>
   );
 }
 
