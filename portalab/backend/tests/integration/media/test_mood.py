@@ -6,16 +6,19 @@ page is told so."""
 import json
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
 import httpx
 from fastapi import FastAPI
+from sqlalchemy import select
 
-from portalab.capabilities.ai import STRUCTURED
+from portalab.capabilities.ai import STRUCTURED, AIToolRegistry
 from portalab.capabilities.media.testkit import library_record
 from portalab.core.authz_port import Principal
 from portalab.core.errors import PortalError
+from portalab.modules.media.models import MediaObject, ObjectMetadata
 from tests.integration.identity.helpers import login
 from tests.integration.media.conftest import MediaHarness, users
 
@@ -32,6 +35,8 @@ CRITERIA = {
     "year_to": None,
     "years_quote": None,
     "for_kids": False,
+    "rating": None,
+    "rating_quote": None,
     "like_titles": [],
     "themes": [],
     "keywords_en": [],
@@ -279,3 +284,90 @@ async def test_the_admin_turns_it_off(app: FastAPI, client: httpx.AsyncClient, m
     for path in ("/api/v1/me/media/mood", "/api/v1/me/media/mood/stream"):
         refused = await client.post(path, json={"wish": "un film drôle"})
         assert refused.status_code == 503 and refused.json()["code"] == "media.mood_unavailable"
+
+
+async def _rated(media: MediaHarness, ratings: dict[str, float]) -> None:
+    """Films of the library with their audience's ratings (many votes each)."""
+    one = media.service(1)
+    media.library(one)
+    await media.module.library.upsert(
+        [
+            library_record(
+                f"r{n}", title=title, year=2000 + n, genres=["Comédie"], overview=f"{title}, un film."
+            )
+            for n, title in enumerate(ratings)
+        ],
+        one,
+    )
+    async with media.database.unit_of_work() as uow:
+        for object_id, title in (await uow.session.execute(select(MediaObject.id, MediaObject.title))).all():
+            uow.session.add(
+                ObjectMetadata(
+                    object_id=object_id,
+                    provider="tmdb",
+                    status="found",
+                    language="fr",
+                    data={"title": title, "vote_average": ratings[title], "vote_count": 5000, "_v": 4},
+                    fetched_at=datetime(2026, 11, 16, tzinfo=UTC),
+                )
+            )
+
+
+async def test_the_worst_films_when_asked_for(
+    app: FastAPI, client: httpx.AsyncClient, media: MediaHarness
+) -> None:
+    """« Un film parmi les plus mauvais »: the lowest rated first, never a well rated one."""
+    await users(app, media, "zoe")
+    await _rated(media, {"Chef-d'œuvre": 8.4, "Moyen": 6.1, "Navet": 3.2, "Raté": 4.8})
+    fake = FakeAi(
+        [
+            {
+                **CRITERIA,
+                "kind": "movie",
+                "kind_quote": "un film",
+                "rating": "worst",
+                "rating_quote": "plus mauvais",
+            },
+            {"picks": [{"n": 1, "title": "Navet", "why": "Noté 3,2 sur 10."}]},
+        ]
+    )
+    _provide(media, fake)
+    await login(client, "zoe")
+    answer = await client.post(
+        "/api/v1/me/media/mood", json={"wish": "Un film parmi les plus mauvais existant"}
+    )
+    assert answer.status_code == 200, answer.text
+    assert answer.json()["understood"]["rating"] == "worst"
+    _, listed, _ = fake.asked[1]
+    lines = [line for line in listed.splitlines() if line[:1].isdigit()]
+    assert [line.split("] ", 1)[1].split(" (", 1)[0] for line in lines] == ["Navet", "Raté", "Moyen"]
+    assert "Chef-d'œuvre" not in listed and "rated 3.2/10" in lines[0]
+
+
+async def test_the_assistant_suggests_titles_for_a_wish(
+    app: FastAPI, client: httpx.AsyncClient, media: MediaHarness
+) -> None:
+    """The chat's « media.suggest »: the wish goes to « Une envie ? » (even when the Admin keeps that block
+    off the media page), its picks come back with why and as cards."""
+    people = await users(app, media, "zoe")
+    await _library(media)
+    fake = FakeAi(
+        [
+            {**CRITERIA, "themes": ["pirates"]},
+            {"picks": [{"n": 1, "title": "Pirates des Caraïbes", "why": "Des pirates et un trésor."}]},
+        ],
+        off={"media.mood"},
+    )
+    _provide(media, fake)
+    registry = AIToolRegistry()
+    media.module.ai_tools.register(registry)
+    suggest = registry.get("media.suggest")
+    assert suggest is not None and suggest.params_schema["required"] == ["wish"]
+    zoe = Principal(channel="ai", acting_for=people["zoe"])
+    result = await suggest.handler(zoe, {"wish": "une histoire de pirates"})
+    assert result.state == "ok"
+    assert [(i["title"], i["why"]) for i in result.data["items"]] == [
+        ("Pirates des Caraïbes", "Des pirates et un trésor.")
+    ]
+    assert [(s.kind, s.title) for s in result.sources] == [("media", "Pirates des Caraïbes")]
+    assert (await suggest.handler(zoe, {"wish": "x"})).state == "error"

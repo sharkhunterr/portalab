@@ -20878,6 +20878,8 @@ export interface components {
             max_minutes?: number | null;
             /** Platform */
             platform?: string | null;
+            /** Rating */
+            rating?: ("best" | "worst") | null;
             /** Year From */
             year_from?: number | null;
             /** Year To */

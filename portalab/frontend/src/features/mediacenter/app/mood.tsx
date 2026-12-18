@@ -109,6 +109,7 @@ function MoodResult({ answer, onAgain }: { answer: MoodOut; onAgain: () => void 
     understood.platform,
     ...(understood.genres ?? []),
     understood.for_kids ? t("media:center.mood.forKids") : null,
+    understood.rating ? t(`media:center.mood.rating.${understood.rating}`) : null,
     understood.max_minutes ? t("media:center.mood.minutes", { minutes: understood.max_minutes }) : null,
     understood.year_from || understood.year_to
       ? [understood.year_from ?? "…", understood.year_to ?? "…"].join("–")

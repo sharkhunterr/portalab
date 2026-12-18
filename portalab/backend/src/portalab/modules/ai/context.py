@@ -181,10 +181,14 @@ def _line(value: Any, limit: int) -> str:
     return " ".join(str(value or "").replace("{", "(").replace("}", ")").split())[:limit].rstrip(". ")
 
 
+FRAMED_SOURCE = ("n", "kind", "title")  # what the model needs to cite a source [n]
+
+
 def frame_tool_result(name: str, result: ToolResult, sources: Sequence[Mapping[str, Any]]) -> str:
     """The model sees tool output as quoted data; markup that could close the frame is neutralized."""
-    # issue 171: the cards' pictures and lines are for the member, not the model (its context stays small)
-    seen = [{k: v for k, v in s.items() if k not in ("image", "detail")} for s in sources]
+    # issue 171: the cards' pictures and lines are for the member, not the model (its context stays small);
+    # issue 647: so are their links and classes — a small model read « class: real » as « up and running »
+    seen = [{k: v for k, v in s.items() if k in FRAMED_SOURCE} for s in sources]
     payload = json.dumps(
         {"state": result.state, "detail": result.detail, "data": result.data, "sources": seen},
         default=str,

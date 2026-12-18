@@ -15,7 +15,7 @@ from uuid import UUID
 
 from portalab.capabilities.ai import AITool, AIToolRegistry, ResultState, SourceRef, ToolResult
 from portalab.core.authz_port import Principal
-from portalab.core.errors import NotFound
+from portalab.core.errors import NotFound, Unavailable
 from portalab.core.time import Clock, utc_now
 from portalab.modules.media.catalog import CatalogQuery
 from portalab.modules.media.discovery.shelves import Discovery
@@ -23,6 +23,9 @@ from portalab.modules.media.matching import fold
 from portalab.modules.media.permissions import MEDIA_READ
 from portalab.modules.media.providers.ports import HistoryReader
 from portalab.modules.media.sections.service import SEEN
+
+# issue 647: a wish said in a sentence → up to five titles, each with why (the mood finder's)
+Suggest = Callable[[Principal, str], Awaitable[list[tuple[Any, str]]]]
 
 
 @dataclass(frozen=True, slots=True)
@@ -79,7 +82,9 @@ class MediaAiTools:
         clock: Clock | None = None,
         cleanup: Any = None,
         sections: Any = None,
+        suggest: Suggest | None = None,
     ) -> None:
+        self.suggest = suggest  # issue 647: « Une envie ? » as the assistant's own tool
         self.sections = sections  # issue 171: what the member saw of the title (the page's « viewing »)
         self.cleanup = cleanup  # issue 171: whether a title leaves the library (Maintainerr), and when
         self.catalog = catalog
@@ -92,7 +97,8 @@ class MediaAiTools:
         return [
             ToolDefinition(
                 "media.search_catalog",
-                "Search the media catalog by title, kind, genre or year.",
+                "Find titles of the media catalog by words of their title (optionally a kind, a genre or a "
+                "year). To advise what to watch, read, play or listen to, use media.suggest instead.",
                 MEDIA_READ,
                 {"q": "string", "kind": "string?", "genre": "string?", "year": "integer?"},
                 self.search_catalog,
@@ -373,12 +379,46 @@ class MediaAiTools:
             detail=" · ".join(str(v) for v in (item.year, item.kind) if v),
         )
 
+    async def suggest_titles(self, principal: Principal, params: Mapping[str, Any]) -> ToolResult:
+        """Issue 647: the library's titles for a wish (« a Christmas comedy with the kids », « the worst
+        films »), each with why — the cards show their posters."""
+        wish = " ".join(str(params.get("wish") or "").split())[:300]
+        if len(wish) < 3:
+            return ToolResult("error", {"error": "give the member's wish, in their words"})
+        if self.suggest is None or not await self._allowed(principal):
+            return ToolResult("ok", {"items": []})
+        try:
+            picks = await self.suggest(principal, wish)
+        except Unavailable:
+            return ToolResult("unavailable", {"items": []}, detail="the suggestions are unavailable")
+        images = await self._posters([str(work.id) for work, _ in picks])
+        items = [
+            {"id": str(w.id), "kind": w.kind, "title": w.title, "year": w.year, "why": why}
+            for w, why in picks
+        ]
+        cards = [
+            SourceRef(
+                "media",
+                f"media:{w.id}",
+                w.title,
+                "real",
+                utc_now(self.clock),
+                f"/media/{w.id}",
+                detail=" · ".join(str(v) for v in (w.year, w.kind) if v),
+                image=images.get(str(w.id)),
+            )
+            for w, _ in picks
+        ]
+        return ToolResult("ok", {"items": items}, cards)
+
     def assistant_tools(self) -> list[AITool]:
         """The tools above as the assistant's: the read ones answer in a ``ToolResult`` with their page."""
 
         def wrap(definition: ToolDefinition, schema: Mapping[str, Any]) -> AITool:
             async def handler(principal: Principal, params: Mapping[str, Any]) -> ToolResult:
                 data = dict(await definition.run(principal, params))
+                shown = [i for i in data.get("items", [])[:6] if isinstance(i, Mapping) and i.get("id")]
+                posters = await self._posters([str(i["id"]) for i in shown if not i.get("image")])
                 cards = [
                     SourceRef(
                         "media",
@@ -388,10 +428,9 @@ class MediaAiTools:
                         utc_now(self.clock),
                         f"/media/{i['id']}",
                         detail=" · ".join(str(v) for v in (i.get("year"), i.get("kind")) if v),
-                        image=i.get("image"),
+                        image=i.get("image") or posters.get(str(i["id"])),
                     )
-                    for i in data.get("items", [])[:6]
-                    if isinstance(i, Mapping) and i.get("id")
+                    for i in shown
                 ]
                 # the posters are for the cards, not the model: its context stays small
                 data["items"] = [
@@ -411,7 +450,32 @@ class MediaAiTools:
             )
 
         search, history, recommended = self.definitions()
+        suggest = (
+            [
+                AITool(
+                    "media.suggest",
+                    "Advise titles of the library for a wish said in words: a mood, a theme (Christmas, "
+                    "pirates…), an audience (with the kids), a genre, an era, a length, « like "
+                    "Interstellar », « the worst films »… Give the member's wish in their own words, whole. "
+                    "Use it whenever they ask what to watch, read, play or listen to; it returns up to five "
+                    "titles, each with why it fits — present those, never other titles.",
+                    {
+                        "type": "object",
+                        "properties": {"wish": {"type": "string", "minLength": 3, "maxLength": 300}},
+                        "required": ["wish"],
+                        "additionalProperties": False,
+                    },
+                    MEDIA_READ,
+                    "read",
+                    self.suggest_titles,
+                    owner=OWNER,
+                )
+            ]
+            if self.suggest is not None
+            else []
+        )
         return [
+            *suggest,
             wrap(
                 search,
                 {

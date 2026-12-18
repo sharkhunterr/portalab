@@ -373,6 +373,7 @@ class MediaModule:
             clock=clock,
             cleanup=self.cleanup,
             sections=self.sections,
+            suggest=self._suggest,
         )
         # 027 (#2): the portal's player (its stream tickets are signed with a key of the portal's secret)
         self.extras = MediaExtrasService(
@@ -475,6 +476,16 @@ class MediaModule:
         """The portal's system language (issue 438: « fr-FR », metadata is fetched in it), else its
         formatting locale."""
         return await system_language(self.capabilities)
+
+    async def _suggest(self, principal: Principal, wish: str) -> list[tuple[Any, str]]:
+        """Issue 647: « Une envie ? » for the assistant — up to five titles for a wish, each with why."""
+        user = principal.acting_for or principal.user_id
+        if user is None:
+            return []
+        answer = await self.mood.find(
+            principal, user, wish, await self.member_language(principal), feature=False
+        )
+        return [(pick.work, pick.why) for pick in answer.picks]
 
     async def member_language(self, principal: Principal) -> str:
         """#4: the member's own language (what they read the portal in), else the portal's."""

@@ -80,7 +80,13 @@ export function SourceList({
                 </>
               );
               return (
-                <li key={source.n} value={source.n} data-class={source.class} data-kind={source.kind}>
+                <li
+                  key={source.n}
+                  value={source.n}
+                  data-class={source.class}
+                  data-kind={source.kind}
+                  data-poster={source.image?.startsWith("/api/") || undefined}
+                >
                   {source.url?.startsWith("/") ? (
                     <Link className="ai-card" to={source.url}>
                       {body}

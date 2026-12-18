@@ -18,6 +18,7 @@ it are left out before the list is written, and only available titles are offere
 While it works, ``find`` tells where it is (``STEPS``): the model loading, the wish read, the library
 searched, the titles chosen, the lines written — the page shows them as they come."""
 
+import math
 import re
 import unicodedata
 from collections import Counter
@@ -66,11 +67,24 @@ _ERA = re.compile(
     r"\d|annee|vieux|ancien|recent|classique|retro|nouveau|siecle|epoque|old|classic|new|decade|century"
 )
 _LENGTH = re.compile(r"court|long|duree|min|heure|\bh\b|rapide|vite|short|hour|quick")
-# the words that name a kind (« histoire » or « truc » name none: the model may not make a kind of them)
-_KIND_WORDS = re.compile(
-    r"film|movie|cinema|serie|series|show|episode|anime|livre|book|roman|novel|bd|comic|manga|lecture"
-    r"|audio|podcast|jeu|jeux|game|console"
-)
+# the words that name each kind, whole words only (« histoire » or « truc » name none, and « romantique » is
+# no « roman »: a kind the model gives must be said by the member in words of that kind)
+_KIND_OF = {
+    "movie": re.compile(r"\b(?:films?|movies?|cinema|long metrages?)\b"),
+    "series": re.compile(r"\b(?:series?|shows?|episodes?|saisons?|sitcoms?|feuilletons?|animes?)\b"),
+    "book": re.compile(r"\b(?:livres?|books?|romans?|novels?|bd|comics?|mangas?|lectures?|bouquins?)\b"),
+    "audiobook": re.compile(r"\b(?:livres? audio|audio ?books?|audio|podcasts?)\b"),
+    "game": re.compile(r"\b(?:jeux?|games?|consoles?)\b"),
+}
+# « the worst » or « the best »: said by the member (a model that put it there for « un film culte » or
+# « un navet » is checked against these words)
+_RATING = {
+    "worst": re.compile(r"mauvais|pire|nul|navet|nanar|ringard|rate|worst|bad|awful|terrible|trash"),
+    "best": re.compile(r"meilleur|chef|incontournable|excellent|best|greatest|acclaim|oscar|top|note"),
+}
+RATED_VOTES = 20  # a title rated by fewer is not « among the worst » nor « among the best »
+WORST_BELOW = 6.5
+RARE_SHARE = 50  # a theme word found in one title out of 50 or fewer counts fully
 # a title named as a model to follow (« comme Interstellar », « like Zelda »), not a theme (« des pirates »)
 _LIKE = re.compile(r"\b(?:comme|like|genre|style|facon|type|esprit|similar|ressembl\w*|veine|a la)\b")
 # the verb (or « jeu ») says the kind, whatever a small model made of it: « à écouter » is an audiobook
@@ -144,6 +158,7 @@ class Criteria:
     year_from: int | None = None
     year_to: int | None = None
     for_kids: bool = False
+    rating: str | None = None  # « worst » or « best »: the titles' ratings lead
     watch: bool = False  # « à regarder »: a film or a series, whichever
     like: list[Work] = field(default_factory=list)
     themes: set[str] = field(default_factory=set)
@@ -158,6 +173,7 @@ class Criteria:
             "year_from": self.year_from,
             "year_to": self.year_to,
             "for_kids": self.for_kids,
+            "rating": self.rating,
             "like": [w.title for w in self.like],
         }
 
@@ -181,6 +197,15 @@ def _plain(text: str) -> str:
 
 def words(text: str) -> list[str]:
     return [w for w in re.findall(r"[a-z0-9]+", _plain(text)) if len(w) > 2 and w not in _STOP]
+
+
+def theme_weights(themes: Iterable[str], hits: list[set[str]]) -> dict[str, float]:
+    """How much each theme word tells: « noël » in a few titles tells a lot, « amour » in many, little."""
+    titles = max(1, len(hits))
+    share = Counter(w for found in hits for w in found)
+    return {
+        w: min(1.0, math.log(titles / share[w]) / math.log(RARE_SHARE)) if share[w] else 0.0 for w in themes
+    }
 
 
 def said(quote: Any, wish: str, pattern: re.Pattern[str] | None = None) -> bool:
@@ -254,6 +279,8 @@ class MoodFinder:
             "year_to": {"type": ["integer", "null"]},
             "years_quote": quote,
             "for_kids": {"type": "boolean"},
+            "rating": {"enum": ["best", "worst", None]},
+            "rating_quote": quote,
             "like_titles": {"type": "array", "items": {"type": "string"}, "maxItems": 3},
             "themes": {"type": "array", "items": {"type": "string"}, "maxItems": 8},
             "keywords_en": {"type": "array", "items": {"type": "string"}, "maxItems": 8},
@@ -276,7 +303,9 @@ class MoodFinder:
             "Rules: kind = the kind asked for, else any (to listen = audiobook, to read = book, to play = "
             "game, to watch = movie or series). Hard constraints (kind, platform, max_minutes, years) only "
             "when the member says them, with the member's exact words in the matching *_quote; else null. "
-            "« not too long » ≈ 100 minutes, « short » ≈ 90. like_titles: only titles the member wrote. "
+            "« not too long » ≈ 100 minutes, « short » ≈ 90. rating = worst when the member asks for bad, "
+            "the worst or a turkey, best when they ask for the best or the most acclaimed, else null "
+            "(with their words in rating_quote). like_titles: only titles the member wrote. "
             "themes: simple words, in the wish's language, that the overview of a fitting title could "
             "contain. keywords_en: English keywords (subjects, mood)."
         )
@@ -287,7 +316,7 @@ class MoodFinder:
         """The model's criteria, kept only where the wish says them (and as the library knows them)."""
         out = Criteria()
         kind = raw.get("kind")
-        if kind in KINDS and said(raw.get("kind_quote"), wish, _KIND_WORDS):
+        if kind in KINDS and said(raw.get("kind_quote"), wish, _KIND_OF[str(kind)]):
             out.kind = str(kind)
         verbs = {k for pattern, k in _VERBS if pattern.search(_plain(wish))}
         out.watch = out.kind == "any" and not verbs and bool(_WATCH.search(_plain(wish)))
@@ -305,6 +334,12 @@ class MoodFinder:
         out.excluded = [fold(g) for g in _strings(raw.get("genres_excluded"))][:4]
         known_genres = {t[1] for t in index.labels if t[0] == "genre"}
         out.genres = [g for g in out.genres if g in known_genres]
+        spoken = set(words(wish))
+        for (trait, key), label in index.labels.items():
+            # a genre the member wrote in full (« une comédie … ») even when the model left it out
+            skip = key in out.genres or key in out.excluded or len(out.genres) >= 4
+            if trait == "genre" and not skip and (key in spoken or fold(label) in spoken):
+                out.genres.append(key)
         out.excluded = [g for g in out.excluded if g in known_genres and g not in out.genres]
         if said(raw.get("max_minutes_quote"), wish, _LENGTH):
             out.max_minutes = _int(raw.get("max_minutes"), 10, 600)
@@ -312,6 +347,9 @@ class MoodFinder:
             out.year_from = _int(raw.get("year_from"), 1870, 2100)
             out.year_to = _int(raw.get("year_to"), 1870, 2100)
         out.for_kids = raw.get("for_kids") is True and bool(_KIDS.search(_plain(wish)))
+        rating = raw.get("rating")
+        if rating in _RATING and said(raw.get("rating_quote"), wish, _RATING[str(rating)]):
+            out.rating = str(rating)
         cued = bool(_LIKE.search(_plain(wish)))
         titles = {
             fold(t) for t in _strings(raw.get("like_titles")) if cued and fold(t) and fold(t) in fold(wish)
@@ -393,31 +431,45 @@ class MoodFinder:
                 continue
             if criteria.year_to and (work.year or 9999) > criteria.year_to:
                 continue
+            if criteria.rating and work.votes < RATED_VOTES:
+                continue  # too few ratings to tell
+            if criteria.rating == "worst" and work.quality >= WORST_BELOW:
+                continue
             if criteria.for_kids:
                 age = ages.get(work.id)
                 if (age is not None and age > KIDS_AGE) or (age is None and not KIDS_GENRES & genres):
                     continue
             kept.append(work)
         texts = await self._texts([w.id for w in kept])
-        scored: list[tuple[float, Work, str]] = []
+        spoken: list[tuple[Work, str, set[str]]] = []
         for work in kept:
             text, runtime = texts.get(work.id, ("", None))
             if criteria.max_minutes and work.kind == "movie" and runtime and runtime > criteria.max_minutes:
                 continue
             labels = " ".join(index.labels.get(t, t[1]) for t in work.traits if t[0] in ("genre", "keyword"))
             found = set(words(f"{work.title} {text} {labels}"))
-            stems = {w[:5] for w in found}
-            themes = sum(1 for w in criteria.themes if w in found or w[:5] in stems)
+            found |= {w[:5] for w in found}
+            spoken.append((work, text, {w for w in criteria.themes if w in found or w[:5] in found}))
+        weight = theme_weights(criteria.themes, [hits for _, _, hits in spoken])
+        scored: list[tuple[float, Work, str]] = []
+        for work, text, hits in spoken:
+            themes = sum(weight[w] for w in hits)
             shared = len(wanted & {t[1] for t in work.traits if t[0] == "genre"})
             alike = len(like_traits & work.traits)
-            if criteria.themes and not (themes or shared or alike):
+            if criteria.themes and not (hits or shared or alike):
                 continue  # neither of the genres asked for, nor speaking of the wish's themes
             fit = sum(TasteService._fit(taste, work).values())
+            quality = TasteService._quality(work)
+            if criteria.rating == "worst":
+                # the lower its rating, the higher it ranks
+                quality = 2.0 * min(1.0, (WORST_BELOW - work.quality) / 3.5)
+            elif criteria.rating == "best":
+                quality *= 2.0
             value = (
                 1.5 * shared
                 + 2.0 * themes
                 + 2.0 * alike
-                + 1.5 * TasteService._quality(work)
+                + 1.5 * quality
                 + 0.8 * max(0.0, min(1.0, fit))
                 + (0.5 if text else -2.0)
             )
@@ -482,7 +534,8 @@ class MoodFinder:
         for n, (work, text) in enumerate(found, start=1):
             genres = ", ".join(index.labels.get(t, t[1]) for t in sorted(work.traits) if t[0] == "genre")
             platform = next((index.labels.get(t, t[1]) for t in work.traits if t[0] == "platform"), "")
-            facts = ", ".join(str(f) for f in (work.year, platform) if f)
+            rated = f"rated {work.quality:.1f}/10" if work.votes >= RATED_VOTES else ""
+            facts = ", ".join(str(f) for f in (work.year, platform, rated) if f)
             lines.append(
                 f"{n}. [{KIND_NAMES[work.kind]}] {work.title} ({facts}) — {genres[:80]} — {text[:170]}"
             )
@@ -490,10 +543,19 @@ class MoodFinder:
 
     # --- the whole ------------------------------------------------------------------------------------
     async def find(
-        self, principal: Principal, user: UUID, wish: str, language: str, progress: Progress | None = None
+        self,
+        principal: Principal,
+        user: UUID,
+        wish: str,
+        language: str,
+        progress: Progress | None = None,
+        *,
+        feature: bool = True,
     ) -> MoodAnswer:
+        """``feature``: asked from « Une envie ? » (the Admin may turn it off); the assistant's own tool
+        (« suggest ») asks without it."""
         ai = self._ai()
-        if ai is None or not ai.offers(FEATURE_MOOD):
+        if ai is None or (feature and not ai.offers(FEATURE_MOOD)):
             raise MoodUnavailable("The assistant is not available.")
 
         async def step(name: str, count: int | None = None) -> None:
@@ -571,6 +633,9 @@ class MoodFinder:
             extra={
                 "fields": {
                     "candidates": len(found),
+                    "genres": criteria.genres,
+                    "themes": len(criteria.themes),
+                    "titles": [work.title[:40] for work, _ in found],
                     "answered": len(chosen.get("picks") or []),
                     "kept": len(picks),
                     "dropped": dropped[:5],

@@ -46,6 +46,31 @@ describe("SourceList", () => {
     expect(screen.queryByText(/interpretation/)).toBeNull();
   });
 
+  it("shows a title with its poster as a poster card (issue 647)", () => {
+    show({
+      sources: [
+        {
+          n: 1,
+          kind: "media",
+          ref: "media:m1",
+          title: "Love Actually",
+          class: "real",
+          as_of: null,
+          url: "/media/m1",
+          image: "/api/v1/media/images/i1",
+          detail: "2003 · movie",
+        },
+        SOURCES[0] as AiSource,
+      ],
+      caveats: [],
+      interpretation: false,
+    });
+    const [poster, service] = screen.getAllByRole("listitem");
+    expect(poster?.hasAttribute("data-poster")).toBe(true);
+    expect(poster?.querySelector("img")?.getAttribute("src")).toBe("/api/v1/media/images/i1");
+    expect(service?.hasAttribute("data-poster")).toBe(false);
+  });
+
   it("labels interpretation and shows caveats", () => {
     show({
       sources: [],

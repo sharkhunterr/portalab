@@ -182,6 +182,7 @@ class MoodUnderstood(BaseModel):
     year_from: int | None = None
     year_to: int | None = None
     for_kids: bool = False
+    rating: Literal["best", "worst"] | None = None
     like: list[str] = []
 
 

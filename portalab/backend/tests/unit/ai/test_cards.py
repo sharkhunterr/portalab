@@ -18,7 +18,7 @@ def test_a_card_shows_the_portals_pictures_only_and_the_model_never_sees_them() 
     assert source_dict(2, elsewhere)["image"] is None
     framed = frame_tool_result("media.status", ToolResult("ok", {"title": "Heat"}), [card])
     payload = json.loads(framed.split("\n", 1)[1].rsplit("\n", 1)[0])
-    assert payload["sources"] == [{k: v for k, v in card.items() if k not in ("image", "detail")}]
+    assert payload["sources"] == [{"n": 1, "kind": "media", "title": "Heat"}]  # no link, class nor picture
 
 
 def test_an_answer_citing_nothing_still_shows_what_the_portal_handed_it() -> None:

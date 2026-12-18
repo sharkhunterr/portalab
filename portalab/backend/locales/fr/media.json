@@ -448,6 +448,8 @@
   "center.mood.label": "Décrivez ce qui vous ferait envie",
   "center.mood.like": "Comme {title}",
   "center.mood.minutes": "{minutes} min max",
+  "center.mood.rating.best": "Les mieux notés",
+  "center.mood.rating.worst": "Les moins bien notés",
   "center.mood.none": "Rien dans la médiathèque ne correspond vraiment. Essayez de le dire autrement.",
   "center.mood.placeholder": "Un truc drôle et pas trop long avec les enfants…",
   "center.mood.step.choose": "{count, plural, one {Choix parmi # titre} other {Choix parmi # titres}}",

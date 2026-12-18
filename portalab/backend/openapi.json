@@ -16728,6 +16728,21 @@
             ],
             "title": "Platform"
           },
+          "rating": {
+            "anyOf": [
+              {
+                "enum": [
+                  "best",
+                  "worst"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
+          },
           "year_from": {
             "anyOf": [
               {

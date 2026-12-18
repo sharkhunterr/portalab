@@ -142,6 +142,18 @@ class Orchestrator:
         except Exception:
             return "en"
 
+    def _recall(self, conversation: Sequence[ChatMessage]) -> str:
+        """The member's question again, and the language to answer it in (said after the tools' results)."""
+        said = next((m.content for m in reversed(conversation) if m.role == "user"), "")
+        for reminder in (REMINDER, REMINDER_FR):
+            said = said.split(f"\n\n{reminder}", 1)[0]
+        question = " ".join(said.split())[:300]
+        spoken = self.forced_language() or language_of(question)
+        if is_french(spoken):
+            return f"(Réponds maintenant, en français, exactement à ma question : « {question} »)"
+        language = f"in {spoken}" if spoken else "in the language of the question"
+        return f"(Now answer exactly my question, {language}: « {question} »)"
+
     async def name_of(self, user: UUID) -> str | None:
         if self.who is None:
             return None
@@ -330,6 +342,10 @@ class Orchestrator:
                         name=call.name,
                     )
                 )
+            # a small model writes in the language of the data it just read (English), and drifts from the
+            # question: what it reads last, after the results, is the question and the language to answer in
+            last = conversation[-1]
+            conversation[-1] = replace(last, content=f"{last.content}\n\n{self._recall(conversation)}")
         content, cited, interpretation = attributor.finalize(sanitize_answer("".join(parts), secrets))
         outcome.content, outcome.sources, outcome.interpretation = content.strip(), cited, interpretation
         outcome.caveats = list(attributor.caveats)

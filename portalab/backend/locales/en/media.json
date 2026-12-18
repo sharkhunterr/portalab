@@ -448,6 +448,8 @@
   "center.mood.label": "Describe what you feel like",
   "center.mood.like": "Like {title}",
   "center.mood.minutes": "{minutes} min max",
+  "center.mood.rating.best": "The highest rated",
+  "center.mood.rating.worst": "The lowest rated",
   "center.mood.none": "Nothing in the library really fits. Try saying it another way.",
   "center.mood.placeholder": "Something funny and not too long with the kids…",
   "center.mood.step.choose": "{count, plural, one {Choosing among # title} other {Choosing among # titles}}",

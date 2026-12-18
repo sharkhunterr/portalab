@@ -507,6 +507,23 @@ a.ai-card:hover {
   white-space: nowrap;
 }
 
+/* issue 647: a title with its poster — the poster first, its title and line under it, as the media app's
+   rows (a film advised is recognised by its poster) */
+.ai-cards li[data-poster] .ai-card {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-1);
+  inline-size: 7.5rem;
+  padding: var(--space-1);
+}
+.ai-cards li[data-poster] .ai-card__poster {
+  inline-size: 100%;
+  border-radius: calc(var(--radius-md) - 2px);
+}
+.ai-cards li[data-poster] .ai-card__text {
+  padding: 0 0.15rem 0.15rem;
+}
+
 /* the assistant from any page: a round button in a corner, above the page's own bars */
 .ai-fab {
   position: fixed;

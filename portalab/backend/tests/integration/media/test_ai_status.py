@@ -58,7 +58,13 @@ async def test_media_status_tells_the_journey(
     registry = AIToolRegistry()
     media.module.ai_tools.register(registry)
     names = {t.name for t in registry.all()}
-    assert names == {"media.search_catalog", "media.my_history", "media.recommendations", "media.status"}
+    assert names == {
+        "media.search_catalog",
+        "media.my_history",
+        "media.recommendations",
+        "media.status",
+        "media.suggest",  # issue 647: « Une envie ? » for the assistant
+    }
     status = registry.get("media.status")
     assert status is not None
     zoe = Principal(channel="ai", acting_for=people["zoe"])

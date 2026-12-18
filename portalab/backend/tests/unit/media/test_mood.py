@@ -10,7 +10,7 @@ import pytest
 from portalab.capabilities.ai import AIError
 from portalab.modules.ai.facades.structured import parse_object
 from portalab.modules.media.taste.features import Index, Trait, Work
-from portalab.modules.media.taste.mood import MoodFinder, said, words
+from portalab.modules.media.taste.mood import MoodFinder, said, theme_weights, words
 
 
 def _work(kind: str, title: str, *traits: Trait, available: bool = True) -> Work:
@@ -52,6 +52,8 @@ def _raw(**given: object) -> dict[str, object]:
         "year_to": None,
         "years_quote": None,
         "for_kids": False,
+        "rating": None,
+        "rating_quote": None,
         "like_titles": [],
         "themes": [],
         "keywords_en": [],
@@ -160,7 +162,7 @@ def test_pick_list_names_each_candidate_by_number() -> None:
     found = [(w, "Un résumé.") for w in index.works.values() if w.kind == "game"]
     lines = MoodFinder.pick_list(index, found).splitlines()
     assert lines[0].startswith(
-        "1. [video game] Super Mario World (2000, Super Nintendo Entertainment System)"
+        "1. [video game] Super Mario World (2000, Super Nintendo Entertainment System, rated 7.0/10)"
     )
     assert MoodFinder.pick_schema(2)["properties"]["picks"]["items"]["properties"]["n"]["maximum"] == 2
 
@@ -214,6 +216,52 @@ def test_a_kind_is_said_with_a_word_for_it() -> None:
     assert _finder().read_criteria(raw, "une BD de pirates", _index(), []).kind == "book"
 
 
+@pytest.mark.parametrize(
+    ("wish", "kind", "quote", "expected"),
+    [
+        # « romantique » is no « roman », a comedy is no series: the words must name that very kind
+        ("Une comédie romantique de Noël", "series", "comédie romantique", "any"),
+        ("Une comédie romantique de Noël", "book", "romantique", "any"),
+        ("Un bon roman policier", "book", "roman", "book"),
+        ("Une série à regarder en famille", "series", "série", "series"),
+        ("Une série à regarder en famille", "movie", "série", "any"),
+        ("Un film de Noël", "movie", "film", "movie"),
+    ],
+)
+def test_a_kind_is_said_with_a_word_for_that_kind(wish: str, kind: str, quote: str, expected: str) -> None:
+    raw = _raw(kind=kind, kind_quote=quote)
+    assert _finder().read_criteria(raw, wish, _index(), []).kind == expected
+
+
+@pytest.mark.parametrize(
+    ("wish", "rating", "quote", "expected"),
+    [
+        ("Un film parmi les plus mauvais existant", "worst", "les plus mauvais", "worst"),
+        ("Un vrai navet pour rire", "worst", "navet", "worst"),
+        ("Les meilleurs films de science-fiction", "best", "meilleurs", "best"),
+        # a model that reads « culte » as « the best », or says it unasked, is not followed
+        ("Un film culte des années 80", "best", "culte", None),
+        ("Un film de Noël", "worst", None, None),
+        ("Un film de Noël", "worst", "un film", None),
+    ],
+)
+def test_the_best_or_the_worst_only_when_said(
+    wish: str, rating: str, quote: str | None, expected: str | None
+) -> None:
+    raw = _raw(rating=rating, rating_quote=quote)
+    criteria = _finder().read_criteria(raw, wish, _index(), [])
+    assert criteria.rating == expected
+    assert criteria.understood(_index())["rating"] == expected
+
+
+def test_the_list_tells_each_rating_when_there_are_enough_votes() -> None:
+    index = _index()
+    work = next(w for w in index.works.values() if w.title == "Interstellar")
+    few = Work(uuid4(), "movie", "Rare", 2001, True, 4.0, 3, {("genre", "comedie")})
+    lines = MoodFinder.pick_list(index, [(work, ""), (few, "")]).splitlines()
+    assert "rated 7.0/10" in lines[0] and "rated" not in lines[1]
+
+
 def test_a_title_to_follow_is_said_as_such() -> None:
     raw = _raw(like_titles=["Interstellar"])
     assert _finder().read_criteria(raw, "une histoire comme Interstellar", _index(), []).like
@@ -237,3 +285,23 @@ def test_to_watch_is_a_film_or_a_series() -> None:
     criteria = _finder().read_criteria(_raw(), "un truc drôle à regarder ce soir", _index(), [])
     assert criteria.kind == "any" and criteria.watch
     assert not _finder().read_criteria(_raw(), "un truc à écouter", _index(), []).watch
+
+
+def test_a_genre_written_in_full_is_kept_even_when_the_model_left_it_out() -> None:
+    criteria = _finder().read_criteria(
+        _raw(genres_wanted=[], themes=["noel"]), "Une comédie romantique de Noël", _index(), []
+    )
+    assert criteria.genres == ["comedie"]
+    excluded = _finder().read_criteria(
+        _raw(genres_excluded=["Comédie"]), "Un film d'animation, pas de comédie", _index(), []
+    )
+    assert "comedie" not in excluded.genres
+    assert excluded.excluded == ["comedie"]
+
+
+def test_a_rare_theme_word_counts_more_than_a_common_one() -> None:
+    hits = [{"amour", "noel"}] + [{"amour"}] * 60 + [set()] * 40
+    weight = theme_weights({"amour", "noel", "absent"}, hits)
+    assert weight["noel"] == 1.0  # in one title out of a hundred and one
+    assert 0 < weight["amour"] < 0.2  # in most of them
+    assert weight["absent"] == 0.0
