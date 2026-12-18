@@ -32456,7 +32456,7 @@
   },
   "info": {
     "title": "Portalab API",
-    "version": "1.26.1"
+    "version": "1.27.0"
   },
   "openapi": "3.1.0",
   "paths": {

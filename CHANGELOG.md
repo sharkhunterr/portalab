@@ -3,6 +3,28 @@
 All notable changes to Portalab. The release pages (GitLab, GitHub) show the curated notes of
 [GITHUB_RELEASES.md](GITHUB_RELEASES.md); this file is generated from the commits by `npm run release`.
 
+## [1.27.0](https://github.com/sharkhunterr/portalab/compare/v1.26.1...v1.27.0) (2026-12-18)
+
+
+### Features
+
+* **ai:** answers told step by step, a thinking orb, and « Une envie ? » switchable ([2e44c1c](https://github.com/sharkhunterr/portalab/commit/2e44c1c315a0fd3f45efc770a42b1729d3d709aa))
+* **ai:** dashboard bar chart of each tool's time ([c81ee74](https://github.com/sharkhunterr/portalab/commit/c81ee74f05a5d3022ea61df9c286a3a049d878fc))
+* **ai:** dashboard charts every tool called, « Une envie ? » included ([ce2bfe6](https://github.com/sharkhunterr/portalab/commit/ce2bfe68699b9282852377aeecf36a94e8fa8a4a))
+* **app:** profile and progression shortcuts on « Me » ([4523829](https://github.com/sharkhunterr/portalab/commit/4523829b4f45c8a3b4644226759c97883e93772f))
+* **media:** « Une envie ? » — the assistant picks up to five titles for a wish ([2e040cb](https://github.com/sharkhunterr/portalab/commit/2e040cb79c41612cb89ad063500a772f219428aa))
+* **media:** « Une envie ? » titles to choose from set in Settings > AI; retro games ([133213f](https://github.com/sharkhunterr/portalab/commit/133213fe806caad2b5d2c1ceca74102e7f30b0f0))
+
+
+### Bug Fixes
+
+* **ai:** dashboard hours drawn as a real bar chart; days labelled « 16 déc. » ([1d75368](https://github.com/sharkhunterr/portalab/commit/1d753684aaba79b7c59b720c237b14515aa5f776))
+* **ai:** genres named in the library's own words; tool names fit the dashboard's charts ([5e2ce2e](https://github.com/sharkhunterr/portalab/commit/5e2ce2e532ac83d3843bee8461a46b82e5a80bbf))
+* **ai:** the assistant answers the question asked, in its language ([278b817](https://github.com/sharkhunterr/portalab/commit/278b817df3b58d69c1c93915093463ceaadac634))
+* **ai:** the assistant's box is no longer driven by React ([94f5677](https://github.com/sharkhunterr/portalab/commit/94f56771ed3c79c4cae711cff624287294e45feb))
+* **ai:** typing in the assistant redraws only its composer ([d3d8dbd](https://github.com/sharkhunterr/portalab/commit/d3d8dbdcc0ae8a0c0bc6944b64012938355720c5))
+* **media:** « Une envie ? » keeps qwen3's picks and answers without reflection ([a251ad5](https://github.com/sharkhunterr/portalab/commit/a251ad55145dbeabffb60b4f4f887b72b81b39f7))
+
 ### [1.26.1](https://github.com/sharkhunterr/portalab/compare/v1.26.0...v1.26.1) (2026-12-17)
 
 
