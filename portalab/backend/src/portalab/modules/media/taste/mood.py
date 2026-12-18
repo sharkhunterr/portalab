@@ -31,6 +31,7 @@ from portalab.core.authz_port import Principal
 from portalab.core.db import Database
 from portalab.core.errors import Unavailable
 from portalab.modules.media.models import MediaObject, ObjectMetadata
+from portalab.modules.media.observability import log
 from portalab.modules.media.restrictions import TitleGate
 from portalab.modules.media.taste.features import KINDS, Index, Work, fold, saga_key
 from portalab.modules.media.taste.service import TasteService
@@ -458,7 +459,7 @@ class MoodFinder:
     def pick_prompt(language: str) -> str:
         return (
             "You advise a member of a media library. From the numbered list only, choose up to 5 titles, "
-            "the best fit for their wish first. For each: its number, its title as written in the list, and "
+            "the best fit for their wish first. For each: its number, its title only (no kind, no year), and "
             "one short sentence (25 words at most) saying why it fits, written in "
             f"the language « {language} » and addressed to the member. Only choose a title that really fits "
             "the wish: two good titles are better than five approximate ones, and an empty list is an answer "
@@ -500,6 +501,7 @@ class MoodFinder:
         found = await self.candidates(principal, user, criteria, index)
         understood = criteria.understood(index)
         if not found:
+            log.info("mood picks", extra={"fields": {"candidates": 0}})
             return MoodAnswer([], understood)
         try:
             chosen = await ai.ask(
@@ -514,6 +516,7 @@ class MoodFinder:
         picks: list[MoodPick] = []
         seen: set[int] = set()
         titles = [fold(work.title) for work, _ in found]
+        dropped: list[str] = []
         for item in chosen.get("picks") or []:
             if not isinstance(item, Mapping):
                 continue
@@ -521,22 +524,40 @@ class MoodFinder:
             named = fold(str(item.get("title") or ""))
             if named and (n is None or not _same(named, titles[n - 1])):
                 # a small model may number one title and name another: the title it wrote decides
-                n = next((i + 1 for i, title in enumerate(titles) if _same(named, title)), None)
+                matches = [i for i, title in enumerate(titles) if _same(named, title)]
+                n = max(matches, key=lambda i: len(titles[i])) + 1 if matches else None
             if n is None or n in seen:
+                dropped.append(f"{item.get('n')}:{named[:40]}")
                 continue
             why = " ".join(str(item.get("why") or "").split())[:240]
             if _speaks_of_another(fold(why), n - 1, titles):
+                dropped.append(f"{n}:other-title")
                 continue  # its line is another title's: the pick cannot be trusted
             seen.add(n)
             picks.append(MoodPick(found[n - 1][0], why))
             if len(picks) == MAX_PICKS:
                 break
+        # issue 647: how the answer was made — never the wish itself, the member's own words
+        log.info(
+            "mood picks",
+            extra={
+                "fields": {
+                    "candidates": len(found),
+                    "answered": len(chosen.get("picks") or []),
+                    "kept": len(picks),
+                    "dropped": dropped[:5],
+                }
+            },
+        )
         return MoodAnswer(picks, understood)
 
 
 def _same(named: str, title: str) -> bool:
-    """Whether the title a model wrote is this one (« Dune » for « Dune : deuxième partie »)."""
-    return bool(named) and (named == title or title.startswith(named) or named.startswith(title))
+    """Whether the title a model wrote is this one — as the list wrote it (« [film] Monstres & Cie (2001) »),
+    or shortened (« Dune » for « Dune : deuxième partie »)."""
+    if not named or not title:
+        return False
+    return named == title or title.startswith(named) or f" {title} " in f" {named} "
 
 
 def _speaks_of_another(why: str, index: int, titles: list[str]) -> bool:

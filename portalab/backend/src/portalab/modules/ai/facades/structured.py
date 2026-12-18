@@ -7,6 +7,7 @@ everything it may read. The provider is asked for the schema's shape when it can
 (``response_format``); the answer is parsed either way, and the caller still checks every value."""
 
 import asyncio
+import dataclasses
 import json
 import re
 import time
@@ -27,7 +28,6 @@ from portalab.modules.ai.settings import AiConfig
 
 MAX_INPUT = 24_000  # characters of system + user: a module's list of titles, never a whole library
 MAX_TOKENS = 1_200
-THINKING_TOKENS = 3_072
 _OBJECT = re.compile(r"\{.*\}", re.DOTALL)
 _THOUGHTS = re.compile(r"<think>.*?</think>", re.DOTALL)
 
@@ -54,7 +54,7 @@ def parse_object(text: str) -> dict[str, Any]:
 class StructuredFacade:
     def __init__(
         self,
-        provider: Callable[[], LLMProvider | None],
+        provider: Callable[[AiConfig], LLMProvider | None],
         config: Callable[[], AiConfig],
         governor: Governor,
         authorizer: Authorizer,
@@ -81,14 +81,13 @@ class StructuredFacade:
         if not allowed:
             raise AiNotAllowed("The assistant is not available to you.")
         await self.governor.admit(member)
-        provider = self.provider()
+        # a quick reading, not a reflection: a thinking model (qwen3…) answers at once, whatever the chat's
+        config = dataclasses.replace(self.config(), provider_reasoning="none")
+        provider = self.provider(config)
         if provider is None:
             raise AiUnavailable("The assistant is not configured.")
-        config = self.config()
         messages = [ChatMessage("system", system[:MAX_INPUT]), ChatMessage("user", user[: MAX_INPUT // 2])]
-        budget = min(MAX_TOKENS, max(64, max_tokens)) + (
-            0 if config.provider_reasoning == "none" else THINKING_TOKENS
-        )
+        budget = min(MAX_TOKENS, max(64, max_tokens))
         shape = {
             "type": "json_schema",
             "json_schema": {"name": "answer", "strict": True, "schema": dict(schema)},

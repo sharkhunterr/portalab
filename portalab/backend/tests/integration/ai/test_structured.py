@@ -67,3 +67,23 @@ async def test_withdrawn_when_the_assistant_is_off(ai: AiHarness, people: dict[s
     ai.module.config = type(ai.module.config)(enabled=False)
     ai.module.sync_facades()
     assert ai.full.identity.capabilities.system_providers(STRUCTURED) == []
+
+
+async def test_a_quick_reading_never_a_reflection(ai: AiHarness, people: dict[str, UUID]) -> None:
+    from dataclasses import replace
+
+    from portalab.modules.ai.facades.structured import StructuredFacade
+
+    asked: list[str] = []
+
+    def provider_for(config):  # type: ignore[no-untyped-def]
+        asked.append(config.provider_reasoning)
+        return ai.provider
+
+    ai.module.config = replace(ai.module.config, provider_reasoning="low")
+    facade = StructuredFacade(
+        provider_for, lambda: ai.module.config, ai.module.governor, ai.full.authz.engine
+    )
+    ai.provider.turns = [['{"kind": "movie"}']]
+    assert await facade.ask(ai.p("ursula"), "s", "u", SCHEMA) == {"kind": "movie"}
+    assert asked == ["none"]  # the chat thinks if its settings say so; a reading answers at once

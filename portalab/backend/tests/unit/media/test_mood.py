@@ -225,6 +225,8 @@ def test_a_pick_is_checked_against_its_title_and_line() -> None:
 
     titles = ["wipeout 64", "snowboard kids", "rush"]
     assert _same("wipeout 64", titles[0]) and _same("wipeout", titles[0]) and not _same("rush", titles[0])
+    assert _same("film monstres cie 2001", "monstres cie")  # as the list wrote it: kind and year around
+    assert not _same("film rio 2 2014", "rio 3")
     # the line of Wipeout 64 speaks of Snowboard Kids: another title's line
     assert _speaks_of_another("snowboard kids est un jeu de glisse", 0, titles)
     assert not _speaks_of_another("wipeout 64 file a toute vitesse", 0, titles)
