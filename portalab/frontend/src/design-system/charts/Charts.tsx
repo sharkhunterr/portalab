@@ -165,6 +165,7 @@ export function BarsChart({
   series,
   stacked = false,
   horizontal = false,
+  categoryWidth = 96,
   height = 240,
   format = same,
   xFormat,
@@ -173,7 +174,15 @@ export function BarsChart({
   xAxis = true,
   yAxis = true,
   grid = true,
-}: Common & { data: Datum[]; x: string; series: ChartSeries[]; stacked?: boolean; horizontal?: boolean }) {
+}: Common & {
+  data: Datum[];
+  x: string;
+  series: ChartSeries[];
+  stacked?: boolean;
+  horizontal?: boolean;
+  /** lying bars: the room for their names (pixels), so a long one is neither cut nor folded thrice */
+  categoryWidth?: number;
+}) {
   const [active, pick] = useFocus();
   // issue 607: lying bars get their height from their row count — the legend must not eat the rows' room
   const [outer, room] = useLegendRoom(height, legend);
@@ -205,7 +214,7 @@ export function BarsChart({
             <YAxis
               type="category"
               dataKey={x}
-              width={96}
+              width={categoryWidth}
               interval={0}
               hide={!yAxis}
               {...(xFormat ? { tickFormatter: xFormat } : {})}

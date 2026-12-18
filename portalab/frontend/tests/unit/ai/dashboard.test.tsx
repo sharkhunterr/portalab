@@ -76,7 +76,7 @@ describe("AiDashboard", () => {
     expect(screen.getByRole("link", { name: "Ursula" }).getAttribute("href")).toBe("/community/members/u1");
     expect(screen.getByText("qwen3:8b")).toBeTruthy();
     expect(screen.getByText("Provider not answering")).toBeTruthy();
-    expect(screen.getAllByText("« In the mood for… » (Media page)").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("« In the mood for… »").length).toBeGreaterThan(0);
     expect(screen.getByText("Tool times")).toBeTruthy(); // issue 647: each tool's median time
     expect(screen.getByText("12.4 s")).toBeTruthy();
   });

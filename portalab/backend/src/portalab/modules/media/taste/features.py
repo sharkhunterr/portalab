@@ -180,7 +180,9 @@ async def build_index(session: Any) -> Index:
         if trait in STOP:
             return
         work.traits.add(trait)
-        labels.setdefault(trait, name.strip())
+        # the name that is the key's own (« Comédie » for « comedie ») over the first one met (« Comedy »)
+        if trait not in labels or (fold(name) == key and fold(labels[trait]) != key):
+            labels[trait] = name.strip()
 
     platforms: dict[UUID, str] = {}
     sagas: set[str] = set()

@@ -112,6 +112,15 @@ async def _library(media: MediaHarness) -> None:
                 overview="Sonic court contre le docteur Robotnik.",
             ),
             library_record(
+                "g4",
+                kind="game",
+                title="Day of the Tentacle",
+                year=1993,
+                genres=["Comedy"],  # a game's genre in English, before the films' « Comédie »
+                platform="PC (Microsoft Windows)",
+                overview="Trois amis voyagent dans le temps pour arrêter un tentacule.",
+            ),
+            library_record(
                 "m1",
                 title="Pirates des Caraïbes",
                 year=2003,
@@ -381,3 +390,15 @@ async def test_the_assistant_suggests_titles_for_a_wish(
     ]
     assert [(s.kind, s.title) for s in result.sources] == [("media", "Pirates des Caraïbes")]
     assert (await suggest.handler(zoe, {"wish": "x"})).state == "error"
+
+
+async def test_a_genre_is_named_in_the_librarys_own_words(
+    app: FastAPI, client: httpx.AsyncClient, media: MediaHarness
+) -> None:
+    await users(app, media, "zoe")
+    await _library(media)
+    fake = FakeAi([{**CRITERIA}, {"picks": [{"n": 1, "title": "Notting Hill", "why": "Drôle et tendre."}]}])
+    _provide(media, fake)
+    await login(client, "zoe")
+    answer = (await client.post("/api/v1/me/media/mood", json={"wish": "une comédie"})).json()
+    assert answer["understood"]["genres"] == ["Comédie"]  # never « Comedy », the first name met

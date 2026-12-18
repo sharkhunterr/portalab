@@ -71,7 +71,14 @@ export function AiDashboard() {
       p90: (row.p90_ms ?? row.median_ms ?? 0) / 1000,
     }));
   const inSeconds = (value: number) =>
-    t("ai:board.seconds", { s: format.number(Math.round(value * 10) / 10) });
+    value > 0 && value < 0.1
+      ? t("ai:board.underTenth")
+      : t("ai:board.seconds", { s: format.number(Math.round(value * 10) / 10) });
+  // the longest tool name sets the room for the names (a phone keeps most of the width for the bars)
+  const nameRoom = Math.min(
+    180,
+    Math.max(96, 7 * Math.max(0, ...data.tools.map((row) => toolLabel(row.name).length))),
+  );
   return (
     <div className="ds-stack">
       <fieldset className="ds-subnav ai-board__period">
@@ -206,6 +213,7 @@ export function AiDashboard() {
                 }))}
                 x="tool"
                 horizontal
+                categoryWidth={nameRoom}
                 stacked
                 height={48 + 36 * data.tools.length}
                 format={(value) => format.number(value)}
@@ -266,6 +274,7 @@ export function AiDashboard() {
                 data={timed}
                 x="tool"
                 horizontal
+                categoryWidth={nameRoom}
                 height={48 + 44 * timed.length}
                 format={inSeconds}
                 series={[
