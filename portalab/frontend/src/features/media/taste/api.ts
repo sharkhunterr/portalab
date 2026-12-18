@@ -131,3 +131,26 @@ export function useForgetTaste() {
     onSettled: () => client.invalidateQueries({ queryKey: KEY }),
   });
 }
+
+/** Issue 647: « Une envie ? » — up to five titles the assistant picks for a wish said in a sentence. */
+export type MoodOut = components["schemas"]["MoodOut"];
+export type MoodPickCard = components["schemas"]["MoodCard"];
+
+export function useMoodStatus() {
+  return useQuery({
+    queryKey: [...KEY, "mood"],
+    staleTime: 5 * 60_000,
+    queryFn: async () => (await api.GET("/api/v1/me/media/mood")).data?.available ?? false,
+  });
+}
+
+/** A refusal throws the client's ``ApiError``: its ``code`` (« ai.rate_limited »…) says what went wrong. */
+export function useMood() {
+  return useMutation({
+    mutationFn: async (wish: string): Promise<MoodOut> => {
+      const { data } = await api.POST("/api/v1/me/media/mood", { body: { wish } });
+      if (!data) throw new Error("media.mood_unavailable");
+      return data;
+    },
+  });
+}

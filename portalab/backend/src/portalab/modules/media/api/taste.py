@@ -6,12 +6,13 @@ from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Query, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from portalab.core.authz_port import Principal
 from portalab.modules.media.api.router import Module, Reader, _me
 from portalab.modules.media.providers.taste_widgets import cards
 from portalab.modules.media.taste.features import KINDS
+from portalab.modules.media.taste.mood import MAX_WISH
 from portalab.modules.media.taste.service import Pick
 
 router = APIRouter(prefix="/api/v1", tags=["media"])
@@ -159,3 +160,55 @@ async def judge(principal: Reader, object_id: UUID, body: TasteVerdictIn, module
 async def unjudge(principal: Reader, object_id: UUID, module: Module) -> None:
     await module.catalog.get(principal, object_id)
     await module.taste.unjudge(_me(principal), object_id)
+
+
+class MoodIn(BaseModel):
+    wish: str = Field(min_length=3, max_length=MAX_WISH)
+
+
+class MoodUnderstood(BaseModel):
+    """What the wish was taken to mean — shown so the member sees what was searched."""
+
+    kind: str | None = None
+    platform: str | None = None
+    genres: list[str] = []
+    max_minutes: int | None = None
+    year_from: int | None = None
+    year_to: int | None = None
+    for_kids: bool = False
+    like: list[str] = []
+
+
+class MoodCard(TasteCard):
+    why: str = ""  # the assistant's line: why this title fits the wish
+
+
+class MoodOut(BaseModel):
+    items: list[MoodCard]
+    understood: MoodUnderstood
+
+
+class MoodStatus(BaseModel):
+    available: bool
+
+
+@router.get("/me/media/mood", response_model=MoodStatus)
+async def mood_status(principal: Reader, module: Module) -> MoodStatus:
+    """Issue 647: whether « Une envie ? » can answer — the assistant is set up (the page hides it else)."""
+    return MoodStatus(available=module.mood.available())
+
+
+@router.post("/me/media/mood", response_model=MoodOut)
+async def my_mood(principal: Reader, module: Module, body: MoodIn) -> MoodOut:
+    """Issue 647: up to five titles of the library for a wish said in a sentence (« un truc drôle et pas
+    trop long avec les enfants »), each with why — picked by the assistant on the member's own budget,
+    never a title the viewer may not open."""
+    answer = await module.mood.find(
+        principal, _me(principal), body.wish, await module.member_language(principal)
+    )
+    whys = {p.work.id: p.why for p in answer.picks}
+    found = await _cards(module, [Pick(p.work, 0.0, None) for p in answer.picks], principal)
+    return MoodOut(
+        items=[MoodCard(**card.model_dump(), why=whys.get(card.id, "")) for card in found],
+        understood=MoodUnderstood(**answer.understood),
+    )

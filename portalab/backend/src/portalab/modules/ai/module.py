@@ -18,6 +18,7 @@ from portalab.capabilities.ai import (
     INVOKE,
     MODELS,
     PERKS,
+    STRUCTURED,
     AIToolRegistry,
     LLMProvider,
     ModelInfo,
@@ -51,6 +52,7 @@ from portalab.modules.ai.facades.automation import AutomationInvoker
 from portalab.modules.ai.facades.diagnosis import DiagnosisFacade
 from portalab.modules.ai.facades.embeddings import OpenAICompatibleEmbeddings
 from portalab.modules.ai.facades.search_assistant import SearchAssistantFacade
+from portalab.modules.ai.facades.structured import StructuredFacade
 from portalab.modules.ai.governor import Governor
 from portalab.modules.ai.insights import Insights
 from portalab.modules.ai.observability import log
@@ -138,6 +140,8 @@ class AiModule:
             ASSISTANT: SearchAssistantFacade(self.orchestrator, search),
             DIAGNOSIS: DiagnosisFacade(self.orchestrator),
             INVOKE: AutomationInvoker(self.orchestrator),
+            # issue 647: an answer as data (« Une envie ? »), on the member's own budget
+            STRUCTURED: StructuredFacade(self.provider, lambda: self.config, self.governor, authorizer),
         }
 
     # --- provider -------------------------------------------------------------------------------------

@@ -16465,6 +16465,271 @@
         "title": "ModuleToggleIn",
         "type": "object"
       },
+      "MoodCard": {
+        "properties": {
+          "author": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Author"
+          },
+          "available": {
+            "default": true,
+            "title": "Available",
+            "type": "boolean"
+          },
+          "genres": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Genres",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "image_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Id"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "locked": {
+            "default": false,
+            "title": "Locked",
+            "type": "boolean"
+          },
+          "overview": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overview"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TasteReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "seen": {
+            "default": false,
+            "title": "Seen",
+            "type": "boolean"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "enum": [
+                  "like",
+                  "dislike",
+                  "later"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verdict"
+          },
+          "why": {
+            "default": "",
+            "title": "Why",
+            "type": "string"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title"
+        ],
+        "title": "MoodCard",
+        "type": "object"
+      },
+      "MoodIn": {
+        "properties": {
+          "wish": {
+            "maxLength": 300,
+            "minLength": 3,
+            "title": "Wish",
+            "type": "string"
+          }
+        },
+        "required": [
+          "wish"
+        ],
+        "title": "MoodIn",
+        "type": "object"
+      },
+      "MoodOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MoodCard"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "understood": {
+            "$ref": "#/components/schemas/MoodUnderstood"
+          }
+        },
+        "required": [
+          "items",
+          "understood"
+        ],
+        "title": "MoodOut",
+        "type": "object"
+      },
+      "MoodStatus": {
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "available"
+        ],
+        "title": "MoodStatus",
+        "type": "object"
+      },
+      "MoodUnderstood": {
+        "description": "What the wish was taken to mean \u2014 shown so the member sees what was searched.",
+        "properties": {
+          "for_kids": {
+            "default": false,
+            "title": "For Kids",
+            "type": "boolean"
+          },
+          "genres": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Genres",
+            "type": "array"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "like": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Like",
+            "type": "array"
+          },
+          "max_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Minutes"
+          },
+          "platform": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Platform"
+          },
+          "year_from": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year From"
+          },
+          "year_to": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year To"
+          }
+        },
+        "title": "MoodUnderstood",
+        "type": "object"
+      },
       "MyFeedbackAnswerOut": {
         "description": "One answer of mine, with the question it answered (the form's words today).",
         "properties": {
@@ -57634,6 +57899,68 @@
           }
         },
         "summary": "Verify Link",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/me/media/mood": {
+      "get": {
+        "description": "Issue 647: whether \u00ab Une envie ? \u00bb can answer \u2014 the assistant is set up (the page hides it else).",
+        "operationId": "mood_status_api_v1_me_media_mood_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoodStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Mood Status",
+        "tags": [
+          "media"
+        ]
+      },
+      "post": {
+        "description": "Issue 647: up to five titles of the library for a wish said in a sentence (\u00ab un truc dr\u00f4le et pas\ntrop long avec les enfants \u00bb), each with why \u2014 picked by the assistant on the member's own budget,\nnever a title the viewer may not open.",
+        "operationId": "my_mood_api_v1_me_media_mood_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoodIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoodOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "My Mood",
         "tags": [
           "media"
         ]

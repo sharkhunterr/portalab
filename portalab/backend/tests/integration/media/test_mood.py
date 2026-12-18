@@ -1,0 +1,208 @@
+"""Issue 647 — « Une envie ? »: a wish said in a sentence, up to five titles of the library the assistant
+picks, each with why. The model is asked twice (the criteria, then its choice among a numbered list the code
+built); only available titles reach it, a number not on the list is dropped, and without the assistant the
+page is told so."""
+
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from typing import Any
+from uuid import UUID
+
+import httpx
+from fastapi import FastAPI
+
+from portalab.capabilities.ai import STRUCTURED
+from portalab.capabilities.media.testkit import library_record
+from portalab.core.authz_port import Principal
+from tests.integration.identity.helpers import login
+from tests.integration.media.conftest import MediaHarness, users
+
+CRITERIA = {
+    "kind": "any",
+    "kind_quote": None,
+    "platform": None,
+    "platform_quote": None,
+    "genres_wanted": [],
+    "genres_excluded": [],
+    "max_minutes": None,
+    "max_minutes_quote": None,
+    "year_from": None,
+    "year_to": None,
+    "years_quote": None,
+    "for_kids": False,
+    "like_titles": [],
+    "themes": [],
+    "keywords_en": [],
+}
+
+
+@dataclass
+class FakeAi:
+    """The ``ai.structured`` facade: answers each question with the next scripted object."""
+
+    answers: list[dict[str, Any]]
+    asked: list[tuple[str, str, Mapping[str, Any]]] = field(default_factory=list)
+
+    async def ask(
+        self,
+        principal: Principal,
+        system: str,
+        user: str,
+        schema: Mapping[str, Any],
+        *,
+        max_tokens: int = 400,
+    ) -> dict[str, Any]:
+        self.asked.append((system, user, schema))
+        return self.answers.pop(0)
+
+
+async def _library(media: MediaHarness) -> None:
+    one = media.service(1)
+    media.library(one)
+    await media.module.library.upsert(
+        [
+            library_record(
+                "g1",
+                kind="game",
+                title="Super Mario World",
+                year=1990,
+                genres=["Platform"],
+                platform="Super Nintendo Entertainment System",
+                overview="Mario explore Dinosaur Land pour sauver la princesse.",
+            ),
+            library_record(
+                "g2",
+                kind="game",
+                title="Donkey Kong Country",
+                year=1994,
+                genres=["Platform"],
+                platform="Super Nintendo Entertainment System",
+                overview="Donkey Kong part reprendre ses bananes.",
+                available=False,
+            ),
+            library_record(
+                "g3",
+                kind="game",
+                title="Sonic the Hedgehog",
+                year=1991,
+                genres=["Platform"],
+                platform="Sega Mega Drive/Genesis",
+                overview="Sonic court contre le docteur Robotnik.",
+            ),
+            library_record(
+                "m1",
+                title="Pirates des Caraïbes",
+                year=2003,
+                genres=["Aventure"],
+                overview="Le capitaine Jack Sparrow et ses pirates cherchent un trésor maudit.",
+            ),
+            library_record(
+                "m2",
+                title="Notting Hill",
+                year=1999,
+                genres=["Romance", "Comédie"],
+                overview="Un libraire de Londres rencontre une star de cinéma.",
+            ),
+        ],
+        one,
+    )
+
+
+def _provide(media: MediaHarness, fake: FakeAi) -> None:
+    media.module.capabilities.provide(STRUCTURED, fake, instance_ref="test", owner="module:test")
+
+
+async def test_without_the_assistant_the_page_is_told(
+    app: FastAPI, client: httpx.AsyncClient, media: MediaHarness
+) -> None:
+    await users(app, media, "zoe")
+    await login(client, "zoe")
+    assert (await client.get("/api/v1/me/media/mood")).json() == {"available": False}
+    refused = await client.post("/api/v1/me/media/mood", json={"wish": "un film drôle"})
+    assert refused.status_code == 503 and refused.json()["code"] == "media.mood_unavailable"
+
+
+async def test_picks_follow_the_wish_and_only_the_list(
+    app: FastAPI, client: httpx.AsyncClient, media: MediaHarness
+) -> None:
+    await users(app, media, "zoe")
+    await _library(media)
+    fake = FakeAi(
+        [
+            {
+                **CRITERIA,
+                "kind": "game",
+                "kind_quote": "un jeu",
+                "platform": "Super Nintendo",
+                "platform_quote": "Super Nintendo",
+                "genres_wanted": ["Platform"],
+                "year_from": 2015,  # « rétro » said, but these words are not the wish's
+                "year_to": 2020,
+                "years_quote": "récent",
+            },
+            {
+                "picks": [
+                    {"n": 1, "why": "Le classique de la plateforme sur Super Nintendo."},
+                    {"n": 7, "why": "Pas sur la liste."},
+                    {"n": 1, "why": "Deux fois le même."},
+                ]
+            },
+        ]
+    )
+    _provide(media, fake)
+    await login(client, "zoe")
+    assert (await client.get("/api/v1/me/media/mood")).json() == {"available": True}
+
+    answer = await client.post(
+        "/api/v1/me/media/mood", json={"wish": "un jeu de plateforme rétro sur Super Nintendo"}
+    )
+    assert answer.status_code == 200, answer.text
+    body = answer.json()
+    assert [(c["title"], c["why"]) for c in body["items"]] == [
+        ("Super Mario World", "Le classique de la plateforme sur Super Nintendo.")
+    ]
+    assert body["understood"]["kind"] == "game"
+    assert body["understood"]["platform"] == "Super Nintendo Entertainment System"
+    assert body["understood"]["year_from"] is None  # never a constraint the member did not say
+    # the library's own words were offered, and the list the model chose from holds only what fits
+    system, _, schema = fake.asked[0]
+    assert "Super Nintendo Entertainment System" in system
+    assert "Platform" in schema["properties"]["genres_wanted"]["items"]["enum"]
+    _, listed, _ = fake.asked[1]
+    assert "1. [video game] Super Mario World" in listed
+    assert "Donkey Kong" not in listed  # not available
+    assert "Sonic" not in listed  # another console
+
+
+async def test_a_wish_told_by_its_themes_and_nothing_found(
+    app: FastAPI, client: httpx.AsyncClient, media: MediaHarness
+) -> None:
+    people: dict[str, UUID] = await users(app, media, "zoe")
+    assert people
+    await _library(media)
+    fake = FakeAi(
+        [
+            {**CRITERIA, "themes": ["pirates", "trésor"]},
+            {"picks": [{"n": 1, "why": "Des pirates et un trésor."}]},
+            {**CRITERIA, "themes": ["dragons"]},
+        ]
+    )
+    _provide(media, fake)
+    await login(client, "zoe")
+    found = (await client.post("/api/v1/me/media/mood", json={"wish": "une histoire de pirates"})).json()
+    assert [c["title"] for c in found["items"]] == ["Pirates des Caraïbes"]
+    _, listed, _ = fake.asked[1]
+    assert "Notting Hill" not in listed  # says nothing of pirates
+
+    nothing = (await client.post("/api/v1/me/media/mood", json={"wish": "des dragons"})).json()
+    assert nothing["items"] == [] and len(fake.asked) == 3  # no list to choose from: not asked again
+
+
+async def test_a_wish_is_a_short_sentence(
+    app: FastAPI, client: httpx.AsyncClient, media: MediaHarness
+) -> None:
+    await users(app, media, "zoe")
+    _provide(media, FakeAi([]))
+    await login(client, "zoe")
+    assert (await client.post("/api/v1/me/media/mood", json={"wish": "a"})).status_code == 422
+    assert (await client.post("/api/v1/me/media/mood", json={"wish": "x" * 301})).status_code == 422

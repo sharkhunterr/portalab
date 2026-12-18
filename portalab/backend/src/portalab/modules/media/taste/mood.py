@@ -1,0 +1,555 @@
+"""Issue 647: « Une envie ? » — a member says in a sentence what they feel like (« un truc drôle et pas trop
+long avec les enfants », « un jeu de plateforme rétro sur Super Nintendo ») and gets up to five titles of
+the library, each with a line saying why.
+
+A small model (the one set in Settings > AI, e.g. an 8B) is asked twice, for what it is good at:
+
+1. *understanding* — the wish turned into criteria (a kind, a platform, genres from the library's own list,
+   a length, years, for children, titles it names, theme words). Every hard constraint carries the words of
+   the wish it comes from: one the member did not say is dropped by the code, so the model cannot invent a
+   year range or a length;
+2. *choosing* — among at most fifteen candidates the code found and ranked (the criteria, the theme words
+   in the overviews, the titles' quality, the member's taste; one per saga), it picks up to five by their
+   number and says why; a number not on the list is dropped, and fewer than five — or none — is an answer.
+
+Nothing the viewer may not open reaches the model: the titles a household profile's age rating keeps from
+it are left out before the list is written, and only available titles are offered."""
+
+import re
+import unicodedata
+from collections import Counter
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass, field
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import Integer, cast, select
+
+from portalab.capabilities.ai import STRUCTURED, AIError, AiStructured
+from portalab.capabilities.registry import CapabilityRegistry
+from portalab.core.authz_port import Principal
+from portalab.core.db import Database
+from portalab.core.errors import Unavailable
+from portalab.modules.media.models import MediaObject, ObjectMetadata
+from portalab.modules.media.restrictions import TitleGate
+from portalab.modules.media.taste.features import KINDS, Index, Work, fold, saga_key
+from portalab.modules.media.taste.service import TasteService
+
+MAX_WISH = 300
+MAX_PICKS = 5
+CANDIDATES = 15
+PER_KIND = 6  # a wish of any kind: a mix of kinds among the candidates
+GENRES_SHOWN = 25
+PLATFORMS_SHOWN = 30
+KIDS_AGE = 10
+KIDS_GENRES = {"familial", "animation", "jeunesse", "enfants", "children", "kids"}
+KIND_NAMES = {
+    "movie": "film",
+    "series": "series",
+    "book": "book or comic",
+    "audiobook": "audiobook",
+    "game": "video game",
+}
+# what a hard constraint's own words must say: a length is said with « court », « long », « minutes »…;
+# years with a number, « années 80 », « récent », « rétro »… (a model that put « science-fiction » there
+# invented it)
+_ERA = re.compile(
+    r"\d|annee|vieux|ancien|recent|classique|retro|nouveau|siecle|epoque|old|classic|new|decade|century"
+)
+_LENGTH = re.compile(r"court|long|duree|min|heure|\bh\b|rapide|vite|short|hour|quick")
+# the words that name a kind (« histoire » or « truc » name none: the model may not make a kind of them)
+_KIND_WORDS = re.compile(
+    r"film|movie|cinema|serie|series|show|episode|anime|livre|book|roman|novel|bd|comic|manga|lecture"
+    r"|audio|podcast|jeu|jeux|game|console"
+)
+# a title named as a model to follow (« comme Interstellar », « like Zelda »), not a theme (« des pirates »)
+_LIKE = re.compile(r"\b(?:comme|like|genre|style|facon|type|esprit|similar|ressembl\w*|veine|a la)\b")
+# the verb (or « jeu ») says the kind, whatever a small model made of it: « à écouter » is an audiobook
+_VERBS = (
+    (re.compile(r"\b(?:ecouter|ecoute|listen(?:ing)?)\b"), "audiobook"),
+    (re.compile(r"\b(?:lire|read(?:ing)?)\b"), "book"),
+    (re.compile(r"\b(?:jouer|play(?:ing)?|jeux?|video ?games?)\b"), "game"),
+)
+_WATCH = re.compile(r"\b(?:regarder|voir|watch(?:ing)?|binge)\b")
+_KIDS = re.compile(r"enfant|gamin|petit|famil|kid|fils|fille|child|son|daughter|ados?\b")
+_STOP = frozenset(
+    [
+        "le",
+        "la",
+        "les",
+        "un",
+        "une",
+        "des",
+        "de",
+        "du",
+        "et",
+        "au",
+        "aux",
+        "en",
+        "pour",
+        "avec",
+        "sans",
+        "sur",
+        "dans",
+        "qui",
+        "que",
+        "quoi",
+        "truc",
+        "pas",
+        "trop",
+        "tres",
+        "the",
+        "of",
+        "and",
+        "with",
+        "for",
+        "film",
+        "films",
+        "serie",
+        "series",
+        "livre",
+        "livres",
+        "jeu",
+        "jeux",
+        "game",
+        "games",
+        "book",
+        "books",
+    ]
+)
+_TOME = re.compile(r"[\s,:\-\u2013]*(tome|vol\.?|volume|t\.)?\s*\d+.*$")
+
+
+class MoodUnavailable(Unavailable):
+    default_code = "media.mood_unavailable"
+    default_title = "The assistant cannot pick titles right now"
+
+
+@dataclass(slots=True)
+class Criteria:
+    kind: str = "any"
+    platform: str | None = None
+    genres: list[str] = field(default_factory=list)  # folded genre keys
+    excluded: list[str] = field(default_factory=list)
+    max_minutes: int | None = None
+    year_from: int | None = None
+    year_to: int | None = None
+    for_kids: bool = False
+    watch: bool = False  # « à regarder »: a film or a series, whichever
+    like: list[Work] = field(default_factory=list)
+    themes: set[str] = field(default_factory=set)
+
+    def understood(self, index: Index) -> dict[str, Any]:
+        """What the wish was taken to mean, as the page shows it (« Jeu vidéo · Super Nintendo · … »)."""
+        return {
+            "kind": None if self.kind == "any" else self.kind,
+            "platform": self.platform,
+            "genres": [index.labels.get(("genre", g), g) for g in self.genres],
+            "max_minutes": self.max_minutes,
+            "year_from": self.year_from,
+            "year_to": self.year_to,
+            "for_kids": self.for_kids,
+            "like": [w.title for w in self.like],
+        }
+
+
+@dataclass(slots=True)
+class MoodPick:
+    work: Work
+    why: str
+
+
+@dataclass(slots=True)
+class MoodAnswer:
+    picks: list[MoodPick]
+    understood: dict[str, Any]
+
+
+def _plain(text: str) -> str:
+    folded = unicodedata.normalize("NFKD", text.casefold())
+    return "".join(c for c in folded if not unicodedata.combining(c))
+
+
+def words(text: str) -> list[str]:
+    return [w for w in re.findall(r"[a-z0-9]+", _plain(text)) if len(w) > 2 and w not in _STOP]
+
+
+def said(quote: Any, wish: str, pattern: re.Pattern[str] | None = None) -> bool:
+    """Whether a constraint's quote is words of the wish (and, for a length or years, words of that sort)."""
+    if not isinstance(quote, str) or not quote.strip():
+        return False
+    plain = _plain(quote).strip()
+    return plain in _plain(wish) and (pattern is None or bool(pattern.search(plain)))
+
+
+def _int(value: Any, low: int, high: int) -> int | None:
+    return value if isinstance(value, int) and not isinstance(value, bool) and low <= value <= high else None
+
+
+class MoodFinder:
+    def __init__(
+        self, database: Database, taste: TasteService, gate: TitleGate, capabilities: CapabilityRegistry
+    ) -> None:
+        self.database = database
+        self.taste = taste
+        self.gate = gate
+        self.capabilities = capabilities
+
+    def _ai(self) -> AiStructured | None:
+        try:
+            providers = self.capabilities.system_providers(STRUCTURED)
+        except Exception:
+            return None
+        return providers[0].provider if providers else None
+
+    def available(self) -> bool:
+        return self._ai() is not None
+
+    # --- the library's words ------------------------------------------------------------------------------
+    @staticmethod
+    def vocabulary(index: Index) -> tuple[dict[str, list[str]], list[str]]:
+        """The genres each kind's available titles are filed under (most used first), and the platforms."""
+        genres: dict[str, Counter[str]] = {k: Counter() for k in KINDS}
+        platforms: Counter[str] = Counter()
+        for work in index.works.values():
+            if not work.available:
+                continue
+            for trait in work.traits:
+                if trait[0] == "genre":
+                    genres[work.kind][trait[1]] += 1
+                elif trait[0] == "platform":
+                    platforms[index.labels.get(trait, trait[1])] += 1
+        named = {
+            kind: [index.labels.get(("genre", key), key) for key, _ in counts.most_common(GENRES_SHOWN)]
+            for kind, counts in genres.items()
+        }
+        return named, [name for name, _ in platforms.most_common(PLATFORMS_SHOWN)]
+
+    # --- 1. understanding -----------------------------------------------------------------------------
+    @staticmethod
+    def criteria_schema(genres: list[str]) -> dict[str, Any]:
+        quote = {"type": ["string", "null"]}
+        names = {"type": "array", "items": {"enum": genres}, "maxItems": 4}
+        properties: dict[str, Any] = {
+            "kind": {"enum": [*KINDS, "any"]},
+            "kind_quote": quote,
+            "platform": {"type": ["string", "null"]},
+            "platform_quote": quote,
+            "genres_wanted": names,
+            "genres_excluded": names,
+            "max_minutes": {"type": ["integer", "null"]},
+            "max_minutes_quote": quote,
+            "year_from": {"type": ["integer", "null"]},
+            "year_to": {"type": ["integer", "null"]},
+            "years_quote": quote,
+            "for_kids": {"type": "boolean"},
+            "like_titles": {"type": "array", "items": {"type": "string"}, "maxItems": 3},
+            "themes": {"type": "array", "items": {"type": "string"}, "maxItems": 8},
+            "keywords_en": {"type": "array", "items": {"type": "string"}, "maxItems": 8},
+        }
+        return {
+            "type": "object",
+            "properties": properties,
+            "required": list(properties),
+            "additionalProperties": False,
+        }
+
+    @staticmethod
+    def criteria_prompt(genres: Mapping[str, list[str]], platforms: list[str]) -> str:
+        vocabulary = "\n".join(f"- {KIND_NAMES[k]} ({k}): {', '.join(genres[k])}" for k in KINDS if genres[k])
+        return (
+            "You turn a library member's wish into search criteria for the library (films, series, books "
+            "and comics, audiobooks, video games). Answer with JSON only.\n"
+            f"Genres per kind:\n{vocabulary}\n"
+            f"Game platforms: {', '.join(platforms) or 'none'}\n"
+            "Rules: kind = the kind asked for, else any (to listen = audiobook, to read = book, to play = "
+            "game, to watch = movie or series). Hard constraints (kind, platform, max_minutes, years) only "
+            "when the member says them, with the member's exact words in the matching *_quote; else null. "
+            "« not too long » ≈ 100 minutes, « short » ≈ 90. like_titles: only titles the member wrote. "
+            "themes: simple words, in the wish's language, that the overview of a fitting title could "
+            "contain. keywords_en: English keywords (subjects, mood)."
+        )
+
+    def read_criteria(
+        self, raw: Mapping[str, Any], wish: str, index: Index, platforms: list[str]
+    ) -> Criteria:
+        """The model's criteria, kept only where the wish says them (and as the library knows them)."""
+        out = Criteria()
+        kind = raw.get("kind")
+        if kind in KINDS and said(raw.get("kind_quote"), wish, _KIND_WORDS):
+            out.kind = str(kind)
+        verbs = {k for pattern, k in _VERBS if pattern.search(_plain(wish))}
+        out.watch = out.kind == "any" and not verbs and bool(_WATCH.search(_plain(wish)))
+        if len(verbs) == 1 and (out.kind == "any" or "game" not in verbs):
+            out.kind = (
+                verbs.pop()
+            )  # « jeu » only when no kind was said (« un livre sur les jeux olympiques »)
+        platform = raw.get("platform")
+        if isinstance(platform, str) and said(raw.get("platform_quote"), wish):
+            wanted = fold(platform)
+            out.platform = next((p for p in platforms if wanted and wanted in fold(p)), None)
+            if out.platform is None:
+                out.platform = platform.strip()[:60] or None  # a platform the library has none of
+        out.genres = [fold(g) for g in _strings(raw.get("genres_wanted"))][:4]
+        out.excluded = [fold(g) for g in _strings(raw.get("genres_excluded"))][:4]
+        known_genres = {t[1] for t in index.labels if t[0] == "genre"}
+        out.genres = [g for g in out.genres if g in known_genres]
+        out.excluded = [g for g in out.excluded if g in known_genres and g not in out.genres]
+        if said(raw.get("max_minutes_quote"), wish, _LENGTH):
+            out.max_minutes = _int(raw.get("max_minutes"), 10, 600)
+        if said(raw.get("years_quote"), wish, _ERA):
+            out.year_from = _int(raw.get("year_from"), 1870, 2100)
+            out.year_to = _int(raw.get("year_to"), 1870, 2100)
+        out.for_kids = raw.get("for_kids") is True and bool(_KIDS.search(_plain(wish)))
+        cued = bool(_LIKE.search(_plain(wish)))
+        titles = {
+            fold(t) for t in _strings(raw.get("like_titles")) if cued and fold(t) and fold(t) in fold(wish)
+        }
+        if titles:
+            by_title: dict[str, Work] = {}
+            for work in index.works.values():
+                key = fold(work.title)
+                if key in titles and (key not in by_title or work.available):
+                    by_title[key] = work
+            out.like = list(by_title.values())[:3]
+        themes = {w for t in _strings(raw.get("themes")) for w in words(t)}
+        themes |= {w for k in _strings(raw.get("keywords_en")) for w in words(k)}
+        out.themes = {w for w in themes if len(w) > 2}
+        return out
+
+    # --- 2. the candidates ----------------------------------------------------------------------------
+    async def _texts(self, ids: list[UUID]) -> dict[UUID, tuple[str, int | None]]:
+        """Each title's overview and tagline (folded words), and a film's length."""
+        out: dict[UUID, tuple[str, int | None]] = {}
+        if not ids:
+            return out
+        async with self.database.session() as session:
+            for start in range(0, len(ids), 2000):
+                rows = await session.execute(
+                    select(
+                        MediaObject.id,
+                        MediaObject.effective["overview"].astext,
+                        ObjectMetadata.data["overview"].astext,
+                        ObjectMetadata.data["tagline"].astext,
+                        cast(ObjectMetadata.data["runtime_min"].astext, Integer),
+                    )
+                    .outerjoin(
+                        ObjectMetadata,
+                        (ObjectMetadata.object_id == MediaObject.id) & (ObjectMetadata.status == "found"),
+                    )
+                    .where(MediaObject.id.in_(ids[start : start + 2000]))
+                )
+                for object_id, own, found, tagline, runtime in rows:
+                    text = " ".join(t for t in (own or found, tagline) if t)
+                    out[object_id] = (text, runtime)
+        return out
+
+    async def candidates(
+        self, principal: Principal, user: UUID, criteria: Criteria, index: Index
+    ) -> list[tuple[Work, str]]:
+        blocked = await self.gate.blocked(principal)
+        ages = await self.gate.rated_ages() if criteria.for_kids else {}
+        taste = await self.taste.taste(user, index)
+        disliked = {w for w, v in taste.verdicts.items() if v == "dislike"}
+        like_ids = {w.id for w in criteria.like}
+        wanted = set(criteria.genres) | {t[1] for w in criteria.like for t in w.traits if t[0] == "genre"}
+        like_traits = {t for w in criteria.like for t in w.traits if t[0] in ("keyword", "saga", "franchise")}
+        kinds = (
+            {criteria.kind}
+            if criteria.kind != "any"
+            else ({w.kind for w in criteria.like} or ({"movie", "series"} if criteria.watch else set(KINDS)))
+        )
+        platform = fold(criteria.platform) if criteria.platform else None
+        excluded = set(criteria.excluded)
+        kept: list[Work] = []
+        for work in index.works.values():
+            if (
+                not work.available
+                or work.id in like_ids
+                or work.id in blocked
+                or work.id in disliked
+                or work.kind not in kinds
+            ):
+                continue
+            genres = {t[1] for t in work.traits if t[0] == "genre"}
+            if excluded & genres:
+                continue
+            if wanted and not wanted & genres and not criteria.themes:
+                continue  # with theme words, a title of another genre may still speak of them (below)
+            if platform and not any(t[0] == "platform" and platform in t[1] for t in work.traits):
+                continue
+            if criteria.year_from and (work.year or 0) < criteria.year_from:
+                continue
+            if criteria.year_to and (work.year or 9999) > criteria.year_to:
+                continue
+            if criteria.for_kids:
+                age = ages.get(work.id)
+                if (age is not None and age > KIDS_AGE) or (age is None and not KIDS_GENRES & genres):
+                    continue
+            kept.append(work)
+        texts = await self._texts([w.id for w in kept])
+        scored: list[tuple[float, Work, str]] = []
+        for work in kept:
+            text, runtime = texts.get(work.id, ("", None))
+            if criteria.max_minutes and work.kind == "movie" and runtime and runtime > criteria.max_minutes:
+                continue
+            labels = " ".join(index.labels.get(t, t[1]) for t in work.traits if t[0] in ("genre", "keyword"))
+            found = set(words(f"{work.title} {text} {labels}"))
+            stems = {w[:5] for w in found}
+            themes = sum(1 for w in criteria.themes if w in found or w[:5] in stems)
+            shared = len(wanted & {t[1] for t in work.traits if t[0] == "genre"})
+            alike = len(like_traits & work.traits)
+            if criteria.themes and not (themes or shared or alike):
+                continue  # neither of the genres asked for, nor speaking of the wish's themes
+            fit = sum(TasteService._fit(taste, work).values())
+            value = (
+                1.5 * shared
+                + 2.0 * themes
+                + 2.0 * alike
+                + 1.5 * TasteService._quality(work)
+                + 0.8 * max(0.0, min(1.0, fit))
+                + (0.5 if text else -2.0)
+            )
+            if work.id in taste.known:
+                value *= 0.6  # seen, read or played already: after what is new to the member
+            scored.append((value, work, text))
+        scored.sort(key=lambda p: (-p[0], str(p[1].id)))
+        picked: list[tuple[Work, str]] = []
+        sagas: set[str] = set()
+        per_kind: Counter[str] = Counter()
+        for _, work, text in scored:
+            saga = next((t[1] for t in work.traits if t[0] in ("saga", "franchise")), None)
+            key = saga or saga_key(_TOME.sub("", fold(work.title)) or fold(work.title))
+            if key in sagas or (len(kinds) > 1 and per_kind[work.kind] >= PER_KIND):
+                continue
+            sagas.add(key)
+            per_kind[work.kind] += 1
+            picked.append((work, text))
+            if len(picked) == CANDIDATES:
+                break
+        return picked
+
+    # --- 3. choosing ----------------------------------------------------------------------------------
+    @staticmethod
+    def pick_schema(count: int) -> dict[str, Any]:
+        return {
+            "type": "object",
+            "properties": {
+                "picks": {
+                    "type": "array",
+                    "maxItems": MAX_PICKS,
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "n": {"type": "integer", "minimum": 1, "maximum": count},
+                            "title": {"type": "string", "maxLength": 200},
+                            "why": {"type": "string", "maxLength": 240},
+                        },
+                        "required": ["n", "title", "why"],
+                        "additionalProperties": False,
+                    },
+                }
+            },
+            "required": ["picks"],
+            "additionalProperties": False,
+        }
+
+    @staticmethod
+    def pick_prompt(language: str) -> str:
+        return (
+            "You advise a member of a media library. From the numbered list only, choose up to 5 titles, "
+            "the best fit for their wish first. For each: its number, its title as written in the list, and "
+            "one short sentence (25 words at most) saying why it fits, written in "
+            f"the language « {language} » and addressed to the member. Only choose a title that really fits "
+            "the wish: two good titles are better than five approximate ones, and an empty list is an answer "
+            "when nothing fits. Answer with JSON only."
+        )
+
+    @staticmethod
+    def pick_list(index: Index, found: list[tuple[Work, str]]) -> str:
+        lines = []
+        for n, (work, text) in enumerate(found, start=1):
+            genres = ", ".join(index.labels.get(t, t[1]) for t in sorted(work.traits) if t[0] == "genre")
+            platform = next((index.labels.get(t, t[1]) for t in work.traits if t[0] == "platform"), "")
+            facts = ", ".join(str(f) for f in (work.year, platform) if f)
+            lines.append(
+                f"{n}. [{KIND_NAMES[work.kind]}] {work.title} ({facts}) — {genres[:80]} — {text[:170]}"
+            )
+        return "\n".join(lines)
+
+    # --- the whole ------------------------------------------------------------------------------------
+    async def find(self, principal: Principal, user: UUID, wish: str, language: str) -> MoodAnswer:
+        ai = self._ai()
+        if ai is None:
+            raise MoodUnavailable("The assistant is not available.")
+        wish = " ".join(wish.split())[:MAX_WISH]
+        index = await self.taste.index()
+        genres, platforms = self.vocabulary(index)
+        every = sorted({g for names in genres.values() for g in names})
+        try:
+            raw = await ai.ask(
+                principal,
+                self.criteria_prompt(genres, platforms),
+                wish,
+                self.criteria_schema(every),
+                max_tokens=400,
+            )
+        except AIError as exc:
+            raise MoodUnavailable("The assistant did not understand the wish.") from exc
+        criteria = self.read_criteria(raw, wish, index, platforms)
+        found = await self.candidates(principal, user, criteria, index)
+        understood = criteria.understood(index)
+        if not found:
+            return MoodAnswer([], understood)
+        try:
+            chosen = await ai.ask(
+                principal,
+                self.pick_prompt(language),
+                f"Wish: {wish}\n\nTitles:\n{self.pick_list(index, found)}",
+                self.pick_schema(len(found)),
+                max_tokens=500,
+            )
+        except AIError as exc:
+            raise MoodUnavailable("The assistant did not choose.") from exc
+        picks: list[MoodPick] = []
+        seen: set[int] = set()
+        titles = [fold(work.title) for work, _ in found]
+        for item in chosen.get("picks") or []:
+            if not isinstance(item, Mapping):
+                continue
+            n = _int(item.get("n"), 1, len(found))
+            named = fold(str(item.get("title") or ""))
+            if named and (n is None or not _same(named, titles[n - 1])):
+                # a small model may number one title and name another: the title it wrote decides
+                n = next((i + 1 for i, title in enumerate(titles) if _same(named, title)), None)
+            if n is None or n in seen:
+                continue
+            why = " ".join(str(item.get("why") or "").split())[:240]
+            if _speaks_of_another(fold(why), n - 1, titles):
+                continue  # its line is another title's: the pick cannot be trusted
+            seen.add(n)
+            picks.append(MoodPick(found[n - 1][0], why))
+            if len(picks) == MAX_PICKS:
+                break
+        return MoodAnswer(picks, understood)
+
+
+def _same(named: str, title: str) -> bool:
+    """Whether the title a model wrote is this one (« Dune » for « Dune : deuxième partie »)."""
+    return bool(named) and (named == title or title.startswith(named) or named.startswith(title))
+
+
+def _speaks_of_another(why: str, index: int, titles: list[str]) -> bool:
+    """Whether a pick's line names another candidate (long enough to tell) and not its own title."""
+    own = titles[index]
+    if own and own.split(" ", 1)[0] in why:
+        return False
+    return any(
+        i != index and len(title) >= 6 and title not in own and title in why for i, title in enumerate(titles)
+    )
+
+
+def _strings(value: Any) -> Iterable[str]:
+    if isinstance(value, list):
+        return [v for v in value if isinstance(v, str)]
+    return []

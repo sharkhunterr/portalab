@@ -9298,6 +9298,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/media/mood": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mood Status
+         * @description Issue 647: whether « Une envie ? » can answer — the assistant is set up (the page hides it else).
+         */
+        get: operations["mood_status_api_v1_me_media_mood_get"];
+        put?: never;
+        /**
+         * My Mood
+         * @description Issue 647: up to five titles of the library for a wish said in a sentence (« un truc drôle et pas
+         *     trop long avec les enfants »), each with why — picked by the assistant on the member's own budget,
+         *     never a title the viewer may not open.
+         */
+        post: operations["my_mood_api_v1_me_media_mood_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/media/now-playing": {
         parameters: {
             query?: never;
@@ -20729,6 +20755,103 @@ export interface components {
             enabled: boolean;
             /** Key */
             key: string;
+        };
+        /** MoodCard */
+        MoodCard: {
+            /** Author */
+            author?: string | null;
+            /**
+             * Available
+             * @default true
+             */
+            available: boolean;
+            /**
+             * Genres
+             * @default []
+             */
+            genres: string[];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Image Id */
+            image_id?: string | null;
+            /** Kind */
+            kind: string;
+            /**
+             * Locked
+             * @default false
+             */
+            locked: boolean;
+            /** Overview */
+            overview?: string | null;
+            /** Rating */
+            rating?: number | null;
+            reason?: components["schemas"]["TasteReason"] | null;
+            /**
+             * Seen
+             * @default false
+             */
+            seen: boolean;
+            /** Title */
+            title: string;
+            /** Verdict */
+            verdict?: ("like" | "dislike" | "later") | null;
+            /**
+             * Why
+             * @default
+             */
+            why: string;
+            /** Year */
+            year?: number | null;
+        };
+        /** MoodIn */
+        MoodIn: {
+            /** Wish */
+            wish: string;
+        };
+        /** MoodOut */
+        MoodOut: {
+            /** Items */
+            items: components["schemas"]["MoodCard"][];
+            understood: components["schemas"]["MoodUnderstood"];
+        };
+        /** MoodStatus */
+        MoodStatus: {
+            /** Available */
+            available: boolean;
+        };
+        /**
+         * MoodUnderstood
+         * @description What the wish was taken to mean — shown so the member sees what was searched.
+         */
+        MoodUnderstood: {
+            /**
+             * For Kids
+             * @default false
+             */
+            for_kids: boolean;
+            /**
+             * Genres
+             * @default []
+             */
+            genres: string[];
+            /** Kind */
+            kind?: string | null;
+            /**
+             * Like
+             * @default []
+             */
+            like: string[];
+            /** Max Minutes */
+            max_minutes?: number | null;
+            /** Platform */
+            platform?: string | null;
+            /** Year From */
+            year_from?: number | null;
+            /** Year To */
+            year_to?: number | null;
         };
         /**
          * MyFeedbackAnswerOut
@@ -43785,6 +43908,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MediaLinkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mood_status_api_v1_me_media_mood_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoodStatus"];
+                };
+            };
+        };
+    };
+    my_mood_api_v1_me_media_mood_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoodIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MoodOut"];
                 };
             };
             /** @description Validation Error */

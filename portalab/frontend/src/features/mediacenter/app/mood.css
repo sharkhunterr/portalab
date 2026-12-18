@@ -1,0 +1,245 @@
+/* issue 647: « Une envie ? » — a wish in a sentence, up to five titles the assistant picks */
+.mc-mood {
+  display: grid;
+  gap: 0.7rem;
+  margin: 0.4rem var(--mc-pad) 1.2rem;
+  padding: 0.95rem;
+  border-radius: var(--mc-radius);
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in oklab, var(--mc-glow) 16%, transparent), transparent 60%),
+    var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+  color: var(--mc-ink);
+}
+.mc-mood__title {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: var(--font-weight-semibold);
+}
+.mc-mood__title > svg {
+  color: var(--mc-glow);
+}
+.mc-mood__ask {
+  display: flex;
+  gap: 0.5rem;
+}
+.mc-mood__input {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 2.75rem;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--mc-stage) 55%, transparent);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+  color: var(--mc-ink);
+  font: inherit;
+  font-size: 1rem; /* no zoom on focus on a phone */
+}
+.mc-mood__input::placeholder {
+  color: var(--mc-muted);
+}
+.mc-mood__input:focus-visible {
+  outline: 2px solid var(--mc-glow);
+  outline-offset: 1px;
+}
+.mc-mood__go {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--mc-ink);
+  color: var(--mc-stage);
+  cursor: pointer;
+}
+.mc-mood__go:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.mc-mood[aria-busy="true"] .mc-mood__go > svg {
+  animation: mc-mood-spin 1s linear infinite;
+}
+.mc-mood__go:focus-visible,
+.mc-mood__pick:focus-visible,
+.mc-mood__again:focus-visible {
+  outline: 2px solid var(--mc-glow);
+  outline-offset: 2px;
+}
+.mc-mood__examples {
+  display: flex;
+  gap: 0.45rem;
+  overflow-x: auto;
+  margin-inline: -0.95rem;
+  padding: 0.1rem 0.95rem;
+  scrollbar-width: none;
+}
+.mc-mood__wait,
+.mc-mood__note {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  color: var(--mc-muted);
+  font-size: 0.9rem;
+}
+.mc-mood__dots {
+  display: inline-flex;
+  gap: 0.25rem;
+}
+.mc-mood__dots > span {
+  inline-size: 0.4rem;
+  block-size: 0.4rem;
+  border-radius: 50%;
+  background: var(--mc-glow);
+  animation: mc-mood-dot 1.2s ease-in-out infinite;
+}
+.mc-mood__dots > span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.mc-mood__dots > span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+.mc-mood__result {
+  display: grid;
+  gap: 0.7rem;
+}
+.mc-mood__understood {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+}
+.mc-mood__tag {
+  padding: 0.18rem 0.6rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--mc-glow) 18%, transparent);
+  color: var(--mc-ink);
+  font-size: 0.78rem;
+}
+.mc-mood__picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mc-mood__pick {
+  display: grid;
+  grid-template-columns: 4rem 1fr;
+  gap: 0.75rem;
+  align-items: start;
+  inline-size: 100%;
+  padding: 0.5rem;
+  border: 0;
+  border-radius: calc(var(--mc-radius) - 0.2rem);
+  background: color-mix(in oklab, var(--mc-stage) 40%, transparent);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  animation: mc-mood-in 0.35s ease both;
+}
+.mc-mood__picks > li:nth-child(2) > .mc-mood__pick {
+  animation-delay: 0.06s;
+}
+.mc-mood__picks > li:nth-child(3) > .mc-mood__pick {
+  animation-delay: 0.12s;
+}
+.mc-mood__picks > li:nth-child(4) > .mc-mood__pick {
+  animation-delay: 0.18s;
+}
+.mc-mood__picks > li:nth-child(5) > .mc-mood__pick {
+  animation-delay: 0.24s;
+}
+.mc-mood__pick:active {
+  transform: scale(0.98);
+}
+.mc-mood__art {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  aspect-ratio: 2 / 3;
+  border-radius: 0.5rem;
+  background: var(--mc-glass);
+  color: var(--mc-muted);
+}
+.mc-mood__art > img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.mc-mood__text {
+  display: grid;
+  gap: 0.15rem;
+  min-inline-size: 0;
+}
+.mc-mood__name {
+  overflow: hidden;
+  font-weight: var(--font-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mc-mood__facts {
+  color: var(--mc-muted);
+  font-size: 0.8rem;
+}
+.mc-mood__why {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-block-start: 0.2rem;
+  font-size: 0.86rem;
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+.mc-mood__again {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 0.35rem;
+  padding: 0.3rem 0.2rem;
+  border: 0;
+  background: none;
+  color: var(--mc-muted);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+@keyframes mc-mood-dot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.3;
+    transform: scale(0.8);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes mc-mood-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes mc-mood-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mc-mood__pick,
+  .mc-mood__dots > span,
+  .mc-mood[aria-busy="true"] .mc-mood__go > svg {
+    animation: none;
+  }
+}

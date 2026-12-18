@@ -61,6 +61,7 @@ import { useAllowed } from "./kit";
 import { LibraryView } from "./LibraryView";
 import { LiveRow } from "./live";
 import { MediaTabs, RequestsView } from "./mediaTabs";
+import { MoodFinder } from "./mood";
 import { TasteRail } from "./myLists";
 import { ProfileView } from "./ProfileView";
 import { PersonScreen } from "./person";
@@ -88,6 +89,7 @@ import { type AppActions, AppContext, Chips, useApp, useOpenTitle, useProgress }
 import "./app.css";
 import "./me.css";
 import "./kit.css";
+import "./mood.css";
 
 /**
  * The phone app (issue 548) — the portal for its members, as an app: its tabs — today (what is new for me), the
@@ -441,6 +443,8 @@ function MediaHome({
         />
       </AppTop>
       <AppHero category={category} onOpen={choose} />
+      {/* issue 647: « Une envie ? » — a wish in a sentence, up to five titles the assistant picks */}
+      <MoodFinder />
       <main className="mc-rows" key={category}>
         {ROWS[category].map((row, index) => (
           <Fragment key={`${row.key}-${row.kind ?? ""}`}>

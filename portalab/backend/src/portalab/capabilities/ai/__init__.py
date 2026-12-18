@@ -7,6 +7,8 @@
 * ``LLMProvider`` — chat with tool calling and streaming; the portal chooses no model.
 * ``ExternalToolSource`` — MCP servers (e.g. MCParr), exposed only through an Admin allow-list.
 * ``ai.invoke`` — the read-only text facade for automations (019).
+* ``ai.structured`` — issue 647: one question, its answer as data following a JSON schema, as a member and
+  within their assistant budget (no tools) — for a module that reads the answer, not shows it.
 * ``ai.perks`` — issue 173: what a member bought for the assistant in the shop (more tokens a day, a
   recharge, a stronger model, more reflection, a longer memory, reserved tools), granted per purchase.
 * ``ai.models`` — a model server a connector reaches (issue 169: Ollama): its models, which are loaded, and
@@ -25,6 +27,7 @@ from portalab.capabilities.registry import CapabilitySpec
 from portalab.core.authz_port import Principal
 
 INVOKE = "ai.invoke"
+STRUCTURED = "ai.structured"
 MODELS = "ai.models"
 PERKS = "ai.perks"
 Sensitivity = Literal["read", "write", "sensitive", "ai_forbidden"]
@@ -204,6 +207,31 @@ class AiInvoker(Protocol):
         ...
 
 
+@runtime_checkable
+class AiStructured(Protocol):
+    async def ask(
+        self,
+        principal: Principal,
+        system: str,
+        user: str,
+        schema: Mapping[str, Any],
+        *,
+        max_tokens: int = 400,
+    ) -> dict[str, Any]:
+        """The answer to ``user`` as an object following ``schema`` (JSON Schema), for this member and on
+        their budget; raises ``AIError`` when it is no such object. The caller still checks every value."""
+        ...
+
+
+STRUCTURED_SPEC = CapabilitySpec(
+    name=STRUCTURED,
+    version="1.0",
+    protocol=AiStructured,
+    multi_provider=False,
+    description="An answer as data following a JSON schema, on the member's assistant budget (issue 647)",
+)
+
+
 INVOKE_SPEC = CapabilitySpec(
     name=INVOKE,
     version="1.0",
@@ -274,4 +302,4 @@ PERKS_SPEC = CapabilitySpec(
     multi_provider=False,
     description="The assistant's capacities a member bought in the shop (issue 173)",
 )
-SPECS: tuple[CapabilitySpec, ...] = (INVOKE_SPEC, MODELS_SPEC, PERKS_SPEC)
+SPECS: tuple[CapabilitySpec, ...] = (INVOKE_SPEC, STRUCTURED_SPEC, MODELS_SPEC, PERKS_SPEC)

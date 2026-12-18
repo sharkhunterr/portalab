@@ -3,7 +3,7 @@ LM Studio…). Streams Server-Sent Events, assembles streamed tool calls, maps e
 ``ProviderError`` code — the API key is sent as a bearer header only, never logged or echoed."""
 
 import json
-from collections.abc import AsyncIterator, Callable, Sequence
+from collections.abc import AsyncIterator, Callable, Mapping, Sequence
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -67,7 +67,10 @@ class OpenAICompatibleProvider:
         *,
         max_tokens: int = 1024,
         timeout: float = 60,  # noqa: ASYNC109 — part of the provider protocol
+        response_format: Mapping[str, Any] | None = None,
     ) -> AsyncIterator[LLMEvent]:
+        """``response_format`` (issue 647): a JSON schema the answer must follow (``json_schema``), for the
+        facades that read the answer as data — a small model then cannot drift from the shape."""
         if not self.endpoint or not self.model:
             raise ProviderError("not_configured")
         body: dict[str, Any] = {
@@ -79,6 +82,8 @@ class OpenAICompatibleProvider:
         }
         if self.reasoning:
             body["reasoning_effort"] = self.reasoning
+        if response_format is not None:
+            body["response_format"] = dict(response_format)
         if tools:
             body["tools"] = [
                 {
