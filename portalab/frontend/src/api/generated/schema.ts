@@ -9324,6 +9324,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/media/mood/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * My Mood Stream
+         * @description Issue 647: the same answer, told as it is made — ``step`` events (``model``, ``understand``,
+         *     ``search``, ``choose`` with the candidates' ``count``, ``write``), then ``done`` (a ``MoodOut``) or
+         *     ``error`` (its ``code``: ``ai.rate_limited``, ``ai.budget_exceeded``, ``ai.forbidden``…). Refused
+         *     before streaming (a plain problem) when the assistant cannot answer.
+         */
+        post: operations["my_mood_stream_api_v1_me_media_mood_stream_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/media/now-playing": {
         parameters: {
             query?: never;
@@ -15287,6 +15310,8 @@ export interface components {
             embeddings_model?: string | null;
             /** Enabled */
             enabled?: boolean | null;
+            /** Features Disabled */
+            features_disabled?: string[] | null;
             /** Max Context Tokens */
             max_context_tokens?: number | null;
             /** Max Daily Tokens Per User */
@@ -15332,6 +15357,11 @@ export interface components {
         AiConfigOut: {
             /** Available */
             available: boolean;
+            /**
+             * Features
+             * @default []
+             */
+            features: string[];
             /** Provider Secret Set */
             provider_secret_set: boolean;
             /** Tools */
@@ -43961,6 +43991,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MoodOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_mood_stream_api_v1_me_media_mood_stream_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoodIn"];
+            };
+        };
+        responses: {
+            /** @description SSE */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": string;
                 };
             };
             /** @description Validation Error */

@@ -10,7 +10,7 @@ from fastapi import APIRouter, Query
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from portalab.capabilities.administration import CONFIG_WRITER_CAPABILITY
-from portalab.capabilities.ai import ChatMessage, ProviderError
+from portalab.capabilities.ai import FEATURES, ChatMessage, ProviderError
 from portalab.core.audit_port import AuditRecord
 from portalab.core.authorization import require
 from portalab.core.authz_port import Principal, ResourceRef
@@ -48,6 +48,8 @@ class AiConfigIn(BaseModel):
     pending_action_ttl_minutes: int | None = Field(default=None, ge=1, le=1440)
     auto_navigate: bool | None = None
     tools_disabled: list[str] | None = Field(default=None, max_length=500)
+    # issue 647: the features built on the assistant the Admin turns off (« Une envie ? »)
+    features_disabled: list[Annotated[str, Field(max_length=60)]] | None = Field(default=None, max_length=20)
     embeddings_model: str | None = Field(default=None, max_length=200)
     embeddings_dimension: int | None = Field(default=None, ge=0, le=8192)
     # issue 173: what the shop may sell of the assistant, and how far it goes
@@ -77,6 +79,7 @@ class AiConfigOut(BaseModel):
     provider_secret_set: bool
     available: bool
     tools: list[AiAdminToolOut]
+    features: list[str] = []  # issue 647: the features built on the assistant, each turned off or not
 
 
 class AiProviderTestOut(BaseModel):
@@ -147,6 +150,7 @@ def _config_out(module: Any) -> AiConfigOut:
         values=values,
         provider_secret_set=bool(module.api_key),
         available=module.available(),
+        features=list(FEATURES),
         tools=[
             AiAdminToolOut(
                 name=t.name,

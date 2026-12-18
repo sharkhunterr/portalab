@@ -1,7 +1,7 @@
 import { AdminPage } from "../../../design-system/admin/AdminKit";
 import { useT } from "../../../i18n/hooks/useT";
 import { AiDashboard } from "./AiDashboard";
-import { IdentitySettings, ModelSettings, ShopSettings, ToolSettings } from "./AiSettings";
+import { FeatureSettings, IdentitySettings, ModelSettings, ShopSettings, ToolSettings } from "./AiSettings";
 import { McpAllowlist } from "./McpAllowlist";
 import "../ai.css";
 
@@ -34,6 +34,7 @@ export default function AiAdminPage({ view = "dashboard" }: { view?: AiAdminView
       {view === "shop" ? <ShopSettings /> : null}
       {view === "tools" ? (
         <>
+          <FeatureSettings />
           <ToolSettings />
           <McpAllowlist />
         </>

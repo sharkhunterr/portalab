@@ -3,9 +3,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { Icon } from "../../../design-system/components/Icon";
+import { ThinkingSteps } from "../../../design-system/components/Thinking";
 import { FunctionalState } from "../../../design-system/state/FunctionalState";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
+import { maybe } from "../../automations/labels";
 import { type AiRating, deleteConversation, rateAnswer, useConversations } from "../api";
 import { ConfirmationCard } from "../confirmation/ConfirmationCard";
 import { pageContext, pageLabel } from "../pageContext";
@@ -13,7 +15,7 @@ import { SourceList } from "../sources/SourceList";
 import { AnswerText } from "./AnswerText";
 import { NavigationSuggestion } from "./NavigationSuggestion";
 import { type Usage, UsageMeter } from "./UsageMeter";
-import { useAiChat } from "./useAiChat";
+import { type ChatStep, useAiChat } from "./useAiChat";
 import "../ai.css";
 
 /**
@@ -261,14 +263,14 @@ export function AiPanel({
                           <AnswerText text={message.content} sources={message.sources} />
                         ) : null}
                         {message.streaming ? (
-                          <p className="ai-typing">
-                            <span className="ai-typing__dots" aria-hidden="true">
-                              <span />
-                              <span />
-                              <span />
-                            </span>
-                            {message.tools.length ? t("ai:panel.lookingUp") : t("ai:panel.thinking")}
-                          </p>
+                          <ThinkingSteps
+                            className="ai-steps"
+                            compact={Boolean(message.content)}
+                            steps={message.steps.map((step) => ({
+                              id: step.id,
+                              label: stepLabel(t, step),
+                            }))}
+                          />
                         ) : null}
                         {message.error ? (
                           <p className="ai-bubble__error" role="alert">
@@ -383,6 +385,13 @@ export function AiPanel({
 }
 
 /** The member's question an answer replied to (to ask it again). */
+/** Issue 647: a step in words — a look-up by its tool's label, never its technical name. */
+function stepLabel(t: ReturnType<typeof useT>, step: ChatStep): string {
+  if (step.step !== "search") return t(`ai:panel.step.${step.step}`);
+  const tool = maybe(t, `ai:tool.${step.tool}.label`, "");
+  return tool ? t("ai:panel.step.search", { tool }) : t("ai:panel.step.searchAny");
+}
+
 function questionBefore(messages: { role: string; content: string }[], index: number): string | undefined {
   for (let at = index - 1; at >= 0; at -= 1) {
     const message = messages[at];

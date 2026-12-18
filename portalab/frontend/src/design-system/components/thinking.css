@@ -1,0 +1,103 @@
+/* issue 647: the assistant at work — an orb of colours turning, and the steps of its answer */
+.ds-thinking-orb {
+  --ds-thinking-a: var(--thinking-accent, var(--color-accent));
+  --ds-thinking-b: color-mix(in oklab, var(--ds-thinking-a) 45%, var(--color-ai-glow-1));
+  --ds-thinking-c: color-mix(in oklab, var(--ds-thinking-a) 45%, var(--color-ai-glow-2));
+  display: inline-block;
+  flex: none;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 32% 30%, color-mix(in oklab, white 85%, transparent), transparent 38%),
+    conic-gradient(
+      from 0deg,
+      var(--ds-thinking-a),
+      var(--ds-thinking-b),
+      var(--ds-thinking-c),
+      var(--ds-thinking-a)
+    );
+  box-shadow: 0 0 0.6em color-mix(in oklab, var(--ds-thinking-b) 55%, transparent);
+  animation:
+    ds-thinking-turn 1.6s linear infinite,
+    ds-thinking-breathe 1.6s ease-in-out infinite alternate;
+}
+
+.ds-thinking {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-sm, 0.875rem);
+}
+.ds-thinking__step {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-block-size: 1.25rem;
+  animation: ds-thinking-in 0.3s ease both;
+}
+.ds-thinking__step[data-state="done"] {
+  color: var(--thinking-muted, var(--color-text-muted));
+}
+.ds-thinking__step[data-state="done"] > svg {
+  inline-size: 16px;
+  color: var(--thinking-accent, var(--color-accent));
+}
+/* the words of the step under way shimmer, as if being read */
+.ds-thinking__label {
+  background:
+    linear-gradient(
+      100deg,
+      color-mix(in oklab, currentColor 55%, transparent) 0 35%,
+      currentColor 50%,
+      color-mix(in oklab, currentColor 55%, transparent) 65% 100%
+    )
+    0 0 / 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent; /* not ``color``: the gradient is drawn in it */
+  animation: ds-thinking-shimmer 1.8s linear infinite;
+}
+@supports not ((background-clip: text) or (-webkit-background-clip: text)) {
+  .ds-thinking__label {
+    -webkit-text-fill-color: currentColor;
+  }
+}
+
+@keyframes ds-thinking-turn {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes ds-thinking-breathe {
+  from {
+    scale: 0.82;
+  }
+  to {
+    scale: 1.05;
+  }
+}
+@keyframes ds-thinking-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+@keyframes ds-thinking-in {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-thinking-orb,
+  .ds-thinking__step,
+  .ds-thinking__label {
+    animation: none;
+  }
+  .ds-thinking__label {
+    -webkit-text-fill-color: currentColor;
+  }
+}

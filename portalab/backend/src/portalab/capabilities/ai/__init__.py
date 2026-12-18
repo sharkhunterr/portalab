@@ -8,7 +8,8 @@
 * ``ExternalToolSource`` — MCP servers (e.g. MCParr), exposed only through an Admin allow-list.
 * ``ai.invoke`` — the read-only text facade for automations (019).
 * ``ai.structured`` — issue 647: one question, its answer as data following a JSON schema, as a member and
-  within their assistant budget (no tools) — for a module that reads the answer, not shows it.
+  within their assistant budget (no tools) — for a module that reads the answer, not shows it; each such
+  feature (``FEATURES``) may be turned off by the Admin in Settings > AI.
 * ``ai.perks`` — issue 173: what a member bought for the assistant in the shop (more tokens a day, a
   recharge, a stronger model, more reflection, a longer memory, reserved tools), granted per purchase.
 * ``ai.models`` — a model server a connector reaches (issue 169: Ollama): its models, which are loaded, and
@@ -30,6 +31,9 @@ INVOKE = "ai.invoke"
 STRUCTURED = "ai.structured"
 MODELS = "ai.models"
 PERKS = "ai.perks"
+# issue 647: the portal's features built on ``ai.structured`` — each on unless turned off in Settings > AI
+FEATURE_MOOD = "media.mood"  # « Une envie ? » on the media page
+FEATURES = (FEATURE_MOOD,)
 Sensitivity = Literal["read", "write", "sensitive", "ai_forbidden"]
 ResultState = Literal["ok", "partial", "stale", "unavailable", "error", "pending"]
 SourceClass = Literal["real", "historical", "knowledge"]
@@ -209,6 +213,10 @@ class AiInvoker(Protocol):
 
 @runtime_checkable
 class AiStructured(Protocol):
+    def offers(self, feature: str) -> bool:
+        """Whether the Admin keeps this feature (one of ``FEATURES``) on."""
+        ...
+
     async def ask(
         self,
         principal: Principal,
@@ -217,15 +225,17 @@ class AiStructured(Protocol):
         schema: Mapping[str, Any],
         *,
         max_tokens: int = 400,
+        on_answer: Callable[[], Awaitable[None]] | None = None,
     ) -> dict[str, Any]:
         """The answer to ``user`` as an object following ``schema`` (JSON Schema), for this member and on
-        their budget; raises ``AIError`` when it is no such object. The caller still checks every value."""
+        their budget; raises ``AIError`` when it is no such object. The caller still checks every value.
+        ``on_answer`` is awaited once, when the model starts answering (it was loading, then reading)."""
         ...
 
 
 STRUCTURED_SPEC = CapabilitySpec(
     name=STRUCTURED,
-    version="1.0",
+    version="1.1",
     protocol=AiStructured,
     multi_provider=False,
     description="An answer as data following a JSON schema, on the member's assistant budget (issue 647)",

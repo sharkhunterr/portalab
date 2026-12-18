@@ -229,12 +229,20 @@ class Orchestrator:
         seen: set[str] = set()
         limit = max(0, config.max_tool_calls_per_turn)
         nudged = False
+        looked_up = False
+        # issue 647: where the answer is, told as it goes — the model loading, then reading the question
+        # (« understand »), each look-up (``tool_call``), then writing from what it found (« write »)
+        yield event("step", step="model")
         for round_no in range(limit + 1):
             tools = specs if round_no < limit and calls_done < limit else []
             # issue 171: the first answer waits until we know it looked something up (see NUDGE)
             hold = round_no == 0 and bool(tools)
             text: list[str] = []
             calls: list[ToolCall] = []
+            if looked_up:
+                looked_up = False
+                yield event("step", step="write")
+            told = round_no > 0
             try:
                 async with asyncio.timeout(max(1, config.request_timeout_seconds)):
                     async for item in provider.chat(
@@ -245,6 +253,9 @@ class Orchestrator:
                         + (0 if config.provider_reasoning == "none" else THINKING_TOKENS),
                         timeout=config.request_timeout_seconds,
                     ):
+                        if not told and item.kind in ("delta", "tool_call"):
+                            told = True
+                            yield event("step", step="understand")
                         if item.kind == "delta" and item.text:
                             text.append(item.text)
                             if not hold:
@@ -290,6 +301,7 @@ class Orchestrator:
                 else:
                     calls_done += 1
                     seen.add(key)
+                    looked_up = True
                     yield event("tool_call", id=call.id, name=named.name)
                     execution = await self.executor.execute(
                         principal, named, offered, conversation_id=conversation_id

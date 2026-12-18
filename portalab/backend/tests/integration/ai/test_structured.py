@@ -87,3 +87,26 @@ async def test_a_quick_reading_never_a_reflection(ai: AiHarness, people: dict[st
     ai.provider.turns = [['{"kind": "movie"}']]
     assert await facade.ask(ai.p("ursula"), "s", "u", SCHEMA) == {"kind": "movie"}
     assert asked == ["none"]  # the chat thinks if its settings say so; a reading answers at once
+
+
+async def test_each_feature_on_until_the_admin_turns_it_off(ai: AiHarness, people: dict[str, UUID]) -> None:
+    from dataclasses import replace
+
+    from portalab.capabilities.ai import FEATURE_MOOD
+
+    facade = _facade(ai)
+    assert facade.offers(FEATURE_MOOD)  # on by default
+    ai.module.config = replace(ai.module.config, features_disabled=[FEATURE_MOOD])
+    assert not facade.offers(FEATURE_MOOD)
+    assert facade.offers("other.feature")
+
+
+async def test_told_once_when_the_model_starts_answering(ai: AiHarness, people: dict[str, UUID]) -> None:
+    told: list[int] = []
+
+    async def started() -> None:
+        told.append(len(ai.provider.calls))
+
+    ai.provider.turns = [['{"kind": ', '"book"}']]
+    answer = await _facade(ai).ask(ai.p("ursula"), "s", "u", SCHEMA, on_answer=started)
+    assert answer == {"kind": "book"} and told == [1]  # once, after the call began, not per piece

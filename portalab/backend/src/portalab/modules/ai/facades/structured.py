@@ -11,7 +11,7 @@ import dataclasses
 import json
 import re
 import time
-from collections.abc import Callable, Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from typing import Any
 
 from portalab.capabilities.ai import AIError, ChatMessage, LLMProvider, ProviderError
@@ -64,6 +64,11 @@ class StructuredFacade:
         self.governor = governor
         self.authorizer = authorizer
 
+    def offers(self, feature: str) -> bool:
+        """Whether the Admin keeps this feature built on the assistant on (Settings > AI)."""
+        config = self.config()
+        return config.enabled and feature not in config.features_disabled
+
     async def ask(
         self,
         principal: Principal,
@@ -72,6 +77,7 @@ class StructuredFacade:
         schema: Mapping[str, Any],
         *,
         max_tokens: int = 400,
+        on_answer: Callable[[], Awaitable[None]] | None = None,
     ) -> dict[str, Any]:
         member = subject_of(principal)
         try:
@@ -103,6 +109,8 @@ class StructuredFacade:
                     messages, (), max_tokens=budget, timeout=config.request_timeout_seconds, **extra
                 ):
                     if item.kind == "delta" and item.text:
+                        if not text and on_answer is not None:
+                            await on_answer()  # the model is loaded and has read: it starts answering
                         text.append(item.text)
                     elif item.kind == "usage":
                         tokens_in += item.tokens_in

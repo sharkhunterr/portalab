@@ -29,12 +29,29 @@ const UNDERSTOOD = {
   like: [],
 };
 
+function sse(events: Array<[string, unknown]>): Response {
+  const body = events.map(([name, data]) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`).join("");
+  return new Response(body, { status: 200, headers: { "Content-Type": "text/event-stream" } });
+}
+
+/** The answer told step by step, then the titles. */
+function told(answer: unknown): Response {
+  return sse([
+    ["step", { step: "model" }],
+    ["step", { step: "understand" }],
+    ["step", { step: "search" }],
+    ["step", { step: "choose", count: 3 }],
+    ["step", { step: "write" }],
+    ["done", answer],
+  ]);
+}
+
 function serve(available: boolean, answer: (wish: string) => Response) {
   const wishes: string[] = [];
   fake.handler = async (request) => {
     const url = new URL(request.url);
-    if (url.pathname !== "/api/v1/me/media/mood") return json(404, {});
-    if (request.method === "GET") return json(200, { available });
+    if (request.method === "GET" && url.pathname === "/api/v1/me/media/mood") return json(200, { available });
+    if (request.method !== "POST" || url.pathname !== "/api/v1/me/media/mood/stream") return json(404, {});
     const { wish } = (await request.json()) as { wish: string };
     wishes.push(wish);
     return answer(wish);
@@ -68,7 +85,7 @@ describe("mood finder", () => {
 
   it("asks with the wish and shows each pick with why, opening its page", async () => {
     const wishes = serve(true, () =>
-      json(200, {
+      told({
         understood: UNDERSTOOD,
         items: [
           {
@@ -95,8 +112,7 @@ describe("mood finder", () => {
   });
 
   it("an example asks at once; nothing found and refusals are said", async () => {
-    let answer = (_: string) =>
-      json(200, { understood: { ...UNDERSTOOD, kind: null, genres: [] }, items: [] });
+    let answer = (_: string) => told({ understood: { ...UNDERSTOOD, kind: null, genres: [] }, items: [] });
     const wishes = serve(true, (wish) => answer(wish));
     mount();
     const examples = await screen.findAllByRole("button", { name: /.+/ });
@@ -111,5 +127,49 @@ describe("mood finder", () => {
     fireEvent.change(input, { target: { value: "a pirate story" } });
     fireEvent.submit(input.closest("form") as HTMLFormElement);
     expect((await screen.findByRole("alert")).textContent).toMatch(/today's AI allowance/);
+
+    answer = () =>
+      sse([
+        ["step", { step: "model" }],
+        ["error", { code: "ai.rate_limited" }],
+      ]);
+    fireEvent.change(input, { target: { value: "a pirate story again" } });
+    fireEvent.submit(input.closest("form") as HTMLFormElement);
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toMatch(/Too many requests/));
+  });
+
+  it("tells each step while the assistant works", async () => {
+    let finish: () => void = () => {};
+    const held = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    serve(true, () => {
+      const encoder = new TextEncoder();
+      const say = (name: string, data: unknown) =>
+        encoder.encode(`event: ${name}\ndata: ${JSON.stringify(data)}\n\n`);
+      const body = new ReadableStream<Uint8Array>({
+        async start(controller) {
+          controller.enqueue(say("step", { step: "model" }));
+          controller.enqueue(say("step", { step: "understand" }));
+          controller.enqueue(say("step", { step: "search" }));
+          controller.enqueue(say("step", { step: "choose", count: 12 }));
+          await held;
+          controller.enqueue(say("done", { understood: UNDERSTOOD, items: [] }));
+          controller.close();
+        },
+      });
+      return new Response(body, { status: 200, headers: { "Content-Type": "text/event-stream" } });
+    });
+    mount();
+    const input = await screen.findByRole("textbox");
+    fireEvent.change(input, { target: { value: "something to play" } });
+    fireEvent.submit(input.closest("form") as HTMLFormElement);
+    const steps = await screen.findByRole("status");
+    await waitFor(() => expect(steps.textContent).toMatch(/Choosing among 12 titles/));
+    expect(steps.textContent).toMatch(/Loading the model.*Reading your wish.*Searching the library/);
+    expect(document.querySelector(".mc-mood")?.getAttribute("aria-busy")).toBe("true");
+    finish();
+    expect(await screen.findByText(/Nothing in the library really fits/)).toBeTruthy();
+    expect(screen.queryByRole("status")).toBeNull();
   });
 });

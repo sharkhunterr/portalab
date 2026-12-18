@@ -3,7 +3,8 @@ picks, each with why. The model is asked twice (the criteria, then its choice am
 built); only available titles reach it, a number not on the list is dropped, and without the assistant the
 page is told so."""
 
-from collections.abc import Mapping
+import json
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 from uuid import UUID
@@ -14,6 +15,7 @@ from fastapi import FastAPI
 from portalab.capabilities.ai import STRUCTURED
 from portalab.capabilities.media.testkit import library_record
 from portalab.core.authz_port import Principal
+from portalab.core.errors import PortalError
 from tests.integration.identity.helpers import login
 from tests.integration.media.conftest import MediaHarness, users
 
@@ -42,6 +44,10 @@ class FakeAi:
 
     answers: list[dict[str, Any]]
     asked: list[tuple[str, str, Mapping[str, Any]]] = field(default_factory=list)
+    off: set[str] = field(default_factory=set)
+
+    def offers(self, feature: str) -> bool:
+        return feature not in self.off
 
     async def ask(
         self,
@@ -51,8 +57,11 @@ class FakeAi:
         schema: Mapping[str, Any],
         *,
         max_tokens: int = 400,
+        on_answer: Callable[[], Awaitable[None]] | None = None,
     ) -> dict[str, Any]:
         self.asked.append((system, user, schema))
+        if on_answer is not None:
+            await on_answer()
         return self.answers.pop(0)
 
 
@@ -206,3 +215,67 @@ async def test_a_wish_is_a_short_sentence(
     await login(client, "zoe")
     assert (await client.post("/api/v1/me/media/mood", json={"wish": "a"})).status_code == 422
     assert (await client.post("/api/v1/me/media/mood", json={"wish": "x" * 301})).status_code == 422
+
+
+def _events(text: str) -> list[tuple[str, dict[str, Any]]]:
+    out = []
+    for block in text.strip().split("\n\n"):
+        lines = dict(line.split(": ", 1) for line in block.split("\n"))
+        out.append((lines["event"], json.loads(lines["data"])))
+    return out
+
+
+async def test_the_answer_is_told_step_by_step(
+    app: FastAPI, client: httpx.AsyncClient, media: MediaHarness
+) -> None:
+    await users(app, media, "zoe")
+    await _library(media)
+    fake = FakeAi(
+        [
+            {**CRITERIA, "themes": ["pirates", "trésor"]},
+            {"picks": [{"n": 1, "why": "Des pirates et un trésor."}]},
+        ]
+    )
+    _provide(media, fake)
+    await login(client, "zoe")
+    told = await client.post("/api/v1/me/media/mood/stream", json={"wish": "une histoire de pirates"})
+    assert told.status_code == 200 and told.headers["content-type"].startswith("text/event-stream")
+    events = _events(told.text)
+    steps = [data for name, data in events if name == "step"]
+    assert [s["step"] for s in steps] == ["model", "understand", "search", "choose", "write"]
+    assert steps[3]["count"] == 1  # chosen among the one title the code found
+    name, done = events[-1]
+    assert name == "done" and [c["title"] for c in done["items"]] == ["Pirates des Caraïbes"]
+    assert done["items"][0]["why"] == "Des pirates et un trésor."
+
+
+@dataclass
+class RefusingAi(FakeAi):
+    """The member's allowance is spent: the assistant refuses once the answer is under way."""
+
+    async def ask(self, *args: Any, **kwargs: Any) -> dict[str, Any]:
+        raise PortalError("spent", code="ai.budget_exceeded")  # as the assistant's governor says it
+
+
+async def test_a_refusal_while_streaming_ends_the_stream_with_its_code(
+    app: FastAPI, client: httpx.AsyncClient, media: MediaHarness
+) -> None:
+    await users(app, media, "zoe")
+    await _library(media)
+    _provide(media, RefusingAi([]))
+    await login(client, "zoe")
+    told = await client.post("/api/v1/me/media/mood/stream", json={"wish": "un jeu de plateforme"})
+    assert told.status_code == 200
+    events = _events(told.text)
+    assert events[0] == ("step", {"step": "model"})
+    assert events[-1] == ("error", {"code": "ai.budget_exceeded"})
+
+
+async def test_the_admin_turns_it_off(app: FastAPI, client: httpx.AsyncClient, media: MediaHarness) -> None:
+    await users(app, media, "zoe")
+    _provide(media, FakeAi([], off={"media.mood"}))
+    await login(client, "zoe")
+    assert (await client.get("/api/v1/me/media/mood")).json() == {"available": False}
+    for path in ("/api/v1/me/media/mood", "/api/v1/me/media/mood/stream"):
+        refused = await client.post(path, json={"wish": "un film drôle"})
+        assert refused.status_code == 503 and refused.json()["code"] == "media.mood_unavailable"

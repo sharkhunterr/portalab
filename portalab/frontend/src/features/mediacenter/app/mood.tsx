@@ -1,5 +1,6 @@
 import { type FormEvent, useId, useRef, useState } from "react";
 import { Icon } from "../../../design-system/components/Icon";
+import { ThinkingOrb, ThinkingSteps } from "../../../design-system/components/Thinking";
 import { useT } from "../../../i18n/hooks/useT";
 import { imageUrl } from "../../media/api";
 import { type MoodOut, type MoodPickCard, useMood, useMoodStatus } from "../../media/taste/api";
@@ -12,7 +13,8 @@ const KNOWN_ERRORS = new Set(["ai.rate_limited", "ai.budget_exceeded", "ai.forbi
 /**
  * Issue 647: « Une envie ? » on the media tab — the member says in a sentence what they feel like, the
  * assistant (the model set in Settings › AI) picks up to five titles of the library, each with why. Shown
- * only while the assistant can answer.
+ * only while the assistant can answer and the Admin keeps it on (Settings › AI › Features); while it works,
+ * each step is told as it begins (the model loading, the wish read, the library searched, the choice).
  */
 export function MoodFinder() {
   const t = useT();
@@ -41,8 +43,7 @@ export function MoodFinder() {
     setWish("");
     input.current?.focus();
   };
-  const code = (mood.error as { code?: unknown } | null)?.code;
-  const failed = mood.error ? (typeof code === "string" ? code : "other") : null;
+  const failed = mood.status === "error" ? mood.code : null;
   return (
     <section className="mc-mood" aria-labelledby={label} aria-busy={mood.isPending || undefined}>
       <h2 className="mc-mood__title" id={label}>
@@ -69,7 +70,7 @@ export function MoodFinder() {
           aria-label={t("media:center.mood.go")}
           title={t("media:center.mood.go")}
         >
-          <Icon name={mood.isPending ? "sync" : "send"} size={18} />
+          {mood.isPending ? <ThinkingOrb size={20} /> : <Icon name="send" size={18} />}
         </button>
       </form>
       {mood.isIdle ? (
@@ -82,21 +83,20 @@ export function MoodFinder() {
         </div>
       ) : null}
       {mood.isPending ? (
-        <p className="mc-mood__wait" role="status">
-          <span className="mc-mood__dots" aria-hidden="true">
-            <span />
-            <span />
-            <span />
-          </span>
-          {t("media:center.mood.thinking")}
-        </p>
+        <ThinkingSteps
+          className="mc-mood__steps"
+          steps={mood.steps.map(({ step, count }) => ({
+            id: step,
+            label: t(`media:center.mood.step.${step}`, { count: count ?? 0 }),
+          }))}
+        />
       ) : null}
       {failed ? (
         <p className="mc-mood__note" role="alert">
           {t(`media:center.mood.error.${KNOWN_ERRORS.has(failed) ? failed.replace("ai.", "") : "other"}`)}
         </p>
       ) : null}
-      {mood.data ? <MoodResult answer={mood.data} onAgain={reset} /> : null}
+      {mood.status === "done" ? <MoodResult answer={mood.data} onAgain={reset} /> : null}
     </section>
   );
 }

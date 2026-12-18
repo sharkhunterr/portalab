@@ -1,6 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../../../api/client";
 import type { components } from "../../../api/generated/schema";
+import { postEventStream } from "../../../api/postStream";
+import { ApiError } from "../../../state/regions";
 
 /**
  * Issue 190: my taste — the recommendations made for me (each with its reason), the cards to judge one by
@@ -144,13 +147,74 @@ export function useMoodStatus() {
   });
 }
 
-/** A refusal throws the client's ``ApiError``: its ``code`` (« ai.rate_limited »…) says what went wrong. */
+/** Issue 647: where the answer is — the model loading, the wish read, the library searched, the choice. */
+export type MoodStep = "model" | "understand" | "search" | "choose" | "write";
+export interface MoodProgress {
+  step: MoodStep;
+  count?: number;
+}
+type MoodState =
+  | { status: "idle"; steps: MoodProgress[] }
+  | { status: "pending"; steps: MoodProgress[] }
+  | { status: "done"; steps: MoodProgress[]; data: MoodOut }
+  | { status: "error"; steps: MoodProgress[]; code: string };
+
+const MOOD_WAIT_MS = 150_000; // longer than the provider's own timeout: a stream cut short never hangs
+
+/**
+ * « Une envie ? » told as it is made: each step as it begins, then the titles. A refusal (before or while
+ * streaming) ends as ``error`` with its ``code`` (« ai.rate_limited »…).
+ */
 export function useMood() {
-  return useMutation({
-    mutationFn: async (wish: string): Promise<MoodOut> => {
-      const { data } = await api.POST("/api/v1/me/media/mood", { body: { wish } });
-      if (!data) throw new Error("media.mood_unavailable");
-      return data;
-    },
-  });
+  const [state, setState] = useState<MoodState>({ status: "idle", steps: [] });
+  const abort = useRef<AbortController | null>(null);
+  useEffect(() => () => abort.current?.abort(), []);
+
+  const mutate = useCallback(async (wish: string) => {
+    abort.current?.abort();
+    const controller = new AbortController();
+    abort.current = controller;
+    let stalled = false;
+    const watchdog = window.setTimeout(() => {
+      stalled = true;
+      controller.abort();
+    }, MOOD_WAIT_MS);
+    let steps: MoodProgress[] = [{ step: "model" }];
+    let ended = false;
+    setState({ status: "pending", steps });
+    try {
+      await postEventStream(
+        "/api/v1/me/media/mood/stream",
+        { wish },
+        (event) => {
+          if (event.event === "step") {
+            const next = event.data as MoodProgress;
+            steps = [...steps.filter((s) => s.step !== next.step), next];
+            setState({ status: "pending", steps });
+          } else if (event.event === "done") {
+            ended = true;
+            setState({ status: "done", steps, data: event.data as MoodOut });
+          } else if (event.event === "error") {
+            ended = true;
+            setState({ status: "error", steps, code: String((event.data as { code?: string }).code ?? "") });
+          }
+        },
+        controller.signal,
+      );
+      if (!ended) setState({ status: "error", steps, code: "ai.unavailable" });
+    } catch (caught) {
+      if ((caught as Error).name === "AbortError" && !stalled) return; // replaced or left
+      const code = caught instanceof ApiError ? (caught.code ?? "") : "ai.unavailable";
+      setState({ status: "error", steps, code });
+    } finally {
+      window.clearTimeout(watchdog);
+    }
+  }, []);
+
+  const reset = useCallback(() => {
+    abort.current?.abort();
+    setState({ status: "idle", steps: [] });
+  }, []);
+
+  return { ...state, isPending: state.status === "pending", isIdle: state.status === "idle", mutate, reset };
 }

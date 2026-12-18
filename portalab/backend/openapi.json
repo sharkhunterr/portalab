@@ -1283,6 +1283,22 @@
             ],
             "title": "Enabled"
           },
+          "features_disabled": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxLength": 60,
+                  "type": "string"
+                },
+                "maxItems": 20,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Features Disabled"
+          },
           "max_context_tokens": {
             "anyOf": [
               {
@@ -1572,6 +1588,14 @@
           "available": {
             "title": "Available",
             "type": "boolean"
+          },
+          "features": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Features",
+            "type": "array"
           },
           "provider_secret_set": {
             "title": "Provider Secret Set",
@@ -57961,6 +57985,48 @@
           }
         },
         "summary": "My Mood",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/me/media/mood/stream": {
+      "post": {
+        "description": "Issue 647: the same answer, told as it is made \u2014 ``step`` events (``model``, ``understand``,\n``search``, ``choose`` with the candidates' ``count``, ``write``), then ``done`` (a ``MoodOut``) or\n``error`` (its ``code``: ``ai.rate_limited``, ``ai.budget_exceeded``, ``ai.forbidden``\u2026). Refused\nbefore streaming (a plain problem) when the assistant cannot answer.",
+        "operationId": "my_mood_stream_api_v1_me_media_mood_stream_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoodIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "SSE"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "My Mood Stream",
         "tags": [
           "media"
         ]

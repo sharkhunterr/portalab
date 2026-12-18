@@ -2,17 +2,23 @@
 cards to judge one by one; what I said of a title (like, not for me, later), the lists it makes, and my taste
 as I may see it — and forget. What I saw, read or played is the services' to tell."""
 
+import asyncio
+import json
+from collections.abc import AsyncIterator
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Query, status
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from portalab.core.authz_port import Principal
+from portalab.core.errors import PortalError
 from portalab.modules.media.api.router import Module, Reader, _me
+from portalab.modules.media.observability import log
 from portalab.modules.media.providers.taste_widgets import cards
 from portalab.modules.media.taste.features import KINDS
-from portalab.modules.media.taste.mood import MAX_WISH
+from portalab.modules.media.taste.mood import MAX_WISH, MoodUnavailable, Progress
 from portalab.modules.media.taste.service import Pick
 
 router = APIRouter(prefix="/api/v1", tags=["media"])
@@ -198,17 +204,70 @@ async def mood_status(principal: Reader, module: Module) -> MoodStatus:
     return MoodStatus(available=module.mood.available())
 
 
-@router.post("/me/media/mood", response_model=MoodOut)
-async def my_mood(principal: Reader, module: Module, body: MoodIn) -> MoodOut:
-    """Issue 647: up to five titles of the library for a wish said in a sentence (« un truc drôle et pas
-    trop long avec les enfants »), each with why — picked by the assistant on the member's own budget,
-    never a title the viewer may not open."""
+async def _mood(principal: Principal, module: Any, wish: str, progress: Progress | None = None) -> MoodOut:
     answer = await module.mood.find(
-        principal, _me(principal), body.wish, await module.member_language(principal)
+        principal, _me(principal), wish, await module.member_language(principal), progress
     )
     whys = {p.work.id: p.why for p in answer.picks}
     found = await _cards(module, [Pick(p.work, 0.0, None) for p in answer.picks], principal)
     return MoodOut(
         items=[MoodCard(**card.model_dump(), why=whys.get(card.id, "")) for card in found],
         understood=MoodUnderstood(**answer.understood),
+    )
+
+
+@router.post("/me/media/mood", response_model=MoodOut)
+async def my_mood(principal: Reader, module: Module, body: MoodIn) -> MoodOut:
+    """Issue 647: up to five titles of the library for a wish said in a sentence (« un truc drôle et pas
+    trop long avec les enfants »), each with why — picked by the assistant on the member's own budget,
+    never a title the viewer may not open."""
+    return await _mood(principal, module, body.wish)
+
+
+def _sse(name: str, data: dict[str, Any]) -> bytes:
+    return f"event: {name}\ndata: {json.dumps(data, default=str, ensure_ascii=False)}\n\n".encode()
+
+
+@router.post(
+    "/me/media/mood/stream",
+    response_class=StreamingResponse,
+    responses={200: {"content": {"text/event-stream": {"schema": {"type": "string"}}}, "description": "SSE"}},
+)
+async def my_mood_stream(principal: Reader, module: Module, body: MoodIn) -> StreamingResponse:
+    """Issue 647: the same answer, told as it is made — ``step`` events (``model``, ``understand``,
+    ``search``, ``choose`` with the candidates' ``count``, ``write``), then ``done`` (a ``MoodOut``) or
+    ``error`` (its ``code``: ``ai.rate_limited``, ``ai.budget_exceeded``, ``ai.forbidden``…). Refused
+    before streaming (a plain problem) when the assistant cannot answer."""
+    if not module.mood.available():
+        raise MoodUnavailable("The assistant is not available.")
+    queue: asyncio.Queue[tuple[str, dict[str, Any]]] = asyncio.Queue()
+
+    async def progress(step: str, count: int | None) -> None:
+        await queue.put(("step", {"step": step} if count is None else {"step": step, "count": count}))
+
+    async def work() -> None:
+        try:
+            answer = await _mood(principal, module, body.wish, progress)
+            await queue.put(("done", answer.model_dump(mode="json")))
+        except PortalError as exc:
+            await queue.put(("error", {"code": exc.code}))
+        except Exception:
+            log.warning("mood answer failed")
+            await queue.put(("error", {"code": "media.mood_unavailable"}))
+
+    async def stream() -> AsyncIterator[bytes]:
+        task = asyncio.create_task(work())
+        try:
+            while True:
+                name, data = await queue.get()
+                yield _sse(name, data)
+                if name != "step":
+                    break
+        finally:
+            task.cancel()  # the member went away: the answer is not waited for
+
+    return StreamingResponse(
+        stream(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
     )

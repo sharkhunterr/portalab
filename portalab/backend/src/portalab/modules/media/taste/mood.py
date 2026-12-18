@@ -13,19 +13,22 @@ A small model (the one set in Settings > AI, e.g. an 8B) is asked twice, for wha
    number and says why; a number not on the list is dropped, and fewer than five — or none — is an answer.
 
 Nothing the viewer may not open reaches the model: the titles a household profile's age rating keeps from
-it are left out before the list is written, and only available titles are offered."""
+it are left out before the list is written, and only available titles are offered.
+
+While it works, ``find`` tells where it is (``STEPS``): the model loading, the wish read, the library
+searched, the titles chosen, the lines written — the page shows them as they come."""
 
 import re
 import unicodedata
 from collections import Counter
-from collections.abc import Iterable, Mapping
+from collections.abc import Awaitable, Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 from uuid import UUID
 
 from sqlalchemy import Integer, cast, select
 
-from portalab.capabilities.ai import STRUCTURED, AIError, AiStructured
+from portalab.capabilities.ai import FEATURE_MOOD, STRUCTURED, AIError, AiStructured
 from portalab.capabilities.registry import CapabilityRegistry
 from portalab.core.authz_port import Principal
 from portalab.core.db import Database
@@ -43,6 +46,11 @@ PER_KIND = 6  # a wish of any kind: a mix of kinds among the candidates
 GENRES_SHOWN = 25
 PLATFORMS_SHOWN = 30
 KIDS_AGE = 10
+# where an answer is: the model loads and reads the wish (« model »), turns it into criteria
+# (« understand »), the code searches the library (« search »), the model reads the candidates (« choose »,
+# with their number) and writes why each fits (« write »)
+STEPS = ("model", "understand", "search", "choose", "write")
+Progress = Callable[[str, int | None], Awaitable[None]]
 KIDS_GENRES = {"familial", "animation", "jeunesse", "enfants", "children", "kids"}
 KIND_NAMES = {
     "movie": "film",
@@ -204,7 +212,9 @@ class MoodFinder:
         return providers[0].provider if providers else None
 
     def available(self) -> bool:
-        return self._ai() is not None
+        """The assistant is set up and the Admin keeps « Une envie ? » on (Settings > AI)."""
+        ai = self._ai()
+        return ai is not None and ai.offers(FEATURE_MOOD)
 
     # --- the library's words ------------------------------------------------------------------------------
     @staticmethod
@@ -479,11 +489,25 @@ class MoodFinder:
         return "\n".join(lines)
 
     # --- the whole ------------------------------------------------------------------------------------
-    async def find(self, principal: Principal, user: UUID, wish: str, language: str) -> MoodAnswer:
+    async def find(
+        self, principal: Principal, user: UUID, wish: str, language: str, progress: Progress | None = None
+    ) -> MoodAnswer:
         ai = self._ai()
-        if ai is None:
+        if ai is None or not ai.offers(FEATURE_MOOD):
             raise MoodUnavailable("The assistant is not available.")
+
+        async def step(name: str, count: int | None = None) -> None:
+            if progress is not None:
+                await progress(name, count)
+
+        async def understanding() -> None:
+            await step("understand")
+
+        async def writing() -> None:
+            await step("write")
+
         wish = " ".join(wish.split())[:MAX_WISH]
+        await step("model")
         index = await self.taste.index()
         genres, platforms = self.vocabulary(index)
         every = sorted({g for names in genres.values() for g in names})
@@ -494,15 +518,18 @@ class MoodFinder:
                 wish,
                 self.criteria_schema(every),
                 max_tokens=400,
+                on_answer=understanding,
             )
         except AIError as exc:
             raise MoodUnavailable("The assistant did not understand the wish.") from exc
+        await step("search")
         criteria = self.read_criteria(raw, wish, index, platforms)
         found = await self.candidates(principal, user, criteria, index)
         understood = criteria.understood(index)
         if not found:
             log.info("mood picks", extra={"fields": {"candidates": 0}})
             return MoodAnswer([], understood)
+        await step("choose", len(found))
         try:
             chosen = await ai.ask(
                 principal,
@@ -510,6 +537,7 @@ class MoodFinder:
                 f"Wish: {wish}\n\nTitles:\n{self.pick_list(index, found)}",
                 self.pick_schema(len(found)),
                 max_tokens=500,
+                on_answer=writing,
             )
         except AIError as exc:
             raise MoodUnavailable("The assistant did not choose.") from exc

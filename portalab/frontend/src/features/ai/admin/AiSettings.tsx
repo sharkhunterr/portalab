@@ -267,6 +267,42 @@ export function ToolSettings() {
   );
 }
 
+/**
+ * Issue 647: the portal's features built on the assistant (« Une envie ? » on the media page) — each on
+ * unless the Admin turns it off here; they use the assistant's model and each member's allowance.
+ */
+export function FeatureSettings() {
+  const t = useT();
+  const offOf = (values: Values) => new Set((values.features_disabled as string[] | undefined) ?? []);
+  return (
+    <SettingsForm
+      title={t("ai:admin.features")}
+      icon="sparkles"
+      description={t("ai:admin.features.hint")}
+      build={(values) => ({ features_disabled: [...offOf(values)] })}
+    >
+      {(values, set, data) => (
+        <>
+          {(data.features ?? []).map((feature) => (
+            <CheckboxField
+              key={feature}
+              label={maybe(t, `ai:admin.feature.${feature}`, feature)}
+              hint={maybe(t, `ai:admin.feature.${feature}.hint`, "")}
+              checked={!offOf(values).has(feature)}
+              onChange={(event) => {
+                const off = offOf(values);
+                if (event.target.checked) off.delete(feature);
+                else off.add(feature);
+                set({ ...values, features_disabled: [...off] });
+              }}
+            />
+          ))}
+        </>
+      )}
+    </SettingsForm>
+  );
+}
+
 const PERKS = ["daily_tokens", "recharge", "model", "reflection", "context", "tools"] as const;
 type PerkKind = (typeof PERKS)[number];
 const SHOP_NUMBERS = [

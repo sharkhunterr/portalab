@@ -36,6 +36,8 @@ class AiConfig:
     pending_action_ttl_minutes: int = 10
     auto_navigate: bool = False
     tools_disabled: list[str] = field(default_factory=list)
+    # issue 647: the portal's features built on the assistant (« Une envie ? »…) the Admin turned off
+    features_disabled: list[str] = field(default_factory=list)
     mcp_servers: list[dict[str, Any]] = field(default_factory=list)
     embeddings_model: str = ""
     embeddings_dimension: int = 0
@@ -70,6 +72,7 @@ SETTINGS: dict[str, str] = {
     "pending_action_ttl_minutes": "ai.pendingActionTtlMinutes",
     "auto_navigate": "ai.autoNavigate",
     "tools_disabled": "ai.tools.disabled",
+    "features_disabled": "ai.features.disabled",
     "mcp_servers": "ai.mcp.servers",
     "embeddings_model": "ai.embeddings.model",
     "embeddings_dimension": "ai.embeddings.dimension",
@@ -104,6 +107,8 @@ _DESCRIPTIONS = {
     "pending_action_ttl_minutes": "Minutes a proposed sensitive action waits for confirmation.",
     "auto_navigate": "Navigate automatically when the assistant suggests a page (off: shows a button).",
     "tools_disabled": "Assistant tools turned off on this portal.",
+    "features_disabled": "Portal features built on the assistant turned off (media.mood: « Une envie ? » on "
+    "the media page).",
     "mcp_servers": "MCP servers (name, url, allowlist of {tool, permission, sensitivity}).",
     "embeddings_model": "Embedding model for semantic search (empty: semantic search off).",
     "embeddings_dimension": "Vector size of the embedding model.",
@@ -125,6 +130,7 @@ def declare_ai_settings(catalog: SettingCatalog = default_catalog) -> None:
     defaults = AiConfig()
     schemas: dict[str, Any] = {
         "tools_disabled": list[str],
+        "features_disabled": list[str],
         "mcp_servers": list[dict[str, Any]],
         "assistant_ideas": list[str],
         "perks_offered": list[str],

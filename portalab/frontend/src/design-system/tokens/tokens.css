@@ -237,6 +237,9 @@ body {
     );
 
   --color-accent-alt: var(--color-accent);
+  /* issue 647: the assistant at work — the hues its orb and halo turn through, mixed with the accent */
+  --color-ai-glow-1: #d946ef;
+  --color-ai-glow-2: #22d3ee;
   /* 027 (#2): the video player — a dark stage in every theme; themes may restyle it through these */
   --player-stage: #000000;
   --player-ink: #ffffff;

@@ -3,11 +3,19 @@ import { ApiError } from "../../../state/regions";
 import {
   type AiCaveat,
   type AiSource,
+  type AiStep,
   createConversation,
   loadConversation,
   type PendingInfo,
   streamTurn,
 } from "../api";
+
+/** Issue 647: a step of an answer under way — the model loading, a look-up (``tool``), the writing. */
+export interface ChatStep {
+  id: string;
+  step: AiStep | "search";
+  tool?: string;
+}
 
 /** One rendered message: streamed text first, replaced by the sanitized final answer on ``done``. */
 export interface ChatMessage {
@@ -17,6 +25,8 @@ export interface ChatMessage {
   caveats: AiCaveat[];
   interpretation: boolean;
   tools: string[];
+  /** issue 647: where the answer is, while it streams */
+  steps: ChatStep[];
   pending: string[];
   streaming: boolean;
   error?: string;
@@ -32,6 +42,7 @@ const empty = (role: ChatMessage["role"], content = ""): ChatMessage => ({
   caveats: [],
   interpretation: false,
   tools: [],
+  steps: [],
   pending: [],
   streaming: false,
 });
@@ -68,7 +79,7 @@ export function useAiChat(context?: { route?: string; title?: string }) {
         setMessages((current) => [
           ...(fresh ? [] : current),
           empty("user", content),
-          { ...empty("assistant"), streaming: true },
+          { ...empty("assistant"), streaming: true, steps: [{ id: "model", step: "model" }] },
         ]);
         abort.current = new AbortController();
         // issue 171: a stream cut without an end (the server restarted, the network dropped) never
@@ -86,8 +97,32 @@ export function useAiChat(context?: { route?: string; title?: string }) {
               case "delta":
                 patchLast((m) => ({ ...m, content: m.content + event.data.text }));
                 break;
+              case "step": {
+                const step = event.data.step;
+                patchLast((m) => ({
+                  ...m,
+                  // a step said twice (the model, already shown) is not repeated
+                  steps:
+                    step === "model" && m.steps.some((s) => s.step === "model")
+                      ? m.steps
+                      : [...m.steps, { id: `${step}-${m.steps.length}`, step }],
+                }));
+                break;
+              }
               case "tool_call":
-                patchLast((m) => ({ ...m, tools: [...m.tools, event.data.name] }));
+                patchLast((m) => ({
+                  ...m,
+                  tools: [...m.tools, event.data.name],
+                  steps: [
+                    // it looked something more up rather than write: that writing had not begun
+                    ...(m.steps.at(-1)?.step === "write" ? m.steps.slice(0, -1) : m.steps),
+                    {
+                      id: event.data.id || `search-${m.steps.length}`,
+                      step: "search",
+                      tool: event.data.name,
+                    },
+                  ],
+                }));
                 break;
               case "pending_action":
                 patchLast((m) => ({ ...m, pending: [...m.pending, (event.data as PendingInfo).id] }));

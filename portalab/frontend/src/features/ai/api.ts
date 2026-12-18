@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, CSRF_HEADER, csrfToken } from "../../api/client";
+import { api } from "../../api/client";
 import type { components } from "../../api/generated/schema";
-import { ApiError } from "../../state/regions";
+import { parseSse, postEventStream } from "../../api/postStream";
 
 /** AI assistant API (spec 018): status, owner-only conversations, the streamed turn, pending actions, admin. */
 export type AiStatus = components["schemas"]["AiStatusOut"];
@@ -46,8 +46,11 @@ export interface TurnDone {
   /** issue 176: the answer as kept — to rate it */
   message_id?: string | null;
 }
+/** Issue 647: where an answer is — the model loading, reading the question, writing from what it found. */
+export type AiStep = "model" | "understand" | "write";
 export type TurnEvent =
   | { event: "delta"; data: { text: string } }
+  | { event: "step"; data: { step: AiStep } }
   | { event: "tool_call"; data: { id: string; name: string } }
   | { event: "tool_result"; data: { id: string; name: string; state: string } }
   | { event: "source"; data: AiSource }
@@ -113,14 +116,7 @@ export async function deleteConversation(id: string): Promise<void> {
 }
 
 export function parseTurnEvents(raw: string): TurnEvent[] {
-  const out: TurnEvent[] = [];
-  for (const block of raw.split("\n\n")) {
-    const lines = block.trim().split("\n");
-    const name = lines.find((l) => l.startsWith("event: "))?.slice(7);
-    const data = lines.find((l) => l.startsWith("data: "))?.slice(6);
-    if (name && data) out.push({ event: name, data: JSON.parse(data) } as TurnEvent);
-  }
-  return out;
+  return parseSse(raw) as TurnEvent[];
 }
 
 /** Streams one turn; refusals before streaming (unavailable, rate, budget) throw an ``ApiError``. */
@@ -131,36 +127,13 @@ export async function streamTurn(
   signal?: AbortSignal,
   context?: { route?: string; title?: string },
 ): Promise<void> {
-  const token = csrfToken();
-  const response = await fetch(`/api/v1/ai/conversations/${encodeURIComponent(conversationId)}/messages`, {
-    method: "POST",
-    credentials: "include",
-    headers: {
-      "Content-Type": "application/json",
-      Accept: "text/event-stream",
-      ...(token ? { [CSRF_HEADER]: token } : {}),
-    },
+  await postEventStream(
+    `/api/v1/ai/conversations/${encodeURIComponent(conversationId)}/messages`,
     // issue 171: the page this message is asked from (a conversation goes on across pages)
-    body: JSON.stringify(context?.route ? { content, context } : { content }),
-    ...(signal ? { signal } : {}),
-  });
-  if (!response.ok || !response.body) {
-    const problem = (await response.json().catch(() => ({}))) as { code?: string; detail?: string };
-    throw new ApiError(response.status, problem.detail ?? response.statusText, problem.code);
-  }
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = "";
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-    const cut = buffer.lastIndexOf("\n\n");
-    if (cut < 0) continue;
-    for (const event of parseTurnEvents(buffer.slice(0, cut))) onEvent(event);
-    buffer = buffer.slice(cut + 2);
-  }
-  if (buffer.trim()) for (const event of parseTurnEvents(buffer)) onEvent(event);
+    context?.route ? { content, context } : { content },
+    (event) => onEvent(event as TurnEvent),
+    signal,
+  );
 }
 
 export function useAction(id: string) {

@@ -26,7 +26,9 @@ async def test_provider_failure_is_contained(
     conversation = await start(client)
     ai.provider.fail = "unreachable"
     events = await say(client, conversation, "hello?")
-    assert names(events) == ["error"] and events[0][1] == {"code": "ai.unavailable", "reason": "unreachable"}
+    # issue 647: the model was announced, then the failure told
+    assert names(events) == ["step", "error"]
+    assert events[1][1] == {"code": "ai.unavailable", "reason": "unreachable"}
     assert (await client.get("/api/v1/me")).status_code == 200
     detail = (await client.get(f"/api/v1/ai/conversations/{conversation}")).json()
     assert [m["role"] for m in detail["messages"]] == ["user", "assistant"]

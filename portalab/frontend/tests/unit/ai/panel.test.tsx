@@ -127,6 +127,58 @@ describe("AiPanel", () => {
     expect(await screen.findByText("Services page")).toBeTruthy();
   });
 
+  it("tells the steps of an answer while it is made, never a tool's technical name", async () => {
+    let finish: () => void = () => {};
+    const held = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    fake.handler = (request) => {
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/ai/conversations" && request.method === "GET") return json(200, []);
+      if (path === "/api/v1/ai/conversations") return json(201, CONVERSATION);
+      if (!path.endsWith("/messages")) return json(404, {});
+      const encoder = new TextEncoder();
+      const say = (name: string, data: unknown) =>
+        encoder.encode(`event: ${name}\ndata: ${JSON.stringify(data)}\n\n`);
+      const body = new ReadableStream<Uint8Array>({
+        async start(controller) {
+          controller.enqueue(say("step", { step: "model" }));
+          controller.enqueue(say("step", { step: "understand" }));
+          controller.enqueue(say("tool_call", { id: "t1", name: "services.status" }));
+          controller.enqueue(say("step", { step: "write" }));
+          controller.enqueue(say("tool_call", { id: "t2", name: "mcp.secret_thing" }));
+          controller.enqueue(say("step", { step: "write" }));
+          await held;
+          controller.enqueue(say("delta", { text: "All up." }));
+          controller.enqueue(
+            say("done", {
+              content: "All up.",
+              sources: [],
+              caveats: [],
+              interpretation: false,
+              pending_actions: [],
+            }),
+          );
+          controller.close();
+        },
+      });
+      return new Response(body, { status: 200, headers: { "Content-Type": "text/event-stream" } });
+    };
+    show();
+    fireEvent.change(screen.getByLabelText("Ask the assistant…"), { target: { value: "is media up?" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    const steps = await screen.findByRole("status");
+    await waitFor(() => expect(steps.textContent).toMatch(/Writing the answer/));
+    expect(steps.textContent).toMatch(
+      /Loading the model.*Reading the question.*Looking up: Services' state.*Searching the portal/,
+    );
+    expect(steps.textContent).not.toMatch(/secret_thing|services\.status/);
+    expect(steps.textContent?.match(/Writing the answer/g)).toHaveLength(1); // a look-up after it replaced it
+    finish();
+    await waitFor(() => expect(document.querySelector(".ai-answer")?.textContent).toBe("All up."));
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
   it("explains refusals and unavailability", async () => {
     fake.handler = (request) => {
       const path = new URL(request.url).pathname;
