@@ -41,8 +41,8 @@ const BOARD = {
   hours_utc: Array.from({ length: 24 }, (_, hour) => (hour === 12 ? 4 : 0)),
   members: [{ user_id: "u1", name: "Ursula", questions: 3, last_at: "2026-10-20T12:00:00Z" }],
   tools: [
-    { name: "media.status", calls: 3, failed: 1 },
-    { name: "media.mood", calls: 2, failed: 0 }, // issue 647: « Une envie ? » is a tool too
+    { name: "media.status", calls: 3, failed: 1, median_ms: 800, p90_ms: 1500 },
+    { name: "media.mood", calls: 2, failed: 0, median_ms: 12400, p90_ms: 20000 }, // a tool too (issue 647)
   ],
   rated_down: [
     {
@@ -77,5 +77,7 @@ describe("AiDashboard", () => {
     expect(screen.getByText("qwen3:8b")).toBeTruthy();
     expect(screen.getByText("Provider not answering")).toBeTruthy();
     expect(screen.getAllByText("« In the mood for… » (Media page)").length).toBeGreaterThan(0);
+    expect(screen.getByText("Tool times")).toBeTruthy(); // issue 647: each tool's median time
+    expect(screen.getByText("12.4 s")).toBeTruthy();
   });
 });

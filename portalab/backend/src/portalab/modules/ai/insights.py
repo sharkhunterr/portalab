@@ -167,7 +167,9 @@ class Insights:
             ).all()
             uses = (
                 await session.execute(
-                    select(FeatureUse.feature, FeatureUse.outcome).where(FeatureUse.created_at >= since)
+                    select(FeatureUse.feature, FeatureUse.outcome, FeatureUse.latency_ms).where(
+                        FeatureUse.created_at >= since
+                    )
                 )
             ).all()
             ratings = {
@@ -200,12 +202,16 @@ class Insights:
             for m, _ in answers
         ]
         tools: dict[str, Counter[str]] = defaultdict(Counter)
+        durations: dict[str, list[int]] = defaultdict(list)
         for message, _ in answers:
             for call in (message.blocks or {}).get("tool_calls") or []:
                 if isinstance(call, dict) and call.get("name"):
                     tools[str(call["name"])][str(call.get("state") or "ok")] += 1
-        for feature, outcome in uses:  # « Une envie ? » on the media page: a tool too, used without the chat
+                    if isinstance(call.get("ms"), int):  # issue 647: kept since then
+                        durations[str(call["name"])].append(call["ms"])
+        for feature, outcome, took in uses:  # « Une envie ? » on the media page: a tool too, used apart
             tools[feature]["error" if outcome == "error" else "ok"] += 1
+            durations[feature].append(int(took))
         per_day: dict[str, dict[str, Any]] = defaultdict(
             lambda: {"questions": 0, "errors": 0, "members": set()}
         )
@@ -275,6 +281,8 @@ class Insights:
                         "name": name,
                         "calls": sum(states.values()),
                         "failed": sum(n for s, n in states.items() if s != "ok"),
+                        "median_ms": int(median(durations[name])) if durations[name] else None,
+                        "p90_ms": _percentile(durations[name], 0.9),
                     }
                     for name, states in tools.items()
                 ),

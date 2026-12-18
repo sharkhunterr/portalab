@@ -90,7 +90,7 @@ class TurnOutcome:
     sources: list[dict[str, Any]] = field(default_factory=list)
     caveats: list[dict[str, str]] = field(default_factory=list)
     interpretation: bool = True
-    tool_calls: list[dict[str, str]] = field(default_factory=list)
+    tool_calls: list[dict[str, Any]] = field(default_factory=list)
     pending: list[str] = field(default_factory=list)
     tokens_in: int = 0
     tokens_out: int = 0
@@ -315,12 +315,14 @@ class Orchestrator:
                     seen.add(key)
                     looked_up = True
                     yield event("tool_call", id=call.id, name=named.name)
+                    called = time.monotonic()
                     execution = await self.executor.execute(
                         principal, named, offered, conversation_id=conversation_id
                     )
                     result = execution.result
                     added = attributor.add(named.name, result)
-                    outcome.tool_calls.append({"name": named.name, "state": result.state})
+                    took = int((time.monotonic() - called) * 1000)  # issue 647: the dashboard's durations
+                    outcome.tool_calls.append({"name": named.name, "state": result.state, "ms": took})
                     yield event("tool_result", id=call.id, name=named.name, state=result.state)
                     for source in added:
                         yield event("source", **source)

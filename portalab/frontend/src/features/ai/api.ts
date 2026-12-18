@@ -227,7 +227,14 @@ export interface AiDashboard {
   per_day: { day: string; questions: number; members: number; errors: number }[];
   hours_utc: number[];
   members: { user_id: string; name: string | null; questions: number; last_at: string }[];
-  tools: { name: string; calls: number; failed: number }[];
+  tools: {
+    name: string;
+    calls: number;
+    failed: number;
+    /** issue 647: how long a call takes (none before durations were kept) */
+    median_ms?: number | null;
+    p90_ms?: number | null;
+  }[];
   rated_down: {
     message_id: string;
     member: string | null;

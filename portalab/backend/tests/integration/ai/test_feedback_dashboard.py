@@ -73,13 +73,15 @@ async def test_verdicts_and_the_dashboard(
     totals = board["totals"]
     assert (totals["questions"], totals["members"], totals["answered"], totals["errors"]) == (1, 1, 1, 0)
     assert totals["rated_down"] == 1 and totals["rated_up"] == 0 and totals["latency_median_ms"] is not None
-    assert board["tools"] == [{"name": "docs.search", "calls": 1, "failed": 0}]
+    [searched] = board["tools"]
+    assert (searched["name"], searched["calls"], searched["failed"]) == ("docs.search", 1, 0)
+    assert searched["median_ms"] is not None and searched["p90_ms"] is not None  # issue 647: its time
     # issue 647: « Une envie ? » on the media page is a tool too, counted with how it went
     facade = ai.full.identity.capabilities.system_providers(STRUCTURED)[0].provider
     for outcome in ("ok", "empty", "error"):
         await facade.used(ai.p("ursula"), FEATURE_MOOD, outcome, 1200)
     tools = (await client.get("/api/v1/admin/ai/dashboard?days=7")).json()["tools"]
-    assert tools[0] == {"name": "media.mood", "calls": 3, "failed": 1}
+    assert tools[0] == {"name": "media.mood", "calls": 3, "failed": 1, "median_ms": 1200, "p90_ms": 1200}
     [down] = board["rated_down"]
     assert down["question"] == "How do I change my avatar?" and down["comment"] == "The menu moved."
     assert down["answer"] == "Open your account and pick an image." and down["tools"] == ["docs.search"]

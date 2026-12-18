@@ -52,6 +52,17 @@ export function AiDashboard() {
   const hours = localHours(data.hours_utc);
   const peak = Math.max(1, ...hours);
   const toolLabel = (name: string) => maybe(t, `ai:tool.${name}.label`, name);
+  // issue 647: the slowest first — what makes an answer wait
+  const timed = data.tools
+    .filter((row) => row.median_ms != null)
+    .sort((a, b) => (b.median_ms ?? 0) - (a.median_ms ?? 0))
+    .map((row) => ({
+      tool: toolLabel(row.name),
+      median: (row.median_ms ?? 0) / 1000,
+      p90: (row.p90_ms ?? row.median_ms ?? 0) / 1000,
+    }));
+  const inSeconds = (value: number) =>
+    t("ai:board.seconds", { s: format.number(Math.round(value * 10) / 10) });
   return (
     <div className="ds-stack">
       <fieldset className="ds-subnav ai-board__period">
@@ -223,6 +234,12 @@ export function AiDashboard() {
                 render: (row) => format.number(row.calls),
               },
               {
+                key: "median",
+                header: t("ai:board.chart.median"),
+                align: "end",
+                render: (row) => (row.median_ms == null ? "—" : inSeconds(row.median_ms / 1000)),
+              },
+              {
                 key: "failed",
                 header: t("ai:board.failed"),
                 align: "end",
@@ -235,6 +252,30 @@ export function AiDashboard() {
               },
             ]}
           />
+        </AdminSection>
+        <AdminSection
+          title={t("ai:board.toolTimes")}
+          icon="clock"
+          description={t("ai:board.toolTimesHint")}
+          span="full"
+        >
+          {timed.length ? (
+            <div className="ai-board__chart">
+              <BarsChart
+                data={timed}
+                x="tool"
+                horizontal
+                height={48 + 44 * timed.length}
+                format={inSeconds}
+                series={[
+                  { key: "median", label: t("ai:board.chart.median"), color: "var(--color-accent)" },
+                  { key: "p90", label: t("ai:board.chart.p90") },
+                ]}
+              />
+            </div>
+          ) : (
+            <AdminEmpty icon="clock" title={t("ai:board.noToolTimes")} />
+          )}
         </AdminSection>
         <AdminSection title={t("ai:board.models")} icon="brain" flush>
           <AdminTable
