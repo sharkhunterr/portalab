@@ -42,8 +42,9 @@ from portalab.modules.media.taste.service import TasteService
 
 MAX_WISH = 300
 MAX_PICKS = 5
-CANDIDATES = 15
-PER_KIND = 6  # a wish of any kind: a mix of kinds among the candidates
+CANDIDATES = 15  # unless the Admin sets another number (Settings > AI)
+PER_KIND = 0.4  # a wish of any kind: a mix of kinds among the candidates (a share of them each at most)
+RETRO_UNTIL = 2000  # « un jeu rétro »: released by then
 GENRES_SHOWN = 25
 PLATFORMS_SHOWN = 30
 KIDS_AGE = 10
@@ -66,6 +67,15 @@ KIND_NAMES = {
 _ERA = re.compile(
     r"\d|annee|vieux|ancien|recent|classique|retro|nouveau|siecle|epoque|old|classic|new|decade|century"
 )
+# a platform is said with a console's or a system's name (« rétro » names none: a model that put « NES,
+# SNES » there invented them — « rétro » is a time, see RETRO_UNTIL)
+_PLATFORM = re.compile(
+    r"nintendo|\bn?snes\b|\bnes\b|famicom|\bn64\b|game ?boy|\bgb[ac]?\b|\b3?ds\b|switch|\bwii|gamecube|"
+    r"sega|mega ?drive|genesis|master ?system|saturn|dreamcast|game ?gear|playstation|\bps[1-5xp]?\b|"
+    r"\bvita\b|xbox|atari|amiga|commodore|\bc64\b|\bmsx\b|\bpc\b|windows|\bdos\b|arcade|neo ?geo|"
+    r"\bmac\b|linux|android|\bios\b|iphone|amstrad|spectrum|\bturbografx|pc ?engine|jaguar|lynx"
+)
+_RETRO = re.compile(r"\bretro|old ?school|vintage|\b8 ?bits?\b|\b16 ?bits?\b")
 _LENGTH = re.compile(r"court|long|duree|min|heure|\bh\b|rapide|vite|short|hour|quick")
 # the words that name each kind, whole words only (« histoire » or « truc » name none, and « romantique » is
 # no « roman »: a kind the model gives must be said by the member in words of that kind)
@@ -325,7 +335,7 @@ class MoodFinder:
                 verbs.pop()
             )  # « jeu » only when no kind was said (« un livre sur les jeux olympiques »)
         platform = raw.get("platform")
-        if isinstance(platform, str) and said(raw.get("platform_quote"), wish):
+        if isinstance(platform, str) and said(raw.get("platform_quote"), wish, _PLATFORM):
             wanted = fold(platform)
             out.platform = next((p for p in platforms if wanted and wanted in fold(p)), None)
             if out.platform is None:
@@ -346,6 +356,8 @@ class MoodFinder:
         if said(raw.get("years_quote"), wish, _ERA):
             out.year_from = _int(raw.get("year_from"), 1870, 2100)
             out.year_to = _int(raw.get("year_to"), 1870, 2100)
+        if out.kind == "game" and out.year_to is None and _RETRO.search(_plain(wish)):
+            out.year_to = RETRO_UNTIL
         out.for_kids = raw.get("for_kids") is True and bool(_KIDS.search(_plain(wish)))
         rating = raw.get("rating")
         if rating in _RATING and said(raw.get("rating_quote"), wish, _RATING[str(rating)]):
@@ -394,7 +406,12 @@ class MoodFinder:
         return out
 
     async def candidates(
-        self, principal: Principal, user: UUID, criteria: Criteria, index: Index
+        self,
+        principal: Principal,
+        user: UUID,
+        criteria: Criteria,
+        index: Index,
+        limit: int = CANDIDATES,
     ) -> list[tuple[Work, str]]:
         blocked = await self.gate.blocked(principal)
         ages = await self.gate.rated_ages() if criteria.for_kids else {}
@@ -483,12 +500,12 @@ class MoodFinder:
         for _, work, text in scored:
             saga = next((t[1] for t in work.traits if t[0] in ("saga", "franchise")), None)
             key = saga or saga_key(_TOME.sub("", fold(work.title)) or fold(work.title))
-            if key in sagas or (len(kinds) > 1 and per_kind[work.kind] >= PER_KIND):
+            if key in sagas or (len(kinds) > 1 and per_kind[work.kind] >= max(2, round(limit * PER_KIND))):
                 continue
             sagas.add(key)
             per_kind[work.kind] += 1
             picked.append((work, text))
-            if len(picked) == CANDIDATES:
+            if len(picked) == limit:
                 break
         return picked
 
@@ -586,7 +603,7 @@ class MoodFinder:
             raise MoodUnavailable("The assistant did not understand the wish.") from exc
         await step("search")
         criteria = self.read_criteria(raw, wish, index, platforms)
-        found = await self.candidates(principal, user, criteria, index)
+        found = await self.candidates(principal, user, criteria, index, ai.candidates(FEATURE_MOOD))
         understood = criteria.understood(index)
         if not found:
             log.info("mood picks", extra={"fields": {"candidates": 0}})

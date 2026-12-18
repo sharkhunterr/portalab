@@ -101,6 +101,19 @@ async def test_each_feature_on_until_the_admin_turns_it_off(ai: AiHarness, peopl
     assert facade.offers("other.feature")
 
 
+async def test_the_titles_to_choose_from_as_set(ai: AiHarness, people: dict[str, UUID]) -> None:
+    from dataclasses import replace
+
+    from portalab.capabilities.ai import FEATURE_MOOD
+
+    facade = _facade(ai)
+    assert facade.candidates(FEATURE_MOOD) == 15  # by default
+    ai.module.config = replace(ai.module.config, mood_candidates=25)
+    assert facade.candidates(FEATURE_MOOD) == 25
+    ai.module.config = replace(ai.module.config, mood_candidates=500)
+    assert facade.candidates(FEATURE_MOOD) == 30  # never past what the model can read
+
+
 async def test_told_once_when_the_model_starts_answering(ai: AiHarness, people: dict[str, UUID]) -> None:
     told: list[int] = []
 

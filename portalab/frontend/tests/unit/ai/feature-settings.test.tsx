@@ -49,6 +49,32 @@ describe("the assistant's features", () => {
     expect(screen.getByText(/picks up to five titles of the library/)).toBeTruthy();
     fireEvent.click(mood);
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(saved).toEqual([{ features_disabled: ["media.mood"] }]));
+    await waitFor(() => expect(saved).toEqual([{ features_disabled: ["media.mood"], mood_candidates: 15 }]));
+  });
+
+  it("sets how many titles « Une envie ? » hands the AI to choose from", async () => {
+    const saved: unknown[] = [];
+    fake.handler = async (request) => {
+      if (new URL(request.url).pathname !== "/api/v1/admin/ai/config") return json(404, {});
+      if (request.method === "PUT") saved.push(await request.json());
+      return json(200, {
+        values: { features_disabled: [], mood_candidates: 15 },
+        provider_secret_set: false,
+        available: true,
+        tools: [],
+        features: ["media.mood"],
+      });
+    };
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <FeatureSettings />
+      </QueryClientProvider>,
+    );
+    const count = (await screen.findByLabelText(/Titles handed to the AI/)) as HTMLInputElement;
+    expect(count.value).toBe("15");
+    fireEvent.change(count, { target: { value: "25" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(saved).toEqual([{ features_disabled: [], mood_candidates: 25 }]));
   });
 });

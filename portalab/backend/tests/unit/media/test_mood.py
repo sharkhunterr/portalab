@@ -305,3 +305,24 @@ def test_a_rare_theme_word_counts_more_than_a_common_one() -> None:
     assert weight["noel"] == 1.0  # in one title out of a hundred and one
     assert 0 < weight["amour"] < 0.2  # in most of them
     assert weight["absent"] == 0.0
+
+
+def test_a_platform_is_said_with_a_consoles_name_and_retro_is_a_time() -> None:
+    platforms = ["Super Nintendo Entertainment System", "Nintendo Entertainment System"]
+    retro = _finder().read_criteria(
+        _raw(kind="game", kind_quote="jeu", platform="NES, SNES", platform_quote="rétro"),
+        "Un jeu de plateforme rétro",
+        _index(),
+        platforms,
+    )
+    assert retro.kind == "game" and retro.platform is None  # « rétro » names no console
+    assert retro.year_to == 2000
+    said_one = _finder().read_criteria(
+        _raw(kind="game", kind_quote="jeu", platform="Super Nintendo", platform_quote="Super Nintendo"),
+        "Un jeu rétro sur Super Nintendo",
+        _index(),
+        platforms,
+    )
+    assert said_one.platform == "Super Nintendo Entertainment System"
+    film = _finder().read_criteria(_raw(kind="movie", kind_quote="film"), "Un film rétro", _index(), [])
+    assert film.year_to is None  # « rétro » sets years for games only

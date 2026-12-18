@@ -45,9 +45,13 @@ async def test_config_usage_and_mcp(
             "provider_model": "llama3",
             "provider_secret": "sk-new-key-123456",
             "auto_navigate": True,
+            "mood_candidates": 20,  # issue 647: the titles « Une envie ? » hands the model
         },
     )
     assert updated.status_code == 200, updated.text
+    assert ai.module.config.mood_candidates == 20
+    too_many = await client.put("/api/v1/admin/ai/config", json={"mood_candidates": 200})
+    assert too_many.status_code == 422
     body = updated.json()
     assert body["values"]["provider_model"] == "llama3" and body["values"]["auto_navigate"] is True
     assert body["provider_secret_set"] is True and "sk-new-key-123456" not in updated.text

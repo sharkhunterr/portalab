@@ -69,6 +69,10 @@ class StructuredFacade:
         config = self.config()
         return config.enabled and feature not in config.features_disabled
 
+    def candidates(self, feature: str) -> int:
+        """How many titles a feature hands the model to choose from (« Une envie ? »: 15 unless set)."""
+        return max(5, min(30, self.config().mood_candidates))
+
     async def ask(
         self,
         principal: Principal,

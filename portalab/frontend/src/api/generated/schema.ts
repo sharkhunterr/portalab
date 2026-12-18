@@ -15320,6 +15320,8 @@ export interface components {
             max_recharge_tokens?: number | null;
             /** Max Tool Calls Per Turn */
             max_tool_calls_per_turn?: number | null;
+            /** Mood Candidates */
+            mood_candidates?: number | null;
             /** Pending Action Ttl Minutes */
             pending_action_ttl_minutes?: number | null;
             /** Perks Offered */

@@ -279,7 +279,10 @@ export function FeatureSettings() {
       title={t("ai:admin.features")}
       icon="sparkles"
       description={t("ai:admin.features.hint")}
-      build={(values) => ({ features_disabled: [...offOf(values)] })}
+      build={(values) => ({
+        features_disabled: [...offOf(values)],
+        mood_candidates: Number(values.mood_candidates) || 15,
+      })}
     >
       {(values, set, data) => (
         <>
@@ -297,6 +300,17 @@ export function FeatureSettings() {
               }}
             />
           ))}
+          {(data.features ?? []).includes("media.mood") && (
+            <TextField
+              label={t("ai:admin.feature.media.mood.candidates")}
+              hint={t("ai:admin.feature.media.mood.candidates.hint")}
+              type="number"
+              min={5}
+              max={30}
+              value={String(values.mood_candidates ?? 15)}
+              onChange={(event) => set({ ...values, mood_candidates: event.target.value })}
+            />
+          )}
         </>
       )}
     </SettingsForm>

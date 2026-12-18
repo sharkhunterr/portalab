@@ -50,9 +50,13 @@ class FakeAi:
     answers: list[dict[str, Any]]
     asked: list[tuple[str, str, Mapping[str, Any]]] = field(default_factory=list)
     off: set[str] = field(default_factory=set)
+    many: int = 15
 
     def offers(self, feature: str) -> bool:
         return feature not in self.off
+
+    def candidates(self, feature: str) -> int:
+        return self.many
 
     async def ask(
         self,

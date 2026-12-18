@@ -5,6 +5,8 @@
   "admin.autoNavigate": "Navigate automatically to suggested pages",
   "admin.feature.media.mood": "« In the mood for… » on the media page",
   "admin.feature.media.mood.hint": "The member describes a wish in a sentence; the AI picks up to five titles of the library.",
+  "admin.feature.media.mood.candidates": "Titles handed to the AI to choose from (5 to 30)",
+  "admin.feature.media.mood.candidates.hint": "More gives a wider choice but a slower answer. 15 by default.",
   "admin.features": "Portal AI features",
   "admin.features.hint": "Where the AI helps in the portal, besides the assistant. They use its model and each member's allowance.",
   "admin.answerLanguage": "Answer language",

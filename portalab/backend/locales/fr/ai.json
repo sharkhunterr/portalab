@@ -5,6 +5,8 @@
   "admin.autoNavigate": "Ouvrir automatiquement les pages suggérées",
   "admin.feature.media.mood": "« Une envie ? » sur la page Médias",
   "admin.feature.media.mood.hint": "Le membre décrit une envie en une phrase ; l'IA choisit jusqu'à cinq titres de la médiathèque.",
+  "admin.feature.media.mood.candidates": "Titres soumis à l'IA pour choisir (5 à 30)",
+  "admin.feature.media.mood.candidates.hint": "Plus il y en a, plus le choix est large, mais plus la réponse est lente. 15 par défaut.",
   "admin.features": "Fonctions IA du portail",
   "admin.features.hint": "Les endroits du portail où l'IA aide, en plus de l'assistant. Elles utilisent son modèle et le quota de chaque membre.",
   "admin.answerLanguage": "Langue des réponses",

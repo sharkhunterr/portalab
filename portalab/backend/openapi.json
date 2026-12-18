@@ -1351,6 +1351,19 @@
             ],
             "title": "Max Tool Calls Per Turn"
           },
+          "mood_candidates": {
+            "anyOf": [
+              {
+                "maximum": 30.0,
+                "minimum": 5.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mood Candidates"
+          },
           "pending_action_ttl_minutes": {
             "anyOf": [
               {

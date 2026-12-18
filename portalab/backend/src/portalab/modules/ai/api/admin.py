@@ -50,6 +50,7 @@ class AiConfigIn(BaseModel):
     tools_disabled: list[str] | None = Field(default=None, max_length=500)
     # issue 647: the features built on the assistant the Admin turns off (« Une envie ? »)
     features_disabled: list[Annotated[str, Field(max_length=60)]] | None = Field(default=None, max_length=20)
+    mood_candidates: int | None = Field(default=None, ge=5, le=30)
     embeddings_model: str | None = Field(default=None, max_length=200)
     embeddings_dimension: int | None = Field(default=None, ge=0, le=8192)
     # issue 173: what the shop may sell of the assistant, and how far it goes

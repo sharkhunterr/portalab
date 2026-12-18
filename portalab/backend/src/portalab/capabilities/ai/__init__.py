@@ -217,6 +217,10 @@ class AiStructured(Protocol):
         """Whether the Admin keeps this feature (one of ``FEATURES``) on."""
         ...
 
+    def candidates(self, feature: str) -> int:
+        """How many titles this feature hands the model to choose from (Settings > AI)."""
+        ...
+
     async def ask(
         self,
         principal: Principal,
@@ -235,7 +239,7 @@ class AiStructured(Protocol):
 
 STRUCTURED_SPEC = CapabilitySpec(
     name=STRUCTURED,
-    version="1.1",
+    version="1.2",
     protocol=AiStructured,
     multi_provider=False,
     description="An answer as data following a JSON schema, on the member's assistant budget (issue 647)",
