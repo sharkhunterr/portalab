@@ -98,6 +98,46 @@ describe("communication policy", () => {
     const results = await axe.run(container, { rules: { "color-contrast": { enabled: false } } });
     expect(results.violations.map((v) => v.id)).toEqual([]);
   });
+
+  it("shows an outage and its e-mail twin as one line, and marks a reserved kind", async () => {
+    const HEALTH: PolicyCategory = { ...MEDIA, key: "system.health", label_key: "Outages" };
+    const HEALTH_EMAIL: PolicyCategory = {
+      ...HEALTH,
+      key: "system.health_email",
+      label_key: "Outages (e-mail)",
+      declared: { ...HEALTH.declared, default_channels: ["portal", "email"] },
+    };
+    const OPERATIONS: PolicyCategory = {
+      ...HEALTH,
+      key: "system.operations",
+      label_key: "Portal",
+      restricted: true,
+    };
+    const puts: Array<{ path: string; body: unknown }> = [];
+    fake.handler = async (request) => {
+      if (request.method === "PUT") {
+        puts.push({ path: new URL(request.url).pathname, body: await request.json() });
+        return json(200, {});
+      }
+      return json(200, { categories: [HEALTH, HEALTH_EMAIL, OPERATIONS], digest: "off" });
+    };
+    render(withClient(<CommunicationPolicy />));
+    expect(await screen.findByText("Outages")).toBeInTheDocument();
+    expect(screen.queryByText("Outages (e-mail)")).toBeNull();
+    // the e-mail shown is the twin's (on by default), not the outage's own (off)
+    expect(screen.getByLabelText("Outages — By e-mail")).toHaveValue("on");
+    fireEvent.change(screen.getByLabelText("Outages — By e-mail"), { target: { value: "off" } });
+    await waitFor(() => expect(puts).toHaveLength(1));
+    expect(puts[0]?.path).toBe("/api/v1/admin/notifications/categories/system.health_email");
+    // the rest goes to both, one after the other
+    fireEvent.click(screen.getByRole("checkbox", { name: /Outages — Locked/ }));
+    await waitFor(() => expect(puts).toHaveLength(3));
+    expect(puts.slice(1).map((p) => p.path)).toEqual([
+      "/api/v1/admin/notifications/categories/system.health",
+      "/api/v1/admin/notifications/categories/system.health_email",
+    ]);
+    expect(screen.getByText("Administrators only")).toBeInTheDocument();
+  });
 });
 
 describe("a member's communication", () => {

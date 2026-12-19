@@ -5,6 +5,7 @@ import { Icon } from "../../../design-system/components/Icon";
 import { useT } from "../../../i18n/hooks/useT";
 import { useBottomOverlays } from "../../../shell/bottomOverlays";
 import { useSlots } from "../../../shell/slots/providers";
+import "./fab.css";
 
 /**
  * Issue 171 — the assistant from any page: a round button in the corner, drawn inside the shell so it sits

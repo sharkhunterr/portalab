@@ -26,7 +26,7 @@ from portalab.core.time import utc_now
 from portalab.modules.notifications.channels.look import brand, words
 from portalab.modules.notifications.fanout.merge import rewards_of
 from portalab.modules.notifications.models import Announcement, Communication, Delivery, Notification
-from portalab.modules.notifications.module import NotificationsModule
+from portalab.modules.notifications.module import RESTRICTED, NotificationsModule
 from portalab.modules.notifications.permissions import NOTIFICATIONS_BROADCAST, NOTIFICATIONS_MANAGE, SELF
 from portalab.modules.notifications.preferences.resolver import (
     MandatoryChannel,
@@ -563,6 +563,9 @@ async def get_preferences(principal: User, module: Module) -> NotificationPrefer
     policies = module.config.category_policy or {}
     categories = []
     for category in module.categories.all():
+        needed = RESTRICTED.get(category.key)
+        if needed and not await module.authorizer.is_allowed(principal, needed):
+            continue  # only its holders ever receive it (e.g. the portal's own errors: administrators)
         decisions = decide(category, preferences or {}, policies.get(category.key, {}))
         categories.append(
             CategoryPreferenceOut(
@@ -965,6 +968,7 @@ async def communication_policy(_: Manager, module: Module) -> dict[str, Any]:
                     "user_mutable": c.user_mutable,
                 },
                 "policy": {**CategoryPolicyIn().model_dump(), **(policies.get(c.key) or {})},
+                "restricted": c.key in RESTRICTED,
             }
             for c in module.categories.all()
         ],

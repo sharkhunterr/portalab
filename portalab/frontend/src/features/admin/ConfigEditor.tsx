@@ -14,7 +14,6 @@ import { LiveChannelsSettings } from "./media/LiveChannelsSettings";
 import { METADATA_CACHE_KEYS, MetadataCacheSettings } from "./media/MetadataCacheSettings";
 import { ProviderSetup } from "./ProviderSetup";
 import META from "./settings-meta.json";
-import { Toggles } from "./Toggles";
 
 interface SettingItem {
   key: string;
@@ -575,7 +574,8 @@ function SettingsExplorer({
 }
 
 /**
- * The routed Configuration page (« System »): every setting, then extensions on/off — the e-mail transport
+ * The routed Configuration page (« System »): every setting (modules, extensions and automations are
+ * switched on and off on their own pages) — the e-mail transport
  * moved to « Newsletters & e-mail » (admin reorganisation, trial).
  */
 export function ConfigurationPage() {
@@ -583,7 +583,6 @@ export function ConfigurationPage() {
   return (
     <AdminPage icon="settings" title={t("admin:config.title")} description={t("admin:config.subtitle")}>
       <ConfigEditor />
-      <Toggles />
     </AdminPage>
   );
 }

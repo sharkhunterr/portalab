@@ -183,3 +183,34 @@ async def test_a_series_of_rewards_is_one_item_with_its_total(
         (1, [{"value": "xp", "amount": 5}, {"value": "coins", "amount": 1}]),
         (3, [{"value": "xp", "amount": 10}, {"value": "coins", "amount": 4}]),
     ]
+
+
+async def test_the_portals_own_errors_are_offered_to_administrators_only(
+    app: FastAPI, client: httpx.AsyncClient, notify: NotifyHarness, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The portal's own errors, jobs and worker go to holders of ``observability.read`` only: a member never
+    sees the category among their preferences, an administrator does, and the policy marks it reserved."""
+    from portalab.modules.notifications.module import RESTRICTED
+    from tests.authz_fixtures import make_admin
+
+    # the harness does not load observability: stand its permission in with one administrators hold here
+    monkeypatch.setitem(RESTRICTED, "system.operations", "notifications.manage")
+    if notify.categories.get("system.operations") is None:
+        declare_category(
+            "system.operations",
+            "module:notifications",
+            "notifications:category.operations",
+            default_channels=("portal", "email"),
+            registry=notify.categories,
+        )
+    await create_user(module_of(app), "member")
+    boss = await create_user(module_of(app), "admin")
+    await make_admin(notify.ev.full, boss)
+    await login(client, "member")
+    keys = {c["key"] for c in (await client.get("/api/v1/me/notification-preferences")).json()["categories"]}
+    assert "system.operations" not in keys
+    await login(client, "admin")
+    keys = {c["key"] for c in (await client.get("/api/v1/me/notification-preferences")).json()["categories"]}
+    assert "system.operations" in keys
+    policy = (await client.get("/api/v1/admin/notifications/policy")).json()["categories"]
+    assert {c["key"]: c["restricted"] for c in policy}["system.operations"] is True

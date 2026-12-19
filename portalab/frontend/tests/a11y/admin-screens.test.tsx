@@ -19,7 +19,7 @@ vi.mock("../../src/api/client", async (importOriginal) => {
 });
 
 import { MemoryRouter } from "react-router";
-import { ArrivalWizard, ConfigEditor, ControlCenter, Toggles } from "../../src/features/admin";
+import { ArrivalWizard, ConfigEditor, ControlCenter } from "../../src/features/admin";
 import { PortalReset } from "../../src/features/admin/backup/PortalReset";
 import { SystemVersion } from "../../src/features/admin/backup/SystemVersion";
 import { json } from "../support/fake-api";
@@ -130,15 +130,6 @@ describe("admin screens", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("Configuration updated. (20 → 50)")).toBeInTheDocument();
     expect(calls).toEqual(["validate", "apply"]); // checked by the server first, then applied
-  });
-
-  it("toggles explain refusals", async () => {
-    fake.handler = () => json(409, { code: "admin.enable_refused" });
-    const { container } = render(withClient(<Toggles />));
-    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "weather" } });
-    fireEvent.click(screen.getByRole("button", { name: "Enable" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("cannot be enabled");
-    await expectAccessible(container);
   });
 
   it("arrival wizard (issues 246, 249): language, installation, identity, features, administrator, then everything at once", async () => {

@@ -98,6 +98,11 @@ BUILTIN = (
 )
 
 
+# The categories only holders of a permission ever receive: members without it never see them in their
+# preferences, and the administrator's policy marks them as reserved.
+RESTRICTED: dict[str, str] = {"system.operations": "observability.read"}
+
+
 class AlertPort:
     """025's ``notifications.send_alert``: operational alerts reach holders of ``observability.read``."""
 
