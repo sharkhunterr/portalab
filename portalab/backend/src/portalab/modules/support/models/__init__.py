@@ -46,7 +46,9 @@ class Incident(SupportBase):
     # also shown as a banner across the portal while it is open (like a maintenance's)
     banner: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
     # its notifications by e-mail too (to the members who chose e-mail for incidents); off: the portal only
-    email: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default="true")
+    email: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default="true", info=not_personal("send-by-e-mail flag")
+    )
 
 
 class IncidentServiceLink(SupportBase):
