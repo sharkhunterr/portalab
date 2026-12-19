@@ -209,6 +209,7 @@ from portalab.modules.media.settings import (
 from portalab.modules.media.sign_in_wall import SignInWall
 from portalab.modules.media.signals import register_media_signals
 from portalab.modules.media.sink.library import CatalogWriter, LibrarySink
+from portalab.modules.media.taste.guide import MoodGuide
 from portalab.modules.media.taste.mood import MoodFinder
 from portalab.modules.media.taste.service import TasteRecommender, TasteService
 from portalab.modules.media.technical import MediaTechnicalSheets
@@ -330,6 +331,7 @@ class MediaModule:
         self.taste = TasteService(database, capabilities, clock=clock)
         # issue 647: « Une envie ? » — a wish in a sentence, up to five titles the assistant picks
         self.mood = MoodFinder(database, self.taste, self.gate, capabilities)
+        self.mood_guide = MoodGuide(self.mood)
         # #355: members' reviews of what they watched, read, listened to or played
         self.reviews = ReviewService(database, events, capabilities, visibility=visibility, clock=clock)
         # #299: « Mon fil »; issue 501: a game the library lacks followed by its sheet

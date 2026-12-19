@@ -10705,6 +10705,180 @@
         "title": "GuessIn",
         "type": "object"
       },
+      "GuideAnswer": {
+        "properties": {
+          "choices": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/GuideChoice"
+            },
+            "maxItems": 12,
+            "title": "Choices",
+            "type": "array"
+          },
+          "topic": {
+            "enum": [
+              "kind",
+              "mood",
+              "genres",
+              "platform",
+              "length",
+              "era",
+              "reputation",
+              "audience"
+            ],
+            "title": "Topic",
+            "type": "string"
+          }
+        },
+        "required": [
+          "topic"
+        ],
+        "title": "GuideAnswer",
+        "type": "object"
+      },
+      "GuideChoice": {
+        "description": "A choice: its ``id`` (a kind, a genre's key, a decade \u00ab 1990 \u00bb, \u00ab recent \u00bb, \u00ab short \u00bb\u2026), the words\nshown when they are the library's or the assistant's (else the page words it), how many titles it\nleaves, and a mood's theme words and genres (sent back as they came).",
+        "properties": {
+          "count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count"
+          },
+          "genres": {
+            "default": [],
+            "items": {
+              "maxLength": 60,
+              "type": "string"
+            },
+            "maxItems": 4,
+            "title": "Genres",
+            "type": "array"
+          },
+          "id": {
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "default": "",
+            "maxLength": 60,
+            "title": "Label",
+            "type": "string"
+          },
+          "themes": {
+            "default": [],
+            "items": {
+              "maxLength": 40,
+              "type": "string"
+            },
+            "maxItems": 8,
+            "title": "Themes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "GuideChoice",
+        "type": "object"
+      },
+      "GuideIn": {
+        "properties": {
+          "answers": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/GuideAnswer"
+            },
+            "maxItems": 10,
+            "title": "Answers",
+            "type": "array"
+          }
+        },
+        "title": "GuideIn",
+        "type": "object"
+      },
+      "GuideOut": {
+        "properties": {
+          "matching": {
+            "title": "Matching",
+            "type": "integer"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GuideQuestion"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "understood": {
+            "$ref": "#/components/schemas/MoodUnderstood"
+          }
+        },
+        "required": [
+          "matching",
+          "understood"
+        ],
+        "title": "GuideOut",
+        "type": "object"
+      },
+      "GuideQuestion": {
+        "properties": {
+          "choices": {
+            "items": {
+              "$ref": "#/components/schemas/GuideChoice"
+            },
+            "title": "Choices",
+            "type": "array"
+          },
+          "multiple": {
+            "default": false,
+            "title": "Multiple",
+            "type": "boolean"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "topic": {
+            "enum": [
+              "kind",
+              "mood",
+              "genres",
+              "platform",
+              "length",
+              "era",
+              "reputation",
+              "audience"
+            ],
+            "title": "Topic",
+            "type": "string"
+          }
+        },
+        "required": [
+          "topic",
+          "choices"
+        ],
+        "title": "GuideQuestion",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -16719,6 +16893,17 @@
             "title": "Like",
             "type": "array"
           },
+          "max_age": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Age"
+          },
           "max_minutes": {
             "anyOf": [
               {
@@ -16730,6 +16915,17 @@
             ],
             "title": "Max Minutes"
           },
+          "min_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Minutes"
+          },
           "platform": {
             "anyOf": [
               {
@@ -16740,6 +16936,21 @@
               }
             ],
             "title": "Platform"
+          },
+          "popularity": {
+            "anyOf": [
+              {
+                "enum": [
+                  "popular",
+                  "hidden"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Popularity"
           },
           "rating": {
             "anyOf": [
@@ -58013,6 +58224,90 @@
           }
         },
         "summary": "My Mood",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/me/media/mood/guide": {
+      "post": {
+        "description": "Issue 650: the next question for a member who does not know what to look for \u2014 the kind first, then\nthe one the assistant finds most telling from the answers so far, with the choices the library holds\n(and how many titles each leaves); none once enough is known. Each answer is sent again every time.",
+        "operationId": "my_mood_guide_api_v1_me_media_mood_guide_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GuideIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuideOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "My Mood Guide",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/me/media/mood/guide/stream": {
+      "post": {
+        "description": "Issue 650: the titles for the answers given, told as they are found (``search``, ``choose``,\n``write``, then ``done`` or ``error`` \u2014 as \u00ab Une envie ? \u00bb said in a sentence).",
+        "operationId": "my_mood_guide_stream_api_v1_me_media_mood_guide_stream_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GuideIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "SSE"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "My Mood Guide Stream",
         "tags": [
           "media"
         ]

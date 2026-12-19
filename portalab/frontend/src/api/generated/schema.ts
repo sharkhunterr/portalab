@@ -9324,6 +9324,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/media/mood/guide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * My Mood Guide
+         * @description Issue 650: the next question for a member who does not know what to look for — the kind first, then
+         *     the one the assistant finds most telling from the answers so far, with the choices the library holds
+         *     (and how many titles each leaves); none once enough is known. Each answer is sent again every time.
+         */
+        post: operations["my_mood_guide_api_v1_me_media_mood_guide_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/media/mood/guide/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * My Mood Guide Stream
+         * @description Issue 650: the titles for the answers given, told as they are found (``search``, ``choose``,
+         *     ``write``, then ``done`` or ``error`` — as « Une envie ? » said in a sentence).
+         */
+        post: operations["my_mood_guide_stream_api_v1_me_media_mood_guide_stream_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/media/mood/stream": {
         parameters: {
             query?: never;
@@ -18623,6 +18666,78 @@ export interface components {
             /** Guess */
             guess: string;
         };
+        /** GuideAnswer */
+        GuideAnswer: {
+            /**
+             * Choices
+             * @default []
+             */
+            choices: components["schemas"]["GuideChoice"][];
+            /**
+             * Topic
+             * @enum {string}
+             */
+            topic: "kind" | "mood" | "genres" | "platform" | "length" | "era" | "reputation" | "audience";
+        };
+        /**
+         * GuideChoice
+         * @description A choice: its ``id`` (a kind, a genre's key, a decade « 1990 », « recent », « short »…), the words
+         *     shown when they are the library's or the assistant's (else the page words it), how many titles it
+         *     leaves, and a mood's theme words and genres (sent back as they came).
+         */
+        GuideChoice: {
+            /** Count */
+            count?: number | null;
+            /**
+             * Genres
+             * @default []
+             */
+            genres: string[];
+            /** Id */
+            id: string;
+            /**
+             * Label
+             * @default
+             */
+            label: string;
+            /**
+             * Themes
+             * @default []
+             */
+            themes: string[];
+        };
+        /** GuideIn */
+        GuideIn: {
+            /**
+             * Answers
+             * @default []
+             */
+            answers: components["schemas"]["GuideAnswer"][];
+        };
+        /** GuideOut */
+        GuideOut: {
+            /** Matching */
+            matching: number;
+            question?: components["schemas"]["GuideQuestion"] | null;
+            understood: components["schemas"]["MoodUnderstood"];
+        };
+        /** GuideQuestion */
+        GuideQuestion: {
+            /** Choices */
+            choices: components["schemas"]["GuideChoice"][];
+            /**
+             * Multiple
+             * @default false
+             */
+            multiple: boolean;
+            /** Text */
+            text?: string | null;
+            /**
+             * Topic
+             * @enum {string}
+             */
+            topic: "kind" | "mood" | "genres" | "platform" | "length" | "era" | "reputation" | "audience";
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -20876,10 +20991,16 @@ export interface components {
              * @default []
              */
             like: string[];
+            /** Max Age */
+            max_age?: number | null;
             /** Max Minutes */
             max_minutes?: number | null;
+            /** Min Minutes */
+            min_minutes?: number | null;
             /** Platform */
             platform?: string | null;
+            /** Popularity */
+            popularity?: ("popular" | "hidden") | null;
             /** Rating */
             rating?: ("best" | "worst") | null;
             /** Year From */
@@ -43995,6 +44116,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MoodOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_mood_guide_api_v1_me_media_mood_guide_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuideIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuideOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_mood_guide_stream_api_v1_me_media_mood_guide_stream_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuideIn"];
+            };
+        };
+        responses: {
+            /** @description SSE */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": string;
                 };
             };
             /** @description Validation Error */

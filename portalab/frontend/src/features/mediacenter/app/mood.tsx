@@ -1,9 +1,21 @@
-import { type FormEvent, useId, useRef, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from "react";
 import { Icon } from "../../../design-system/components/Icon";
 import { ThinkingOrb, ThinkingSteps } from "../../../design-system/components/Thinking";
 import { useT } from "../../../i18n/hooks/useT";
+import { ApiError } from "../../../state/regions";
 import { imageUrl } from "../../media/api";
-import { type MoodOut, type MoodPickCard, useMood, useMoodStatus } from "../../media/taste/api";
+import {
+  type GuideAnswer,
+  type GuideChoice,
+  type GuideQuestion,
+  type MoodOut,
+  type MoodPickCard,
+  type MoodProgress,
+  useGuideAnswer,
+  useGuideStep,
+  useMood,
+  useMoodStatus,
+} from "../../media/taste/api";
 import { iconOf } from "../shared";
 import { useApp } from "./ui";
 
@@ -15,15 +27,77 @@ const KNOWN_ERRORS = new Set(["ai.rate_limited", "ai.budget_exceeded", "ai.forbi
  * assistant (the model set in Settings › AI) picks up to five titles of the library, each with why. Shown
  * only while the assistant can answer and the Admin keeps it on (Settings › AI › Features); while it works,
  * each step is told as it begins (the model loading, the wish read, the library searched, the choice).
+ *
+ * Issue 650: or, for a member who does not know what to look for, « Me guider »: a few questions, one at a
+ * time, the assistant choosing each next one from the answers (see ``MoodGuideForm``).
  */
 export function MoodFinder() {
   const t = useT();
   const status = useMoodStatus();
+  const [mode, setMode] = useState<"say" | "guide">("say");
+  const [guided, setGuided] = useState(false); // the questions, once opened, stay as they were left
+  const [busy, setBusy] = useState({ say: false, guide: false });
+  const label = useId();
+  const sayBusy = useCallback(
+    (on: boolean) => setBusy((was) => (was.say === on ? was : { ...was, say: on })),
+    [],
+  );
+  const guideBusy = useCallback(
+    (on: boolean) => setBusy((was) => (was.guide === on ? was : { ...was, guide: on })),
+    [],
+  );
+  if (!status.data) return null;
+  const tab = (key: "say" | "guide") => (
+    <button
+      key={key}
+      type="button"
+      role="tab"
+      id={`${label}-${key}`}
+      aria-selected={mode === key}
+      aria-controls={`${label}-${key}-panel`}
+      className="mc-segment"
+      onClick={() => {
+        setMode(key);
+        if (key === "guide") setGuided(true);
+      }}
+    >
+      <Icon name={key === "say" ? "message" : "wand"} size={14} />
+      {t(`media:center.mood.mode.${key}`)}
+    </button>
+  );
+  return (
+    <section className="mc-mood" aria-labelledby={label} aria-busy={busy.say || busy.guide || undefined}>
+      <div className="mc-mood__head">
+        <h2 className="mc-mood__title" id={label}>
+          <Icon name="sparkles" size={18} />
+          {t("media:center.mood.title")}
+        </h2>
+        <div className="mc-segments mc-mood__modes" role="tablist" aria-label={t("media:center.mood.modes")}>
+          {tab("say")}
+          {tab("guide")}
+        </div>
+      </div>
+      <div role="tabpanel" id={`${label}-say-panel`} aria-labelledby={`${label}-say`} hidden={mode !== "say"}>
+        <MoodSay onBusy={sayBusy} />
+      </div>
+      <div
+        role="tabpanel"
+        id={`${label}-guide-panel`}
+        aria-labelledby={`${label}-guide`}
+        hidden={mode !== "guide"}
+      >
+        {guided ? <MoodGuideForm onBusy={guideBusy} /> : null}
+      </div>
+    </section>
+  );
+}
+
+function MoodSay({ onBusy }: { onBusy: (on: boolean) => void }) {
+  const t = useT();
   const mood = useMood();
   const [wish, setWish] = useState("");
   const input = useRef<HTMLInputElement>(null);
-  const label = useId();
-  if (!status.data) return null;
+  useBusy(mood.isPending, onBusy);
   const ask = (text: string) => {
     const said = text.trim();
     if (said.length < 3 || mood.isPending) return;
@@ -45,11 +119,7 @@ export function MoodFinder() {
   };
   const failed = mood.status === "error" ? mood.code : null;
   return (
-    <section className="mc-mood" aria-labelledby={label} aria-busy={mood.isPending || undefined}>
-      <h2 className="mc-mood__title" id={label}>
-        <Icon name="sparkles" size={18} />
-        {t("media:center.mood.title")}
-      </h2>
+    <div className="mc-mood__panel">
       <form className="mc-mood__ask" onSubmit={submit}>
         <input
           ref={input}
@@ -82,23 +152,249 @@ export function MoodFinder() {
           ))}
         </div>
       ) : null}
-      {mood.isPending ? (
-        <ThinkingSteps
-          className="mc-mood__steps"
-          steps={mood.steps.map(({ step, count }) => ({
-            id: step,
-            label: t(`media:center.mood.step.${step}`, { count: count ?? 0 }),
-          }))}
-        />
+      {mood.isPending ? <MoodSteps steps={mood.steps} /> : null}
+      {failed ? <MoodFailed code={failed} /> : null}
+      {mood.status === "done" ? <MoodResult answer={mood.data} onAgain={reset} /> : null}
+    </div>
+  );
+}
+
+/** Tells the block whether this panel is waiting for the assistant (the ring turns around it). */
+function useBusy(on: boolean, onBusy: (on: boolean) => void) {
+  useEffect(() => onBusy(on), [on, onBusy]);
+}
+
+function MoodSteps({ steps }: { steps: MoodProgress[] }) {
+  const t = useT();
+  return (
+    <ThinkingSteps
+      className="mc-mood__steps"
+      steps={steps.map(({ step, count }) => ({
+        id: step,
+        label: t(`media:center.mood.step.${step}`, { count: count ?? 0 }),
+      }))}
+    />
+  );
+}
+
+function MoodFailed({ code }: { code: string }) {
+  const t = useT();
+  return (
+    <p className="mc-mood__note" role="alert">
+      {t(`media:center.mood.error.${KNOWN_ERRORS.has(code) ? code.replace("ai.", "") : "other"}`)}
+    </p>
+  );
+}
+
+// issue 650: the words the page gives a choice the code offers (a length, a reputation, who watches)
+const WORDED = new Set(["length", "reputation", "audience"]);
+
+interface Asked {
+  question: GuideQuestion;
+  picked: string[]; // none: « no preference »
+}
+
+function answersOf(trail: Asked[]): GuideAnswer[] {
+  return trail.map(({ question, picked }) => ({
+    topic: question.topic,
+    choices: question.choices
+      .filter((choice) => picked.includes(choice.id))
+      .map(({ id, label, themes, genres }) => ({ id, label, themes, genres })),
+  }));
+}
+
+/**
+ * Issue 650: « Une envie ? » as questions. The kind first, then the assistant's questions one at a time,
+ * each with the choices the library holds (and how many titles each leaves); the answers stay above, each
+ * one may be changed (the questions after it are asked again). Once enough is known — or when the member
+ * asks — the titles are proposed as for a wish said in a sentence.
+ */
+function MoodGuideForm({ onBusy }: { onBusy: (on: boolean) => void }) {
+  const t = useT();
+  const next = useGuideStep();
+  const titles = useGuideAnswer();
+  const [trail, setTrail] = useState<Asked[]>([]);
+  const [current, setCurrent] = useState<GuideQuestion | null>(null);
+  const [ticked, setTicked] = useState<string[]>([]);
+  const [matching, setMatching] = useState<number | null>(null);
+  const started = useRef(false);
+  const asking = useRef<HTMLFieldSetElement>(null);
+  useBusy(next.isPending || titles.isPending, onBusy);
+
+  const ask = (answered: Asked[]) => {
+    titles.reset();
+    setCurrent(null);
+    setTicked([]);
+    next.mutate(answersOf(answered), {
+      onSuccess: (step) => {
+        setMatching(step.matching);
+        if (step.question) {
+          setCurrent(step.question);
+          requestAnimationFrame(() => asking.current?.focus());
+        } else {
+          titles.mutate(answersOf(answered));
+        }
+      },
+    });
+  };
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    ask([]);
+  });
+  const answer = (picked: string[]) => {
+    if (!current) return;
+    const answered = [...trail, { question: current, picked }];
+    setTrail(answered);
+    ask(answered);
+  };
+  const change = (at: number) => {
+    const asked = trail[at];
+    if (!asked || next.isPending || titles.isPending) return;
+    titles.reset();
+    next.reset();
+    setTrail(trail.slice(0, at));
+    setCurrent(asked.question);
+    setTicked(asked.picked);
+    requestAnimationFrame(() => asking.current?.focus());
+  };
+  const propose = () => titles.mutate(answersOf(trail));
+  const again = () => {
+    setTrail([]);
+    setMatching(null);
+    ask([]);
+  };
+  const failed = next.isError
+    ? next.error instanceof ApiError
+      ? (next.error.code ?? "")
+      : "ai.unavailable"
+    : titles.status === "error"
+      ? titles.code
+      : null;
+  const word = (topic: string, choice: GuideChoice) => choiceWord(t, topic, choice);
+  return (
+    <div className="mc-mood__panel mc-guide">
+      {trail.length ? (
+        <ol className="mc-guide__trail" aria-label={t("media:center.guide.answers")}>
+          {trail.map(({ question, picked }, at) => (
+            <li key={question.topic}>
+              <button
+                type="button"
+                className="mc-guide__said"
+                onClick={() => change(at)}
+                disabled={next.isPending || titles.isPending}
+                aria-label={t("media:center.guide.change", {
+                  topic: t(`media:center.guide.topic.${question.topic}`),
+                })}
+              >
+                <span className="mc-guide__topic">{t(`media:center.guide.topic.${question.topic}`)}</span>
+                <span className="mc-guide__picked">
+                  {picked.length
+                    ? question.choices
+                        .filter((choice) => picked.includes(choice.id))
+                        .map((choice) => word(question.topic, choice))
+                        .join(", ")
+                    : t("media:center.guide.any")}
+                </span>
+                <Icon name="edit" size={13} />
+              </button>
+            </li>
+          ))}
+        </ol>
       ) : null}
-      {failed ? (
-        <p className="mc-mood__note" role="alert">
-          {t(`media:center.mood.error.${KNOWN_ERRORS.has(failed) ? failed.replace("ai.", "") : "other"}`)}
+
+      {current && !titles.isPending && titles.status !== "done" ? (
+        <fieldset
+          className="mc-guide__question"
+          key={`${current.topic}-${trail.length}`}
+          ref={asking}
+          tabIndex={-1}
+        >
+          <legend className="mc-guide__ask">
+            {current.text ?? t(`media:center.guide.question.${current.topic}`)}
+          </legend>
+          <div className="mc-chips" data-wrap="">
+            {current.choices.map((choice) => {
+              const on = ticked.includes(choice.id);
+              return (
+                <button
+                  key={choice.id}
+                  type="button"
+                  className="mc-chip"
+                  aria-pressed={current.multiple ? on : undefined}
+                  onClick={() =>
+                    current.multiple
+                      ? setTicked(on ? ticked.filter((id) => id !== choice.id) : [...ticked, choice.id])
+                      : answer([choice.id])
+                  }
+                >
+                  {current.topic === "kind" ? <Icon name={iconOf(choice.id)} size={15} /> : null}
+                  {word(current.topic, choice)}
+                  {choice.count != null ? (
+                    <small>
+                      <span aria-hidden="true">{choice.count}</span>
+                      <span className="visually-hidden">
+                        {t("media:center.guide.count", { count: choice.count })}
+                      </span>
+                    </small>
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
+          <div className="mc-guide__actions">
+            {current.multiple && ticked.length ? (
+              <button type="button" className="mc-guide__next" onClick={() => answer(ticked)}>
+                {t("media:center.guide.next")}
+                <Icon name="chevron-right" size={16} />
+              </button>
+            ) : current.topic !== "kind" ? (
+              <button type="button" className="mc-guide__skip" onClick={() => answer([])}>
+                {t("media:center.guide.any")}
+              </button>
+            ) : null}
+            {trail.length ? (
+              <button type="button" className="mc-guide__propose" onClick={propose}>
+                <Icon name="sparkles" size={14} />
+                {t("media:center.guide.propose")}
+              </button>
+            ) : null}
+          </div>
+        </fieldset>
+      ) : null}
+
+      {next.isPending ? (
+        <p className="mc-mood__note" role="status">
+          <ThinkingOrb size={18} />
+          {t(trail.length ? "media:center.guide.thinking" : "media:center.guide.starting")}
         </p>
       ) : null}
-      {mood.status === "done" ? <MoodResult answer={mood.data} onAgain={reset} /> : null}
-    </section>
+      {matching != null && trail.length && !titles.isPending && titles.status !== "done" ? (
+        <p className="mc-guide__matching" aria-live="polite">
+          {t("media:center.guide.matching", { count: matching })}
+        </p>
+      ) : null}
+      {titles.isPending ? <MoodSteps steps={titles.steps} /> : null}
+      {failed ? <MoodFailed code={failed} /> : null}
+      {failed && next.isError ? (
+        <button type="button" className="mc-mood__again" onClick={() => ask(trail)}>
+          <Icon name="sync" size={14} />
+          {t("media:center.guide.retry")}
+        </button>
+      ) : null}
+      {titles.status === "done" ? <MoodResult answer={titles.data} onAgain={again} /> : null}
+    </div>
   );
+}
+
+function choiceWord(t: ReturnType<typeof useT>, topic: string, choice: GuideChoice): string {
+  if (topic === "kind") return t(`media:kind.${choice.id}`);
+  if (WORDED.has(topic)) return t(`media:center.guide.choice.${topic}.${choice.id}`);
+  if (topic === "era") {
+    if (choice.id === "recent") return t("media:center.guide.choice.era.recent");
+    return t("media:center.guide.decade", { decade: Number(choice.id) });
+  }
+  return choice.label || choice.id;
 }
 
 function MoodResult({ answer, onAgain }: { answer: MoodOut; onAgain: () => void }) {
@@ -109,8 +405,16 @@ function MoodResult({ answer, onAgain }: { answer: MoodOut; onAgain: () => void 
     understood.platform,
     ...(understood.genres ?? []),
     understood.for_kids ? t("media:center.mood.forKids") : null,
+    understood.max_age ? t("media:center.mood.maxAge", { age: understood.max_age }) : null,
     understood.rating ? t(`media:center.mood.rating.${understood.rating}`) : null,
-    understood.max_minutes ? t("media:center.mood.minutes", { minutes: understood.max_minutes }) : null,
+    understood.popularity ? t(`media:center.mood.popularity.${understood.popularity}`) : null,
+    understood.min_minutes && understood.max_minutes
+      ? t("media:center.mood.between", { from: understood.min_minutes, to: understood.max_minutes })
+      : understood.min_minutes
+        ? t("media:center.mood.atLeast", { minutes: understood.min_minutes })
+        : understood.max_minutes
+          ? t("media:center.mood.minutes", { minutes: understood.max_minutes })
+          : null,
     understood.year_from || understood.year_to
       ? [understood.year_from ?? "…", understood.year_to ?? "…"].join("–")
       : null,

@@ -4,7 +4,7 @@ as I may see it — and forget. What I saw, read or played is the services' to t
 
 import asyncio
 import json
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
@@ -18,7 +18,8 @@ from portalab.modules.media.api.router import Module, Reader, _me
 from portalab.modules.media.observability import log
 from portalab.modules.media.providers.taste_widgets import cards
 from portalab.modules.media.taste.features import KINDS
-from portalab.modules.media.taste.mood import MAX_WISH, MoodUnavailable, Progress
+from portalab.modules.media.taste.guide import Answer, Choice
+from portalab.modules.media.taste.mood import MAX_WISH, MoodAnswer, MoodUnavailable, Progress
 from portalab.modules.media.taste.service import Pick
 
 router = APIRouter(prefix="/api/v1", tags=["media"])
@@ -179,10 +180,13 @@ class MoodUnderstood(BaseModel):
     platform: str | None = None
     genres: list[str] = []
     max_minutes: int | None = None
+    min_minutes: int | None = None
     year_from: int | None = None
     year_to: int | None = None
     for_kids: bool = False
+    max_age: int | None = None
     rating: Literal["best", "worst"] | None = None
+    popularity: Literal["popular", "hidden"] | None = None
     like: list[str] = []
 
 
@@ -209,6 +213,10 @@ async def _mood(principal: Principal, module: Any, wish: str, progress: Progress
     answer = await module.mood.find(
         principal, _me(principal), wish, await module.member_language(principal), progress
     )
+    return await _answer(principal, module, answer)
+
+
+async def _answer(principal: Principal, module: Any, answer: MoodAnswer) -> MoodOut:
     whys = {p.work.id: p.why for p in answer.picks}
     found = await _cards(module, [Pick(p.work, 0.0, None) for p in answer.picks], principal)
     return MoodOut(
@@ -241,6 +249,14 @@ async def my_mood_stream(principal: Reader, module: Module, body: MoodIn) -> Str
     before streaming (a plain problem) when the assistant cannot answer."""
     if not module.mood.available():
         raise MoodUnavailable("The assistant is not available.")
+
+    async def make(progress: Progress) -> MoodOut:
+        return await _mood(principal, module, body.wish, progress)
+
+    return _told(make)
+
+
+def _told(make: Callable[[Progress], Awaitable[MoodOut]]) -> StreamingResponse:
     queue: asyncio.Queue[tuple[str, dict[str, Any]]] = asyncio.Queue()
 
     async def progress(step: str, count: int | None) -> None:
@@ -248,7 +264,7 @@ async def my_mood_stream(principal: Reader, module: Module, body: MoodIn) -> Str
 
     async def work() -> None:
         try:
-            answer = await _mood(principal, module, body.wish, progress)
+            answer = await make(progress)
             await queue.put(("done", answer.model_dump(mode="json")))
         except PortalError as exc:
             await queue.put(("error", {"code": exc.code}))
@@ -272,3 +288,93 @@ async def my_mood_stream(principal: Reader, module: Module, body: MoodIn) -> Str
         media_type="text/event-stream",
         headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
     )
+
+
+# --- issue 650: « Une envie ? » as questions ------------------------------------------------------------
+GuideTopic = Literal["kind", "mood", "genres", "platform", "length", "era", "reputation", "audience"]
+
+
+class GuideChoice(BaseModel):
+    """A choice: its ``id`` (a kind, a genre's key, a decade « 1990 », « recent », « short »…), the words
+    shown when they are the library's or the assistant's (else the page words it), how many titles it
+    leaves, and a mood's theme words and genres (sent back as they came)."""
+
+    id: str = Field(min_length=1, max_length=60)
+    label: str = Field(default="", max_length=60)
+    count: int | None = None
+    themes: list[Annotated[str, Field(max_length=40)]] = Field(default=[], max_length=8)
+    genres: list[Annotated[str, Field(max_length=60)]] = Field(default=[], max_length=4)
+
+
+class GuideAnswer(BaseModel):
+    topic: GuideTopic
+    choices: list[GuideChoice] = Field(default=[], max_length=12)  # none: « no preference »
+
+
+class GuideIn(BaseModel):
+    answers: list[GuideAnswer] = Field(default=[], max_length=10)
+
+
+class GuideQuestion(BaseModel):
+    topic: GuideTopic
+    text: str | None = None  # the assistant's words; none: the page's own for the topic
+    multiple: bool = False
+    choices: list[GuideChoice]
+
+
+class GuideOut(BaseModel):
+    question: GuideQuestion | None = None  # none: enough is known, the titles may be proposed
+    matching: int  # the titles the member may open that fit the answers so far
+    understood: MoodUnderstood
+
+
+def _answers(body: GuideIn) -> list[Answer]:
+    return [
+        Answer(a.topic, [Choice(c.id, c.label, None, list(c.themes), list(c.genres)) for c in a.choices])
+        for a in body.answers
+    ]
+
+
+@router.post("/me/media/mood/guide", response_model=GuideOut)
+async def my_mood_guide(principal: Reader, module: Module, body: GuideIn) -> GuideOut:
+    """Issue 650: the next question for a member who does not know what to look for — the kind first, then
+    the one the assistant finds most telling from the answers so far, with the choices the library holds
+    (and how many titles each leaves); none once enough is known. Each answer is sent again every time."""
+    step = await module.mood_guide.next(principal, _answers(body), await module.member_language(principal))
+    question = step.question
+    return GuideOut(
+        question=None
+        if question is None
+        else GuideQuestion(
+            topic=question.topic,
+            text=question.text,
+            multiple=question.multiple,
+            choices=[
+                GuideChoice(id=c.id, label=c.label, count=c.count, themes=c.themes, genres=c.genres)
+                for c in question.choices
+            ],
+        ),
+        matching=step.matching,
+        understood=MoodUnderstood(**step.understood),
+    )
+
+
+@router.post(
+    "/me/media/mood/guide/stream",
+    response_class=StreamingResponse,
+    responses={200: {"content": {"text/event-stream": {"schema": {"type": "string"}}}, "description": "SSE"}},
+)
+async def my_mood_guide_stream(principal: Reader, module: Module, body: GuideIn) -> StreamingResponse:
+    """Issue 650: the titles for the answers given, told as they are found (``search``, ``choose``,
+    ``write``, then ``done`` or ``error`` — as « Une envie ? » said in a sentence)."""
+    if not module.mood.available():
+        raise MoodUnavailable("The assistant is not available.")
+    language = await module.member_language(principal)
+
+    async def make(progress: Progress) -> MoodOut:
+        index = await module.taste.index()
+        criteria, wish = module.mood_guide.wish(_answers(body), index)
+        answer = await module.mood.choose(principal, _me(principal), criteria, wish, language, progress)
+        return await _answer(principal, module, answer)
+
+    return _told(make)

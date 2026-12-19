@@ -31,7 +31,7 @@ from uuid import UUID
 
 from sqlalchemy import Integer, cast, select
 
-from portalab.capabilities.ai import FEATURE_MOOD, STRUCTURED, AIError, AiStructured
+from portalab.capabilities.ai import FEATURE_MOOD, FEATURE_MOOD_GUIDE, STRUCTURED, AIError, AiStructured
 from portalab.capabilities.registry import CapabilityRegistry
 from portalab.core.authz_port import Principal
 from portalab.core.db import Database
@@ -96,6 +96,7 @@ _RATING = {
 }
 RATED_VOTES = 20  # a title rated by fewer is not « among the worst » nor « among the best »
 WORST_BELOW = 6.5
+HIDDEN_ABOVE = 6.8  # « une pépite méconnue »: rated this well at least
 RARE_SHARE = 50  # a theme word found in one title out of 50 or fewer counts fully
 # a title named as a model to follow (« comme Interstellar », « like Zelda »), not a theme (« des pirates »)
 _LIKE = re.compile(r"\b(?:comme|like|genre|style|facon|type|esprit|similar|ressembl\w*|veine|a la)\b")
@@ -167,10 +168,13 @@ class Criteria:
     genres: list[str] = field(default_factory=list)  # folded genre keys
     excluded: list[str] = field(default_factory=list)
     max_minutes: int | None = None
+    min_minutes: int | None = None  # issue 650: « un long film »
     year_from: int | None = None
     year_to: int | None = None
     for_kids: bool = False
+    max_age: int | None = None  # issue 650: the youngest viewer's age (« avec des ados »)
     rating: str | None = None  # « worst » or « best »: the titles' ratings lead
+    popularity: str | None = None  # issue 650: « popular » (much rated), « hidden » (well rated, less known)
     watch: bool = False  # « à regarder »: a film or a series, whichever
     like: list[Work] = field(default_factory=list)
     themes: set[str] = field(default_factory=set)
@@ -182,12 +186,55 @@ class Criteria:
             "platform": self.platform,
             "genres": [index.labels.get(("genre", g), g) for g in self.genres],
             "max_minutes": self.max_minutes,
+            "min_minutes": self.min_minutes,
             "year_from": self.year_from,
             "year_to": self.year_to,
             "for_kids": self.for_kids,
+            "max_age": self.max_age,
             "rating": self.rating,
+            "popularity": self.popularity,
             "like": [w.title for w in self.like],
         }
+
+    def kinds(self) -> set[str]:
+        """The kinds a title may be of: the one asked for, else those of the titles named, else any."""
+        if self.kind != "any":
+            return {self.kind}
+        return {w.kind for w in self.like} or ({"movie", "series"} if self.watch else set(KINDS))
+
+    def fits(self, work: Work, ages: Mapping[UUID, int | None]) -> bool:
+        """Whether an available title meets the hard constraints (the kind, a platform, years, ratings, the
+        viewers' age, the genres excluded — and the genres asked for, unless theme words may still find it
+        another way); its length is the overview's (see ``candidates``)."""
+        if work.kind not in self.kinds():
+            return False
+        genres = {t[1] for t in work.traits if t[0] == "genre"}
+        if set(self.excluded) & genres:
+            return False
+        wanted = set(self.genres) | {t[1] for w in self.like for t in w.traits if t[0] == "genre"}
+        if wanted and not wanted & genres and not self.themes:
+            return False  # with theme words, a title of another genre may still speak of them
+        platform = fold(self.platform) if self.platform else None
+        if platform and not any(t[0] == "platform" and platform in t[1] for t in work.traits):
+            return False
+        if self.year_from and (work.year or 0) < self.year_from:
+            return False
+        if self.year_to and (work.year or 9999) > self.year_to:
+            return False
+        if (self.rating or self.popularity) and work.votes < RATED_VOTES:
+            return False  # too few ratings to tell
+        if self.rating == "worst" and work.quality >= WORST_BELOW:
+            return False
+        if self.popularity == "hidden" and work.quality < HIDDEN_ABOVE:
+            return False  # little known, and worth it
+        limit = KIDS_AGE if self.for_kids else self.max_age
+        if limit is not None:
+            age = ages.get(work.id)
+            if age is not None and age > limit:
+                return False
+            if age is None and self.for_kids and not KIDS_GENRES & genres:
+                return False
+        return True
 
 
 @dataclass(slots=True)
@@ -381,6 +428,12 @@ class MoodFinder:
         return out
 
     # --- 2. the candidates ----------------------------------------------------------------------------
+    async def ages(self, criteria: Criteria) -> Mapping[UUID, int | None]:
+        """Each rated title's age, when the viewers' age matters."""
+        if criteria.for_kids or criteria.max_age is not None:
+            return await self.gate.rated_ages()
+        return {}
+
     async def _texts(self, ids: list[UUID]) -> dict[UUID, tuple[str, int | None]]:
         """Each title's overview and tagline (folded words), and a film's length."""
         out: dict[UUID, tuple[str, int | None]] = {}
@@ -416,60 +469,31 @@ class MoodFinder:
         limit: int = CANDIDATES,
     ) -> list[tuple[Work, str]]:
         blocked = await self.gate.blocked(principal)
-        ages = await self.gate.rated_ages() if criteria.for_kids else {}
+        ages = await self.ages(criteria)
         taste = await self.taste.taste(user, index)
         disliked = {w for w, v in taste.verdicts.items() if v == "dislike"}
         like_ids = {w.id for w in criteria.like}
         wanted = set(criteria.genres) | {t[1] for w in criteria.like for t in w.traits if t[0] == "genre"}
         like_traits = {t for w in criteria.like for t in w.traits if t[0] in ("keyword", "saga", "franchise")}
-        kinds = (
-            {criteria.kind}
-            if criteria.kind != "any"
-            else ({w.kind for w in criteria.like} or ({"movie", "series"} if criteria.watch else set(KINDS)))
-        )
-        platform = fold(criteria.platform) if criteria.platform else None
-        excluded = set(criteria.excluded)
-        kept: list[Work] = []
-        for work in index.works.values():
-            if (
-                not work.available
-                or work.id in like_ids
-                or work.id in blocked
-                or work.id in disliked
-                or work.kind not in kinds
-            ):
-                continue
-            genres = {t[1] for t in work.traits if t[0] == "genre"}
-            if excluded & genres:
-                continue
-            if wanted and not wanted & genres and not criteria.themes:
-                continue  # with theme words, a title of another genre may still speak of them (below)
-            if platform and not any(t[0] == "platform" and platform in t[1] for t in work.traits):
-                continue
-            if criteria.year_from and (work.year or 0) < criteria.year_from:
-                continue
-            if criteria.year_to and (work.year or 9999) > criteria.year_to:
-                continue
-            if criteria.rating and work.votes < RATED_VOTES:
-                continue  # too few ratings to tell
-            if criteria.rating == "worst" and work.quality >= WORST_BELOW:
-                continue
-            if criteria.for_kids:
-                age = ages.get(work.id)
-                if (age is not None and age > KIDS_AGE) or (age is None and not KIDS_GENRES & genres):
-                    continue
-            kept.append(work)
+        kinds = criteria.kinds()
+        skip = set(blocked) | disliked | like_ids
+        kept = [
+            work
+            for work in index.works.values()
+            if work.available and work.id not in skip and criteria.fits(work, ages)
+        ]
         texts = await self._texts([w.id for w in kept])
         spoken: list[tuple[Work, str, set[str]]] = []
         for work in kept:
             text, runtime = texts.get(work.id, ("", None))
-            if criteria.max_minutes and work.kind == "movie" and runtime and runtime > criteria.max_minutes:
+            if work.kind == "movie" and runtime and not _long_enough(criteria, runtime):
                 continue
             labels = " ".join(index.labels.get(t, t[1]) for t in work.traits if t[0] in ("genre", "keyword"))
             found = set(words(f"{work.title} {text} {labels}"))
             found |= {w[:5] for w in found}
             spoken.append((work, text, {w for w in criteria.themes if w in found or w[:5] in found}))
         weight = theme_weights(criteria.themes, [hits for _, _, hits in spoken])
+        loudest = max((math.log1p(work.votes) for work, _, _ in spoken), default=0.0) or 1.0
         scored: list[tuple[float, Work, str]] = []
         for work, text, hits in spoken:
             themes = sum(weight[w] for w in hits)
@@ -492,6 +516,10 @@ class MoodFinder:
                 + 0.8 * max(0.0, min(1.0, fit))
                 + (0.5 if text else -2.0)
             )
+            if criteria.popularity:
+                # issue 650: the more it is rated, the better known it is (relative to the others here)
+                fame = math.log1p(work.votes) / loudest
+                value += 2.0 * (fame if criteria.popularity == "popular" else 1.0 - fame)
             if work.id in taste.known:
                 value *= 0.6  # seen, read or played already: after what is new to the member
             scored.append((value, work, text))
@@ -573,19 +601,55 @@ class MoodFinder:
     ) -> MoodAnswer:
         """``feature``: asked from « Une envie ? » (the Admin may turn it off); the assistant's own tool
         (« suggest ») asks without it."""
+        ai = self.ready(feature=feature)
+        return await self._counted(
+            ai,
+            principal,
+            FEATURE_MOOD if feature else None,
+            self._find(ai, principal, user, wish, language, progress),
+        )
+
+    async def choose(
+        self,
+        principal: Principal,
+        user: UUID,
+        criteria: Criteria,
+        wish: str,
+        language: str,
+        progress: Progress | None = None,
+    ) -> MoodAnswer:
+        """Issue 650: the titles for criteria the member gave by answering questions (``wish``: their
+        answers, as the model reads them) — the same search and the same choice as a wish said in a
+        sentence."""
+        ai = self.ready()
+
+        async def made() -> MoodAnswer:
+            await step(progress, "search")
+            index = await self.taste.index()
+            return await self._choose(ai, principal, user, wish, criteria, index, language, progress)
+
+        return await self._counted(ai, principal, FEATURE_MOOD_GUIDE, made())
+
+    def ready(self, *, feature: bool = True) -> AiStructured:
         ai = self._ai()
         if ai is None or (feature and not ai.offers(FEATURE_MOOD)):
             raise MoodUnavailable("The assistant is not available.")
+        return ai
+
+    @staticmethod
+    async def _counted(
+        ai: AiStructured, principal: Principal, feature: str | None, work: Awaitable[MoodAnswer]
+    ) -> MoodAnswer:
+        """Issue 647: the dashboard counts « Une envie ? » beside the assistant's tools (the chat's own
+        « suggest » is counted there as a tool call already: ``feature`` None)."""
         started = time.monotonic()
 
         async def used(outcome: str) -> None:
-            # issue 647: the dashboard counts « Une envie ? » beside the assistant's tools (the chat's own
-            # « suggest » is counted there as a tool call already)
             if feature:
-                await ai.used(principal, FEATURE_MOOD, outcome, int((time.monotonic() - started) * 1000))
+                await ai.used(principal, feature, outcome, int((time.monotonic() - started) * 1000))
 
         try:
-            answer = await self._find(ai, principal, user, wish, language, progress)
+            answer = await work
         except asyncio.CancelledError:
             raise  # the member left: neither an answer nor a failure
         except Exception:
@@ -603,18 +667,11 @@ class MoodFinder:
         language: str,
         progress: Progress | None,
     ) -> MoodAnswer:
-        async def step(name: str, count: int | None = None) -> None:
-            if progress is not None:
-                await progress(name, count)
-
         async def understanding() -> None:
-            await step("understand")
-
-        async def writing() -> None:
-            await step("write")
+            await step(progress, "understand")
 
         wish = " ".join(wish.split())[:MAX_WISH]
-        await step("model")
+        await step(progress, "model")
         index = await self.taste.index()
         genres, platforms = self.vocabulary(index)
         every = sorted({g for names in genres.values() for g in names})
@@ -629,14 +686,30 @@ class MoodFinder:
             )
         except AIError as exc:
             raise MoodUnavailable("The assistant did not understand the wish.") from exc
-        await step("search")
+        await step(progress, "search")
         criteria = self.read_criteria(raw, wish, index, platforms)
+        return await self._choose(ai, principal, user, wish, criteria, index, language, progress)
+
+    async def _choose(
+        self,
+        ai: AiStructured,
+        principal: Principal,
+        user: UUID,
+        wish: str,
+        criteria: Criteria,
+        index: Index,
+        language: str,
+        progress: Progress | None,
+    ) -> MoodAnswer:
+        async def writing() -> None:
+            await step(progress, "write")
+
         found = await self.candidates(principal, user, criteria, index, ai.candidates(FEATURE_MOOD))
         understood = criteria.understood(index)
         if not found:
             log.info("mood picks", extra={"fields": {"candidates": 0}})
             return MoodAnswer([], understood)
-        await step("choose", len(found))
+        await step(progress, "choose", len(found))
         try:
             chosen = await ai.ask(
                 principal,
@@ -688,6 +761,18 @@ class MoodFinder:
             },
         )
         return MoodAnswer(picks, understood)
+
+
+async def step(progress: Progress | None, name: str, count: int | None = None) -> None:
+    if progress is not None:
+        await progress(name, count)
+
+
+def _long_enough(criteria: Criteria, runtime: int) -> bool:
+    """Whether a film of this length (minutes) is within the length asked for."""
+    if criteria.max_minutes and runtime > criteria.max_minutes:
+        return False
+    return not (criteria.min_minutes and runtime < criteria.min_minutes)
 
 
 def _same(named: str, title: str) -> bool:

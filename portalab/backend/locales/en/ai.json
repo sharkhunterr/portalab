@@ -274,6 +274,8 @@
   "tool.media.suggest.hint": "The library's titles for a wish said in a sentence (« Une envie ? »), each with why.",
   "tool.media.suggest.label": "Advise titles",
   "tool.media.mood.label": "« In the mood for… »",
+  "tool.media.mood.guide.label": "« In the mood for… », guided",
+  "tool.media.mood.question.label": "« In the mood for… » question",
   "tool.navigate.suggest.hint": "Pages of the portal to open for a need.",
   "tool.navigate.suggest.label": "Suggest a page",
   "tool.news.latest.hint": "The latest published announcements.",

@@ -34,6 +34,10 @@ PERKS = "ai.perks"
 # issue 647: the portal's features built on ``ai.structured`` — each on unless turned off in Settings > AI
 FEATURE_MOOD = "media.mood"  # « Une envie ? » on the media page
 FEATURES = (FEATURE_MOOD,)
+# issue 650: « Une envie ? » as questions (turned off with it) — counted apart on the assistant's dashboard:
+# each question the assistant asks, and the titles it proposes at the end
+FEATURE_MOOD_QUESTION = "media.mood.question"
+FEATURE_MOOD_GUIDE = "media.mood.guide"
 Sensitivity = Literal["read", "write", "sensitive", "ai_forbidden"]
 ResultState = Literal["ok", "partial", "stale", "unavailable", "error", "pending"]
 SourceClass = Literal["real", "historical", "knowledge"]

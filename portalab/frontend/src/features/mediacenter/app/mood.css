@@ -15,6 +15,33 @@
   box-shadow: inset 0 0 0 1px var(--mc-line);
   color: var(--mc-ink);
 }
+.mc-mood__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+}
+/* issue 650: « Décrire » or « Me guider » */
+.mc-mood__modes {
+  flex: none;
+  padding: 0.2rem;
+}
+.mc-mood__modes .mc-segment {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.82rem;
+}
+.mc-mood__modes .mc-segment[aria-selected="true"] {
+  background: color-mix(in oklab, white 16%, transparent);
+  color: var(--mc-ink);
+}
+.mc-mood__panel {
+  display: grid;
+  gap: 0.7rem;
+}
 .mc-mood__title {
   display: flex;
   align-items: center;
@@ -238,6 +265,124 @@
   font-size: 0.85rem;
   cursor: pointer;
 }
+/* issue 650: the questions, one at a time, the answers above */
+.mc-guide__trail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mc-guide__said {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  max-inline-size: 100%;
+  padding: 0.3rem 0.55rem 0.3rem 0.7rem;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--mc-glow) 16%, transparent);
+  color: var(--mc-ink);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+  animation: mc-mood-in 0.3s ease both;
+}
+.mc-guide__said > svg {
+  flex: none;
+  color: var(--mc-muted);
+}
+.mc-guide__said:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+.mc-guide__topic {
+  color: var(--mc-muted);
+}
+.mc-guide__picked {
+  overflow: hidden;
+  font-weight: var(--font-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mc-guide__question {
+  display: grid;
+  gap: 0.6rem;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  animation: mc-mood-in 0.35s ease both;
+}
+.mc-guide__question:focus {
+  outline: none;
+}
+.mc-guide__ask {
+  float: inline-start; /* a legend that takes its place in the grid */
+  inline-size: 100%;
+  margin: 0 0 0.6rem;
+  padding: 0;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: var(--font-weight-semibold);
+}
+.mc-guide__question .mc-chip small {
+  color: inherit;
+  font-size: 0.72rem;
+  font-weight: var(--font-weight-regular);
+  opacity: 0.65;
+}
+.mc-guide__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.mc-guide__next,
+.mc-guide__propose,
+.mc-guide__skip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-block-size: 2.4rem;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+.mc-guide__next {
+  background: var(--mc-ink);
+  color: var(--mc-stage);
+}
+.mc-guide__skip {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+  color: var(--mc-ink);
+}
+.mc-guide__propose {
+  margin-inline-start: auto;
+  background: color-mix(in oklab, var(--mc-glow) 22%, transparent);
+  color: var(--mc-ink);
+}
+.mc-guide__propose > svg {
+  color: var(--mc-glow);
+}
+.mc-guide__said:focus-visible,
+.mc-guide__next:focus-visible,
+.mc-guide__propose:focus-visible,
+.mc-guide__skip:focus-visible {
+  outline: 2px solid var(--mc-glow);
+  outline-offset: 2px;
+}
+.mc-guide__matching {
+  margin: 0;
+  color: var(--mc-muted);
+  font-size: 0.82rem;
+}
 @keyframes mc-mood-in {
   from {
     opacity: 0;
@@ -251,6 +396,8 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .mc-mood__pick,
+  .mc-guide__said,
+  .mc-guide__question,
   .mc-mood[aria-busy="true"]::before {
     animation: none;
   }

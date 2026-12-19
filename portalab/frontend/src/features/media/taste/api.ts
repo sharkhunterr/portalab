@@ -166,50 +166,87 @@ const MOOD_WAIT_MS = 150_000; // longer than the provider's own timeout: a strea
  * streaming) ends as ``error`` with its ``code`` (« ai.rate_limited »…).
  */
 export function useMood() {
+  const told = useTold("/api/v1/me/media/mood/stream", "model");
+  const { mutate: tell } = told;
+  const mutate = useCallback((wish: string) => tell({ wish }), [tell]);
+  return { ...told, mutate };
+}
+
+/** Issue 650: the titles for the answers to the questions, told as they are found. */
+export function useGuideAnswer() {
+  const told = useTold("/api/v1/me/media/mood/guide/stream", "search");
+  const { mutate: tell } = told;
+  const mutate = useCallback((answers: GuideAnswer[]) => tell({ answers }), [tell]);
+  return { ...told, mutate };
+}
+
+/** Issue 650: « Une envie ? » as questions — the next one for the answers so far (none: enough is known). */
+export type GuideQuestion = components["schemas"]["GuideQuestion"];
+export type GuideChoice = components["schemas"]["GuideChoice"];
+export type GuideAnswer = components["schemas"]["GuideAnswer"];
+
+export function useGuideStep() {
+  return useMutation({
+    mutationFn: async (answers: GuideAnswer[]) => {
+      const { data } = await api.POST("/api/v1/me/media/mood/guide", { body: { answers } });
+      if (!data) throw new Error("no question");
+      return data;
+    },
+  });
+}
+
+function useTold(path: string, first: MoodStep) {
   const [state, setState] = useState<MoodState>({ status: "idle", steps: [] });
   const abort = useRef<AbortController | null>(null);
   useEffect(() => () => abort.current?.abort(), []);
 
-  const mutate = useCallback(async (wish: string) => {
-    abort.current?.abort();
-    const controller = new AbortController();
-    abort.current = controller;
-    let stalled = false;
-    const watchdog = window.setTimeout(() => {
-      stalled = true;
-      controller.abort();
-    }, MOOD_WAIT_MS);
-    let steps: MoodProgress[] = [{ step: "model" }];
-    let ended = false;
-    setState({ status: "pending", steps });
-    try {
-      await postEventStream(
-        "/api/v1/me/media/mood/stream",
-        { wish },
-        (event) => {
-          if (event.event === "step") {
-            const next = event.data as MoodProgress;
-            steps = [...steps.filter((s) => s.step !== next.step), next];
-            setState({ status: "pending", steps });
-          } else if (event.event === "done") {
-            ended = true;
-            setState({ status: "done", steps, data: event.data as MoodOut });
-          } else if (event.event === "error") {
-            ended = true;
-            setState({ status: "error", steps, code: String((event.data as { code?: string }).code ?? "") });
-          }
-        },
-        controller.signal,
-      );
-      if (!ended) setState({ status: "error", steps, code: "ai.unavailable" });
-    } catch (caught) {
-      if ((caught as Error).name === "AbortError" && !stalled) return; // replaced or left
-      const code = caught instanceof ApiError ? (caught.code ?? "") : "ai.unavailable";
-      setState({ status: "error", steps, code });
-    } finally {
-      window.clearTimeout(watchdog);
-    }
-  }, []);
+  const mutate = useCallback(
+    async (body: Record<string, unknown>) => {
+      abort.current?.abort();
+      const controller = new AbortController();
+      abort.current = controller;
+      let stalled = false;
+      const watchdog = window.setTimeout(() => {
+        stalled = true;
+        controller.abort();
+      }, MOOD_WAIT_MS);
+      let steps: MoodProgress[] = [{ step: first }];
+      let ended = false;
+      setState({ status: "pending", steps });
+      try {
+        await postEventStream(
+          path,
+          body,
+          (event) => {
+            if (event.event === "step") {
+              const next = event.data as MoodProgress;
+              steps = [...steps.filter((s) => s.step !== next.step), next];
+              setState({ status: "pending", steps });
+            } else if (event.event === "done") {
+              ended = true;
+              setState({ status: "done", steps, data: event.data as MoodOut });
+            } else if (event.event === "error") {
+              ended = true;
+              setState({
+                status: "error",
+                steps,
+                code: String((event.data as { code?: string }).code ?? ""),
+              });
+            }
+          },
+          controller.signal,
+        );
+        if (!ended) setState({ status: "error", steps, code: "ai.unavailable" });
+      } catch (caught) {
+        if ((caught as Error).name === "AbortError" && !stalled) return; // replaced or left
+        const code = caught instanceof ApiError ? (caught.code ?? "") : "ai.unavailable";
+        setState({ status: "error", steps, code });
+      } finally {
+        window.clearTimeout(watchdog);
+      }
+    },
+    [path, first],
+  );
 
   const reset = useCallback(() => {
     abort.current?.abort();
