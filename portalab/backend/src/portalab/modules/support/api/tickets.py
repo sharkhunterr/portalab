@@ -657,3 +657,14 @@ async def bulk(
         raise Forbidden("The confirmation is invalid or expired.", code="authz.confirmation_invalid")
     results = await module.tickets.bulk_for_incident(principal, incident_id, body.comment, body.transition)
     return {"results": results}
+
+
+Deleter = Annotated[Principal, require("tickets.delete")]
+
+
+@router.delete("/tickets/{ticket_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_ticket(principal: Deleter, ticket_id: UUID, module: Module) -> Response:
+    """A ticket deleted for good — its messages, history and files with it (audited). The feedback it came
+    from stays, no longer converted."""
+    await module.purge.delete_ticket(principal, ticket_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

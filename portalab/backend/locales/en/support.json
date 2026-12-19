@@ -627,5 +627,20 @@
   "review.bulk.dismissTitle": "{count, plural, one {Close # feedback?} other {Close # pieces of feedback?}}",
   "review.bulk.dismissHint": "They leave the feedback to handle; each one can be reopened later.",
   "review.bulk.done.review": "{count, plural, =0 {Nothing marked as read} one {# feedback marked as read} other {# pieces of feedback marked as read}}",
-  "review.bulk.done.dismiss": "{count, plural, =0 {Nothing closed} one {# feedback closed} other {# pieces of feedback closed}}"
+  "review.bulk.done.dismiss": "{count, plural, =0 {Nothing closed} one {# feedback closed} other {# pieces of feedback closed}}",
+  "delete.action": "Delete",
+  "delete.confirm": "Delete for good",
+  "delete.failed": "Deleting failed. Try again.",
+  "delete.ticketTitle": "Delete ticket {reference}?",
+  "delete.ticketHint": "The ticket is gone for good, with its messages, history and files. This cannot be undone.",
+  "delete.ticketFromFeedbackHint": "The ticket is gone for good, with its messages, history and files. The feedback it came from stays and can be converted again.",
+  "delete.ticketBulkTitle": "{count, plural, one {Delete # ticket?} other {Delete # tickets?}}",
+  "delete.ticketBulkHint": "They are gone for good, with their messages, history and files. This cannot be undone.",
+  "delete.ticketDone": "{count, plural, =0 {Nothing was deleted} one {# ticket deleted} other {# tickets deleted}}",
+  "delete.feedbackTitle": "Delete {name}’s feedback?",
+  "delete.feedbackHint": "The feedback is gone for good, with its history. This cannot be undone.",
+  "delete.feedbackConvertedHint": "The feedback is gone for good, with its history and the ticket made from it (messages and files included). This cannot be undone.",
+  "delete.feedbackBulkTitle": "{count, plural, one {Delete # feedback?} other {Delete # pieces of feedback?}}",
+  "delete.feedbackBulkHint": "They are gone for good, with their history and the tickets made from them. This cannot be undone.",
+  "delete.feedbackDone": "{count, plural, =0 {Nothing was deleted} one {# feedback deleted} other {# pieces of feedback deleted}}"
 }

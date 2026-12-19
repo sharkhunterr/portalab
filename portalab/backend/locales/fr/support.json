@@ -627,5 +627,20 @@
   "review.bulk.dismissTitle": "{count, plural, one {Clore # avis ?} other {Clore # avis ?}}",
   "review.bulk.dismissHint": "Ils quittent les avis à traiter ; chacun peut être rouvert plus tard.",
   "review.bulk.done.review": "{count, plural, =0 {Rien n’a été marqué comme lu} one {# avis marqué comme lu} other {# avis marqués comme lus}}",
-  "review.bulk.done.dismiss": "{count, plural, =0 {Rien n’a été clos} one {# avis clos} other {# avis clos}}"
+  "review.bulk.done.dismiss": "{count, plural, =0 {Rien n’a été clos} one {# avis clos} other {# avis clos}}",
+  "delete.action": "Supprimer",
+  "delete.confirm": "Supprimer définitivement",
+  "delete.failed": "La suppression a échoué. Réessayez.",
+  "delete.ticketTitle": "Supprimer le ticket {reference} ?",
+  "delete.ticketHint": "Le ticket disparaît pour de bon, avec ses messages, son historique et ses fichiers. Impossible de revenir en arrière.",
+  "delete.ticketFromFeedbackHint": "Le ticket disparaît pour de bon, avec ses messages, son historique et ses fichiers. L’avis dont il vient reste et pourra être converti à nouveau.",
+  "delete.ticketBulkTitle": "{count, plural, one {Supprimer # ticket ?} other {Supprimer # tickets ?}}",
+  "delete.ticketBulkHint": "Ils disparaissent pour de bon, avec leurs messages, leur historique et leurs fichiers. Impossible de revenir en arrière.",
+  "delete.ticketDone": "{count, plural, =0 {Rien n’a été supprimé} one {# ticket supprimé} other {# tickets supprimés}}",
+  "delete.feedbackTitle": "Supprimer l’avis de {name} ?",
+  "delete.feedbackHint": "L’avis disparaît pour de bon, avec son historique. Impossible de revenir en arrière.",
+  "delete.feedbackConvertedHint": "L’avis disparaît pour de bon, avec son historique et le ticket créé à partir de lui (messages et fichiers compris). Impossible de revenir en arrière.",
+  "delete.feedbackBulkTitle": "{count, plural, one {Supprimer # avis ?} other {Supprimer # avis ?}}",
+  "delete.feedbackBulkHint": "Ils disparaissent pour de bon, avec leur historique et les tickets créés à partir d’eux. Impossible de revenir en arrière.",
+  "delete.feedbackDone": "{count, plural, =0 {Rien n’a été supprimé} one {# avis supprimé} other {# avis supprimés}}"
 }

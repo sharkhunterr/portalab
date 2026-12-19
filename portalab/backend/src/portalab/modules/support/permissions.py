@@ -25,6 +25,13 @@ def declare_support_permissions(registry: PermissionRegistry = default_permissio
         ("feedback.convert", "Convert feedback into tickets or proposals", ("support",), True),
         ("feedback.convert.contribution", "Credit feedback as a contribution", ("moderator",), True),
         ("support.configure", "Configure ticket types, workflows and feedback forms", (), True),
+        (
+            "tickets.delete",
+            "Delete support tickets for good, with their messages, history and files",
+            (),
+            True,
+        ),
+        ("feedback.delete", "Delete feedback for good, with the ticket made from it", (), True),
     ):
         if registry.get(key) is None:
             registry.declare(key, description, sensitive=sensitive, default_roles=roles, owner=OWNER)

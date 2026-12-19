@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Query, Response, status
 from pydantic import BaseModel, ConfigDict, Field
 
 from portalab.capabilities.confirmations import CAPABILITY as CONFIRMATIONS
@@ -372,3 +372,13 @@ async def review(
 ) -> FeedbackOut:
     status_value = "reviewed" if action == "review" else "dismissed"
     return out(await module.feedback.set_status(principal, feedback_id, status_value))
+
+
+FeedbackDeleter = Annotated[Principal, require("feedback.delete")]
+
+
+@router.delete("/support/feedback/{feedback_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_feedback(principal: FeedbackDeleter, feedback_id: UUID, module: Module) -> Response:
+    """A feedback deleted for good — its history, and the ticket made from it (audited)."""
+    await module.purge.delete_feedback(principal, feedback_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

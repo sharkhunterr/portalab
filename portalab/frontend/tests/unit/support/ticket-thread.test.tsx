@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -84,10 +84,21 @@ function ticket(staff: boolean, people: Record<string, string>) {
   };
 }
 
-function renderTicket(body: Record<string, unknown>, team: boolean, me: string) {
+function renderTicket(
+  body: Record<string, unknown>,
+  team: boolean,
+  me: string,
+  permissions: string[] = [],
+  calls: string[] = [],
+) {
   fake.handler = (request) => {
     const path = new URL(request.url).pathname;
     if (path === "/api/v1/me") return json(200, { id: me, display_name: "Me", permissions: [] });
+    if (path === "/api/v1/me/permissions") return json(200, { permissions, roles: [] });
+    if (path === "/api/v1/tickets/t1" && request.method === "DELETE") {
+      calls.push("delete t1");
+      return new Response(null, { status: 204 });
+    }
     if (path === "/api/v1/tickets/t1") return json(200, body);
     return json(404, {});
   };
@@ -95,9 +106,13 @@ function renderTicket(body: Record<string, unknown>, team: boolean, me: string) 
   return render(
     <QueryClientProvider client={client}>
       <RouterProvider
-        router={createMemoryRouter([{ path: "/tickets/:ticketId", element: <TicketPage team={team} /> }], {
-          initialEntries: ["/tickets/t1"],
-        })}
+        router={createMemoryRouter(
+          [
+            { path: "/tickets/:ticketId", element: <TicketPage team={team} /> },
+            { path: "/support/queue", element: <p>The queue</p> },
+          ],
+          { initialEntries: ["/tickets/t1"] },
+        )}
       />
     </QueryClientProvider>,
   );
@@ -157,5 +172,25 @@ describe("a ticket's thread", () => {
     expect(link.getAttribute("href")).toBe("https://requests.example/issues/9");
     expect(link.getAttribute("rel")).toContain("noopener");
     expect(lines()[0]).toContain("from Seerr");
+  });
+
+  it("lets who may delete it for good from the team's page, then goes back to the queue", async () => {
+    const calls: string[] = [];
+    renderTicket(ticket(true, {}), true, ME, ["tickets.delete"], calls);
+    fireEvent.click(await screen.findByRole("button", { name: "Delete: T-000014 · On test" }));
+    const dialog = await screen.findByRole("dialog", { name: "Delete ticket T-000014?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete for good" }));
+    await screen.findByText("The queue");
+    expect(calls).toEqual(["delete t1"]);
+  });
+
+  it("offers no deletion without the permission, nor on the member's page", async () => {
+    renderTicket(ticket(true, {}), true, ME);
+    await screen.findByRole("heading", { name: "On test" });
+    expect(screen.queryByRole("button", { name: /^Delete/ })).toBeNull();
+    cleanup();
+    renderTicket(ticket(false, {}), false, URSULA, ["tickets.delete"]);
+    await screen.findByRole("heading", { name: "On test" });
+    expect(screen.queryByRole("button", { name: /^Delete/ })).toBeNull();
   });
 });

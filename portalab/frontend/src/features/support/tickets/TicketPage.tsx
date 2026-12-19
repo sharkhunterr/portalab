@@ -1,6 +1,8 @@
 import { useId, useRef, useState } from "react";
 import "../support.css";
-import { Link, Navigate, useParams } from "react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { Link, Navigate, useNavigate, useParams } from "react-router";
+import { api } from "../../../api/client";
 import { Button } from "../../../design-system/components/Button";
 import { Card } from "../../../design-system/components/Content";
 import { Icon } from "../../../design-system/components/Icon";
@@ -10,6 +12,8 @@ import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
 import { useAssistantPage } from "../../ai/pageContext";
 import { useMe } from "../../auth/useAuth";
+import { useHasPermission } from "../../authz/useMyPermissions";
+import { DeleteForGood } from "../DeleteForGood";
 import { useTicket, useTicketActions } from "./api";
 import { MediaSheet } from "./MediaSheet";
 import { TicketMedia } from "./ReportMedia";
@@ -63,6 +67,9 @@ export function TicketPage({ team = false }: { team?: boolean }) {
   const [takeIt, setTakeIt] = useState(false);
   const [failed, setFailed] = useState(false);
   const file = useRef<HTMLInputElement>(null);
+  const navigate = useNavigate();
+  const client = useQueryClient();
+  const canDelete = useHasPermission("tickets.delete");
   // issue 171: « this ticket » for the assistant
   useAssistantPage(
     ticket.data ? `ticket id=${ticket.data.id} « ${ticket.data.title} »` : null,
@@ -191,6 +198,23 @@ export function TicketPage({ team = false }: { team?: boolean }) {
         level={2}
         icon="ticket"
         title={data.title}
+        secondary={
+          team && canDelete ? (
+            <DeleteForGood
+              title={t("support:delete.ticketTitle", { reference: data.reference })}
+              description={t(origin ? "support:delete.ticketFromFeedbackHint" : "support:delete.ticketHint")}
+              what={`${data.reference} · ${data.title}`}
+              run={() =>
+                api.DELETE("/api/v1/tickets/{ticket_id}", { params: { path: { ticket_id: data.id } } })
+              }
+              onDone={() => {
+                client.removeQueries({ queryKey: ["support", "ticket", data.id] });
+                void client.invalidateQueries({ queryKey: ["support"] });
+                navigate("/support/queue");
+              }}
+            />
+          ) : undefined
+        }
         context={
           <span className="support-ticket__context">
             <span className="support-card__ref">{data.reference}</span>

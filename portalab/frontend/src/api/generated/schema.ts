@@ -13650,7 +13650,11 @@ export interface paths {
         get: operations["one_api_v1_support_feedback__feedback_id__get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete Feedback
+         * @description A feedback deleted for good — its history, and the ticket made from it (audited).
+         */
+        delete: operations["delete_feedback_api_v1_support_feedback__feedback_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -13925,7 +13929,12 @@ export interface paths {
         get: operations["get_ticket_api_v1_tickets__ticket_id__get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete Ticket
+         * @description A ticket deleted for good — its messages, history and files with it (audited). The feedback it came
+         *     from stays, no longer converted.
+         */
+        delete: operations["delete_ticket_api_v1_tickets__ticket_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -51819,6 +51828,35 @@ export interface operations {
             };
         };
     };
+    delete_feedback_api_v1_support_feedback__feedback_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                feedback_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     convert_api_v1_support_feedback__feedback_id__convert_post: {
         parameters: {
             query?: never;
@@ -52269,6 +52307,35 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["TicketDetail"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_ticket_api_v1_tickets__ticket_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticket_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

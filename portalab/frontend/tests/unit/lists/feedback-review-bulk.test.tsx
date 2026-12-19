@@ -36,11 +36,17 @@ const item = (id: string, name: string, status: string) => ({
 
 const ITEMS = [item("f1", "Léa", "new"), item("f2", "Marc", "reviewed"), item("f3", "Nina", "dismissed")];
 
-function show(failing: string[] = []) {
+function show(failing: string[] = [], permissions: string[] = []) {
   const calls: string[] = [];
   fake.handler = (request) => {
     const path = new URL(request.url).pathname;
+    if (path === "/api/v1/me/permissions") return json(200, { permissions, roles: [] });
     if (path === "/api/v1/support/feedback") return json(200, ITEMS);
+    const gone = /^\/api\/v1\/support\/feedback\/([^/]+)$/.exec(path);
+    if (gone && request.method === "DELETE") {
+      calls.push(`delete ${gone[1]}`);
+      return new Response(null, { status: 204 });
+    }
     if (path === "/api/v1/admin/support/forms") return json(200, []);
     const match = /^\/api\/v1\/support\/feedback\/([^/]+)\/(review|dismiss)$/.exec(path);
     if (match && request.method === "POST") {
@@ -104,5 +110,22 @@ describe("the feedback review's bulk actions", () => {
     expect(calls).toEqual(["dismiss f1", "failed dismiss f2"]);
     expect(box("Marc").checked).toBe(true);
     expect(box("Léa").checked).toBe(false);
+  });
+
+  it("deletes the ticked ones for good, for who may", async () => {
+    const calls = show([], ["feedback.delete"]);
+    await everything();
+    fireEvent.click(await screen.findByRole("button", { name: "Delete · 3" }));
+    const dialog = await screen.findByRole("dialog", { name: "Delete 3 pieces of feedback?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete for good" }));
+    await screen.findByText("3 pieces of feedback deleted");
+    expect(calls).toEqual(["delete f1", "delete f2", "delete f3"]);
+  });
+
+  it("offers no deletion without the permission", async () => {
+    show();
+    await everything();
+    await screen.findByRole("button", { name: "Close · 2" });
+    expect(screen.queryByRole("button", { name: /^Delete/ })).toBeNull();
   });
 });

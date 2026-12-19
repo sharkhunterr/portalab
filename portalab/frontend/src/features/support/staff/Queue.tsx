@@ -18,6 +18,7 @@ import { FunctionalState } from "../../../design-system/state/FunctionalState";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
 import { useMe } from "../../auth/useAuth";
+import { useHasPermission } from "../../authz/useMyPermissions";
 import { type TicketCard, useQueue, useQueueCounts } from "../tickets/api";
 import { TicketList } from "../tickets/MyTickets";
 import { isActive, PriorityBadge, StateBadge, stateLabel } from "../tickets/TicketBadges";
@@ -48,6 +49,7 @@ function QueueTable({ items }: { items: TicketCard[] }) {
   const client = useQueryClient();
   const meId = useMe().data?.id;
   const selection = useSelection(items, ticketKey);
+  const canDelete = useHasPermission("tickets.delete");
   const actions: BulkAction<TicketCard>[] = [
     {
       key: "take",
@@ -88,6 +90,23 @@ function QueueTable({ items }: { items: TicketCard[] }) {
       },
       done: (count) => t("support:queue.bulk.done.close", { count }),
     },
+    ...(canDelete
+      ? [
+          {
+            key: "delete",
+            icon: "trash",
+            label: t("support:delete.action"),
+            run: (ticket: TicketCard) =>
+              api.DELETE("/api/v1/tickets/{ticket_id}", { params: { path: { ticket_id: ticket.id } } }),
+            confirm: {
+              title: (count: number) => t("support:delete.ticketBulkTitle", { count }),
+              description: t("support:delete.ticketBulkHint"),
+              action: t("support:delete.confirm"),
+            },
+            done: (count: number) => t("support:delete.ticketDone", { count }),
+          },
+        ]
+      : []),
   ];
   return (
     <div className="admin-list">

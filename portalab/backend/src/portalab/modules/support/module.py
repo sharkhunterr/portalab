@@ -58,6 +58,7 @@ from portalab.modules.support.incidents.service import OPEN_STATES, IncidentServ
 from portalab.modules.support.models import Incident, Ticket
 from portalab.modules.support.participant import SupportParticipant
 from portalab.modules.support.precheck.service import Precheck
+from portalab.modules.support.purge import PurgeService
 from portalab.modules.support.settings import SETTINGS, SupportConfig
 from portalab.modules.support.summary import SupportChanges
 from portalab.modules.support.tickets.integrations import (
@@ -132,6 +133,7 @@ class SupportModule:
         self.feedback = FeedbackService(database, events, authorizer, self.definitions, clock=clock)
         self.feedback.notifier = self.ticket_notifier
         self.conversion = ConversionService(self.tickets, events, capabilities, authorizer, clock=clock)
+        self.purge = PurgeService(database, audit, authorizer, blobs, clock=clock)
         self.diagnosis = DiagnosisOrchestrator(
             database, capabilities, self.precheck, lambda: self.config, clock=clock
         )

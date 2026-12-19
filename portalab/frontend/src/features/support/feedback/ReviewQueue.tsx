@@ -26,7 +26,9 @@ import { FunctionalState } from "../../../design-system/state/FunctionalState";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
 import { ApiError } from "../../../state/regions";
+import { useHasPermission } from "../../authz/useMyPermissions";
 import { type FormRow as DefinedForm, FormEditor } from "../admin/Definitions";
+import { DeleteForGood } from "../DeleteForGood";
 import type { FieldDef } from "../tickets/api";
 import { useFeedbackActions, useFeedbackDetail } from "../tickets/api";
 import { optionLabel } from "../tickets/FieldInputs";
@@ -137,6 +139,7 @@ function Detail({ item, fields }: { item: Item; fields: FieldDef[] }) {
   const detail = useFeedbackDetail(item.id);
   const { convert, review } = useFeedbackActions(item.id);
   const canReward = useCanReward(item);
+  const canDelete = useHasPermission("feedback.delete");
   const [reply, setReply] = useState("");
   const [composing, setComposing] = useState(false);
   const [chosen, setChosen] = useState<Then[]>([]);
@@ -442,6 +445,22 @@ function Detail({ item, fields }: { item: Item; fields: FieldDef[] }) {
                 ) : null}
               </button>
             ))}
+            {canDelete ? (
+              <DeleteForGood
+                compact
+                title={t("support:delete.feedbackTitle", { name })}
+                description={t(
+                  item.status === "converted"
+                    ? "support:delete.feedbackConvertedHint"
+                    : "support:delete.feedbackHint",
+                )}
+                what={`${name} · ${item.form_label ?? item.form_key}`}
+                run={() => deleteFeedback(item)}
+                onDone={() => {
+                  void client.invalidateQueries({ queryKey: ["support"] });
+                }}
+              />
+            ) : null}
           </span>
         </div>
       )}
@@ -571,6 +590,10 @@ function excerptOf(item: Item): string | undefined {
   return Object.values(item.payload).find((v) => typeof v === "string") as string | undefined;
 }
 
+function deleteFeedback(item: Item) {
+  return api.DELETE("/api/v1/support/feedback/{feedback_id}", { params: { path: { feedback_id: item.id } } });
+}
+
 async function setFeedbackStatus(item: Item, action: "review" | "dismiss") {
   await api.POST("/api/v1/support/feedback/{feedback_id}/{action}", {
     params: { path: { feedback_id: item.id, action } },
@@ -609,6 +632,7 @@ function FeedbackTable({ items, fieldsOf }: { items: Item[]; fieldsOf: (key: str
   const format = useFormat();
   const client = useQueryClient();
   const selection = useSelection(items, itemKey);
+  const canDelete = useHasPermission("feedback.delete");
   const actions: BulkAction<Item>[] = [
     {
       key: "review",
@@ -632,6 +656,22 @@ function FeedbackTable({ items, fieldsOf }: { items: Item[]; fieldsOf: (key: str
       },
       done: (count) => t("support:review.bulk.done.dismiss", { count }),
     },
+    ...(canDelete
+      ? [
+          {
+            key: "delete",
+            icon: "trash",
+            label: t("support:delete.action"),
+            run: deleteFeedback,
+            confirm: {
+              title: (count: number) => t("support:delete.feedbackBulkTitle", { count }),
+              description: t("support:delete.feedbackBulkHint"),
+              action: t("support:delete.confirm"),
+            },
+            done: (count: number) => t("support:delete.feedbackDone", { count }),
+          },
+        ]
+      : []),
   ];
   return (
     <div className="admin-list">

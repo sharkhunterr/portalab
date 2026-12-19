@@ -1646,6 +1646,9 @@
 .feedback-chip[data-tone="reward"] {
   color: var(--rarity-legendary, var(--color-accent-alt));
 }
+.feedback-chip[data-tone="danger"] {
+  color: var(--state-error-fg);
+}
 .feedback-reply-field:focus-visible,
 .feedback-chip:focus-visible,
 .feedback-then label:focus-within {
