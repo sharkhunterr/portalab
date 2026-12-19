@@ -1201,3 +1201,13 @@
   gap: var(--space-1);
   margin: var(--space-2) 0 0;
 }
+/* issue 652: the « Serveur » view — each kind's share discovered, by whom */
+.insights-discovered {
+  display: grid;
+  gap: var(--space-4, 1rem);
+}
+.insights-discovered__kind {
+  margin: 0 0 var(--space-2, 0.5rem);
+  font-size: var(--font-size-sm, 0.9rem);
+  font-weight: 600;
+}

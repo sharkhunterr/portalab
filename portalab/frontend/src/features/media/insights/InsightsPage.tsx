@@ -34,6 +34,8 @@ import {
   useMeasures,
 } from "./api";
 import { CastingTab, PlaybackTab, ProductionTab, ProfileTab, RequestsTab } from "./DeepTabs";
+import { Bars, Trend } from "./InsightBars";
+import { LibraryInsights } from "./LibraryInsights";
 import { LockedStat } from "./LockedStat";
 import "../../admin/admin.css";
 import "./insights.css";
@@ -48,20 +50,6 @@ import { uiLocale } from "../../../i18n/format/uiLocale";
 const KIND_ORDER = ["movie", "episode", "live", "track", "book", "audiobook", "radio", "game", "other"];
 
 /** 027: the tabs of each category (after Telemetra): overview, casting, production, playback, profile. */
-
-function Trend({ now, before }: { now: number; before: number | undefined }) {
-  const t = useT();
-  const format = useFormat();
-  if (before === undefined || before === 0) return null;
-  const ratio = (now - before) / before;
-  const tone = ratio > 0.02 ? "up" : ratio < -0.02 ? "down" : "flat";
-  return (
-    <span className="insights-trend" data-trend={tone}>
-      <Icon name={tone === "up" ? "arrow-up" : tone === "down" ? "arrow-down" : "minus"} size={14} />
-      {t("media:insights.trend", { value: format.percent(Math.abs(ratio)) })}
-    </span>
-  );
-}
 
 function Timeline({ data }: { data: Insights }) {
   const t = useT();
@@ -254,46 +242,6 @@ function Heatmap({ data }: { data: Insights }) {
   );
 }
 
-function Bars({
-  rows,
-  value,
-}: {
-  rows: Array<{ key: string; label: string; amount: number; hint?: string; image?: string | null }>;
-  value: (n: number) => string;
-}) {
-  const max = Math.max(1, ...rows.map((r) => r.amount));
-  return (
-    <ol className="insights-bars">
-      {rows.map((row) => (
-        <li key={row.key} data-portrait={row.image !== undefined || undefined}>
-          {row.image !== undefined ? (
-            <span className="insights-bars__portrait" aria-hidden="true">
-              {row.image ? (
-                <img src={metadataImage(row.image, "w185") ?? ""} alt="" loading="lazy" />
-              ) : (
-                row.label
-                  .split(/\s+/)
-                  .map((w) => w[0])
-                  .join("")
-                  .slice(0, 2)
-                  .toUpperCase()
-              )}
-            </span>
-          ) : null}
-          <span className="insights-bars__label">
-            {row.label}
-            {row.hint ? <span className="admin-muted"> · {row.hint}</span> : null}
-          </span>
-          <span className="insights-bars__value">{value(row.amount)}</span>
-          <span className="insights-bars__track" aria-hidden="true">
-            <span className="insights-bars__fill" style={{ inlineSize: `${(row.amount / max) * 100}%` }} />
-          </span>
-        </li>
-      ))}
-    </ol>
-  );
-}
-
 function TopWorks({ data }: { data: Insights }) {
   const t = useT();
   const measures = useMeasures();
@@ -434,23 +382,29 @@ export default function InsightsPage() {
   const [params, setParams] = useSearchParams();
   const household = (useMe().data?.household_profiles ?? 0) > 0; // 032: the household's figures too
   const asked = params.get("scope");
+  const library = asked === "library"; // issue 652: the libraries themselves, « Serveur »
   const scope: Scope = asked === "all" ? "all" : asked === "household" && household ? "household" : "me";
   const requests = params.get("category") === "requests"; // 027: my requests, as a category of their own
   const category = (CATEGORIES as string[]).includes(params.get("category") ?? "")
     ? (params.get("category") as Category)
     : "all";
   const available = useInsightCategories().data; // issue 283: only the tabs a configured service feeds
-  const sections = INSIGHT_SECTIONS[category];
+  const sections = library ? ["overview"] : INSIGHT_SECTIONS[category];
   const section = sections.includes(params.get("tab") ?? "") ? (params.get("tab") as string) : "overview";
   const [period, setPeriod] = useState(params.get("period") ?? "30d");
   const shop = useLockedStatistics(); // 061: tabs, the long history and the server's view are sold
   const blocked =
-    scope === "all" && shop.server
+    !library && scope === "all" && shop.server
       ? "server"
       : !requests && section !== "overview" && shop.tab(section)
         ? `tab_${section}`
         : null;
-  const insights = useInsights(scope, category, period, !blocked && !requests && section === "overview");
+  const insights = useInsights(
+    scope,
+    category,
+    period,
+    !library && !blocked && !requests && section === "overview",
+  );
   const set = (key: string, value: string, fallback: string) => {
     const next = new URLSearchParams(params);
     if (value === fallback) next.delete(key);
@@ -465,21 +419,24 @@ export default function InsightsPage() {
       icon="chart"
       title={t("media:insights.title")}
       description={t(
-        scope === "me"
-          ? "media:insights.subtitleMe"
-          : scope === "household"
-            ? "media:insights.subtitleHousehold"
-            : "media:insights.subtitleAll",
+        library
+          ? "media:insights.library.subtitle"
+          : scope === "me"
+            ? "media:insights.subtitleMe"
+            : scope === "household"
+              ? "media:insights.subtitleHousehold"
+              : "media:insights.subtitleAll",
       )}
       tabs={
         <AdminTabs
           label={t("media:insights.title")}
-          current={scope}
+          current={library ? "library" : scope}
           onChange={(next) => set("scope", next, "me")}
           tabs={[
             { key: "me", label: t("media:insights.scope.me") },
             ...(household ? [{ key: "household", label: t("media:insights.scope.household") }] : []),
             { key: "all", label: t("media:insights.scope.all"), locked: shop.server },
+            { key: "library", label: t("media:insights.scope.library") },
           ]}
         />
       }
@@ -513,6 +470,8 @@ export default function InsightsPage() {
         }}
         tabs={[...CATEGORIES, "requests"]
           .filter((c) => !available || available.includes(c) || c === (requests ? "requests" : category))
+          // the libraries hold no live TV nor radio, and the requests are not theirs
+          .filter((c) => !library || !["live", "radio", "requests"].includes(c))
           .map((c) => ({
             key: c,
             label: t(`media:insights.categories.${c}`),
@@ -534,7 +493,9 @@ export default function InsightsPage() {
           />
         </div>
       ) : null}
-      {blocked ? null : (
+      {library ? (
+        <LibraryInsights category={category} period={period} />
+      ) : blocked ? null : (
         <>
           {!requests && section === "casting" ? (
             <CastingTab scope={scope} category={category} period={period} />
