@@ -15,7 +15,7 @@ vi.mock("../../../src/api/client", async (importOriginal) => {
   return importOriginal();
 });
 
-import { toFilters } from "../../../src/features/mediacenter/app/LibraryView";
+import { EMPTY, span, toFilters } from "../../../src/features/mediacenter/app/LibraryView";
 import { ReportSheet } from "../../../src/features/mediacenter/app/ReportSheet";
 import { json } from "../../support/fake-api";
 
@@ -79,9 +79,10 @@ describe("the app's report sheet", () => {
 });
 
 describe("the library's filters", () => {
-  const none = { genre: "", decade: "", seen: "" as const, availability: "" as const, mine: false };
-  it("turns a decade into a span of years and keeps the rest", () => {
-    expect(toFilters("movie", "year", { ...none, decade: "1990", genre: "Drame", mine: true })).toEqual({
+  it("turns a span of years into its ends, either one open, and keeps the rest", () => {
+    expect(
+      toFilters("movie", "year", { ...EMPTY, from: "1990", to: "1999", genre: "Drame", mine: true }),
+    ).toEqual({
       sort: "year",
       kind: "movie",
       genre: "Drame",
@@ -89,12 +90,30 @@ describe("the library's filters", () => {
       year_to: 1999,
       age: "mine",
     });
-  });
-  it("reads « older » as up to 1979 and leaves out what is not set", () => {
-    expect(toFilters("", "added", { ...none, decade: "older", seen: "unseen" })).toEqual({
+    expect(toFilters("", "added", { ...EMPTY, to: "1979", seen: "unseen" })).toEqual({
       sort: "added",
       year_to: 1979,
       seen: "unseen",
+    });
+    expect(toFilters("", "added", { ...EMPTY, from: "2015" })).toEqual({ sort: "added", year_from: 2015 });
+  });
+  it("puts the ends in order and reads the same year twice as that year", () => {
+    expect(span({ from: "2005", to: "1990" })).toEqual({ from: 1990, to: 2005 });
+    expect(toFilters("", "added", { ...EMPTY, from: "1994", to: "1994" })).toMatchObject({
+      year_from: 1994,
+      year_to: 1994,
+    });
+    expect(span({ from: "abc", to: "" })).toEqual({});
+  });
+  it("filters by platform for games only", () => {
+    expect(toFilters("game", "added", { ...EMPTY, platform: "Super Nintendo" })).toEqual({
+      sort: "added",
+      kind: "game",
+      platform: "Super Nintendo",
+    });
+    expect(toFilters("movie", "added", { ...EMPTY, platform: "Super Nintendo" })).toEqual({
+      sort: "added",
+      kind: "movie",
     });
   });
 });

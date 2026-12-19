@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router";
 import { Icon } from "../../../design-system/components/Icon";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
-import { type CatalogFilters, type MediaCard, useCatalogPage } from "../../media/api";
+import { type CatalogFilters, type MediaCard, useCatalogFacets, useCatalogPage } from "../../media/api";
 import { CardView, useCategories } from "../shared";
 import { GENRE_KINDS, useGenreLabel, useGenres } from "./genres";
 import { AppTop } from "./home";
@@ -12,30 +12,51 @@ import { BottomSheet, Chips, Sentinel, useApp } from "./ui";
 
 /**
  * The library in the phone app (issue 548): every title, a grid that goes on as one scrolls, its kind in chips,
- * its order, and a sheet of filters (genre, decade, seen or not, available, for me) that says how many
- * titles they leave before one applies them. The filters live in the address: back finds them again.
+ * its order, and a sheet of filters (genre, a games' platform, a span of years, seen or not, available, for
+ * me) that says how many titles they leave before one applies them. The filters live in the address: back
+ * finds them again.
  */
-const DECADES = ["2020", "2010", "2000", "1990", "1980", "older"] as const;
 type Seen = "" | "unseen" | "started" | "finished";
 type Sort = "added" | "title" | "year";
 
 export interface Draft {
   genre: string;
-  decade: string;
+  /** games only: the console or computer (the library's own word) */
+  platform: string;
+  /** a span of years, either end open; the same year twice is that year */
+  from: string;
+  to: string;
   seen: Seen;
   availability: "" | "available" | "unavailable";
   mine: boolean;
+}
+
+export const EMPTY: Draft = {
+  genre: "",
+  platform: "",
+  from: "",
+  to: "",
+  seen: "",
+  availability: "",
+  mine: false,
+};
+
+/** The span as the member set it, its ends put in order (« 2005 → 1990 » is 1990–2005). */
+export function span(d: Pick<Draft, "from" | "to">): { from?: number; to?: number } {
+  const ends = [d.from, d.to].map((v) => (/^\d{4}$/.test(v) ? Number(v) : undefined));
+  const [a, b] = ends;
+  if (a !== undefined && b !== undefined && a > b) return { from: b, to: a };
+  return { ...(a !== undefined ? { from: a } : {}), ...(b !== undefined ? { to: b } : {}) };
 }
 
 export function toFilters(kind: string, sort: Sort, d: Draft): CatalogFilters {
   const f: CatalogFilters = { sort };
   if (kind) f.kind = kind;
   if (d.genre) f.genre = d.genre;
-  if (d.decade === "older") f.year_to = 1979;
-  else if (d.decade) {
-    f.year_from = Number(d.decade);
-    f.year_to = Number(d.decade) + 9;
-  }
+  if (kind === "game" && d.platform) f.platform = d.platform;
+  const years = span(d);
+  if (years.from !== undefined) f.year_from = years.from;
+  if (years.to !== undefined) f.year_to = years.to;
   if (d.seen) f.seen = d.seen;
   if (d.availability) f.availability = d.availability;
   if (d.mine) f.age = "mine";
@@ -53,7 +74,9 @@ export function LibraryView({ scrolled }: { scrolled: boolean }) {
   const sort = (params.get("sort") as Sort | null) ?? "added";
   const applied: Draft = {
     genre: params.get("genre") ?? "",
-    decade: params.get("decade") ?? "",
+    platform: kind === "game" ? (params.get("platform") ?? "") : "",
+    from: params.get("from") ?? "",
+    to: params.get("to") ?? "",
     seen: (params.get("seen") as Seen | null) ?? "",
     availability: (params.get("availability") as Draft["availability"] | null) ?? "",
     mine: params.get("mine") === "1",
@@ -63,9 +86,25 @@ export function LibraryView({ scrolled }: { scrolled: boolean }) {
   const page = useCatalogPage(filters);
   const items = useMemo(() => (page.data?.pages.flatMap((p) => p.items) ?? []) as MediaCard[], [page.data]);
   const total = page.data?.pages[0]?.total;
-  const count = [applied.genre, applied.decade, applied.seen, applied.availability, applied.mine].filter(
-    Boolean,
-  ).length;
+  const years = span(applied);
+  const yearsLabel =
+    years.from !== undefined && years.to !== undefined
+      ? years.from === years.to
+        ? String(years.from)
+        : t("media:center.filters.years.range", { from: years.from, to: years.to })
+      : years.from !== undefined
+        ? t("media:center.filters.years.since", { from: years.from })
+        : years.to !== undefined
+          ? t("media:center.filters.years.until", { to: years.to })
+          : "";
+  const count = [
+    applied.genre,
+    applied.platform,
+    yearsLabel,
+    applied.seen,
+    applied.availability,
+    applied.mine,
+  ].filter(Boolean).length;
 
   const set = (changes: Record<string, string>) =>
     setParams(
@@ -88,7 +127,9 @@ export function LibraryView({ scrolled }: { scrolled: boolean }) {
           <Chips
             label={t("media:center.sections")}
             value={kind || "home"}
-            onChange={(value) => set({ kind: value === "home" ? "" : value })}
+            onChange={(value) =>
+              set({ kind: value === "home" ? "" : value, ...(value === "game" ? {} : { platform: "" }) })
+            }
             options={categories.map((c) => ({
               value: c.key,
               label: c.key === "home" ? t("media:center.chip.all") : t(`media:center.tab.${c.key}`),
@@ -128,11 +169,11 @@ export function LibraryView({ scrolled }: { scrolled: boolean }) {
             {applied.genre ? (
               <ActiveFilter label={genreLabel(applied.genre)} onClear={() => set({ genre: "" })} />
             ) : null}
-            {applied.decade ? (
-              <ActiveFilter
-                label={t(`media:center.filters.decade.${applied.decade}`)}
-                onClear={() => set({ decade: "" })}
-              />
+            {applied.platform ? (
+              <ActiveFilter label={applied.platform} onClear={() => set({ platform: "" })} />
+            ) : null}
+            {yearsLabel ? (
+              <ActiveFilter label={yearsLabel} onClear={() => set({ from: "", to: "" })} />
             ) : null}
             {applied.seen ? (
               <ActiveFilter
@@ -189,7 +230,9 @@ export function LibraryView({ scrolled }: { scrolled: boolean }) {
           onApply={(d) => {
             set({
               genre: d.genre,
-              decade: d.decade,
+              platform: d.platform,
+              from: d.from,
+              to: d.to,
               seen: d.seen,
               availability: d.availability,
               mine: d.mine ? "1" : "",
@@ -237,6 +280,14 @@ function FilterSheet({
   const [draft, setDraft] = useState<Draft>(applied);
   const genreLabel = useGenreLabel();
   const ranked = useGenres(GENRE_KINDS.includes(kind) ? kind : undefined).data ?? [];
+  // the years the library spans for this kind, and a game's platforms, the most common first
+  const facets = useCatalogFacets(kind || undefined).data;
+  const platforms = kind === "game" ? [...(facets?.platforms ?? [])] : [];
+  if (draft.platform && !platforms.includes(draft.platform)) platforms.unshift(draft.platform);
+  const now = new Date().getFullYear();
+  const high = Math.min(facets?.years?.max ?? now, now + 1);
+  const low = Math.max(Math.min(facets?.years?.min ?? 1950, high), 1870);
+  const years = Array.from({ length: high - low + 1 }, (_, i) => String(high - i));
   // how many titles these filters leave, before applying them
   const preview = useCatalogPage(toFilters(kind, sort, draft));
   const left = preview.data?.pages[0]?.total;
@@ -251,11 +302,7 @@ function FilterSheet({
       onClose={onClose}
       footer={
         <div className="mc-bsheet__buttons">
-          <button
-            type="button"
-            className="mc-button"
-            onClick={() => setDraft({ genre: "", decade: "", seen: "", availability: "", mine: false })}
-          >
+          <button type="button" className="mc-button" onClick={() => setDraft(EMPTY)}>
             {t("media:center.filters.reset")}
           </button>
           <button type="button" className="mc-button mc-button--primary" onClick={() => onApply(draft)}>
@@ -278,15 +325,37 @@ function FilterSheet({
           />
         </section>
       ) : null}
+      {platforms.length ? (
+        <section className="mc-filter">
+          <h3>{t("media:center.filters.platform")}</h3>
+          <Chips
+            wrap
+            label={t("media:center.filters.platform")}
+            value={draft.platform}
+            onChange={(platform) => patch({ platform: platform === draft.platform ? "" : platform })}
+            options={platforms.slice(0, 32).map((p) => ({ value: p, label: p }))}
+          />
+        </section>
+      ) : null}
       <section className="mc-filter">
-        <h3>{t("media:center.filters.decades")}</h3>
-        <Chips
-          wrap
-          label={t("media:center.filters.decades")}
-          value={draft.decade}
-          onChange={(decade) => patch({ decade: decade === draft.decade ? "" : decade })}
-          options={DECADES.map((d) => ({ value: d, label: t(`media:center.filters.decade.${d}`) }))}
-        />
+        <h3 id="mc-years-title">{t("media:center.filters.years.title")}</h3>
+        <div className="mc-years" role="group" aria-labelledby="mc-years-title">
+          {(["from", "to"] as const).map((end) => (
+            <label key={end} className="mc-years__end">
+              <span>{t(`media:center.filters.years.${end}`)}</span>
+              <select value={draft[end]} onChange={(event) => patch({ [end]: event.target.value })}>
+                <option value="">{t("media:center.filters.years.any")}</option>
+                {[...(draft[end] && !years.includes(draft[end]) ? [draft[end]] : []), ...years].map((y) => (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                ))}
+              </select>
+              <Icon name="chevron-down" size={16} />
+            </label>
+          ))}
+        </div>
+        <p className="mc-years__hint">{t("media:center.filters.years.hint")}</p>
       </section>
       <section className="mc-filter">
         <h3>{t("media:center.filters.seenTitle")}</h3>
