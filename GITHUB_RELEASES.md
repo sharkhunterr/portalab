@@ -64,7 +64,7 @@ Films now play smoothly away from home: the player's new « Auto » quality foll
 ![The web app's library filters: platforms and a span of years](https://raw.githubusercontent.com/sharkhunterr/portalab/v1.29.0/assets/screenshots/phone-library-filters.jpg)
 
 ### Highlights
-- **« Auto » quality, the new default** — the player starts from the connection (a converted quality on a phone's network, the file itself on a good one), lowers the quality when the picture keeps stopping and raises it again when the measured throughput allows; a short notice says so.
+- **« Auto » quality, the new default** — the player starts from the connection (a converted quality on a phone's network, the file itself on a good one), lowers the quality when the picture keeps stopping and raises it again when the measured throughput allows; a short notice says so. Administrators choose how it moves (Settings → Media): « Careful » (the default), « Quality » (raises sooner, keeps less margin), or their own margins, wait and start bitrate.
 - **Every conversion at hand** — the quality menu offers every conversion up to the file's own resolution (a 1080p HEVC file can be converted to 1080p H.264, as Plex's apps do); a quality picked by hand is always converted, and « Auto » leaves it alone.
 - **Library filters in the web app** — games by platform, and every kind by a span of years (« from » / « to », either end open) instead of fixed decades.
 - **Incidents and e-mail** — declaring an incident asks whether to e-mail it (off by default); ticked, the members who chose e-mail for incidents get it.
@@ -81,6 +81,12 @@ Films now play smoothly away from home: the player's new « Auto » quality foll
 #### New
 - `feat` Web app library: filter games by platform, and any title by a span of years
 - `feat` Incidents: choose whether a declared incident (and its updates) is told by e-mail
+- `feat` Player: administrators choose how « Auto » moves — careful (default), quality, or their own values
+
+### Upgrading
+- `docker compose pull && docker compose up -d` (two small migrations run before Portalab restarts: an incident's e-mail choice, a message's channels). « Auto » starts in the « Careful » profile; nothing else to do.
+
+---
 
 # v1.28.0
 
