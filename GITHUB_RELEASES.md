@@ -55,6 +55,37 @@
 
 ---
 
+# v1.28.0
+
+## Portalab v1.28.0 — « Guide me », and the libraries' own statistics
+
+« In the mood for… » gets a second tab for members who do not know what they want: a few quick questions, each one adapted to the answers before, then the titles. The statistics gain a « Server » view of the libraries themselves: what they hold, what came in, when it came out and how much of it has been discovered. The whole server's activity is now called « Community ».
+
+<img src="https://raw.githubusercontent.com/sharkhunterr/portalab/v1.28.0/assets/screenshots/phone-guide.jpg" alt="« Guide me » on the phone app's media page: the answers so far as chips, and the next question with its choices and how many titles each one leaves" width="300">
+<img src="https://raw.githubusercontent.com/sharkhunterr/portalab/v1.28.0/assets/screenshots/phone-library-stats.jpg" alt="The « Server » statistics in the phone app: the titles in the library, the additions against the previous period, the split by kind and the additions day by day" width="300">
+<img src="https://raw.githubusercontent.com/sharkhunterr/portalab/v1.28.0/assets/screenshots/library-stats.jpg" alt="The « Server » statistics on the portal's page: key figures, the additions chart by kind, the share discovered by you, your household and the community, genres, consoles and release years" width="560">
+
+### Highlights
+- **« Guide me » in « In the mood for… ».** First the kind (film, series, book, audiobook, game), then a few questions the assistant chooses and words: mood, genres, themes within them, console, length, era, reputation, who watches. Each choice says how many titles it leaves, the mood narrows the genres offered next, and every answer stays editable. « Propose now » gives the titles at any time; the assistant stops by itself when enough is known. Each step shows while it happens (loading the model, writing the question).
+- **« Retro » means the whole game library.** Asking for a retro game now looks through every game of the library, whatever its year.
+- **The libraries' own statistics.** A new « Server » tab on the statistics, in the phone app and on the portal: titles by kind, additions over the period against the period before, the biggest genres and consoles, the release years by decade, the share of each library watched, read, listened to or played by you, your household and the community, and the latest arrivals.
+- **« Community ».** The statistics of everyone's activity are now called « Community ».
+
+### Closed issues
+
+#### Fixed
+- `bug` On the pocket interface, the page label of the d-pad screen was hard to read. It now has enough contrast.
+- `bug` Some animated backgrounds were too slow on computers without a graphics card. They are smooth again.
+
+#### New
+- `feat` « In the mood for… » can ask a few questions, one after the other and adapted to the answers, for members who do not know what they want.
+- `feat` The statistics show the libraries themselves under « Server », and everyone's activity under « Community ».
+
+### Upgrading
+- `docker compose pull && docker compose up -d`. Nothing else to do.
+
+---
+
 # v1.27.0
 
 ## Portalab v1.27.0 — « In the mood for… »: say what you want, the assistant picks
