@@ -72,6 +72,9 @@ class CommunicationRequest:
     # 027: the e-mail itself when it is more than the rendered template (a newsletter): {"subject",
     # "text", "html"} — sent as is, never folded into a digest
     email_body: Mapping[str, str] | None = None
+    # the sender's limit: only these channels (an incident declared without e-mail) — each member's own
+    # choices still apply within it; ``None``: every channel the member's preferences allow
+    channels: tuple[str, ...] | None = None
 
 
 @dataclass(frozen=True, slots=True)

@@ -71,6 +71,7 @@ class IncidentView:
     updates: list[dict[str, Any]] = field(default_factory=list)
     evidence: list[str] = field(default_factory=list)
     banner: bool = False
+    email: bool = True
 
     @property
     def reference(self) -> str:
@@ -94,13 +95,14 @@ class Change:
     created_at: datetime | None = None
     resolved_at: datetime | None = None
     version: int = 0
+    email: bool = True  # off: the members are told in the portal only, whatever their e-mail choice
 
     @classmethod
     def of(cls, kind: str, view: "IncidentView", message: str = "") -> "Change":
         return cls(
             kind, view.id, view.number, view.title, view.severity, tuple(view.service_ids),
             summary=view.summary, state=view.state, message=message, created_at=view.created_at,
-            resolved_at=view.resolved_at, version=view.version,
+            resolved_at=view.resolved_at, version=view.version, email=view.email,
         )  # fmt: skip
 
 
@@ -157,6 +159,7 @@ class IncidentService:
             row.version,
             services,
             banner=row.banner,
+            email=row.email,
         )
         if timeline:
             updates = (
@@ -229,6 +232,7 @@ class IncidentService:
         evidence: Iterable[str] = (),
         message: str | None = None,
         banner: bool = False,
+        email: bool = True,
     ) -> tuple[IncidentView, bool]:
         """``(incident, created)`` — ``created`` is false when ``(source, dedup_key)`` already exists."""
         title = " ".join(title.split())[:200]
@@ -271,6 +275,7 @@ class IncidentService:
                 updated_at=now,
                 version=1,
                 banner=banner,
+                email=email,
             )
             session.add(row)
             await session.flush()
@@ -328,6 +333,7 @@ class IncidentService:
         title: str | None = None,
         summary: str | None = None,
         banner: bool | None = None,
+        email: bool | None = None,
         if_match: int | None = None,
     ) -> IncidentView:
         now = utc_now(self.clock)
@@ -352,6 +358,9 @@ class IncidentService:
             if banner is not None and banner != row.banner:
                 row.banner = banner
                 changed["banner"] = banner
+            if email is not None and email != row.email:
+                row.email = email
+                changed["email"] = email
             if service_ids is not None:
                 wanted = sorted({str(s)[:64] for s in service_ids if str(s).strip()})
                 await session.execute(

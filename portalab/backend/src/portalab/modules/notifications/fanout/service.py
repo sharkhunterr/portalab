@@ -14,6 +14,7 @@
 import hashlib
 from collections.abc import Callable, Mapping, Sequence
 from contextlib import suppress
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from uuid import UUID
@@ -220,6 +221,11 @@ class FanOut:
         channels = decide(
             category, preferences or {}, policy, kind=communication.kind, priority=communication.priority
         )
+        if communication.channels is not None:  # the sender kept some channels out (an incident not e-mailed)
+            channels = {
+                name: d if name in communication.channels else replace(d, enabled=False, reason="sender")
+                for name, d in channels.items()
+            }
         ctx = await self.locale(user)
         title, body = self.render(communication.template_key, communication.params, ctx)
         reached = 0

@@ -60,6 +60,8 @@ class Communication(NotifyBase):
     action_url: Mapped[str | None] = mapped_column(String(256))
     # 027: a newsletter's own e-mail ({subject, text, html}); dropped with the communication's retention
     email_body: Mapped[dict[str, Any] | None] = mapped_column(JSONB, info=not_personal("newsletter content"))
+    # the sender's limit on the channels (``None``: all the member's preferences allow)
+    channels: Mapped[list[str] | None] = mapped_column(JSONB, info=not_personal("delivery channels"))
     recipients: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     created_at: Mapped[datetime] = mapped_column(TZDateTime, nullable=False)
 

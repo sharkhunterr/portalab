@@ -30,6 +30,8 @@ function Declare() {
   const [summary, setSummary] = useState("");
   const [services, setServices] = useState<string[]>(preset ? [preset] : []);
   const [banner, setBanner] = useState(false);
+  // off unless ticked: the members who chose e-mail for incidents get it only when the administrator says so
+  const [email, setEmail] = useState(false);
   function submit(event: FormEvent) {
     event.preventDefault();
     staff.mutate(
@@ -40,6 +42,7 @@ function Declare() {
         summary,
         service_ids: services,
         banner,
+        email,
       },
       {
         onSuccess: () => {
@@ -47,6 +50,7 @@ function Declare() {
           setSummary("");
           setServices([]);
           setBanner(false);
+          setEmail(false);
         },
       },
     );
@@ -85,6 +89,12 @@ function Declare() {
           hint={t("support:console.bannerHint")}
           checked={banner}
           onChange={(e) => setBanner(e.target.checked)}
+        />
+        <CheckboxField
+          label={t("support:console.email")}
+          hint={t("support:console.emailHint")}
+          checked={email}
+          onChange={(e) => setEmail(e.target.checked)}
         />
         <Button type="submit" disabled={staff.isPending}>
           {t("support:console.declare")}
@@ -133,6 +143,13 @@ function Manage({ incident }: { incident: Incident }) {
         checked={incident.banner ?? false}
         disabled={staff.isPending}
         onChange={(e) => staff.mutate({ kind: "patch", ...base, banner: e.target.checked }, { onError })}
+      />
+      <CheckboxField
+        label={t("support:console.email")}
+        hint={t("support:console.emailFollowHint")}
+        checked={incident.email ?? true}
+        disabled={staff.isPending}
+        onChange={(e) => staff.mutate({ kind: "patch", ...base, email: e.target.checked }, { onError })}
       />
       <TextField
         label={t("support:console.message")}

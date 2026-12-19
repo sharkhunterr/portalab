@@ -110,4 +110,25 @@ describe("incidents", () => {
     fireEvent.click(screen.getByRole("button", { name: "Resolve" }));
     expect(await screen.findByText(/changed meanwhile/)).toBeTruthy();
   });
+
+  it("declares without e-mail unless ticked, and lets an open incident's e-mail be turned off", async () => {
+    const bodies: Array<{ method: string; body: Record<string, unknown> }> = [];
+    fake.handler = async (request) => {
+      if (request.method === "GET") return json(200, [{ ...INCIDENT, email: true }]);
+      bodies.push({ method: request.method, body: (await request.json()) as Record<string, unknown> });
+      return json(200, INCIDENT);
+    };
+    renderAt("/admin/incidents", [{ path: "/admin/incidents", element: <IncidentConsole /> }]);
+    await screen.findByRole("heading", { name: "<b>Media</b> down" });
+    const [declared, open] = screen.getAllByRole("checkbox", { name: /Also tell by e-mail/ });
+    expect(declared).not.toBeChecked();
+    expect(open).toBeChecked();
+    fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Playback stutters" } });
+    fireEvent.click(screen.getByRole("button", { name: "Declare an incident" }));
+    await waitFor(() => expect(bodies).toHaveLength(1));
+    expect(bodies[0]).toMatchObject({ method: "POST", body: { title: "Playback stutters", email: false } });
+    fireEvent.click(open as HTMLElement);
+    await waitFor(() => expect(bodies).toHaveLength(2));
+    expect(bodies[1]).toMatchObject({ method: "PATCH", body: { email: false } });
+  });
 });

@@ -19045,6 +19045,11 @@ export interface components {
              * @default false
              */
             banner: boolean;
+            /**
+             * Email
+             * @default false
+             */
+            email: boolean;
             /** Service Ids */
             service_ids?: string[];
             /**
@@ -19069,6 +19074,11 @@ export interface components {
             banner: boolean;
             /** Created At */
             created_at: string;
+            /**
+             * Email
+             * @default true
+             */
+            email: boolean;
             /** Evidence */
             evidence: string[];
             /**
@@ -19109,6 +19119,8 @@ export interface components {
         IncidentPatchIn: {
             /** Banner */
             banner?: boolean | null;
+            /** Email */
+            email?: boolean | null;
             /** Service Ids */
             service_ids?: string[] | null;
             /** Severity */

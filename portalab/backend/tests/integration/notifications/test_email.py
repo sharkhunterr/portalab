@@ -409,3 +409,33 @@ async def test_the_administrator_changes_a_members_communication(
         "notifications.member_preferences",
         "notifications.member_preferences_reset",
     ]
+
+
+async def test_the_sender_may_keep_a_communication_out_of_e_mail(app: FastAPI, notify: NotifyHarness) -> None:
+    """An incident declared without e-mail: the portal only, whatever the member's e-mail choice; declared
+    with it, the member's choice decides as before."""
+    declare_category(
+        "media.new",
+        "module:media",
+        "media:category",
+        default_channels=("portal", "email"),
+        registry=notify.categories,
+    )
+    notify.module.config = dataclasses.replace(notify.module.config, email_enabled=True)
+    alex = await create_user(module_of(app), "alex")
+    await with_email(notify, alex, "alex@example.test")
+    await notify.module.send(dataclasses.replace(request((alex,), "s1"), channels=("portal",)))
+    await notify.module.send(request((alex,), "s2"))
+    async with notify.database.session() as session:
+        rows = (
+            await session.execute(
+                text(
+                    "SELECT c.dedup_key, d.channel, d.status, d.suppress_reason FROM notify.deliveries d"
+                    " JOIN notify.communications c ON c.id = d.communication_id ORDER BY 1, 2"
+                )
+            )
+        ).all()
+    told = {(r[0], r[1]): (r[2], r[3]) for r in rows}
+    assert told[("s1", "email")] == ("suppressed", "sender")
+    assert told[("s1", "portal")][0] != "suppressed"
+    assert told[("s2", "email")][0] != "suppressed"

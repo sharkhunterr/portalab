@@ -60,6 +60,8 @@ class IncidentNotifier:
                     subject_ref=f"incident:{change.incident_id}",
                     required_permission=INCIDENTS_READ,
                     action_url=f"/incidents/{change.incident_id}",
+                    # declared without e-mail: the portal only, whatever the member's e-mail choice
+                    channels=None if change.email else ("portal",),
                 )
             )
         except Exception:

@@ -34,6 +34,7 @@ export type StaffAction =
       summary: string;
       service_ids: string[];
       banner: boolean;
+      email: boolean;
     }
   | {
       kind: "update";
@@ -49,6 +50,7 @@ export type StaffAction =
       severity?: Severity;
       service_ids?: string[];
       banner?: boolean;
+      email?: boolean;
     }
   | { kind: "resolve"; id: string; version: number; message: string };
 
@@ -66,6 +68,7 @@ export function useIncidentStaff() {
                 summary: action.summary,
                 service_ids: action.service_ids,
                 banner: action.banner,
+                email: action.email,
               },
             })
           ).data as Incident;
@@ -86,6 +89,7 @@ export function useIncidentStaff() {
                 severity: action.severity ?? null,
                 service_ids: action.service_ids ?? null,
                 banner: action.banner ?? null,
+                email: action.email ?? null,
               },
             })
           ).data as Incident;

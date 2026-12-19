@@ -188,6 +188,7 @@ class Producer:
                         valid_until=request.valid_until,
                         action_url=request.action_url,
                         email_body=dict(request.email_body) if request.email_body else None,
+                        channels=list(request.channels) if request.channels is not None else None,
                         recipients=0,
                         created_at=now,
                     )

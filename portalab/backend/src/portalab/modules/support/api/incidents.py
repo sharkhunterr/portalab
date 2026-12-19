@@ -82,6 +82,7 @@ class IncidentOut(BaseModel):
     updates: list[IncidentUpdateOut]
     evidence: list[str]
     banner: bool = False  # also a banner across the portal while it is open
+    email: bool = True  # told by e-mail too, to the members who chose e-mail for incidents
 
 
 class IncidentIn(BaseModel):
@@ -91,6 +92,8 @@ class IncidentIn(BaseModel):
     summary: str = Field(default="", max_length=4000)
     service_ids: list[str] = Field(default_factory=list, max_length=50)
     banner: bool = False
+    # off by default: an incident declared by hand reaches e-mail only when the administrator says so
+    email: bool = False
 
 
 class IncidentUpdateIn(BaseModel):
@@ -106,6 +109,7 @@ class IncidentPatchIn(BaseModel):
     title: str | None = Field(default=None, min_length=3, max_length=200)
     summary: str | None = Field(default=None, max_length=4000)
     banner: bool | None = None
+    email: bool | None = None
 
 
 class IncidentResolveIn(BaseModel):
@@ -141,6 +145,7 @@ async def _out(module: SupportModule, principal: Principal, view: IncidentView) 
         ],
         evidence=view.evidence if manager else [],
         banner=view.banner,
+        email=view.email,
     )
 
 
@@ -174,6 +179,7 @@ async def create_incident(principal: Manager, body: IncidentIn, module: Module) 
         summary=body.summary,
         service_ids=body.service_ids,
         banner=body.banner,
+        email=body.email,
     )
     return await _out(module, principal, view)
 
@@ -200,6 +206,7 @@ async def patch_incident(
         title=body.title,
         summary=body.summary,
         banner=body.banner,
+        email=body.email,
         if_match=version_of(if_match),
     )
     return await _out(module, principal, view)

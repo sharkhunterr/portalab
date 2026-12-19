@@ -11612,6 +11612,11 @@
             "title": "Banner",
             "type": "boolean"
           },
+          "email": {
+            "default": false,
+            "title": "Email",
+            "type": "boolean"
+          },
           "service_ids": {
             "items": {
               "type": "string"
@@ -11659,6 +11664,11 @@
           "created_at": {
             "title": "Created At",
             "type": "string"
+          },
+          "email": {
+            "default": true,
+            "title": "Email",
+            "type": "boolean"
           },
           "evidence": {
             "items": {
@@ -11773,6 +11783,17 @@
               }
             ],
             "title": "Banner"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
           },
           "service_ids": {
             "anyOf": [
