@@ -55,6 +55,33 @@
 
 ---
 
+# v1.29.0
+
+## Portalab v1.29.0 — Smooth playback on a phone's network, finer library filters
+
+Films now play smoothly away from home: the player's new « Auto » quality follows the connection, both ways. The web app's library filters games by platform and every title by a span of years, and administrators choose whether an incident goes out by e-mail.
+
+![The web app's library filters: platforms and a span of years](https://raw.githubusercontent.com/sharkhunterr/portalab/v1.29.0/assets/screenshots/phone-library-filters.jpg)
+
+### Highlights
+- **« Auto » quality, the new default** — the player starts from the connection (a converted quality on a phone's network, the file itself on a good one), lowers the quality when the picture keeps stopping and raises it again when the measured throughput allows; a short notice says so.
+- **Every conversion at hand** — the quality menu offers every conversion up to the file's own resolution (a 1080p HEVC file can be converted to 1080p H.264, as Plex's apps do); a quality picked by hand is always converted, and « Auto » leaves it alone.
+- **Library filters in the web app** — games by platform, and every kind by a span of years (« from » / « to », either end open) instead of fixed decades.
+- **Incidents and e-mail** — declaring an incident asks whether to e-mail it (off by default); ticked, the members who chose e-mail for incidents get it.
+
+### Closed issues
+
+#### Fixed
+- `bug` A film played in the portal stopped every few seconds on a phone's network: it was converted at its full ~20 Mb/s — the « Auto » quality now adapts to the connection
+- `bug` The communication policy listed service outages twice (portal and e-mail): one line now, as members see it
+- `bug` « Portal operations » (errors, jobs, worker) appeared among every member's notification settings: administrators only now
+- `bug` The assistant's button sat in the wrong place on a computer until first opened
+- `bug` A raw « Extensions » form (type and name typed by hand) lingered under the administration's configuration: removed, each kind is switched on its own page
+
+#### New
+- `feat` Web app library: filter games by platform, and any title by a span of years
+- `feat` Incidents: choose whether a declared incident (and its updates) is told by e-mail
+
 # v1.28.0
 
 ## Portalab v1.28.0 — « Guide me », and the libraries' own statistics
