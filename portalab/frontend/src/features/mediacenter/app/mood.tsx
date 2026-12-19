@@ -19,7 +19,7 @@ import { iconOf } from "../shared";
 import { useApp } from "./ui";
 
 const EXAMPLES = ["kids", "space", "listen", "retro"] as const;
-const KNOWN_ERRORS = new Set(["ai.rate_limited", "ai.budget_exceeded", "ai.forbidden"]);
+const KNOWN_ERRORS = new Set(["ai.rate_limited", "rate_limited", "ai.budget_exceeded", "ai.forbidden"]);
 
 /**
  * Issue 647: « Une envie ? » on the media tab — the member says in a sentence what they feel like, the

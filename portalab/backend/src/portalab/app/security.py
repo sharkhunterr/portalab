@@ -404,8 +404,27 @@ def _session_key(scope: Scope) -> str | None:
 
 
 async def _problem(
-    send: Send, status: int, code: str, title: str, extra_headers: list[tuple[bytes, bytes]]
+    send: Send,
+    status: int,
+    code: str,
+    title: str,
+    extra_headers: list[tuple[bytes, bytes]],
+    scope: Scope | None = None,
 ) -> None:
+    if scope is not None:
+        # an answer refused before the routes never reaches the request log: without this line a member's
+        # « it fails » leaves no trace at all (issue 650: a guide refused as « too many requests »)
+        log.warning(
+            "request refused",
+            extra={
+                "fields": {
+                    "method": scope.get("method"),
+                    "path": scope.get("path"),
+                    "status": status,
+                    "code": code,
+                }
+            },
+        )
     body = json.dumps(
         {"type": f"https://portalab.dev/problems/{code}", "title": title, "status": status, "code": code}
     )
@@ -480,6 +499,7 @@ class SecurityMiddleware:
                     "security.blocked",
                     "Blocked after suspicious requests",
                     [(b"retry-after", retry)],
+                    scope,
                 )
                 return
         if path in HEALTH_PATHS and not self._local(scope, self.health_networks):
@@ -489,7 +509,9 @@ class SecurityMiddleware:
             wait = self.images.hit(f"images:{_session_key(scope) or client[0]}")
             if wait is not None:
                 retry = str(max(1, int(wait + 0.999))).encode()
-                await _problem(send, 429, "rate_limited", "Too many requests", [(b"retry-after", retry)])
+                await _problem(
+                    send, 429, "rate_limited", "Too many requests", [(b"retry-after", retry)], scope
+                )
                 return
         elif path.startswith("/api/") and not exempt:
             wait = self.per_ip.hit(f"ip:{client[0]}")
@@ -500,7 +522,9 @@ class SecurityMiddleware:
                 wait = self.per_user.hit(f"session:{session}")
             if wait is not None:
                 retry = str(max(1, int(wait + 0.999))).encode()
-                await _problem(send, 429, "rate_limited", "Too many requests", [(b"retry-after", retry)])
+                await _problem(
+                    send, 429, "rate_limited", "Too many requests", [(b"retry-after", retry)], scope
+                )
                 return
         if self.anonymous_gate and not await self._may_pass(scope, path):
             await self._refuse_anonymous(scope, send, keys, path)
@@ -510,7 +534,7 @@ class SecurityMiddleware:
         )
         cap = LARGE_BODIES.get(path, self.max_body_bytes)
         if declared is not None and declared.isdigit() and int(declared) > cap:
-            await _problem(send, 413, "request.too_large", "Request body too large", [])
+            await _problem(send, 413, "request.too_large", "Request body too large", [], scope)
             return
 
         received = 0
@@ -556,7 +580,7 @@ class SecurityMiddleware:
 
         await self.app(scope, limited_receive, secured_send)
         if too_large and not started:
-            await _problem(send, 413, "request.too_large", "Request body too large", [])
+            await _problem(send, 413, "request.too_large", "Request body too large", [], scope)
         self._weigh(scope, keys, path, status)
 
     def _local(self, scope: Scope, networks: Iterable[ipaddress.IPv4Network | ipaddress.IPv6Network]) -> bool:
