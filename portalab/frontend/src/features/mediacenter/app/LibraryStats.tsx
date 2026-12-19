@@ -158,7 +158,7 @@ function Additions({ data }: { data: LibraryStats }) {
         {shown
           ? `${when(shown.date)} — ${count(shown.total)}${shown.parts.length > 1 ? ` (${told(shown)})` : ""}`
           : best.total
-            ? t("media:center.library.peak", { when: when(best.date), count: count(best.total) })
+            ? t("media:center.library.peak", { when: when(best.date), amount: count(best.total) })
             : t("media:center.library.none")}
       </p>
       <div className="mc-stats__columns" aria-hidden="true" onPointerLeave={() => setPicked(null)}>
@@ -298,7 +298,7 @@ function Years({ data }: { data: LibraryStats }) {
       <p className="mc-stats__caption">
         {t("media:center.library.busiestYear", {
           year: peak.year,
-          count: t("media:insights.titlesCount", { count: peak.titles }),
+          amount: t("media:insights.titlesCount", { count: peak.titles }),
         })}
       </p>
       <ol className="mc-ranked">

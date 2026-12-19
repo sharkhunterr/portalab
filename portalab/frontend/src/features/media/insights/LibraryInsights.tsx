@@ -142,7 +142,7 @@ export function LibraryInsights({ category, period }: { category: Category; peri
             title={t("media:insights.library.years")}
             description={t("media:insights.library.busiestYear", {
               year: busiest.year,
-              count: titlesOf(busiest.titles),
+              amount: titlesOf(busiest.titles),
             })}
             icon="calendar"
           >
