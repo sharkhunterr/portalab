@@ -30,6 +30,7 @@ import {
   autoLadder,
   autoStart,
   bitrateLabel,
+  CAREFUL,
   clock,
   connectionHint,
   initialAudio,
@@ -100,8 +101,12 @@ export function VideoPlayer({ objectId, info, fromStart = false, onExit, onEpiso
   // lowered when the picture keeps stopping
   const auto = prefs.quality === AUTO;
   const ladder = useMemo(() => autoLadder(qualities, version), [qualities, version]);
-  const [autoQuality, setAutoQuality] = useState<string>(() => autoStart(ladder, connectionHint()));
-  const autoKey = ladder.includes(autoQuality) ? autoQuality : autoStart(ladder, connectionHint());
+  const tuning = info.auto ?? CAREFUL; // the administrator's profile (issue 655): careful, quality or their own values
+  const startKbps = tuning.mobile_start_kbps;
+  const [autoQuality, setAutoQuality] = useState<string>(() =>
+    autoStart(ladder, connectionHint(), startKbps),
+  );
+  const autoKey = ladder.includes(autoQuality) ? autoQuality : autoStart(ladder, connectionHint(), startKbps);
   const quality = auto
     ? autoKey
     : qualities.includes(prefs.quality)
@@ -457,7 +462,13 @@ export function VideoPlayer({ objectId, info, fromStart = false, onExit, onEpiso
     const lower = () => {
       window.clearTimeout(timer);
       const from = qualityRef.current;
-      const next = stepDown(ladder, from, streamRef.current?.bitrate_kbps ?? null, estimate());
+      const next = stepDown(
+        ladder,
+        from,
+        streamRef.current?.bitrate_kbps ?? null,
+        estimate(),
+        tuning.lower_margin,
+      );
       if (!next || next === from) return;
       const switched = switchedRef.current;
       // reached by a raise not three minutes ago: that level is too much for this connection
@@ -470,7 +481,7 @@ export function VideoPlayer({ objectId, info, fromStart = false, onExit, onEpiso
       const now = Date.now();
       const switched = switchedRef.current;
       if (!played || video.paused || video.seeking) return;
-      if (now - Math.max(startedAt, switched.at) < 60_000) return; // a minute at least on each quality
+      if (now - Math.max(startedAt, switched.at) < tuning.hold_s * 1000) return; // a while on each quality
       if (stalls.some((at) => now - at < 60_000)) return;
       const ahead = video.buffered.length
         ? video.buffered.end(video.buffered.length - 1) - video.currentTime
@@ -482,6 +493,7 @@ export function VideoPlayer({ objectId, info, fromStart = false, onExit, onEpiso
         throughput(samplesRef.current),
         original,
         switched.ceiling,
+        tuning.raise_margin,
       );
       if (!next) return;
       switchedRef.current = { at: now, up: true, ceiling: switched.ceiling };
@@ -520,7 +532,7 @@ export function VideoPlayer({ objectId, info, fromStart = false, onExit, onEpiso
       video.removeEventListener("seeking", onSeeking);
       video.removeEventListener("waiting", onWaiting);
     };
-  }, [auto, casting, stream, ladder, original]);
+  }, [auto, casting, stream, ladder, original, tuning]);
   useEffect(() => {
     if (!notice) return;
     const timer = window.setTimeout(() => setNotice(null), 6_000);

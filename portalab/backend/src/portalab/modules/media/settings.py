@@ -39,6 +39,12 @@ class MediaConfig:
     player_owner_fallback: bool = False  # members with no linked account play through the service's own
     player_max_quality: str = "original"  # the best quality members may pick (a key of QUALITIES)
     player_cast_base_url: str = ""  # 027 (#11): the portal's address as Chromecasts/Apple TVs reach it
+    # issue 655: how the player's « Auto » quality behaves — careful (default), quality, or custom values
+    player_auto_profile: str = "careful"
+    player_auto_raise_margin: int = 60  # custom: % of the measured throughput a higher quality may use
+    player_auto_lower_margin: int = 70  # custom: % of it the quality falls to when the picture stops
+    player_auto_hold_seconds: int = 60  # custom: seconds on a quality before trying a higher one
+    player_auto_mobile_start_kbps: int = 4_000  # custom: the highest start on a phone's network
     # #20, #21: listening to audiobooks and reading books in the portal
     listening_enabled: bool = True
     reading_enabled: bool = True
@@ -73,6 +79,11 @@ SETTINGS: dict[str, str] = {
     "player_owner_fallback": "media.player.ownerFallback",
     "player_max_quality": "media.player.maxQuality",
     "player_cast_base_url": "media.player.castBaseUrl",
+    "player_auto_profile": "media.player.autoProfile",
+    "player_auto_raise_margin": "media.player.autoRaiseMargin",
+    "player_auto_lower_margin": "media.player.autoLowerMargin",
+    "player_auto_hold_seconds": "media.player.autoHoldSeconds",
+    "player_auto_mobile_start_kbps": "media.player.autoMobileStartKbps",
     "listening_enabled": "media.listening.enabled",
     "reading_enabled": "media.reading.enabled",
     "books_own_access_required": "media.books.ownAccessRequired",
@@ -85,6 +96,11 @@ SETTINGS: dict[str, str] = {
     "metadata_cache_keep_days": "media.metadataCache.keepDays",
 }
 _SCHEMAS: dict[str, Any] = {
+    "player_auto_profile": Literal["careful", "quality", "custom"],
+    "player_auto_raise_margin": Annotated[int, Field(ge=30, le=95)],
+    "player_auto_lower_margin": Annotated[int, Field(ge=30, le=95)],
+    "player_auto_hold_seconds": Annotated[int, Field(ge=15, le=600)],
+    "player_auto_mobile_start_kbps": Annotated[int, Field(ge=320, le=20_000)],
     "metadata_cache_mode": Literal["off", "short", "long", "complete"],
     "metadata_cache_refresh_hours": Annotated[int, Field(ge=0, le=720)],
     "metadata_cache_keep_days": Annotated[int, Field(ge=1, le=365)],
@@ -109,6 +125,18 @@ _DESCRIPTIONS = {
     "player_cast_base_url": "Address Chromecasts and Apple TVs fetch the stream from, when it differs "
     "from the portal's (empty: the portal's own). They refuse self-signed certificates: give an address "
     "with a valid certificate, or a plain http one on the local network.",
+    "player_auto_profile": "How the player's « Auto » quality behaves: careful (raises the quality with a "
+    "wide margin, once a minute at most, starts at 4 Mb/s on a phone's network), quality (closer to the "
+    "connection's limit, sooner, starts at 8 Mb/s on a phone's network: sharper, more risk of a pause) or "
+    "custom (the four values below).",
+    "player_auto_raise_margin": "Custom « Auto »: share of the measured throughput (%) a higher quality may "
+    "use before the player moves to it.",
+    "player_auto_lower_margin": "Custom « Auto »: share of the measured throughput (%) the quality falls to "
+    "when the picture keeps stopping.",
+    "player_auto_hold_seconds": "Custom « Auto »: seconds on a quality before trying a higher one (each "
+    "change restarts the stream where it was).",
+    "player_auto_mobile_start_kbps": "Custom « Auto »: the highest quality (kb/s) a film starts at on a "
+    "phone's network.",
     "listening_enabled": "Members may listen to audiobooks in the portal (relayed from the library, "
     "Grimmory), the player carrying on while they browse.",
     "reading_enabled": "Members may read books in the portal: EPUB, PDF and comic book archives (relayed "

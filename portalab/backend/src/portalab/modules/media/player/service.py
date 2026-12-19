@@ -99,6 +99,34 @@ class Continuing:
 
 
 @dataclass(frozen=True, slots=True)
+class AutoTuning:
+    """Issue 655: how the player's « Auto » quality moves — the administrator's profile, or their values."""
+
+    raise_margin: int  # % of the measured throughput a higher quality may use
+    lower_margin: int  # % of it the quality falls to after stalls
+    hold_s: int  # seconds on a quality before a higher one is tried
+    mobile_start_kbps: int  # the highest start on a phone's network
+
+
+AUTO_PROFILES = {
+    "careful": AutoTuning(raise_margin=60, lower_margin=70, hold_s=60, mobile_start_kbps=4_000),
+    "quality": AutoTuning(raise_margin=80, lower_margin=85, hold_s=25, mobile_start_kbps=8_000),
+}
+
+
+def auto_tuning(config: Any) -> AutoTuning:
+    profile = AUTO_PROFILES.get(config.player_auto_profile)
+    if profile is not None:
+        return profile
+    return AutoTuning(
+        raise_margin=config.player_auto_raise_margin,
+        lower_margin=config.player_auto_lower_margin,
+        hold_s=config.player_auto_hold_seconds,
+        mobile_start_kbps=config.player_auto_mobile_start_kbps,
+    )
+
+
+@dataclass(frozen=True, slots=True)
 class PlayerInfo:
     service_id: UUID
     service_name: str | None
@@ -106,6 +134,7 @@ class PlayerInfo:
     item: PlayableItem
     qualities: list[str]
     cast_base_url: str | None = None  # 027 (#11): where casting devices reach the portal, when not its own
+    auto: AutoTuning = AUTO_PROFILES["careful"]
 
 
 async def _call[T](operation: Any, limit: float = TIMEOUT_S) -> T:
@@ -312,6 +341,7 @@ class PlayerService:
             item=playable,
             qualities=self.qualities(),
             cast_base_url=self.config().player_cast_base_url.strip().rstrip("/") or None,
+            auto=auto_tuning(self.config()),
         )
 
     async def start(

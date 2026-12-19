@@ -91,6 +91,15 @@ class PlayableItemOut(BaseModel):
     next_label: str | None
 
 
+class AutoTuningOut(BaseModel):
+    """Issue 655: how « Auto » moves, as the administrator set it."""
+
+    raise_margin: int = 60
+    lower_margin: int = 70
+    hold_s: int = 60
+    mobile_start_kbps: int = 4_000
+
+
 class PlayerInfoOut(BaseModel):
     service_id: UUID
     service_name: str | None
@@ -98,6 +107,7 @@ class PlayerInfoOut(BaseModel):
     item: PlayableItemOut
     qualities: list[str]
     cast_base_url: str | None = None
+    auto: AutoTuningOut = Field(default_factory=AutoTuningOut)
 
 
 class StreamStartIn(BaseModel):
@@ -221,6 +231,12 @@ async def player_info(
         item=_playable(info.item),
         qualities=info.qualities,
         cast_base_url=info.cast_base_url,
+        auto=AutoTuningOut(
+            raise_margin=info.auto.raise_margin,
+            lower_margin=info.auto.lower_margin,
+            hold_s=info.auto.hold_s,
+            mobile_start_kbps=info.auto.mobile_start_kbps,
+        ),
     )
 
 

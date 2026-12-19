@@ -15987,6 +15987,32 @@ export interface components {
             /** Next Cursor */
             next_cursor: string | null;
         };
+        /**
+         * AutoTuningOut
+         * @description Issue 655: how « Auto » moves, as the administrator set it.
+         */
+        AutoTuningOut: {
+            /**
+             * Hold S
+             * @default 60
+             */
+            hold_s: number;
+            /**
+             * Lower Margin
+             * @default 70
+             */
+            lower_margin: number;
+            /**
+             * Mobile Start Kbps
+             * @default 4000
+             */
+            mobile_start_kbps: number;
+            /**
+             * Raise Margin
+             * @default 60
+             */
+            raise_margin: number;
+        };
         /** AutomationApprovalOut */
         AutomationApprovalOut: {
             /** Action */
@@ -22326,6 +22352,7 @@ export interface components {
         };
         /** PlayerInfoOut */
         PlayerInfoOut: {
+            auto?: components["schemas"]["AutoTuningOut"];
             /** Cast Base Url */
             cast_base_url?: string | null;
             item: components["schemas"]["PlayableItemOut"];

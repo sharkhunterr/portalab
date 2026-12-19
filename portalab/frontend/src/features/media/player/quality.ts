@@ -79,14 +79,31 @@ function within(qualities: string[], kbps: number): string | undefined {
   return capped.find((key) => (QUALITY_INFO[key]?.kbps ?? Infinity) <= kbps) ?? capped[capped.length - 1];
 }
 
+/** How « Auto » moves (the administrator's profile, issue 655): margins in %, the wait in seconds, the start in kb/s. */
+export interface AutoTuning {
+  raise_margin: number;
+  lower_margin: number;
+  hold_s: number;
+  mobile_start_kbps: number;
+}
+
+/** « Prudent », the default profile. */
+export const CAREFUL: AutoTuning = {
+  raise_margin: 60,
+  lower_margin: 70,
+  hold_s: 60,
+  mobile_start_kbps: 4_000,
+};
+
 /** Where « Auto » starts: the file as it is on a good connection, a converted quality on a phone's network. */
-export function autoStart(qualities: string[], hint: ConnectionHint): string {
+export function autoStart(qualities: string[], hint: ConnectionHint, mobileStartKbps = 4_000): string {
   const fallback = qualities[0] ?? "original";
   let budget: number | null = null; // kb/s
   if (hint.saveData) budget = 1_500;
   else if (hint.effectiveType === "slow-2g" || hint.effectiveType === "2g") budget = 320;
   else if (hint.effectiveType === "3g") budget = 1_500;
-  else if (hint.type === "cellular") budget = Math.min(hint.downlink ? hint.downlink * 600 : 4_000, 4_000);
+  else if (hint.type === "cellular")
+    budget = Math.min(hint.downlink ? hint.downlink * 600 : mobileStartKbps, mobileStartKbps);
   else if (hint.downlink && hint.downlink < 8) budget = hint.downlink * 600;
   if (budget === null) return fallback;
   return within(qualities, budget) ?? fallback;
@@ -101,17 +118,18 @@ export function stepDown(
   current: string,
   currentKbps: number | null,
   estimateBps: number | null,
+  margin = 70,
 ): string | null {
   const now = QUALITY_INFO[current]?.kbps ?? currentKbps ?? 20_000;
   const lower = qualities.filter((key) => (QUALITY_INFO[key]?.kbps ?? Infinity) < now);
   if (!lower.length) return null;
   const target =
-    estimateBps && estimateBps > 0 ? Math.min((estimateBps / 1000) * 0.7, now * 0.75) : now * 0.5;
+    estimateBps && estimateBps > 0 ? Math.min((estimateBps / 1000) * (margin / 100), now * 0.75) : now * 0.5;
   return within(lower, target) ?? null;
 }
 
 /**
- * The quality above ``current`` the measured throughput carries with a wide margin (60 % of it: a stream
+ * The quality above ``current`` the measured throughput carries with a wide margin (``margin`` %: a stream
  * restarted for nothing costs a few seconds), the best of them — under ``ceiling`` (kb/s), the level that
  * already failed in this session; ``null`` when none.
  */
@@ -121,11 +139,12 @@ export function stepUp(
   estimateBps: number | null,
   original: number,
   ceiling: number | null = null,
+  margin = 60,
 ): string | null {
   if (!estimateBps || estimateBps <= 0) return null;
   const kbps = (key: string) => QUALITY_INFO[key]?.kbps ?? original;
   const now = kbps(current);
-  const budget = (estimateBps / 1000) * 0.6;
+  const budget = (estimateBps / 1000) * (margin / 100);
   const fits = qualities
     .filter((key) => kbps(key) > now && kbps(key) <= budget && (ceiling === null || kbps(key) < ceiling))
     .sort((a, b) => kbps(b) - kbps(a));

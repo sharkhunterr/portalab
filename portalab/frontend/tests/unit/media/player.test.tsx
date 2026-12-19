@@ -50,6 +50,7 @@ import { loadPrefs } from "../../../src/features/media/player/prefs";
 import {
   autoLadder,
   autoStart,
+  CAREFUL,
   clock,
   originalKbps,
   qualitiesFor,
@@ -152,6 +153,20 @@ describe("player helpers", () => {
     expect(stepUp(ladder, "4m", 6_000_000, 20_000)).toBeNull(); // 3.6 Mb/s: nothing above 4 Mb/s
     expect(stepUp(ladder, "original", 90_000_000, 20_000)).toBeNull(); // already at the top
     expect(stepUp(ladder, "4m", null, 20_000)).toBeNull(); // nothing measured (Safari)
+  });
+
+  it("« Auto » follows the administrator's profile: margins and the start on a phone's network", () => {
+    const all = INFO.qualities;
+    const ladder = autoLadder(all, { ...VERSION, video_codec: "hevc" });
+    // « Qualité »: 80 % of the throughput to raise, 85 % to lower, 8 Mb/s to start on 4G
+    expect(stepUp(ladder, "4m", 15_000_000, 20_000, null, 80)).toBe("12m"); // 12 Mb/s of room
+    expect(stepUp(ladder, "4m", 15_000_000, 20_000)).toBe("8m"); // « Prudent »: 9 Mb/s of room
+    expect(stepDown(all, "original", 20_400, 6_000_000, 85)).toBe("4m"); // 5.1 Mb/s of room
+    expect(stepDown(all, "original", 20_400, 12_000_000, 85)).toBe("10m");
+    expect(stepDown(all, "original", 20_400, 12_000_000)).toBe("8m"); // « Prudent »: 8.4 Mb/s
+    expect(autoStart(all, { type: "cellular" }, 8_000)).toBe("8m");
+    expect(autoStart(all, { type: "cellular", downlink: 10 }, 8_000)).toBe("4m"); // what the phone reports wins
+    expect(autoStart(all, { type: "cellular" }, CAREFUL.mobile_start_kbps)).toBe("4m");
   });
 
   it("reads the throughput as the median of the last segments", () => {

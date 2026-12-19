@@ -907,6 +907,26 @@
     "advanced": true,
     "group": "media"
   },
+  "media.player.autoHoldSeconds": {
+    "advanced": true,
+    "group": "media"
+  },
+  "media.player.autoLowerMargin": {
+    "advanced": true,
+    "group": "media"
+  },
+  "media.player.autoMobileStartKbps": {
+    "advanced": true,
+    "group": "media"
+  },
+  "media.player.autoProfile": {
+    "advanced": false,
+    "group": "media"
+  },
+  "media.player.autoRaiseMargin": {
+    "advanced": true,
+    "group": "media"
+  },
   "media.player.castBaseUrl": {
     "advanced": true,
     "group": "media"

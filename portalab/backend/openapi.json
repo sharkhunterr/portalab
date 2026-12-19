@@ -3254,6 +3254,33 @@
         "title": "AuditPage",
         "type": "object"
       },
+      "AutoTuningOut": {
+        "description": "Issue 655: how \u00ab Auto \u00bb moves, as the administrator set it.",
+        "properties": {
+          "hold_s": {
+            "default": 60,
+            "title": "Hold S",
+            "type": "integer"
+          },
+          "lower_margin": {
+            "default": 70,
+            "title": "Lower Margin",
+            "type": "integer"
+          },
+          "mobile_start_kbps": {
+            "default": 4000,
+            "title": "Mobile Start Kbps",
+            "type": "integer"
+          },
+          "raise_margin": {
+            "default": 60,
+            "title": "Raise Margin",
+            "type": "integer"
+          }
+        },
+        "title": "AutoTuningOut",
+        "type": "object"
+      },
       "AutomationApprovalOut": {
         "properties": {
           "action": {
@@ -20620,6 +20647,9 @@
       },
       "PlayerInfoOut": {
         "properties": {
+          "auto": {
+            "$ref": "#/components/schemas/AutoTuningOut"
+          },
           "cast_base_url": {
             "anyOf": [
               {
