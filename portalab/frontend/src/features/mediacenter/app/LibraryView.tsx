@@ -339,7 +339,7 @@ function FilterSheet({
       ) : null}
       <section className="mc-filter">
         <h3 id="mc-years-title">{t("media:center.filters.years.title")}</h3>
-        <div className="mc-years" role="group" aria-labelledby="mc-years-title">
+        <fieldset className="mc-years" aria-labelledby="mc-years-title">
           {(["from", "to"] as const).map((end) => (
             <label key={end} className="mc-years__end">
               <span>{t(`media:center.filters.years.${end}`)}</span>
@@ -354,7 +354,7 @@ function FilterSheet({
               <Icon name="chevron-down" size={16} />
             </label>
           ))}
-        </div>
+        </fieldset>
         <p className="mc-years__hint">{t("media:center.filters.years.hint")}</p>
       </section>
       <section className="mc-filter">

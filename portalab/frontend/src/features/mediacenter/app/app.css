@@ -405,6 +405,10 @@
 }
 /* the span of years: two pickers side by side (the phone's own wheel), either end open */
 .mc-years {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.6rem;
