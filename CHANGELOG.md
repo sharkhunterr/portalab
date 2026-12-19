@@ -3,6 +3,29 @@
 All notable changes to Portalab. The release pages (GitLab, GitHub) show the curated notes of
 [GITHUB_RELEASES.md](GITHUB_RELEASES.md); this file is generated from the commits by `npm run release`.
 
+## [1.28.0](https://github.com/sharkhunterr/portalab/compare/v1.27.0...v1.28.0) (2026-12-19)
+
+
+### Features
+
+* **media:** « Me guider » follows the mood, asks for themes and tells its steps ([2ff5846](https://github.com/sharkhunterr/portalab/commit/2ff584690a437473eb1abb8663a96c2bdafbb388))
+* **media:** « Serveur » statistics of the libraries in the app; « Tout le serveur » becomes « Communauté » ([5a80e14](https://github.com/sharkhunterr/portalab/commit/5a80e1464ce1f2c4d0398418624ecaf050e80ac3))
+* **media:** « Serveur » statistics of the libraries on the portal's page too; « Communauté » ([8ed4089](https://github.com/sharkhunterr/portalab/commit/8ed408908e2cb6ebf4cdc28e12e56b02ba63f1af))
+* **media:** « Une envie ? » as questions, for a member who does not know what to look for ([da9acfa](https://github.com/sharkhunterr/portalab/commit/da9acfad30bcac3cc4d90674c9d2ba686dc17c18))
+
+
+### Bug Fixes
+
+* **a11y:** pocket interface d-pad page label readable on its lit screen ([fe8cf9a](https://github.com/sharkhunterr/portalab/commit/fe8cf9a95a032485fa8c161bf2cb2081deb03815))
+* **media:** « rétro » on « Une envie ? » is every game of the library, never a year ([2299f7d](https://github.com/sharkhunterr/portalab/commit/2299f7df69d5e7945e43ee84e87bdaba3ee96d19))
+* **media:** library statistics' sentences take a counted phrase, not a count ([83537cf](https://github.com/sharkhunterr/portalab/commit/83537cfa025ba87357f12f53423622369d4e5820))
+* **security:** log the requests refused before the routes; « too many requests » told as such on « Une envie ? » ([9e2874e](https://github.com/sharkhunterr/portalab/commit/9e2874e8fe3b4f86a054916daaea3e16e28f288c))
+
+
+### Performance Improvements
+
+* **ambient:** silk waves and cinema glow without a per-frame blur ([2ba20a8](https://github.com/sharkhunterr/portalab/commit/2ba20a82ae8e967d19e1e708c46daae21397ba89))
+
 ## [1.27.0](https://github.com/sharkhunterr/portalab/compare/v1.26.1...v1.27.0) (2026-12-18)
 
 
