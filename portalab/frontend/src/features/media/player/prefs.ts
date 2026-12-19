@@ -13,11 +13,13 @@ export interface PlayerPrefs {
   rate: number;
   autoplayNext: boolean;
   subtitleLanguage: string | null; // the last language chosen, picked again on the next title
+  /** 2: « Auto » became the default quality — an « original » stored before was the old default */
+  v?: number;
 }
 
 const KEY = "portalab.player";
 export const DEFAULT_PREFS: PlayerPrefs = {
-  quality: "original",
+  quality: "auto",
   subtitleSize: 100,
   burn: false,
   boost: 100,
@@ -26,6 +28,7 @@ export const DEFAULT_PREFS: PlayerPrefs = {
   rate: 1,
   autoplayNext: true,
   subtitleLanguage: null,
+  v: 2,
 };
 
 export function loadPrefs(): PlayerPrefs {
@@ -33,7 +36,9 @@ export function loadPrefs(): PlayerPrefs {
     const raw = globalThis.localStorage?.getItem(KEY);
     if (!raw) return { ...DEFAULT_PREFS };
     const stored = JSON.parse(raw) as Partial<PlayerPrefs>;
-    return { ...DEFAULT_PREFS, ...stored };
+    // before « Auto », every saved setting carried the default « original »: it becomes « auto » once
+    if ((stored.v ?? 1) < 2 && stored.quality === "original") stored.quality = "auto";
+    return { ...DEFAULT_PREFS, ...stored, v: 2 };
   } catch {
     return { ...DEFAULT_PREFS };
   }

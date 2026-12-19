@@ -3,7 +3,7 @@ import { Icon } from "../../../design-system/components/Icon";
 import { useT } from "../../../i18n/hooks/useT";
 import { type PlayerInfo, type PlayerTrack, playerImage, type StreamStarted } from "./api";
 import type { PlayerPrefs } from "./prefs";
-import { bitrateLabel, clock, QUALITY_INFO, trackById } from "./quality";
+import { AUTO, bitrateLabel, clock, QUALITY_INFO, trackById } from "./quality";
 
 /**
  * The player's settings (027, #2), as Plex's player offers them: quality, version, audio track, subtitles
@@ -32,6 +32,8 @@ export interface SettingsMenuProps {
   versionIndex: number;
   quality: string;
   qualities: string[];
+  /** what « Auto » plays now */
+  autoQuality?: string | undefined;
   audio: string | null;
   subtitle: string | null;
   prefs: PlayerPrefs;
@@ -93,7 +95,11 @@ export function SettingsMenu(props: SettingsMenuProps) {
     (current ?? box.current?.querySelector<HTMLButtonElement>("button"))?.focus();
   }, [panel]);
 
-  const qualityLabel = (key: string) => {
+  const qualityLabel = (key: string): string => {
+    if (key === AUTO) {
+      const now = props.autoQuality ? qualityLabel(props.autoQuality) : null;
+      return now ? `${t("media:player.quality.auto")} · ${now}` : t("media:player.quality.auto");
+    }
     const cap = QUALITY_INFO[key];
     if (!cap) {
       const source = version?.bitrate_kbps ? ` · ${bitrateLabel(version.bitrate_kbps)}` : "";

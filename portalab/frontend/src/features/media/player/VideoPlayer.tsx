@@ -25,7 +25,19 @@ import {
 } from "./api";
 import { airPlayCapable, useAirPlay, useCast } from "./cast";
 import { loadPrefs, type PlayerPrefs, savePrefs } from "./prefs";
-import { clock, initialAudio, initialSubtitle, qualitiesFor, trackById } from "./quality";
+import {
+  AUTO,
+  autoStart,
+  bitrateLabel,
+  clock,
+  connectionHint,
+  initialAudio,
+  initialSubtitle,
+  QUALITY_INFO,
+  qualitiesFor,
+  stepDown,
+  trackById,
+} from "./quality";
 import { chapterAt, SettingsMenu } from "./SettingsMenu";
 import "./player.css";
 
@@ -80,13 +92,23 @@ export function VideoPlayer({ objectId, info, fromStart = false, onExit, onEpiso
     initialSubtitle(item.versions[0], prefs.subtitleLanguage),
   );
   const qualities = useMemo(() => qualitiesFor(info.qualities, version), [info.qualities, version]);
-  const quality = qualities.includes(prefs.quality) ? prefs.quality : (qualities[0] ?? "original");
+  // « Auto »: chosen once from the connection (not at each of its estimates: the stream would restart),
+  // lowered when the picture keeps stopping
+  const auto = prefs.quality === AUTO;
+  const [autoQuality, setAutoQuality] = useState<string>(() => autoStart(qualities, connectionHint()));
+  const autoKey = qualities.includes(autoQuality) ? autoQuality : autoStart(qualities, connectionHint());
+  const quality = auto
+    ? autoKey
+    : qualities.includes(prefs.quality)
+      ? prefs.quality
+      : (qualities[0] ?? "original");
   const resumable = item.resume_s > 30 && (!duration || item.resume_s < duration * 0.95);
   const [startAt, setStartAt] = useState<number | null>(resumable && !fromStart ? null : 0); // null: asking
 
   // --- the stream ---------------------------------------------------------------------------------------
   const frameRef = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const hlsRef = useRef<Hls | null>(null);
   const positionRef = useRef(0);
   const firstRef = useRef(true);
   const streamRef = useRef<StreamStarted | null>(null);
@@ -171,6 +193,7 @@ export function VideoPlayer({ objectId, info, fromStart = false, onExit, onEpiso
           });
           hls.loadSource(url);
           hls.attachMedia(video);
+          hlsRef.current = hls;
         } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
           video.src = url; // Safari plays HLS itself
           video.addEventListener(
@@ -200,6 +223,7 @@ export function VideoPlayer({ objectId, info, fromStart = false, onExit, onEpiso
       });
     return () => {
       cancelled = true;
+      hlsRef.current = null;
       hls?.destroy();
       video.removeAttribute("src");
       video.load();
@@ -392,6 +416,68 @@ export function VideoPlayer({ objectId, info, fromStart = false, onExit, onEpiso
       video.removeEventListener("loadedmetadata", onRate);
     };
   }, [report, prefs.rate]);
+
+  // « Auto »: the picture stopping twice within a minute, or for more than a few seconds, lowers the quality
+  // to what the measured throughput carries — the stream picks up where it was
+  const [notice, setNotice] = useState<string | null>(null);
+  const qualityRef = useRef(quality);
+  qualityRef.current = quality;
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!auto || !video || casting || !stream) return;
+    let played = false;
+    let seekedAt = 0;
+    let timer = 0;
+    const stalls: number[] = [];
+    const lower = () => {
+      window.clearTimeout(timer);
+      const next = stepDown(
+        qualities,
+        qualityRef.current,
+        streamRef.current?.bitrate_kbps ?? null,
+        hlsRef.current?.bandwidthEstimate ?? null,
+      );
+      if (!next || next === qualityRef.current) return;
+      const cap = QUALITY_INFO[next];
+      setAutoQuality(next);
+      if (cap) setNotice(tRef.current("media:player.quality.lowered", { quality: bitrateLabel(cap.kbps) }));
+    };
+    const onPlaying = () => {
+      played = true;
+      window.clearTimeout(timer);
+    };
+    const onSeeking = () => {
+      seekedAt = Date.now();
+    };
+    const onWaiting = () => {
+      const now = Date.now();
+      if (!played || video.seeking || now - seekedAt < 3_000) return; // a seek's wait is not a stall
+      stalls.push(now);
+      while (stalls.length && now - (stalls[0] ?? now) > 60_000) stalls.shift();
+      if (stalls.length >= 2) {
+        lower();
+        return;
+      }
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        if (!video.paused && video.readyState < 3) lower();
+      }, 6_000);
+    };
+    video.addEventListener("playing", onPlaying);
+    video.addEventListener("seeking", onSeeking);
+    video.addEventListener("waiting", onWaiting);
+    return () => {
+      window.clearTimeout(timer);
+      video.removeEventListener("playing", onPlaying);
+      video.removeEventListener("seeking", onSeeking);
+      video.removeEventListener("waiting", onWaiting);
+    };
+  }, [auto, casting, stream, qualities]);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(null), 6_000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
 
   // where the member is, every few seconds and when the page goes away (resume point, activity)
   useEffect(() => {
@@ -654,6 +740,11 @@ export function VideoPlayer({ objectId, info, fromStart = false, onExit, onEpiso
 
       {waiting && !paused && !casting ? (
         <div className="player-spinner" role="status" aria-label={t("media:player.loading")} />
+      ) : null}
+      {notice ? (
+        <div className="player-notice" role="status">
+          {notice}
+        </div>
       ) : null}
 
       {startAt === null ? (
@@ -974,8 +1065,9 @@ export function VideoPlayer({ objectId, info, fromStart = false, onExit, onEpiso
                 info={info}
                 stream={stream}
                 versionIndex={versionIndex}
-                quality={quality}
-                qualities={qualities}
+                quality={auto ? AUTO : quality}
+                qualities={[AUTO, ...qualities]}
+                autoQuality={quality}
                 audio={audio}
                 subtitle={subtitle}
                 prefs={prefs}

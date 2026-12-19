@@ -558,6 +558,41 @@ html[data-playing="true"] body {
   z-index: 2;
 }
 
+/* « Auto » lowered the quality: said once, near the top, then gone */
+.player-notice {
+  position: absolute;
+  inset-block-start: 4.5rem;
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  z-index: 3;
+  max-inline-size: calc(100% - 2rem);
+  padding: 0.5rem 0.9rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--player-stage) 78%, transparent);
+  color: var(--player-ink);
+  font-size: 0.85rem;
+  text-align: center;
+  pointer-events: none;
+  animation: player-notice 6s ease both;
+}
+@keyframes player-notice {
+  0% {
+    opacity: 0;
+  }
+  6%,
+  88% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .player-notice {
+    animation: none;
+  }
+}
+
 .player-page > .player-spinner {
   position: static;
   margin: 0;

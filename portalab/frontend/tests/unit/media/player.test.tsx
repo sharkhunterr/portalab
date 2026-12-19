@@ -46,7 +46,8 @@ vi.mock("hls.js", () => {
 });
 
 import { PlayerPage } from "../../../src/features/media/player/PlayerPage";
-import { clock, qualitiesFor } from "../../../src/features/media/player/quality";
+import { loadPrefs } from "../../../src/features/media/player/prefs";
+import { autoStart, clock, qualitiesFor, stepDown } from "../../../src/features/media/player/quality";
 import { json } from "../../support/fake-api";
 import { INFO, VERSION } from "./player-fixtures";
 
@@ -96,6 +97,36 @@ describe("player helpers", () => {
     ]);
     expect(clock(3723)).toBe("1:02:03");
     expect(clock(65)).toBe("1:05");
+  });
+
+  it("« Auto » starts with the file on a good connection, converted on a phone's network", () => {
+    const all = INFO.qualities;
+    expect(autoStart(all, {})).toBe("original"); // nothing known (Safari, Firefox): the file as it is
+    expect(autoStart(all, { type: "wifi", downlink: 10 })).toBe("original");
+    expect(autoStart(all, { type: "cellular", downlink: 10 })).toBe("4m"); // 4G: a home's upload is the limit
+    expect(autoStart(all, { type: "cellular", downlink: 2.5 })).toBe("1500k");
+    expect(autoStart(all, { effectiveType: "3g" })).toBe("1500k");
+    expect(autoStart(all, { saveData: true })).toBe("1500k");
+    expect(autoStart(all, { downlink: 5 })).toBe("3m"); // a slow Wi-Fi: 60 % of it
+    expect(autoStart(["original"], { type: "cellular" })).toBe("original"); // nothing lower offered
+  });
+
+  it("« Auto » steps down to what the throughput carries, else to half the bitrate", () => {
+    const all = INFO.qualities;
+    expect(stepDown(all, "original", 20_400, 6_000_000)).toBe("4m"); // 6 Mb/s measured: 4.2 Mb/s of room
+    expect(stepDown(all, "original", 20_400, null)).toBe("10m"); // nothing measured: half
+    expect(stepDown(all, "4m", null, 1_000_000)).toBe("320k");
+    expect(stepDown(all, "4m", null, null)).toBe("2m");
+    expect(stepDown(all, "320k", null, null)).toBeNull(); // already the lowest
+  });
+
+  it("turns the old default « original » into « auto » once, and keeps a quality chosen since", () => {
+    localStorage.setItem("portalab.player", JSON.stringify({ quality: "original", volume: 0.5 }));
+    expect(loadPrefs()).toMatchObject({ quality: "auto", volume: 0.5, v: 2 });
+    localStorage.setItem("portalab.player", JSON.stringify({ quality: "original", v: 2 }));
+    expect(loadPrefs().quality).toBe("original");
+    localStorage.setItem("portalab.player", JSON.stringify({ quality: "8m" }));
+    expect(loadPrefs().quality).toBe("8m");
   });
 });
 
@@ -198,6 +229,46 @@ describe("player", () => {
     await waitFor(() => expect(starts).toHaveLength(1));
     await waitFor(() => expect(hls.instances[0]?.config.startPosition).toBe(0));
     expect(screen.queryByRole("button", { name: /20:34/ })).toBeNull();
+  });
+
+  it("« Auto » lowers the quality when the picture keeps stopping, and says so", async () => {
+    const starts: Array<Record<string, unknown>> = [];
+    fake.handler = async (request) => {
+      const path = new URL(request.url).pathname;
+      if (path.endsWith("/player")) return json(200, INFO);
+      if (path.endsWith("/player/start")) {
+        starts.push((await request.json()) as Record<string, unknown>);
+        return json(200, {
+          ticket: TICKET,
+          playlist: `session/s${starts.length}/base/index.m3u8`,
+          video: "transcode",
+          audio: "transcode",
+          subtitles: "none",
+          width: 1920,
+          height: 1040,
+          bitrate_kbps: 20_400,
+          video_codec: "h264",
+          audio_codec: "aac",
+        });
+      }
+      return new Response(null, { status: 204 });
+    };
+    show("?start=0");
+    await waitFor(() => expect(starts).toHaveLength(1));
+    expect(starts[0]).toMatchObject({ quality: "original" }); // jsdom knows nothing of the connection
+    await waitFor(() => expect(hls.instances).toHaveLength(1));
+    const video = document.querySelector("video") as HTMLVideoElement;
+    await act(async () => {
+      video.dispatchEvent(new Event("playing"));
+      video.dispatchEvent(new Event("waiting")); // a stall…
+      video.dispatchEvent(new Event("playing"));
+      video.dispatchEvent(new Event("waiting")); // …and another within the minute
+    });
+    await waitFor(() => expect(starts).toHaveLength(2));
+    expect(starts[1]).toMatchObject({ quality: "4m" }); // half of 20 Mb/s, within what this file offers
+    expect(await screen.findByText("Slow connection: quality lowered to 4 Mb/s")).toBeInTheDocument();
+    // the choice stays « Auto »: the next film starts from the connection again
+    expect(JSON.parse(localStorage.getItem("portalab.player") ?? "{}").quality).toBeUndefined();
   });
 
   // the chapters at hand: the previous and next one, their list opened straight from the controls (the one
