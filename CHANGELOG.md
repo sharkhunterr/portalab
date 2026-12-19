@@ -3,6 +3,23 @@
 All notable changes to Portalab. The release pages (GitLab, GitHub) show the curated notes of
 [GITHUB_RELEASES.md](GITHUB_RELEASES.md); this file is generated from the commits by `npm run release`.
 
+## [1.29.0](https://github.com/sharkhunterr/portalab/compare/v1.28.0...v1.29.0) (2026-12-19)
+
+
+### Features
+
+* **app:** library filters by a game's platform and by a span of years ([44bc8c2](https://github.com/sharkhunterr/portalab/commit/44bc8c2ac9042795dc711485645d3371b260c22a))
+* **incidents:** an incident is e-mailed only when the administrator ticks it ([f1b39e7](https://github.com/sharkhunterr/portalab/commit/f1b39e7799d9f852d338c592135d513ca8cdf601))
+* **media:** admin chooses how Auto moves — careful (default), quality or custom values ([507b8c1](https://github.com/sharkhunterr/portalab/commit/507b8c1174c455cd0ac1aed5c44dd97b717f0573))
+* **player:** « Auto » raises the quality again when the throughput allows; every conversion up to the file's size, forced when picked ([e24d70f](https://github.com/sharkhunterr/portalab/commit/e24d70f885c9d1d317ed8c12ac47ae30ce90c163))
+
+
+### Bug Fixes
+
+* **admin:** one line per outage in the notification policy, portal operations for administrators only, raw extensions form removed, assistant button styled before its window loads ([a5f9617](https://github.com/sharkhunterr/portalab/commit/a5f9617e2ac02de6266453f5329d315b1e255164))
+* **app:** the span of years is a fieldset ([b6b801e](https://github.com/sharkhunterr/portalab/commit/b6b801efcf43e05310f93396eb521eae53b21456))
+* **player:** « Auto » quality by default — from the connection, lowered when the picture keeps stopping ([23a2086](https://github.com/sharkhunterr/portalab/commit/23a2086daf0a49495355dac23d1ecaebc9755130))
+
 ## [1.28.0](https://github.com/sharkhunterr/portalab/compare/v1.27.0...v1.28.0) (2026-12-19)
 
 
