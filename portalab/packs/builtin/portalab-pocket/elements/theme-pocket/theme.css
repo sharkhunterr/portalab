@@ -25,7 +25,9 @@
 }
 
 :root[data-theme="pocket"] .shell-dpad__screen small {
-  color: #306230;
+  /* issue 651: the screen's mid green (#306230) read 3.3:1 on its lit green — a darker one, 5:1, still quieter
+     than the title */
+  color: #1a461a;
 }
 
 :root[data-theme="pocket"] .shell-dpad__buttons button {
