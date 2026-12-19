@@ -489,8 +489,12 @@ class PlexChannel:
         if cap is None:
             params.update(videoQuality=100, maxVideoBitrate=200_000, videoResolution="3840x2160")
         else:
+            # a quality picked below « original » is a conversion, even when the file would fit in it (the
+            # member forces it: a picture their browser plays, at the bitrate they chose)
             kbps, width, height = cap
-            params.update(videoQuality=100, maxVideoBitrate=kbps, videoResolution=f"{width}x{height}")
+            params.update(
+                videoQuality=100, maxVideoBitrate=kbps, videoResolution=f"{width}x{height}", directStream=0
+            )
         return params
 
     async def _select(self, item: Mapping[str, Any], options: StreamOptions) -> StreamTrack | None:

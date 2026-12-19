@@ -186,6 +186,7 @@ async def test_a_shared_member_plays_as_themself(server: _Server) -> None:
     assert selection.method == "PUT" and selection.url.params["subtitleStreamID"] == "3"
     decision = next(r for r in server.requests if r.url.path.endswith("/decision"))
     assert decision.url.params["maxVideoBitrate"] == "4000" and decision.url.params["subtitles"] == "auto"
+    assert decision.url.params["directStream"] == "0"  # a quality picked by hand is a conversion
 
     async with channel.open("sess1", "session/sess1/base/index.m3u8") as body:
         assert body.content_type == "application/vnd.apple.mpegurl"
@@ -214,6 +215,7 @@ async def test_an_image_subtitle_is_burnt_and_unknown_accounts_refused(server: _
     assert started.subtitles == "burn"
     decision = [r for r in server.requests if r.url.path.endswith("/decision")][-1]
     assert decision.url.params["subtitles"] == "burn" and decision.url.params["maxVideoBitrate"] == "200000"
+    assert decision.url.params["directStream"] == "1"  # « original »: the file as it is when it can be
     assert all(r.url.host != "plex.tv" for r in server.requests)  # the owner needs no lookup
     with pytest.raises(ProviderAuthError):
         await _streaming(server).channel("99").playable("100")

@@ -27,15 +27,19 @@ import { airPlayCapable, useAirPlay, useCast } from "./cast";
 import { loadPrefs, type PlayerPrefs, savePrefs } from "./prefs";
 import {
   AUTO,
+  autoLadder,
   autoStart,
   bitrateLabel,
   clock,
   connectionHint,
   initialAudio,
   initialSubtitle,
+  originalKbps,
   QUALITY_INFO,
   qualitiesFor,
   stepDown,
+  stepUp,
+  throughput,
   trackById,
 } from "./quality";
 import { chapterAt, SettingsMenu } from "./SettingsMenu";
@@ -95,8 +99,9 @@ export function VideoPlayer({ objectId, info, fromStart = false, onExit, onEpiso
   // « Auto »: chosen once from the connection (not at each of its estimates: the stream would restart),
   // lowered when the picture keeps stopping
   const auto = prefs.quality === AUTO;
-  const [autoQuality, setAutoQuality] = useState<string>(() => autoStart(qualities, connectionHint()));
-  const autoKey = qualities.includes(autoQuality) ? autoQuality : autoStart(qualities, connectionHint());
+  const ladder = useMemo(() => autoLadder(qualities, version), [qualities, version]);
+  const [autoQuality, setAutoQuality] = useState<string>(() => autoStart(ladder, connectionHint()));
+  const autoKey = ladder.includes(autoQuality) ? autoQuality : autoStart(ladder, connectionHint());
   const quality = auto
     ? autoKey
     : qualities.includes(prefs.quality)
@@ -109,6 +114,8 @@ export function VideoPlayer({ objectId, info, fromStart = false, onExit, onEpiso
   const frameRef = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const hlsRef = useRef<Hls | null>(null);
+  // « Auto »: each segment's throughput (b/s, the transfer itself — not the wait for the media server)
+  const samplesRef = useRef<number[]>([]);
   const positionRef = useRef(0);
   const firstRef = useRef(true);
   const streamRef = useRef<StreamStarted | null>(null);
@@ -190,6 +197,13 @@ export function VideoPlayer({ objectId, info, fromStart = false, onExit, onEpiso
           });
           hls.on(Hls.Events.MANIFEST_PARSED, () => {
             video.play().catch(() => undefined);
+          });
+          samplesRef.current = [];
+          hls.on(Hls.Events.FRAG_LOADED, (_event, data) => {
+            const stats = data.frag.stats;
+            const ms = stats.loading.end - stats.loading.first;
+            if (stats.loaded < 200_000 || ms < 20) return; // too small to tell
+            samplesRef.current = [...samplesRef.current.slice(-5), (stats.loaded * 8 * 1000) / ms];
           });
           hls.loadSource(url);
           hls.attachMedia(video);
@@ -418,10 +432,14 @@ export function VideoPlayer({ objectId, info, fromStart = false, onExit, onEpiso
   }, [report, prefs.rate]);
 
   // « Auto »: the picture stopping twice within a minute, or for more than a few seconds, lowers the quality
-  // to what the measured throughput carries — the stream picks up where it was
+  // to what the measured throughput carries; a steady throughput well above what plays raises it again (every
+  // few seconds checked, at most once a minute — each change restarts the stream where it was). A level that
+  // stopped soon after being reached is not tried again this session.
   const [notice, setNotice] = useState<string | null>(null);
   const qualityRef = useRef(quality);
   qualityRef.current = quality;
+  const switchedRef = useRef({ at: 0, up: false, ceiling: null as number | null });
+  const original = originalKbps(version);
   useEffect(() => {
     const video = videoRef.current;
     if (!auto || !video || casting || !stream) return;
@@ -429,19 +447,48 @@ export function VideoPlayer({ objectId, info, fromStart = false, onExit, onEpiso
     let seekedAt = 0;
     let timer = 0;
     const stalls: number[] = [];
+    const startedAt = Date.now();
+    const kbpsOf = (key: string) => QUALITY_INFO[key]?.kbps ?? original;
+    const label = (key: string) => {
+      const cap = QUALITY_INFO[key];
+      return cap ? bitrateLabel(cap.kbps) : tRef.current("media:player.quality.original");
+    };
+    const estimate = () => throughput(samplesRef.current) ?? hlsRef.current?.bandwidthEstimate ?? null;
     const lower = () => {
       window.clearTimeout(timer);
-      const next = stepDown(
-        qualities,
-        qualityRef.current,
-        streamRef.current?.bitrate_kbps ?? null,
-        hlsRef.current?.bandwidthEstimate ?? null,
-      );
-      if (!next || next === qualityRef.current) return;
-      const cap = QUALITY_INFO[next];
+      const from = qualityRef.current;
+      const next = stepDown(ladder, from, streamRef.current?.bitrate_kbps ?? null, estimate());
+      if (!next || next === from) return;
+      const switched = switchedRef.current;
+      // reached by a raise not three minutes ago: that level is too much for this connection
+      const ceiling = switched.up && Date.now() - switched.at < 180_000 ? kbpsOf(from) : switched.ceiling;
+      switchedRef.current = { at: Date.now(), up: false, ceiling };
       setAutoQuality(next);
-      if (cap) setNotice(tRef.current("media:player.quality.lowered", { quality: bitrateLabel(cap.kbps) }));
+      setNotice(tRef.current("media:player.quality.lowered", { quality: label(next) }));
     };
+    const raise = () => {
+      const now = Date.now();
+      const switched = switchedRef.current;
+      if (!played || video.paused || video.seeking) return;
+      if (now - Math.max(startedAt, switched.at) < 60_000) return; // a minute at least on each quality
+      if (stalls.some((at) => now - at < 60_000)) return;
+      const ahead = video.buffered.length
+        ? video.buffered.end(video.buffered.length - 1) - video.currentTime
+        : 0;
+      if (ahead < 12) return; // not while the buffer is thin
+      const next = stepUp(
+        ladder,
+        qualityRef.current,
+        throughput(samplesRef.current),
+        original,
+        switched.ceiling,
+      );
+      if (!next) return;
+      switchedRef.current = { at: now, up: true, ceiling: switched.ceiling };
+      setAutoQuality(next);
+      setNotice(tRef.current("media:player.quality.raised", { quality: label(next) }));
+    };
+    const check = window.setInterval(raise, 10_000);
     const onPlaying = () => {
       played = true;
       window.clearTimeout(timer);
@@ -468,11 +515,12 @@ export function VideoPlayer({ objectId, info, fromStart = false, onExit, onEpiso
     video.addEventListener("waiting", onWaiting);
     return () => {
       window.clearTimeout(timer);
+      window.clearInterval(check);
       video.removeEventListener("playing", onPlaying);
       video.removeEventListener("seeking", onSeeking);
       video.removeEventListener("waiting", onWaiting);
     };
-  }, [auto, casting, stream, qualities]);
+  }, [auto, casting, stream, ladder, original]);
   useEffect(() => {
     if (!notice) return;
     const timer = window.setTimeout(() => setNotice(null), 6_000);

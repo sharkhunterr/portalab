@@ -47,7 +47,16 @@ vi.mock("hls.js", () => {
 
 import { PlayerPage } from "../../../src/features/media/player/PlayerPage";
 import { loadPrefs } from "../../../src/features/media/player/prefs";
-import { autoStart, clock, qualitiesFor, stepDown } from "../../../src/features/media/player/quality";
+import {
+  autoLadder,
+  autoStart,
+  clock,
+  originalKbps,
+  qualitiesFor,
+  stepDown,
+  stepUp,
+  throughput,
+} from "../../../src/features/media/player/quality";
 import { json } from "../../support/fake-api";
 import { INFO, VERSION } from "./player-fixtures";
 
@@ -85,8 +94,19 @@ function show(query = "") {
 }
 
 describe("player helpers", () => {
-  it("offers only the qualities below the file's bitrate, and formats times", () => {
-    expect(qualitiesFor(INFO.qualities, VERSION)).toEqual([
+  it("offers every conversion up to the file's size, and « Auto » only those lighter than the file", () => {
+    expect(qualitiesFor(INFO.qualities, VERSION)).toEqual(INFO.qualities); // 1080p: all, at the member's risk
+    expect(qualitiesFor(INFO.qualities, { ...VERSION, width: 1280, height: 720 })).toEqual([
+      "original",
+      "4m",
+      "3m",
+      "2m",
+      "1500k",
+      "720k",
+      "320k",
+    ]); // never larger than the file
+    // an H.264 file at 7.5 Mb/s: a heavier conversion is never better than the file itself
+    expect(autoLadder(INFO.qualities, VERSION)).toEqual([
       "original",
       "4m",
       "3m",
@@ -95,6 +115,10 @@ describe("player helpers", () => {
       "720k",
       "320k",
     ]);
+    // an HEVC file is converted anyway: every 1080p step under the full-quality conversion (~20 Mb/s)
+    const hevc = { ...VERSION, video_codec: "hevc" };
+    expect(originalKbps(hevc)).toBe(20_000);
+    expect(autoLadder(INFO.qualities, hevc).slice(0, 4)).toEqual(["original", "12m", "10m", "8m"]);
     expect(clock(3723)).toBe("1:02:03");
     expect(clock(65)).toBe("1:05");
   });
@@ -118,6 +142,21 @@ describe("player helpers", () => {
     expect(stepDown(all, "4m", null, 1_000_000)).toBe("320k");
     expect(stepDown(all, "4m", null, null)).toBe("2m");
     expect(stepDown(all, "320k", null, null)).toBeNull(); // already the lowest
+  });
+
+  it("« Auto » raises the quality when the throughput carries it with room, never past a failed level", () => {
+    const ladder = autoLadder(INFO.qualities, { ...VERSION, video_codec: "hevc" });
+    expect(stepUp(ladder, "4m", 25_000_000, 20_000)).toBe("12m"); // 15 Mb/s of room: 12 Mb/s
+    expect(stepUp(ladder, "4m", 40_000_000, 20_000)).toBe("original"); // full quality fits
+    expect(stepUp(ladder, "4m", 40_000_000, 20_000, 12_000)).toBe("10m"); // 12 Mb/s stopped before
+    expect(stepUp(ladder, "4m", 6_000_000, 20_000)).toBeNull(); // 3.6 Mb/s: nothing above 4 Mb/s
+    expect(stepUp(ladder, "original", 90_000_000, 20_000)).toBeNull(); // already at the top
+    expect(stepUp(ladder, "4m", null, 20_000)).toBeNull(); // nothing measured (Safari)
+  });
+
+  it("reads the throughput as the median of the last segments", () => {
+    expect(throughput([1, 2])).toBeNull();
+    expect(throughput([9e6, 1e6, 30e6])).toBe(9e6); // one slow or fast segment does not sway it
   });
 
   it("turns the old default « original » into « auto » once, and keeps a quality chosen since", () => {
@@ -160,12 +199,12 @@ describe("player", () => {
       }
       return json(404, {});
     };
-    localStorage.setItem("portalab.player", JSON.stringify({ quality: "8m" })); // too high for this file
+    localStorage.setItem("portalab.player", JSON.stringify({ quality: "8m" })); // forced by hand: kept
     show();
 
     fireEvent.click(await screen.findByRole("button", { name: /20:34/ })); // resume at 20:34
     await waitFor(() => expect(starts).toHaveLength(1));
-    expect(starts[0]).toMatchObject({ item: "100", quality: "original", subtitle: "s1", audio: "a1" });
+    expect(starts[0]).toMatchObject({ item: "100", quality: "8m", subtitle: "s1", audio: "a1" });
     await waitFor(() => expect(hls.instances).toHaveLength(1));
     expect(hls.instances[0]?.config.startPosition).toBe(1234);
     expect(hls.instances[0]?.source).toMatch(

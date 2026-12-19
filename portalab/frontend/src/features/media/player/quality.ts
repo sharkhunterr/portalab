@@ -1,28 +1,56 @@
 import type { PlayerTrack, PlayerVersion } from "./api";
 
-/** Plex's qualities (027, #2): the cap in kbps and the height they convert to. */
-export const QUALITY_INFO: Record<string, { kbps: number; height: number } | null> = {
+/** Plex's qualities (027, #2): the cap in kbps and the size they convert to. */
+export const QUALITY_INFO: Record<string, { kbps: number; width: number; height: number } | null> = {
   original: null,
-  "20m": { kbps: 20_000, height: 1080 },
-  "12m": { kbps: 12_000, height: 1080 },
-  "10m": { kbps: 10_000, height: 1080 },
-  "8m": { kbps: 8_000, height: 1080 },
-  "4m": { kbps: 4_000, height: 720 },
-  "3m": { kbps: 3_000, height: 720 },
-  "2m": { kbps: 2_000, height: 720 },
-  "1500k": { kbps: 1_500, height: 480 },
-  "720k": { kbps: 720, height: 360 },
-  "320k": { kbps: 320, height: 240 },
+  "20m": { kbps: 20_000, width: 1920, height: 1080 },
+  "12m": { kbps: 12_000, width: 1920, height: 1080 },
+  "10m": { kbps: 10_000, width: 1920, height: 1080 },
+  "8m": { kbps: 8_000, width: 1920, height: 1080 },
+  "4m": { kbps: 4_000, width: 1280, height: 720 },
+  "3m": { kbps: 3_000, width: 1280, height: 720 },
+  "2m": { kbps: 2_000, width: 1280, height: 720 },
+  "1500k": { kbps: 1_500, width: 854, height: 480 },
+  "720k": { kbps: 720, width: 640, height: 360 },
+  "320k": { kbps: 320, width: 426, height: 240 },
 };
 
-/** The qualities worth offering for a file: « original », then only those below its own bitrate. */
+/** H.264 plays in every browser: such a file streams as it is — anything else (HEVC, AV1, MPEG-2…) is
+ * converted to H.264 by the media server, as Plex's own web player does. */
+export function browserFriendly(version: PlayerVersion | undefined): boolean {
+  const codec = (version?.video_codec ?? "h264").toLowerCase();
+  return codec === "h264" || codec === "avc" || codec === "avc1";
+}
+
+/**
+ * The qualities offered for a file: « original », then every conversion up to its own size — whatever its
+ * bitrate: one picked by hand is converted (a 1080p HEVC to 1080p H.264, as Plex's apps do), at the member's
+ * own risk on a slow connection.
+ */
 export function qualitiesFor(allowed: string[], version: PlayerVersion | undefined): string[] {
-  const source = version?.bitrate_kbps ?? null;
+  const width = version?.width ?? null;
   return allowed.filter((key) => {
     const info = QUALITY_INFO[key];
     if (info === undefined) return false;
-    return info === null || source === null || info.kbps < source;
+    return info === null || !width || info.width <= width * 1.05; // never larger than the file
   });
+}
+
+/** The steps « Auto » moves on: « original » and the conversions lighter than it (a heavier one is never
+ * better than the file itself). */
+export function autoLadder(qualities: string[], version: PlayerVersion | undefined): string[] {
+  const top = originalKbps(version);
+  return qualities.filter((key) => {
+    const info = QUALITY_INFO[key];
+    return info === null || (info !== undefined && info.kbps < top);
+  });
+}
+
+/** What « original » weighs: the file itself, or its conversion at full quality (~20 Mb/s in 1080p). */
+export function originalKbps(version: PlayerVersion | undefined): number {
+  const source = version?.bitrate_kbps ?? null;
+  if (browserFriendly(version)) return source ?? 20_000;
+  return Math.max(20_000, Math.round((source ?? 0) * 1.5));
 }
 
 /**
@@ -80,6 +108,35 @@ export function stepDown(
   const target =
     estimateBps && estimateBps > 0 ? Math.min((estimateBps / 1000) * 0.7, now * 0.75) : now * 0.5;
   return within(lower, target) ?? null;
+}
+
+/**
+ * The quality above ``current`` the measured throughput carries with a wide margin (60 % of it: a stream
+ * restarted for nothing costs a few seconds), the best of them — under ``ceiling`` (kb/s), the level that
+ * already failed in this session; ``null`` when none.
+ */
+export function stepUp(
+  qualities: string[],
+  current: string,
+  estimateBps: number | null,
+  original: number,
+  ceiling: number | null = null,
+): string | null {
+  if (!estimateBps || estimateBps <= 0) return null;
+  const kbps = (key: string) => QUALITY_INFO[key]?.kbps ?? original;
+  const now = kbps(current);
+  const budget = (estimateBps / 1000) * 0.6;
+  const fits = qualities
+    .filter((key) => kbps(key) > now && kbps(key) <= budget && (ceiling === null || kbps(key) < ceiling))
+    .sort((a, b) => kbps(b) - kbps(a));
+  return fits[0] ?? null;
+}
+
+/** A steady figure from the last segments' throughput (b/s): their median, ``null`` under three. */
+export function throughput(samples: readonly number[]): number | null {
+  if (samples.length < 3) return null;
+  const sorted = [...samples].sort((a, b) => a - b);
+  return sorted[Math.floor(sorted.length / 2)] ?? null;
 }
 
 export function bitrateLabel(kbps: number): string {
