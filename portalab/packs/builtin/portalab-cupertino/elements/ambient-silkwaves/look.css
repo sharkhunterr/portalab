@@ -5,15 +5,17 @@
   left: -30%;
   inline-size: 160%;
   block-size: 38vh;
-  border-radius: 50%;
+  /* issue 594: soft edges from a mask, not a blur — a 36 px blur over five page-wide waves was redrawn every
+     frame on a device without a graphics card (8 fps instead of 60); the colours a little denser for the light
+     the mask takes away */
   background: linear-gradient(
     90deg,
     transparent,
-    hsl(calc(200 + var(--i) * 35) 90% 70% / 0.35) 30%,
-    hsl(calc(260 + var(--i) * 35) 85% 75% / 0.3) 65%,
+    hsl(calc(200 + var(--i) * 35) 90% 70% / 0.45) 30%,
+    hsl(calc(260 + var(--i) * 35) 85% 75% / 0.4) 65%,
     transparent
   );
-  filter: blur(36px);
+  mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
   animation: ambient-silk calc(var(--duration) * 2) ease-in-out var(--delay) infinite alternate;
 }
 

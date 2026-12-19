@@ -6,8 +6,9 @@
   inline-size: 70vmax;
   aspect-ratio: 1;
   border-radius: 50%;
+  /* issue 594: the radial gradient already fades to nothing — a blur on top doubled nothing a member sees, and
+     on a device without a graphics card it was redrawn every frame (13 fps instead of 60) */
   background: radial-gradient(circle, #e5091424, #e509140c 45%, transparent 70%);
-  filter: blur(20px);
   animation: ambient-glow-sweep calc(var(--duration) * 2.2) ease-in-out var(--delay) infinite alternate;
 }
 
