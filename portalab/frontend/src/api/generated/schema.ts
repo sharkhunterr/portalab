@@ -9346,6 +9346,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/media/mood/guide/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * My Mood Guide Ask
+         * @description Issue 650: the same next question, told as it is made — ``step`` events (``model`` while the model
+         *     loads and reads the answers, ``question`` once it writes), then ``done`` (a ``GuideOut``) or ``error``.
+         */
+        post: operations["my_mood_guide_ask_api_v1_me_media_mood_guide_ask_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/media/mood/guide/stream": {
         parameters: {
             query?: never;
@@ -18677,7 +18698,7 @@ export interface components {
              * Topic
              * @enum {string}
              */
-            topic: "kind" | "mood" | "genres" | "platform" | "length" | "era" | "reputation" | "audience";
+            topic: "kind" | "mood" | "genres" | "themes" | "platform" | "length" | "era" | "reputation" | "audience";
         };
         /**
          * GuideChoice
@@ -18736,7 +18757,7 @@ export interface components {
              * Topic
              * @enum {string}
              */
-            topic: "kind" | "mood" | "genres" | "platform" | "length" | "era" | "reputation" | "audience";
+            topic: "kind" | "mood" | "genres" | "themes" | "platform" | "length" | "era" | "reputation" | "audience";
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -44149,6 +44170,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GuideOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_mood_guide_ask_api_v1_me_media_mood_guide_ask_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuideIn"];
+            };
+        };
+        responses: {
+            /** @description SSE */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": string;
                 };
             };
             /** @description Validation Error */

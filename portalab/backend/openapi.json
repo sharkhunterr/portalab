@@ -10721,6 +10721,7 @@
               "kind",
               "mood",
               "genres",
+              "themes",
               "platform",
               "length",
               "era",
@@ -10862,6 +10863,7 @@
               "kind",
               "mood",
               "genres",
+              "themes",
               "platform",
               "length",
               "era",
@@ -58266,6 +58268,48 @@
           }
         },
         "summary": "My Mood Guide",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/me/media/mood/guide/ask": {
+      "post": {
+        "description": "Issue 650: the same next question, told as it is made \u2014 ``step`` events (``model`` while the model\nloads and reads the answers, ``question`` once it writes), then ``done`` (a ``GuideOut``) or ``error``.",
+        "operationId": "my_mood_guide_ask_api_v1_me_media_mood_guide_ask_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GuideIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "SSE"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "My Mood Guide Ask",
         "tags": [
           "media"
         ]

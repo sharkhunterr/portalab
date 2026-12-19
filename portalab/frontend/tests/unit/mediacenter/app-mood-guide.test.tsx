@@ -59,11 +59,21 @@ function serve(steps: Array<(answers: Answers) => Response>) {
     const url = new URL(request.url);
     if (request.method === "GET" && url.pathname === "/api/v1/me/media/mood")
       return json(200, { available: true });
-    if (request.method === "POST" && url.pathname === "/api/v1/me/media/mood/guide") {
+    if (request.method === "POST" && url.pathname === "/api/v1/me/media/mood/guide/ask") {
       const { answers } = (await request.json()) as { answers: Answers };
       asked.push(answers);
       const step = steps.shift();
-      return step ? step(answers) : json(500, {});
+      const answered = step ? step(answers) : json(500, {});
+      if (!answered.ok) return answered;
+      // told as it is made: the model loading, the question written, then the question
+      const told = [
+        ["step", { step: "model" }],
+        ["step", { step: "question" }],
+        ["done", await answered.json()],
+      ]
+        .map(([name, data]) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`)
+        .join("");
+      return new Response(told, { status: 200, headers: { "Content-Type": "text/event-stream" } });
     }
     if (request.method === "POST" && url.pathname === "/api/v1/me/media/mood/guide/stream") {
       const { answers } = (await request.json()) as { answers: Answers };
@@ -168,5 +178,45 @@ describe("mood guide", () => {
     fireEvent.click(screen.getByRole("button", { name: /Try again/ }));
     expect(await screen.findByText("What kind of evening?")).toBeTruthy();
     expect(asked[2]).toEqual(asked[1]);
+  });
+
+  it("tells the model loading, then the question being written", async () => {
+    let finish: () => void = () => {};
+    const held = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    let calls = 0;
+    fake.handler = async (request) => {
+      const url = new URL(request.url);
+      if (request.method === "GET") return json(200, { available: true });
+      if (url.pathname !== "/api/v1/me/media/mood/guide/ask") return json(404, {});
+      calls += 1;
+      const say = (name: string, data: unknown) =>
+        new TextEncoder().encode(`event: ${name}\ndata: ${JSON.stringify(data)}\n\n`);
+      if (calls === 1) {
+        return new Response(say("done", { question: KIND, matching: 5, understood: UNDERSTOOD }), {
+          status: 200,
+          headers: { "Content-Type": "text/event-stream" },
+        });
+      }
+      const body = new ReadableStream<Uint8Array>({
+        async start(controller) {
+          controller.enqueue(say("step", { step: "model" }));
+          controller.enqueue(say("step", { step: "question" }));
+          await held;
+          controller.enqueue(say("done", { question: MOOD, matching: 2, understood: UNDERSTOOD }));
+          controller.close();
+        },
+      });
+      return new Response(body, { status: 200, headers: { "Content-Type": "text/event-stream" } });
+    };
+    mount();
+    fireEvent.click(await screen.findByRole("tab", { name: /Guide me/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Movie/ }));
+    const steps = await screen.findByRole("status");
+    await waitFor(() => expect(steps.textContent).toMatch(/Loading the model.*Writing the question/));
+    finish();
+    expect(await screen.findByText("What kind of evening?")).toBeTruthy();
+    expect(screen.queryByRole("status")).toBeNull();
   });
 });

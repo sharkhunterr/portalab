@@ -178,6 +178,10 @@ class Criteria:
     watch: bool = False  # « à regarder »: a film or a series, whichever
     like: list[Work] = field(default_factory=list)
     themes: set[str] = field(default_factory=set)
+    # issue 650: genres one of which a title must have as well (a mood's), and the library's keywords one of
+    # which it must have (« voyage dans le temps »)
+    also: list[str] = field(default_factory=list)
+    keywords: list[str] = field(default_factory=list)
 
     def understood(self, index: Index) -> dict[str, Any]:
         """What the wish was taken to mean, as the page shows it (« Jeu vidéo · Super Nintendo · … »)."""
@@ -214,6 +218,10 @@ class Criteria:
         wanted = set(self.genres) | {t[1] for w in self.like for t in w.traits if t[0] == "genre"}
         if wanted and not wanted & genres and not self.themes:
             return False  # with theme words, a title of another genre may still speak of them
+        if self.also and not set(self.also) & genres:
+            return False
+        if self.keywords and not any(("keyword", k) in work.traits for k in self.keywords):
+            return False
         platform = fold(self.platform) if self.platform else None
         if platform and not any(t[0] == "platform" and platform in t[1] for t in work.traits):
             return False

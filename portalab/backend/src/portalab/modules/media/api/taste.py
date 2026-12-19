@@ -256,7 +256,7 @@ async def my_mood_stream(principal: Reader, module: Module, body: MoodIn) -> Str
     return _told(make)
 
 
-def _told(make: Callable[[Progress], Awaitable[MoodOut]]) -> StreamingResponse:
+def _told(make: Callable[[Progress], Awaitable[BaseModel]]) -> StreamingResponse:
     queue: asyncio.Queue[tuple[str, dict[str, Any]]] = asyncio.Queue()
 
     async def progress(step: str, count: int | None) -> None:
@@ -291,7 +291,9 @@ def _told(make: Callable[[Progress], Awaitable[MoodOut]]) -> StreamingResponse:
 
 
 # --- issue 650: « Une envie ? » as questions ------------------------------------------------------------
-GuideTopic = Literal["kind", "mood", "genres", "platform", "length", "era", "reputation", "audience"]
+GuideTopic = Literal[
+    "kind", "mood", "genres", "themes", "platform", "length", "era", "reputation", "audience"
+]
 
 
 class GuideChoice(BaseModel):
@@ -340,7 +342,31 @@ async def my_mood_guide(principal: Reader, module: Module, body: GuideIn) -> Gui
     """Issue 650: the next question for a member who does not know what to look for — the kind first, then
     the one the assistant finds most telling from the answers so far, with the choices the library holds
     (and how many titles each leaves); none once enough is known. Each answer is sent again every time."""
-    step = await module.mood_guide.next(principal, _answers(body), await module.member_language(principal))
+    return await _guide_step(principal, module, body)
+
+
+@router.post(
+    "/me/media/mood/guide/ask",
+    response_class=StreamingResponse,
+    responses={200: {"content": {"text/event-stream": {"schema": {"type": "string"}}}, "description": "SSE"}},
+)
+async def my_mood_guide_ask(principal: Reader, module: Module, body: GuideIn) -> StreamingResponse:
+    """Issue 650: the same next question, told as it is made — ``step`` events (``model`` while the model
+    loads and reads the answers, ``question`` once it writes), then ``done`` (a ``GuideOut``) or ``error``."""
+    if not module.mood.available():
+        raise MoodUnavailable("The assistant is not available.")
+
+    async def make(progress: Progress) -> GuideOut:
+        return await _guide_step(principal, module, body, progress)
+
+    return _told(make)
+
+
+async def _guide_step(
+    principal: Principal, module: Any, body: GuideIn, progress: Progress | None = None
+) -> GuideOut:
+    language = await module.member_language(principal)
+    step = await module.mood_guide.next(principal, _answers(body), language, progress)
     question = step.question
     return GuideOut(
         question=None

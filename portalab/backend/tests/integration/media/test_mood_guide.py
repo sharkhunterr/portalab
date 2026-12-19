@@ -132,9 +132,9 @@ async def test_a_mood_then_the_titles_proposed(
         ("Romantique", ["romance"], None),
     ]
     answers = [kind, {"topic": "mood", "choices": [mood["choices"][0]]}]
-    # two films: nothing more is worth asking
+    # the mood's genres narrow the titles: one adventure film, nothing more is worth asking
     after = (await client.post(GUIDE, json={"answers": answers})).json()
-    assert after["question"] is None and after["matching"] == 2 and len(fake.asked) == 1
+    assert after["question"] is None and after["matching"] == 1 and len(fake.asked) == 1
 
     told = await client.post(f"{GUIDE}/stream", json={"answers": answers})
     assert told.status_code == 200, told.text
@@ -164,3 +164,23 @@ async def test_answers_are_bounded_and_the_feature_may_be_off(
     refused = await client.post(GUIDE, json={"answers": []})
     assert refused.status_code == 503 and refused.json()["code"] == "media.mood_unavailable"
     assert (await client.post(f"{GUIDE}/stream", json={"answers": []})).status_code == 503
+
+
+async def test_the_next_question_is_told_step_by_step(
+    app: FastAPI, client: httpx.AsyncClient, media: MediaHarness
+) -> None:
+    await users(app, media, "zoe")
+    await _library(media)
+    fake = FakeAi([_ask("genres", question="Quel genre ?", choices=["platform", "comedie"])])
+    _provide(media, fake)
+    await login(client, "zoe")
+    told = await client.post(
+        f"{GUIDE}/ask", json={"answers": [{"topic": "kind", "choices": [{"id": "game"}]}]}
+    )
+    assert told.status_code == 200, told.text
+    events = _events(told.text)
+    assert [name for name, _ in events] == ["step", "step", "done"]
+    assert [data["step"] for _, data in events[:2]] == ["model", "question"]
+    done = events[-1][1]
+    assert done["question"]["topic"] == "genres" and done["matching"] == 3
+    assert [c["id"] for c in done["question"]["choices"]] == ["platform", "comedie"]

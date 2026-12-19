@@ -148,15 +148,15 @@ export function useMoodStatus() {
 }
 
 /** Issue 647: where the answer is — the model loading, the wish read, the library searched, the choice. */
-export type MoodStep = "model" | "understand" | "search" | "choose" | "write";
+export type MoodStep = "model" | "understand" | "search" | "choose" | "write" | "question";
 export interface MoodProgress {
   step: MoodStep;
   count?: number;
 }
-type MoodState =
+type ToldState<T> =
   | { status: "idle"; steps: MoodProgress[] }
   | { status: "pending"; steps: MoodProgress[] }
-  | { status: "done"; steps: MoodProgress[]; data: MoodOut }
+  | { status: "done"; steps: MoodProgress[]; data: T }
   | { status: "error"; steps: MoodProgress[]; code: string };
 
 const MOOD_WAIT_MS = 150_000; // longer than the provider's own timeout: a stream cut short never hangs
@@ -166,7 +166,7 @@ const MOOD_WAIT_MS = 150_000; // longer than the provider's own timeout: a strea
  * streaming) ends as ``error`` with its ``code`` (« ai.rate_limited »…).
  */
 export function useMood() {
-  const told = useTold("/api/v1/me/media/mood/stream", "model");
+  const told = useTold<MoodOut>("/api/v1/me/media/mood/stream", "model");
   const { mutate: tell } = told;
   const mutate = useCallback((wish: string) => tell({ wish }), [tell]);
   return { ...told, mutate };
@@ -174,29 +174,27 @@ export function useMood() {
 
 /** Issue 650: the titles for the answers to the questions, told as they are found. */
 export function useGuideAnswer() {
-  const told = useTold("/api/v1/me/media/mood/guide/stream", "search");
+  const told = useTold<MoodOut>("/api/v1/me/media/mood/guide/stream", "search");
   const { mutate: tell } = told;
   const mutate = useCallback((answers: GuideAnswer[]) => tell({ answers }), [tell]);
   return { ...told, mutate };
 }
 
 /** Issue 650: « Une envie ? » as questions — the next one for the answers so far (none: enough is known). */
+type GuideOut = components["schemas"]["GuideOut"];
 export type GuideQuestion = components["schemas"]["GuideQuestion"];
 export type GuideChoice = components["schemas"]["GuideChoice"];
 export type GuideAnswer = components["schemas"]["GuideAnswer"];
 
 export function useGuideStep() {
-  return useMutation({
-    mutationFn: async (answers: GuideAnswer[]) => {
-      const { data } = await api.POST("/api/v1/me/media/mood/guide", { body: { answers } });
-      if (!data) throw new Error("no question");
-      return data;
-    },
-  });
+  const told = useTold<GuideOut>("/api/v1/me/media/mood/guide/ask", "model");
+  const { mutate: tell } = told;
+  const mutate = useCallback((answers: GuideAnswer[]) => tell({ answers }), [tell]);
+  return { ...told, mutate };
 }
 
-function useTold(path: string, first: MoodStep) {
-  const [state, setState] = useState<MoodState>({ status: "idle", steps: [] });
+function useTold<T>(path: string, first: MoodStep) {
+  const [state, setState] = useState<ToldState<T>>({ status: "idle", steps: [] });
   const abort = useRef<AbortController | null>(null);
   useEffect(() => () => abort.current?.abort(), []);
 
@@ -224,7 +222,7 @@ function useTold(path: string, first: MoodStep) {
               setState({ status: "pending", steps });
             } else if (event.event === "done") {
               ended = true;
-              setState({ status: "done", steps, data: event.data as MoodOut });
+              setState({ status: "done", steps, data: event.data as T });
             } else if (event.event === "error") {
               ended = true;
               setState({

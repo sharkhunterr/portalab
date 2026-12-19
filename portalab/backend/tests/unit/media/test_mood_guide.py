@@ -188,3 +188,74 @@ async def test_the_model_may_say_enough_once_two_questions_are_answered() -> Non
     assert asked is not None and asked.topic == "era"
     assert await guide._ask(ai, None, two, left, 4, index, "fr") is None  # type: ignore[arg-type]
     assert ai.uses == [("media.mood.question", "ok")] * 2
+
+
+def test_a_mood_narrows_the_titles_and_themes_are_the_librarys_keywords() -> None:
+    works = [
+        _work("movie", "Shutter Island", 2010, ("genre", "thriller"), ("keyword", "asylum")),
+        _work(
+            "movie", "Se7en", 1995, ("genre", "thriller"), ("genre", "crime"), ("keyword", "serial killer")
+        ),
+        _work("movie", "Zodiac", 2007, ("genre", "crime"), ("keyword", "serial killer")),
+        _work("movie", "Mamma Mia", 2008, ("genre", "comedie"), ("keyword", "wedding")),
+    ]
+    labels: dict[Trait, str] = {
+        ("genre", "thriller"): "Thriller",
+        ("genre", "crime"): "Crime",
+        ("genre", "comedie"): "Comédie",
+        ("keyword", "asylum"): "asylum",
+        ("keyword", "serial killer"): "serial killer",
+        ("keyword", "wedding"): "wedding",
+    }
+    index = Index({w.id: w for w in works}, labels, {}, Counter())
+    mood = Answer(
+        "mood", [Choice("mood-1", "Se troubler", themes=["angoisse"], genres=["thriller", "crime"])]
+    )
+    read = _guide().read([Answer("kind", [Choice("movie")]), mood], index)
+    pool = [w for w in works if read.hard.fits(w, {})]
+    assert sorted(w.title for w in pool) == ["Se7en", "Shutter Island", "Zodiac"]  # no comedy left
+    genres = MoodGuide.offered("genres", pool, index, {}, read.hard.also)
+    assert [c.id for c in genres] == ["thriller", "crime"]
+    themes = MoodGuide.offered("themes", pool, index, {})
+    assert [(c.id, c.count) for c in themes] == [("serial killer", 2)]  # one title only tells nothing
+
+    answered = _guide().read(
+        [
+            Answer("kind", [Choice("movie")]),
+            mood,
+            Answer("themes", [Choice("serial killer", "Tueurs en série"), Choice("dragons", "Dragons")]),
+        ],
+        index,
+    )
+    assert answered.criteria.keywords == ["serial killer"] == answered.hard.keywords
+    assert answered.answered[-1].choices == [Choice("serial killer", "Tueurs en série")]
+    assert sorted(w.title for w in works if answered.hard.fits(w, {})) == ["Se7en", "Zodiac"]
+
+
+def test_a_question_that_lists_its_choices_gets_the_pages_words_and_themes_their_labels() -> None:
+    left = {
+        "genres": [Choice("drame", "Drame", 3), Choice("comedie", "Comédie", 2)],
+        "themes": [Choice("serial killer", "serial killer", 2), Choice("asylum", "asylum", 2)],
+    }
+    listed = MoodGuide.question(
+        {"topic": "genres", "question": "Quel genre : Comédie, Drame, Action, Horreur, Crime ?"}, left, {}
+    )
+    assert listed is not None and listed.text is None
+    themes = MoodGuide.question(
+        {
+            "topic": "themes",
+            "question": "Quel sujet ?",
+            "themes": [
+                {"id": "serial killer", "label": "Tueurs en série"},
+                {"id": "asylum", "label": "Asile"},
+                {"id": "pirates", "label": "Pirates"},  # not offered
+            ],
+        },
+        left,
+        {},
+    )
+    assert themes is not None and themes.multiple
+    assert [(c.id, c.label, c.count) for c in themes.choices] == [
+        ("serial killer", "Tueurs en série", 2),
+        ("asylum", "Asile", 2),
+    ]

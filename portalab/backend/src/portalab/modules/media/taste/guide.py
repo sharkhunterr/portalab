@@ -36,20 +36,25 @@ from portalab.modules.media.taste.mood import (
     WORST_BELOW,
     Criteria,
     MoodFinder,
+    Progress,
+    step,
     words,
 )
 
 # the questions a kind may get, in the order the code asks them when the model cannot choose
 TOPICS_OF: dict[str, tuple[str, ...]] = {
-    "movie": ("mood", "genres", "length", "era", "reputation", "audience"),
-    "series": ("mood", "genres", "era", "reputation", "audience"),
-    "book": ("mood", "genres", "era", "reputation", "audience"),
-    "audiobook": ("mood", "genres", "era", "reputation"),
-    "game": ("mood", "genres", "platform", "era", "reputation", "audience"),
+    "movie": ("mood", "genres", "themes", "length", "era", "reputation", "audience"),
+    "series": ("mood", "genres", "themes", "era", "reputation", "audience"),
+    "book": ("mood", "genres", "themes", "era", "reputation", "audience"),
+    "audiobook": ("mood", "genres", "themes", "era", "reputation"),
+    "game": ("mood", "genres", "themes", "platform", "era", "reputation", "audience"),
 }
-TOPICS = ("kind", "mood", "genres", "platform", "length", "era", "reputation", "audience")
-MULTIPLE = frozenset({"mood", "genres", "era"})  # several choices may be ticked; one for the others
-MAX_QUESTIONS = 5  # after the kind: then the titles are proposed
+TOPICS = ("kind", "mood", "genres", "themes", "platform", "length", "era", "reputation", "audience")
+# several choices may be ticked; one for the others
+MULTIPLE = frozenset({"mood", "genres", "themes", "era"})
+MAX_QUESTIONS = 6  # after the kind: then the titles are proposed
+MAX_WORDS = 18  # a longer question lists its choices (they are buttons): the page's own words instead
+THEMES_OFFERED = 40  # the library's keywords the model chooses themes among, most titles first
 ENOUGH_AFTER = 2  # the model may stop asking once this many questions are answered
 FEW = 5  # this few titles left: asking more would not help
 MAX_CHOICES = 8
@@ -76,6 +81,7 @@ AUDIENCES = ("kids", "teens", "adults")
 _TOPIC_NAMES = {
     "mood": "the mood or feeling they are after",
     "genres": "genres that tempt them",
+    "themes": "themes or subjects within those genres",
     "platform": "the console or system they play on",
     "length": "how long a film",
     "era": "when it came out",
@@ -197,6 +203,19 @@ class MoodGuide:
                 kept.append(Choice(choice.id[:60], label, themes=themes, genres=keys))
                 criteria.themes |= set(themes) | set(words(label))
                 criteria.genres += [g for g in keys if g not in criteria.genres]
+                # the titles counted, and the choices offered after it, are of the mood's genres
+                hard.also += [g for g in keys if g not in hard.also]
+            return kept
+        if topic == "themes":
+            kept = []
+            for choice in choices[:MAX_CHOICES]:
+                keyword = fold(choice.id)
+                if ("keyword", keyword) not in index.labels or keyword in {c.id for c in kept}:
+                    continue
+                named = " ".join(choice.label.split())[:MAX_LABEL] or index.labels[("keyword", keyword)]
+                kept.append(Choice(keyword, named))
+            for target in (criteria, hard):
+                target.keywords += [c.id for c in kept if c.id not in target.keywords]
             return kept
         if topic == "genres":
             keys = [g for g in dict.fromkeys(fold(i) for i in ids) if g in genres][:MAX_CHOICES]
@@ -254,13 +273,22 @@ class MoodGuide:
 
     @staticmethod
     def offered(
-        topic: str, pool: Sequence[Work], index: Index, ages: Mapping[UUID, int | None]
+        topic: str,
+        pool: Sequence[Work],
+        index: Index,
+        ages: Mapping[UUID, int | None],
+        first: Sequence[str] = (),
     ) -> list[Choice]:
-        """What a topic offers among the titles that still fit, most titles first (a decade in time order);
-        none a title has. A mood is the model's to offer."""
+        """What a topic offers among the titles that still fit, most titles first (a decade in time order,
+        the mood's genres before the others: ``first``); none a title has. A mood is the model's to offer."""
         if topic == "genres":
             counts = Counter(t for w in pool for t in w.traits if t[0] == "genre")
-            return [Choice(t[1], index.labels.get(t, t[1]), n) for t, n in counts.most_common(OFFERED)]
+            ranked = sorted(counts.most_common(OFFERED), key=lambda c: c[0][1] not in first)
+            return [Choice(t[1], index.labels.get(t, t[1]), n) for t, n in ranked]
+        if topic == "themes":
+            counts = Counter(t for w in pool for t in w.traits if t[0] == "keyword")
+            telling = [(t, n) for t, n in counts.most_common() if 2 <= n < len(pool)][:THEMES_OFFERED]
+            return [Choice(t[1], index.labels.get(t, t[1]), n) for t, n in telling]
         if topic == "platform":
             counts = Counter(t for w in pool for t in w.traits if t[0] == "platform")
             return [Choice(t[1], index.labels.get(t, t[1]), n) for t, n in counts.most_common(OFFERED)]
@@ -296,7 +324,14 @@ class MoodGuide:
         return []
 
     # --- the next question ----------------------------------------------------------------------------
-    async def next(self, principal: Principal, answers: Sequence[Answer], language: str) -> GuideStep:
+    async def next(
+        self,
+        principal: Principal,
+        answers: Sequence[Answer],
+        language: str,
+        progress: Progress | None = None,
+    ) -> GuideStep:
+        """The next question (``progress``: the model loading, then the question being written)."""
         ai = self.finder.ready()
         index = await self.finder.taste.index()
         read = self.read(answers, index)
@@ -311,15 +346,16 @@ class MoodGuide:
         asked = len(read.answered) - 1
         left: dict[str, list[Choice]] = {}
         for topic in TOPICS_OF[read.kind]:
-            if topic in done:
-                continue
-            choices = [c for c in self.offered(topic, pool, index, ages) if c.count is None or c.count]
+            if topic in done or (topic == "themes" and not ({"genres", "mood"} & done)):
+                continue  # themes within the genres (or the mood) answered
+            offered = self.offered(topic, pool, index, ages, read.hard.also)
+            choices = [c for c in offered if c.count is None or c.count]
             narrows = any(c.count is None or c.count < len(pool) for c in choices)
             if topic == "mood" or (len(choices) >= 2 and narrows):
                 left[topic] = choices  # a single choice, or choices that all leave every title, ask nothing
         if not left or asked >= MAX_QUESTIONS or (asked and len(pool) <= FEW):
             return GuideStep(None, len(pool), understood)
-        question = await self._ask(ai, principal, read, left, len(pool), index, language)
+        question = await self._ask(ai, principal, read, left, len(pool), index, language, progress)
         return GuideStep(question, len(pool), understood)
 
     async def _ask(
@@ -331,10 +367,16 @@ class MoodGuide:
         matching: int,
         index: Index,
         language: str,
+        progress: Progress | None = None,
     ) -> Question | None:
         """The model's next question (None: it says enough is known); the code's own when it cannot."""
         kind = read.kind or "movie"
         genres = self.kind_genres(index, kind)
+
+        async def writing() -> None:
+            await step(progress, "question")
+
+        await step(progress, "model")
         started = time.monotonic()
         try:
             raw = await ai.ask(
@@ -342,7 +384,8 @@ class MoodGuide:
                 self.prompt(language),
                 self.state(read, left, matching, index),
                 self.schema(left, sorted(genres)),
-                max_tokens=450,
+                max_tokens=600,
+                on_answer=writing,
             )
             outcome = "ok"
         except AIError:
@@ -364,7 +407,9 @@ class MoodGuide:
         order = list(left)
         topic = raw.get("topic") if raw.get("topic") in left else None
         text = raw.get("question")
-        text = " ".join(text.split())[:MAX_QUESTION] if isinstance(text, str) and text.strip() else None
+        text = " ".join(text.split()) if isinstance(text, str) and text.strip() else None
+        if text and (len(text) > MAX_QUESTION or len(text.split()) > MAX_WORDS or text.count(",") >= 3):
+            text = None  # it lists the choices, shown as buttons: the page's own words
         if topic == "mood":
             moods: list[Choice] = []
             for item in raw.get("moods") or []:
@@ -392,16 +437,34 @@ class MoodGuide:
             if len(chosen) < 2:
                 chosen = offered[:MAX_CHOICES]
             offered = chosen
+        if topic == "themes":
+            # the library's keywords (in English), as the model words them in the member's language
+            by_id = {c.id: c for c in offered}
+            named: list[Choice] = []
+            for item in raw.get("themes") or []:
+                if not isinstance(item, Mapping):
+                    continue
+                key = fold(str(item.get("id") or ""))
+                label = " ".join(str(item.get("label") or "").split())[:MAX_LABEL]
+                if key in by_id and key not in {c.id for c in named}:
+                    found = by_id[key]
+                    named.append(Choice(key, label or found.label, found.count))
+            offered = named[:MAX_CHOICES] if len(named) >= 2 else offered[:MAX_CHOICES]
         return Question(topic, text, topic in MULTIPLE, offered)
 
     @staticmethod
     def prompt(language: str) -> str:
+        language = _LANGUAGES.get(language.split("-")[0].lower(), language)
         return (
             "You help a member of a media library who does not know what they want, by asking one short "
             "question at a time. Given what they answered so far, choose the topic among those left that "
             "would best narrow down what they would enjoy, and write its question: friendly, 12 words at "
-            f"most, in the language « {language} », addressed to the member. For genres or a console, "
-            "choose up to 8 of the choices listed (their ids), the most fitting first. For a mood, write "
+            f"most, in the language « {language} », addressed to the member; never list the choices in "
+            "it, they are shown as buttons. Every choice must fit the answers already given: after a "
+            "troubling mood, no comedy; after « with children », nothing frightening. For genres or a "
+            "console, choose up to 8 of the choices listed (their ids), the most fitting first. For themes, "
+            "choose up to 8 of the keywords listed (their ids) that fit the answers, each with a short "
+            f"label (1 to 4 words) translated into {language} (the keywords are English). For a mood, write "
             "up to 6 moods instead, each a feeling or an occasion and never a genre's name (like « laugh "
             "out loud », « be moved », « get scared », « escape », « unwind », « think »): a short label "
             "(1 to 3 words, same language, capitalised), theme words a fitting title's summary could "
@@ -423,9 +486,11 @@ class MoodGuide:
             if topic == "mood":
                 lines.append(f"- mood: {_TOPIC_NAMES['mood']} (you write the moods)")
                 continue
+            shown = THEMES_OFFERED if topic == "themes" else OFFERED
             listed = ", ".join(
-                f"{c.id}={_name(topic, c)}" + (f" ({c.count})" if c.count is not None else "")
-                for c in choices[:OFFERED]
+                (c.id if _name(topic, c) == c.id else f"{c.id}={_name(topic, c)}")
+                + (f" ({c.count})" if c.count is not None else "")
+                for c in choices[:shown]
             )
             lines.append(f"- {topic}: {_TOPIC_NAMES[topic]} — {listed}")
         return "\n".join(lines)
@@ -433,6 +498,16 @@ class MoodGuide:
     @staticmethod
     def schema(left: Mapping[str, list[Choice]], genres: list[str]) -> dict[str, Any]:
         ids = sorted({c.id for topic, cs in left.items() if topic in ("genres", "platform") for c in cs})
+        keywords = [c.id for c in left.get("themes", [])]
+        theme = {
+            "type": "object",
+            "properties": {
+                "id": {"enum": keywords or [""]},
+                "label": {"type": "string", "maxLength": MAX_LABEL},
+            },
+            "required": ["id", "label"],
+            "additionalProperties": False,
+        }
         mood = {
             "type": "object",
             "properties": {
@@ -448,6 +523,7 @@ class MoodGuide:
             "question": {"type": "string", "maxLength": MAX_QUESTION},
             "choices": {"type": "array", "items": {"enum": ids or [""]}, "maxItems": MAX_CHOICES},
             "moods": {"type": "array", "items": mood, "maxItems": MAX_MOODS},
+            "themes": {"type": "array", "items": theme, "maxItems": MAX_CHOICES},
             "enough": {"type": "boolean"},
         }
         return {
@@ -467,6 +543,18 @@ class MoodGuide:
                 said = ", ".join(_name(answer.topic, c) for c in answer.choices)
                 lines.append(f"{_TOPIC_NAMES[answer.topic]}: {said}")
         return read.criteria, ". ".join(lines)
+
+
+# the member's language as the model reads it best (« fr » is too short a hint for a small model)
+_LANGUAGES = {
+    "fr": "French",
+    "en": "English",
+    "de": "German",
+    "es": "Spanish",
+    "it": "Italian",
+    "pt": "Portuguese",
+    "nl": "Dutch",
+}
 
 
 def _decade(value: str) -> int | None:

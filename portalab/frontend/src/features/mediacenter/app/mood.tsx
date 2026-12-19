@@ -2,7 +2,6 @@ import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from 
 import { Icon } from "../../../design-system/components/Icon";
 import { ThinkingOrb, ThinkingSteps } from "../../../design-system/components/Thinking";
 import { useT } from "../../../i18n/hooks/useT";
-import { ApiError } from "../../../state/regions";
 import { imageUrl } from "../../media/api";
 import {
   type GuideAnswer,
@@ -218,6 +217,7 @@ function MoodGuideForm({ onBusy }: { onBusy: (on: boolean) => void }) {
   const [ticked, setTicked] = useState<string[]>([]);
   const [matching, setMatching] = useState<number | null>(null);
   const started = useRef(false);
+  const sent = useRef<Asked[]>([]); // the answers the question under way was asked for
   const asking = useRef<HTMLFieldSetElement>(null);
   useBusy(next.isPending || titles.isPending, onBusy);
 
@@ -225,18 +225,21 @@ function MoodGuideForm({ onBusy }: { onBusy: (on: boolean) => void }) {
     titles.reset();
     setCurrent(null);
     setTicked([]);
-    next.mutate(answersOf(answered), {
-      onSuccess: (step) => {
-        setMatching(step.matching);
-        if (step.question) {
-          setCurrent(step.question);
-          requestAnimationFrame(() => asking.current?.focus());
-        } else {
-          titles.mutate(answersOf(answered));
-        }
-      },
-    });
+    sent.current = answered;
+    next.mutate(answersOf(answered));
   };
+  const { mutate: proposeFor } = titles;
+  const step = next.status === "done" ? next.data : null;
+  useEffect(() => {
+    if (!step) return;
+    setMatching(step.matching);
+    if (step.question) {
+      setCurrent(step.question);
+      requestAnimationFrame(() => asking.current?.focus());
+    } else {
+      proposeFor(answersOf(sent.current)); // enough is known: the titles
+    }
+  }, [step, proposeFor]);
   useEffect(() => {
     if (started.current) return;
     started.current = true;
@@ -264,13 +267,7 @@ function MoodGuideForm({ onBusy }: { onBusy: (on: boolean) => void }) {
     setMatching(null);
     ask([]);
   };
-  const failed = next.isError
-    ? next.error instanceof ApiError
-      ? (next.error.code ?? "")
-      : "ai.unavailable"
-    : titles.status === "error"
-      ? titles.code
-      : null;
+  const failed = next.status === "error" ? next.code : titles.status === "error" ? titles.code : null;
   const word = (topic: string, choice: GuideChoice) => choiceWord(t, topic, choice);
   return (
     <div className="mc-mood__panel mc-guide">
@@ -364,10 +361,14 @@ function MoodGuideForm({ onBusy }: { onBusy: (on: boolean) => void }) {
       ) : null}
 
       {next.isPending ? (
-        <p className="mc-mood__note" role="status">
-          <ThinkingOrb size={18} />
-          {t(trail.length ? "media:center.guide.thinking" : "media:center.guide.starting")}
-        </p>
+        trail.length ? (
+          <MoodSteps steps={next.steps} />
+        ) : (
+          <p className="mc-mood__note" role="status">
+            <ThinkingOrb size={18} />
+            {t("media:center.guide.starting")}
+          </p>
+        )
       ) : null}
       {matching != null && trail.length && !titles.isPending && titles.status !== "done" ? (
         <p className="mc-guide__matching" aria-live="polite">
@@ -376,7 +377,7 @@ function MoodGuideForm({ onBusy }: { onBusy: (on: boolean) => void }) {
       ) : null}
       {titles.isPending ? <MoodSteps steps={titles.steps} /> : null}
       {failed ? <MoodFailed code={failed} /> : null}
-      {failed && next.isError ? (
+      {failed && next.status === "error" ? (
         <button type="button" className="mc-mood__again" onClick={() => ask(trail)}>
           <Icon name="sync" size={14} />
           {t("media:center.guide.retry")}
