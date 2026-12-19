@@ -27,6 +27,7 @@ import {
 } from "../../media/insights/DeepTabs";
 import { ActivityStats, useMyActivity } from "./activity";
 import { AppTop } from "./home";
+import { LibraryStatsView } from "./LibraryStats";
 import { PersonFace } from "./person";
 import "../../media/insights/insights.css";
 import { StatsStreaks } from "./streaks";
@@ -51,23 +52,29 @@ export function StatsView({ scrolled }: { scrolled: boolean }) {
   const periods = PERIODS.filter((p) => !(locked.history && LONG_PERIOD.test(p)));
   const asked = params.get("period") ?? "30d";
   const period = (periods as readonly string[]).includes(asked) ? asked : "30d";
-  // whose figures: mine, my household's (032), everybody's (unless the shop sells it)
+  // whose figures: mine, my household's (032), the community's (unless the shop sells it) — or (issue 652)
+  // the libraries' own, « Serveur »
   const household = (useMe().data?.household_profiles ?? 0) > 0;
   const askedScope = params.get("scope");
+  const library = askedScope === "library";
   const scope: Scope =
     askedScope === "all" && !locked.server
       ? "all"
       : askedScope === "household" && household
         ? "household"
         : "me";
-  const scopes: Scope[] = [
+  const scopes: Array<Scope | "library"> = [
     "me",
     ...(household ? (["household"] as const) : []),
     ...(locked.server ? [] : (["all"] as const)),
+    "library",
   ];
   // « My activity » (the portal's /statistics/me): my life on the portal, after the media kinds and requests
   const activity = useMyActivity().length > 0;
-  const categories = [...(useInsightCategories().data ?? ["all"]), ...(activity ? ["activity"] : [])];
+  const categories = [...(useInsightCategories().data ?? ["all"]), ...(activity ? ["activity"] : [])].filter(
+    // the libraries hold no live TV nor radio, and neither requests nor my activity are theirs
+    (c) => !library || !["live", "radio", "requests", "activity"].includes(c),
+  );
   const askedCategory = params.get("category") ?? "all";
   const category = (categories.includes(askedCategory) ? askedCategory : "all") as
     | Category
@@ -76,14 +83,15 @@ export function StatsView({ scrolled }: { scrolled: boolean }) {
   const requests = category === "requests";
   const mine = category === "activity"; // mine alone: no household's nor server's
   // the portal's deeper tabs (casting, production, playback, profile) for the categories that have them
-  const sections = requests || mine ? [] : (INSIGHT_SECTIONS[category as Category] ?? ["overview"]);
+  const sections =
+    requests || mine || library ? [] : (INSIGHT_SECTIONS[category as Category] ?? ["overview"]);
   const askedTab = params.get("tab") ?? "overview";
   const section = sections.includes(askedTab) && !locked.tab(askedTab) ? askedTab : "overview";
   const query = useInsights(
     scope,
     category as Category,
     period,
-    !requests && !mine && section === "overview",
+    !requests && !mine && !library && section === "overview",
   );
   const data = query.data;
   const set = (key: string, value: string, fallback: string) =>
@@ -122,7 +130,7 @@ export function StatsView({ scrolled }: { scrolled: boolean }) {
                 key={value}
                 type="button"
                 className="mc-segment"
-                aria-pressed={value === scope}
+                aria-pressed={library ? value === "library" : value === scope}
                 onClick={() => set("scope", value, "me")}
               >
                 {t(`media:insights.scope.${value}`)}
@@ -151,7 +159,9 @@ export function StatsView({ scrolled }: { scrolled: boolean }) {
               .map((key) => ({ value: key, label: t(`media:deep.tabs.${key}`) }))}
           />
         ) : null}
-        {mine ? (
+        {library ? (
+          <LibraryStatsView category={category as Category} period={period} />
+        ) : mine ? (
           <ActivityStats period={period} />
         ) : requests ? (
           <div className="mc-stats__deep">

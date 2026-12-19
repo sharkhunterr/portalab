@@ -113,6 +113,7 @@ from portalab.modules.media.insights.enrich import JOB as ENRICH_JOB
 from portalab.modules.media.insights.enrich import MetadataEnricher
 from portalab.modules.media.insights.ingest import JOB as ACTIVITY_JOB
 from portalab.modules.media.insights.ingest import ActivityIngestor
+from portalab.modules.media.insights.library import LibraryInsights
 from portalab.modules.media.insights.portal import PortalActivity
 from portalab.modules.media.insights.rewards import REVIEW_JOB, HistoryRewards
 from portalab.modules.media.insights.stats import InsightsQuery
@@ -351,6 +352,7 @@ class MediaModule:
         )
         self.gate.briefs = self.enricher  # issue 478: titles outside the library rated too
         self.insights = InsightsQuery(database, clock=clock)
+        self.library_insights = LibraryInsights(database, clock=clock)  # 652: the libraries' own
         self.deep_insights = DeepInsights(database, clock=clock)  # 027: the statistics' tabs
         self.upcoming = Upcoming(database, capabilities, clock=clock)
         self.calendar = calendar

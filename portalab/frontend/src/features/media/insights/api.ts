@@ -307,6 +307,44 @@ export function useInsights(scope: Scope, category: Category, period: string, en
   });
 }
 
+/** Issue 652: the libraries themselves (the « Serveur » view) — what they hold, what came in, when it came
+ * out, and how much of it the member, their household and the community played. */
+export interface LibraryStats {
+  period: { key: string; start: string | null; end: string };
+  category: Category;
+  totals: { titles: number; added: number; added_before: number | null; genres: number; played: number };
+  by_kind: Array<{ kind: string; titles: number; added: number }>;
+  genres: Array<{ name: string; titles: number; added: number }>;
+  platforms: Array<{ name: string; titles: number }>;
+  added: {
+    unit: "day" | "week" | "month";
+    points: Array<{ date: string; titles: number; by_kind: Record<string, number> }>;
+  };
+  years: Array<{ year: number; titles: number }>;
+  coverage: Array<{ kind: string; titles: number; me: number; household: number | null; community: number }>;
+  recent: Array<{
+    id: string;
+    title: string;
+    kind: string;
+    year: number | null;
+    at: string;
+    image_id?: string | null;
+  }>;
+}
+
+export function useLibraryInsights(category: Category, period: string, enabled = true) {
+  return useQuery({
+    enabled,
+    queryKey: ["media", "insights", "library", category, period],
+    queryFn: async () =>
+      (
+        await api.GET("/api/v1/media/insights/library", {
+          params: { query: { category, period } },
+        })
+      ).data as unknown as LibraryStats,
+  });
+}
+
 /** Issue 283: the tabs a configured service feeds (and « requests » when a request service is connected). */
 export function useInsightCategories() {
   return useQuery({

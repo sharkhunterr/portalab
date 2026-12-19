@@ -5,7 +5,7 @@ overrides) and unlinked activity. Personal data is the caller's own; admin views
 import asyncio
 import re
 from datetime import datetime, timedelta
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, cast
 from urllib.parse import parse_qs, urlsplit
 from uuid import UUID
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -1149,6 +1149,35 @@ async def insights(
     for person in data.get("people") or []:
         person["image"] = faces.get(person["name"])  # 027: their portrait, as on the Casting tab
     data["manager"] = manager
+    return data
+
+
+@router.get("/media/insights/library")
+async def library_insights(
+    principal: Reader,
+    module: Module,
+    period: Annotated[str, Query(pattern=INSIGHT_PERIOD)] = "30d",
+    category: Annotated[str, Query(pattern=INSIGHT_CATEGORY)] = "all",
+) -> dict[str, Any]:
+    """Issue 652: the libraries themselves — their titles by kind and genre, what came in over the period, the
+    years they came out, and how much of them the member, their household and the community played."""
+    await _guard_filters(module, principal, period, "me")
+    me = _me(principal)
+    owner = await link_holder(module.capabilities, me)
+    household = (
+        await _scoped(module, principal, "household")
+        if await profiles_of(module.capabilities, owner)
+        else None
+    )
+    data = await module.library_insights.overview(
+        period=period, category=category, me=await _scoped(module, principal, "me"), household=household
+    )
+    data = cast(
+        dict[str, Any], await module.gate.scrub(principal, data)
+    )  # a title kept from them: never shown
+    images = await posters(module.database, [UUID(r["id"]) for r in data["recent"]])
+    for row in data["recent"]:
+        row["image_id"] = images.get(UUID(row["id"]))
     return data
 
 

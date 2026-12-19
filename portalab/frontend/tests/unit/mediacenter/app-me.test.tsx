@@ -415,6 +415,62 @@ describe("my statistics", () => {
     expect(screen.getByTestId("where").textContent).toContain("period=7d");
   });
 
+  it("tells the libraries themselves under « Server », the community's figures renamed (issue 652)", async () => {
+    const { asked } = serve({
+      "/api/v1/media/insights": INSIGHTS,
+      "/api/v1/media/insights/categories": { categories: ["all", "movies", "live", "requests"] },
+      "/api/v1/me/media/insights/locked": { locked: [] },
+      "/api/v1/media/insights/library": {
+        period: { key: "30d", start: "2026-10-04T00:00:00Z", end: "2026-11-03T00:00:00Z" },
+        category: "all",
+        totals: { titles: 40, added: 6, added_before: 4, genres: 7, played: 10 },
+        by_kind: [
+          { kind: "movie", titles: 30, added: 5 },
+          { kind: "series", titles: 10, added: 1 },
+        ],
+        genres: [{ name: "Drame", titles: 12, added: 2 }],
+        platforms: [
+          { name: "Super Nintendo", titles: 8 },
+          { name: "Game Boy", titles: 3 },
+        ],
+        added: {
+          unit: "day",
+          points: [
+            { date: "2026-11-01", titles: 0, by_kind: {} },
+            { date: "2026-11-02", titles: 6, by_kind: { movie: 5, series: 1 } },
+          ],
+        },
+        years: [
+          { year: 1994, titles: 3 },
+          { year: 2021, titles: 9 },
+        ],
+        coverage: [
+          { kind: "movie", titles: 30, me: 3, household: null, community: 9 },
+          { kind: "series", titles: 10, me: 0, household: null, community: 1 },
+        ],
+        recent: [{ id: "w-1", title: "Dune", kind: "movie", year: 2021, at: "2026-11-02T10:00:00Z" }],
+      },
+    });
+    mount(<StatsView scrolled={false} />, "/app/me/stats");
+    expect(await screen.findByRole("button", { name: "Community" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Server" }));
+    expect(await screen.findByText("40 titles")).toBeTruthy();
+    expect(screen.getByText(/Additions: 50% compared with the previous period/)).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: "What it holds" })).getByText("Series")).toBeTruthy();
+    expect(screen.getByText("Already discovered")).toBeTruthy();
+    expect(screen.getByText("3 out of 30")).toBeTruthy(); // the meters' figures, in words
+    expect(screen.getByText("Drame")).toBeTruthy();
+    expect(screen.getByText("+2 new")).toBeTruthy();
+    expect(screen.getByText("Super Nintendo")).toBeTruthy();
+    expect(screen.getByText(/Busiest year: 2021/)).toBeTruthy();
+    expect(screen.getByText("Dune")).toBeTruthy();
+    // neither live TV, requests nor the portal's deeper tabs: a library holds none
+    expect(screen.queryByRole("button", { name: "Live TV" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Requests" })).toBeNull();
+    expect(screen.getByTestId("where").textContent).toContain("scope=library");
+    expect(asked.some((u) => u.pathname === "/api/v1/media/insights/library")).toBe(true);
+  });
+
   it("cuts each day by kind, and tells the recent plays and the portal's deeper tabs", async () => {
     const { asked } = serve({
       "/api/v1/media/insights": {
@@ -461,7 +517,7 @@ describe("my statistics", () => {
     });
     mount(<StatsView scrolled={false} />, "/app/me/stats?category=requests");
     expect(await screen.findByText("My requests' status")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Whole server" }));
+    fireEvent.click(screen.getByRole("button", { name: "Community" }));
     expect(await screen.findByText("The server's requests")).toBeTruthy();
     expect(
       asked.some(
@@ -506,7 +562,7 @@ describe("my statistics", () => {
     // in words for those who do not see the bars
     expect(within(visits).getByText(/2 active days/)).toBeTruthy();
     // mine alone: no « whose » choice
-    expect(screen.queryByRole("button", { name: "Whole server" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Community" })).toBeNull();
     expect(screen.getByTestId("where").textContent).toContain("category=activity");
   });
 

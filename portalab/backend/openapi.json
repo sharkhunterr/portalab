@@ -63860,6 +63860,64 @@
         ]
       }
     },
+    "/api/v1/media/insights/library": {
+      "get": {
+        "description": "Issue 652: the libraries themselves \u2014 their titles by kind and genre, what came in over the period, the\nyears they came out, and how much of them the member, their household and the community played.",
+        "operationId": "library_insights_api_v1_media_insights_library_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "period",
+            "required": false,
+            "schema": {
+              "default": "30d",
+              "pattern": "^(7d|30d|90d|365d|ytd|all|\\d{4})$",
+              "title": "Period",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "pattern": "^(all|movies|series|live|music|books|audiobooks|radio|games)$",
+              "title": "Category",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Library Insights Api V1 Media Insights Library Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Library Insights",
+        "tags": [
+          "media"
+        ]
+      }
+    },
     "/api/v1/media/insights/{section}": {
       "get": {
         "description": "027: one tab of the statistics in depth (casting, production, playback, profile), compared with the\nprevious period \u2014 mine, or the server's (devices only for \u00ab me \u00bb and media managers).",

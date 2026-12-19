@@ -2433,3 +2433,63 @@ button.mc-status__card:focus-visible {
 .mc-activity__hero .mc-activity__bars {
   margin-block-start: 0.6rem;
 }
+/* issue 652: the « Serveur » statistics — the share of each library discovered, by whom */
+.mc-library__shares {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mc-library__shares > li {
+  display: grid;
+  gap: 0.4rem;
+}
+.mc-library__kind {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.mc-library__kind small {
+  margin-inline-start: auto;
+  color: var(--mc-muted);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.mc-library__share {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr) 3rem;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.82rem;
+}
+.mc-library__who {
+  color: var(--mc-muted);
+}
+.mc-library__share strong {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.mc-library__meter {
+  block-size: 0.4rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--mc-line);
+}
+.mc-library__meter > span {
+  display: block;
+  block-size: 100%;
+  min-inline-size: 0;
+  border-radius: inherit;
+  background: var(--kind, var(--kind-other));
+}
+.mc-library__share[data-who="community"] .mc-library__meter > span {
+  opacity: 0.6;
+}
+.mc-library__new {
+  margin-inline-start: 0.4rem;
+  color: var(--mc-accent, var(--chart-1));
+  font-size: 0.75rem;
+}
