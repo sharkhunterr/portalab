@@ -46,7 +46,6 @@ MAX_WISH = 300
 MAX_PICKS = 5
 CANDIDATES = 15  # unless the Admin sets another number (Settings > AI)
 PER_KIND = 0.4  # a wish of any kind: a mix of kinds among the candidates (a share of them each at most)
-RETRO_UNTIL = 2000  # « un jeu rétro »: released by then
 GENRES_SHOWN = 25
 PLATFORMS_SHOWN = 30
 KIDS_AGE = 10
@@ -64,19 +63,20 @@ KIND_NAMES = {
     "game": "video game",
 }
 # what a hard constraint's own words must say: a length is said with « court », « long », « minutes »…;
-# years with a number, « années 80 », « récent », « rétro »… (a model that put « science-fiction » there
-# invented it)
+# years with a number, « années 80 », « récent »… (a model that put « science-fiction » there invented it)
 _ERA = re.compile(
     r"\d|annee|vieux|ancien|recent|classique|retro|nouveau|siecle|epoque|old|classic|new|decade|century"
 )
 # a platform is said with a console's or a system's name (« rétro » names none: a model that put « NES,
-# SNES » there invented them — « rétro » is a time, see RETRO_UNTIL)
+# SNES » there invented them)
 _PLATFORM = re.compile(
     r"nintendo|\bn?snes\b|\bnes\b|famicom|\bn64\b|game ?boy|\bgb[ac]?\b|\b3?ds\b|switch|\bwii|gamecube|"
     r"sega|mega ?drive|genesis|master ?system|saturn|dreamcast|game ?gear|playstation|\bps[1-5xp]?\b|"
     r"\bvita\b|xbox|atari|amiga|commodore|\bc64\b|\bmsx\b|\bpc\b|windows|\bdos\b|arcade|neo ?geo|"
     r"\bmac\b|linux|android|\bios\b|iphone|amstrad|spectrum|\bturbografx|pc ?engine|jaguar|lynx"
 )
+# « rétro » is the game library itself (every game RomM holds, whatever its year): it says a game, never a
+# time nor a console
 _RETRO = re.compile(r"\bretro|old ?school|vintage|\b8 ?bits?\b|\b16 ?bits?\b")
 _LENGTH = re.compile(r"court|long|duree|min|heure|\bh\b|rapide|vite|short|hour|quick")
 # the words that name each kind, whole words only (« histoire » or « truc » name none, and « romantique » is
@@ -410,11 +410,17 @@ class MoodFinder:
         out.excluded = [g for g in out.excluded if g in known_genres and g not in out.genres]
         if said(raw.get("max_minutes_quote"), wish, _LENGTH):
             out.max_minutes = _int(raw.get("max_minutes"), 10, 600)
-        if said(raw.get("years_quote"), wish, _ERA):
+        retro = bool(_RETRO.search(_plain(wish)))
+        if retro and out.kind == "any":
+            out.kind = "game"  # « un truc rétro »: a game of the library
+        years = raw.get("years_quote")
+        # « rétro » alone gives a game no years: the quote must say a time besides it
+        timed = out.kind != "game" or (
+            isinstance(years, str) and bool(_ERA.search(_RETRO.sub(" ", _plain(years))))
+        )
+        if timed and said(years, wish, _ERA):
             out.year_from = _int(raw.get("year_from"), 1870, 2100)
             out.year_to = _int(raw.get("year_to"), 1870, 2100)
-        if out.kind == "game" and out.year_to is None and _RETRO.search(_plain(wish)):
-            out.year_to = RETRO_UNTIL
         out.for_kids = raw.get("for_kids") is True and bool(_KIDS.search(_plain(wish)))
         rating = raw.get("rating")
         if rating in _RATING and said(raw.get("rating_quote"), wish, _RATING[str(rating)]):

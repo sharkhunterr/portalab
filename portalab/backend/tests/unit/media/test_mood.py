@@ -307,7 +307,7 @@ def test_a_rare_theme_word_counts_more_than_a_common_one() -> None:
     assert weight["absent"] == 0.0
 
 
-def test_a_platform_is_said_with_a_consoles_name_and_retro_is_a_time() -> None:
+def test_a_platform_is_said_with_a_consoles_name_and_retro_is_the_game_library() -> None:
     platforms = ["Super Nintendo Entertainment System", "Nintendo Entertainment System"]
     retro = _finder().read_criteria(
         _raw(kind="game", kind_quote="jeu", platform="NES, SNES", platform_quote="rétro"),
@@ -316,7 +316,7 @@ def test_a_platform_is_said_with_a_consoles_name_and_retro_is_a_time() -> None:
         platforms,
     )
     assert retro.kind == "game" and retro.platform is None  # « rétro » names no console
-    assert retro.year_to == 2000
+    assert retro.year_to is None  # every game of the library is « rétro », whatever its year
     said_one = _finder().read_criteria(
         _raw(kind="game", kind_quote="jeu", platform="Super Nintendo", platform_quote="Super Nintendo"),
         "Un jeu rétro sur Super Nintendo",
@@ -325,4 +325,15 @@ def test_a_platform_is_said_with_a_consoles_name_and_retro_is_a_time() -> None:
     )
     assert said_one.platform == "Super Nintendo Entertainment System"
     film = _finder().read_criteria(_raw(kind="movie", kind_quote="film"), "Un film rétro", _index(), [])
-    assert film.year_to is None  # « rétro » sets years for games only
+    assert film.year_to is None and film.kind == "movie"  # a film said stays a film
+    guessed = _finder().read_criteria(
+        _raw(year_to=1995, years_quote="rétro"), "Un truc rétro", _index(), platforms
+    )
+    assert guessed.kind == "game" and guessed.year_to is None  # « rétro »: a game, never a time
+    nineties = _finder().read_criteria(
+        _raw(kind="game", kind_quote="jeu", year_from=1990, year_to=1999, years_quote="rétro des années 90"),
+        "Un jeu rétro des années 90",
+        _index(),
+        platforms,
+    )
+    assert (nineties.year_from, nineties.year_to) == (1990, 1999)  # a time said besides it holds
