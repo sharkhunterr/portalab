@@ -55,6 +55,27 @@
 
 ---
 
+# v1.30.0
+
+## Portalab v1.30.0 — Delete a ticket for good, an e-mail summary of its own
+
+Support staff with the right permission can now delete a ticket or a piece of feedback for good, and the e-mail summary of notifications no longer holds back the e-mails members asked for.
+
+### Highlights
+- **Delete for good** — a ticket (with its messages, history and files) or a piece of feedback (with the ticket made from it) can be deleted from its page or in bulk from the queues. Two new permissions, `tickets.delete` and `feedback.delete`, given to no role by default; every deletion is in the audit log.
+- **The e-mail summary is an e-mail of its own** — daily or weekly, it sums up every portal notification of the period, those with an e-mail of their own too. It no longer replaces the e-mails of the categories: an incident (or any category whose e-mail is on) goes at once, whatever the summary. « No summary » now means just that, instead of « one e-mail per notification ».
+
+### Closed issues
+
+#### New
+- `feat` Support: delete a ticket or a piece of feedback for good (a feedback turned into a ticket takes its ticket with it)
+- `feat` Notifications: the e-mail summary sums up all the portal's notifications and no longer holds the other e-mails back
+
+### Upgrading
+- `docker compose pull && docker compose up -d` (one migration runs before Portalab restarts: the support history accepts a deletion made by the new permissions, nothing else). Members on a daily or weekly summary now also get, at once, the e-mails their categories ask for; set the default summary to « No summary » (Settings → Communication) if that is what you want. E-mails held for a summary by the former rule are not sent: they are in the next summary.
+
+---
+
 # v1.29.0
 
 ## Portalab v1.29.0 — Smooth playback on a phone's network, finer library filters
