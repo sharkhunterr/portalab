@@ -439,3 +439,45 @@ async def test_the_sender_may_keep_a_communication_out_of_e_mail(app: FastAPI, n
     assert told[("s1", "email")] == ("suppressed", "sender")
     assert told[("s1", "portal")][0] != "suppressed"
     assert told[("s2", "email")][0] != "suppressed"
+
+
+async def test_the_digest_is_a_summary_of_its_own(app: FastAPI, notify: NotifyHarness) -> None:
+    """Issue 658: the digest never holds an e-mail back — a category's e-mail goes at once — and sums up every
+    portal notification of the period (with an e-mail of its own or not); off, no summary at all."""
+    declare_category(
+        "media.new",
+        "module:media",
+        "media:category",
+        default_channels=("portal", "email"),
+        registry=notify.categories,
+    )
+    declare_category(
+        "media.quiet",
+        "module:media",
+        "media:category",
+        default_channels=("portal",),
+        registry=notify.categories,
+    )
+    notify.module.config = dataclasses.replace(
+        notify.module.config, email_enabled=True, digest_default_mode="weekly"
+    )
+    alex = await create_user(module_of(app), "alex")
+    await with_email(notify, alex, "alex@example.test")
+    await notify.module.send(request((alex,), "loud"))
+    await notify.module.send(dataclasses.replace(request((alex,), "quiet"), category="media.quiet"))
+    rows = await deliveries(notify)
+    assert sorted(v[1] for v in rows.values()) == ["pending", "suppressed"]  # sent now, not held
+    async with notify.database.session() as session:
+        assert (await session.execute(text("SELECT count(*) FROM notify.email_outbox"))).scalar_one() == 1
+    assert await notify.module.email.digest() == 1
+    summary = notify.mail.sent[-1]
+    assert summary.to == "alex@example.test"
+    assert summary.text.count("•") == 2  # both notifications, the e-mailed one and the portal-only one
+    assert await notify.module.email.digest() == 0  # not before a week
+    assert sum(v[1] == "pending" for v in (await deliveries(notify)).values()) == 1  # left alone
+    notify.module.config = dataclasses.replace(notify.module.config, digest_default_mode="off")
+    async with notify.database.unit_of_work() as uow:
+        await uow.session.execute(text("DELETE FROM notify.digest_state"))
+    await notify.module.send(request((alex,), "again"))
+    assert await notify.module.email.digest() == 0  # off: no summary, the e-mails still go
+    assert sum(v[1] == "pending" for v in (await deliveries(notify)).values()) == 2

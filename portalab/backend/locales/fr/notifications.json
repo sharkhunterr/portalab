@@ -500,10 +500,10 @@
   "panel.unarchive": "Désarchiver",
   "pluginLooks.hint": "Apporté par {plugin} : choisissez l'apparence qu'il porte.",
   "pluginLooks.none": "Simple",
-  "preferences.digest": "Fréquence des e-mails",
+  "preferences.digest": "Résumé des notifications par e-mail",
   "preferences.digest.daily": "Un résumé par jour",
   "preferences.digest.field": "Recevoir",
-  "preferences.digest.off": "Un e-mail par notification",
+  "preferences.digest.off": "Pas de résumé",
   "preferences.digest.weekly": "Un résumé par semaine",
   "preferences.email": "Par e-mail",
   "preferences.mandatory": "Obligatoire",
@@ -854,5 +854,6 @@
   "observability.job.body": "{title}. La page Fonctionnement montre son erreur et ses lignes de log, et permet de la relancer.",
   "observability.worker": "Le worker ne répond plus",
   "observability.worker.body": "Synchros, affiches, e-mails et toutes les tâches de fond sont à l'arrêt tant qu'il ne repart pas. La page Fonctionnement et ses logs disent pourquoi.",
-  "category.recovery": "Récupération du compte"
+  "category.recovery": "Récupération du compte",
+  "digest.more": "{count, plural, one {… et # autre dans le portail} other {… et # autres dans le portail}}"
 }

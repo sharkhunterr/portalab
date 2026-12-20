@@ -500,10 +500,10 @@
   "panel.unarchive": "Unarchive",
   "pluginLooks.hint": "Brought by {plugin}: choose the look it wears.",
   "pluginLooks.none": "Plain",
-  "preferences.digest": "E-mail frequency",
+  "preferences.digest": "E-mail summary of notifications",
   "preferences.digest.daily": "One summary a day",
   "preferences.digest.field": "Send me",
-  "preferences.digest.off": "One e-mail per notification",
+  "preferences.digest.off": "No summary",
   "preferences.digest.weekly": "One summary a week",
   "preferences.email": "By e-mail",
   "preferences.mandatory": "Required",
@@ -854,5 +854,6 @@
   "observability.job.body": "{title}. The runtime page shows its error and its log lines, and can retry it.",
   "observability.worker": "The worker is not answering",
   "observability.worker.body": "Syncs, covers, e-mails and every background task are stopped until it runs again. The runtime page and its logs tell why.",
-  "category.recovery": "Account recovery"
+  "category.recovery": "Account recovery",
+  "digest.more": "{count, plural, one {… and # more in the portal} other {… and # more in the portal}}"
 }

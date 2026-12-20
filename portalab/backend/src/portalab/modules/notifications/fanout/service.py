@@ -7,7 +7,7 @@
    plain (no markup);
 4. portal: coalesce repeats of the same ``(category, subject)`` within the window into one item with a
    count (critical never coalesced), then a content-free live ping ``notification.created``;
-5. e-mail: an outbox row (or the digest when the user chose one); without an address ⇒
+5. e-mail: an outbox row, whatever the digest (a summary of its own); without an address ⇒
    ``suppressed(no_address)``. Each channel is independent: one failing never blocks the other.
 """
 
@@ -40,7 +40,7 @@ from portalab.modules.notifications.fanout.merge import merged, rewards_of
 from portalab.modules.notifications.models import Communication, Delivery, EmailOutbox, Notification
 from portalab.modules.notifications.observability import log, metrics
 from portalab.modules.notifications.preferences.resolver import decide
-from portalab.modules.notifications.settings import PREFERENCES, NotificationsConfig, effective_digest
+from portalab.modules.notifications.settings import PREFERENCES, NotificationsConfig
 
 RANK = {"low": 0, "normal": 1, "high": 2, "critical": 3}
 EMAIL_JOB = "notifications.send_email"
@@ -410,14 +410,13 @@ class FanOut:
             await self._record(communication, user, "email", "suppressed", "no_address")
             metrics.increment("notifications.suppressed.no_address")
             return
-        digest, _ = await effective_digest(self._provider(CONFIG), user, self.config().digest_default_mode)
         own = communication.email_body or {}  # 027: a newsletter brings its own e-mail
         async with self.database.unit_of_work() as uow:
+            # issue 658: the digest is a summary of the portal's notifications on its own — an e-mail the
+            # member's switches ask for goes now, whatever the digest
             delivery = await self._delivery(uow.session, communication, user, "email", "pending")
-            if delivery is None or (
-                not own and digest in ("daily", "weekly") and communication.priority != "critical"
-            ):
-                return  # duplicate, or kept for the digest
+            if delivery is None:
+                return  # duplicate
             site = await brand(self._provider, self.config().portal_url, ctx.language)
             address_of = site.link(communication.action_url)
             link = f"\n\n{address_of}" if address_of else ""

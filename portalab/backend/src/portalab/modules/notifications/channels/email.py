@@ -6,7 +6,6 @@ The clear address is only read from identity at send time (never stored here, ne
 keeps a hash); bodies are removed once sent; errors are recorded as error classes, never messages."""
 
 import asyncio
-from collections import defaultdict
 from collections.abc import Awaitable, Callable
 from dataclasses import replace
 from datetime import datetime, timedelta
@@ -16,7 +15,7 @@ from email.message import MIMEPart
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select, update
 
 from portalab.capabilities.config import CAPABILITY as CONFIG
 from portalab.capabilities.i18n import RENDERER, RESOLVER, TIME, LocaleContext
@@ -30,9 +29,17 @@ from portalab.core.jobs.queue import enqueue
 from portalab.core.time import Clock, utc_now
 from portalab.modules.notifications.channels.inline import embed
 from portalab.modules.notifications.channels.look import brand, words
-from portalab.modules.notifications.models import Communication, Delivery, DigestState, EmailOutbox
+from portalab.modules.notifications.models import (
+    Communication,
+    Delivery,
+    DigestState,
+    EmailOutbox,
+    Notification,
+)
 from portalab.modules.notifications.observability import log, metrics
 from portalab.modules.notifications.settings import SMTP_PASSWORD, NotificationsConfig, effective_digest
+
+DIGEST_LINES = 50  # a summary longer than that ends on « and more in the portal »
 
 EMAIL_JOB = "notifications.send_email"
 BASE_BACKOFF = 30
@@ -241,37 +248,78 @@ class EmailChannel:
             )
 
     async def digest(self) -> int:
-        """Daily/weekly digests: pending e-mail deliveries kept for the digest become one message."""
+        """Issue 658: daily/weekly, one e-mail summing up the member's portal notifications since the last one
+        — those with an e-mail of their own too (it went at once, whatever the digest); off: no summary."""
         now = utc_now(self.clock)
+        async with self.database.unit_of_work() as uow:
+            # e-mails held for a digest by the former rule: they are in the summary now
+            await uow.session.execute(
+                update(Delivery)
+                .where(Delivery.channel == "email", Delivery.status == "pending")
+                .where(~Delivery.id.in_(select(EmailOutbox.delivery_id)))
+                .values(status="suppressed", suppress_reason="digest")
+            )
         async with self.database.session() as session:
-            rows = (
-                await session.execute(
-                    select(Delivery, Communication)
-                    .join(Communication, Communication.id == Delivery.communication_id)
-                    .where(Delivery.channel == "email", Delivery.status == "pending")
-                    .where(~Delivery.id.in_(select(EmailOutbox.delivery_id)))
+            users = (
+                (
+                    await session.execute(
+                        select(Notification.user_id)
+                        .where(Notification.updated_at > now - timedelta(days=7))
+                        .distinct()
+                    )
                 )
-            ).all()
-        by_user: dict[UUID, list[tuple[Delivery, Communication]]] = defaultdict(list)
-        for delivery, communication in rows:
-            by_user[delivery.user_id].append((delivery, communication))
+                .scalars()
+                .all()
+            )
         sent = 0
-        for user, items in by_user.items():
+        for user in users:
             mode, _ = await effective_digest(self._provider(CONFIG), user, self.config().digest_default_mode)
+            if mode not in ("daily", "weekly"):
+                continue
             period = timedelta(days=7 if mode == "weekly" else 1)
             async with self.database.session() as session:
                 state = await session.get(DigestState, user)
-            if state is not None and now - state.last_digest_at < period:
+                if state is not None and now - state.last_digest_at < period:
+                    continue
+                since = state.last_digest_at if state is not None else now - period
+                items = (
+                    (
+                        await session.execute(
+                            select(Notification)
+                            .where(Notification.user_id == user, Notification.updated_at > since)
+                            .order_by(Notification.updated_at.desc())
+                            .limit(DIGEST_LINES + 1)
+                        )
+                    )
+                    .scalars()
+                    .all()
+                )
+                total = len(items)
+                if total > DIGEST_LINES:
+                    total = (
+                        await session.execute(
+                            select(func.count())
+                            .select_from(Notification)
+                            .where(Notification.user_id == user, Notification.updated_at > since)
+                        )
+                    ).scalar_one()
+            if not items:
                 continue
             address = await self.address(user)
-            ids = [delivery.id for delivery, _ in items]
             if not address:
-                for delivery_id in ids:
-                    await self._finish(delivery_id, "suppressed", reason="no_address")
                 continue
             ctx = await self._locale(user)
-            lines = [self._title(communication, ctx) for _, communication in items]
-            subject = self._title_key("notifications:digest.subject", ctx, len(lines))
+            lines = [
+                f"{n.title} {words(self._provider, 'notifications:repeated', ctx, {'count': n.count})}"
+                if n.count > 1
+                else n.title
+                for n in items[:DIGEST_LINES]
+            ]
+            if len(items) > DIGEST_LINES:
+                lines.append(
+                    words(self._provider, "notifications:digest.more", ctx, {"count": total - DIGEST_LINES})
+                )
+            subject = self._title_key("notifications:digest.subject", ctx, total)
             site = await brand(self._provider, self.config().portal_url, ctx.language)
             center = site.link("/notifications")
             try:
@@ -304,10 +352,6 @@ class EmailChannel:
                 log.warning("digest not sent", extra={"error": type(exc).__name__})
                 continue
             async with self.database.unit_of_work() as uow:
-                for delivery_id in ids:
-                    delivery = await uow.session.get(Delivery, delivery_id)
-                    if delivery is not None:
-                        delivery.status, delivery.sent_at = "sent", now
                 existing = await uow.session.get(DigestState, user)
                 if existing is None:
                     uow.session.add(DigestState(user_id=user, last_digest_at=now))

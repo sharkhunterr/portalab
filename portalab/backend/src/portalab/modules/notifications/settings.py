@@ -59,7 +59,7 @@ _DESCRIPTIONS = {
     "smtp_tls": "Use TLS with the SMTP server.",
     "smtp_username": "SMTP user name (empty: no authentication).",
     "email_max_attempts": "Attempts before an e-mail delivery is marked failed.",
-    "digest_default_mode": "Default e-mail digest: off, daily or weekly.",
+    "digest_default_mode": "Default e-mail digest: off, daily or weekly (a summary of the notifications).",
     "category_policy": "Per-category policy: {category: {mandatory_channels?, disabled_channels?, locked?}}.",
 }
 
@@ -108,7 +108,7 @@ def declare_notification_settings(catalog: SettingCatalog = default_catalog) -> 
             default="off",
             user_overridable=True,
             owner=OWNER,
-            description="My e-mail digest: off, daily or weekly.",
+            description="My e-mail digest: off, daily or weekly (a summary of the notifications).",
         )
 
 
