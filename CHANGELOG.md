@@ -3,6 +3,14 @@
 All notable changes to Portalab. The release pages (GitLab, GitHub) show the curated notes of
 [GITHUB_RELEASES.md](GITHUB_RELEASES.md); this file is generated from the commits by `npm run release`.
 
+## [1.30.0](https://github.com/sharkhunterr/portalab/compare/v1.29.0...v1.30.0) (2026-12-20)
+
+
+### Features
+
+* **notifications:** the e-mail digest is a summary of its own ([ae83d06](https://github.com/sharkhunterr/portalab/commit/ae83d06013fa6735baa4b2772e01539162fe0a98))
+* **support:** delete a ticket or a feedback for good ([740f076](https://github.com/sharkhunterr/portalab/commit/740f07644acb584d3e9f142801d21ac00f708144))
+
 ## [1.29.0](https://github.com/sharkhunterr/portalab/compare/v1.28.0...v1.29.0) (2026-12-19)
 
 
