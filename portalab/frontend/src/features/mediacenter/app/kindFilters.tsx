@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { createContext, type ReactNode, useContext, useMemo, useState } from "react";
 import { Icon } from "../../../design-system/components/Icon";
 import { useT } from "../../../i18n/hooks/useT";
 import { useShellPreference } from "../../../shell/preferences";
@@ -66,15 +66,36 @@ export function ticked(picked: string[] | null, setup: KindSetup): string[] {
   return now.length ? now : setup.defaults;
 }
 
-export function KindFilters({
-  picked,
-  onPick,
-}: {
+/** The kinds picked on this visit (``null``: the member's defaults), shared by the media tab's four pages. */
+interface KindPick {
   picked: string[] | null;
   /** ``null``: back to the member's defaults */
-  onPick: (next: string[] | null) => void;
-}) {
+  pick: (next: string[] | null) => void;
+}
+const KindPickContext = createContext<KindPick>({ picked: null, pick: () => {} });
+
+/** Keeps the kinds picked on this visit for the pages within (``null`` at first: the member's defaults). */
+export function KindPicking({ children }: { children: ReactNode }) {
+  const [picked, pick] = useState<string[] | null>(null);
+  const value = useMemo(() => ({ picked, pick }), [picked]);
+  return <KindPickContext.Provider value={value}>{children}</KindPickContext.Provider>;
+}
+
+/**
+ * The kinds ticked now — on « Featured », « Discover », « Library » and « Requests » alike: the list, whether it
+ * is every kind (``whole``), and the kinds as asked of the server (``movie,series``; none for every kind).
+ */
+export function useTicked() {
+  const { picked, pick } = useContext(KindPickContext);
+  const setup = useKindSetup();
+  const kinds = ticked(picked, setup);
+  const whole = setup.kinds.every((k) => kinds.includes(k));
+  return { kinds, whole, kind: whole ? undefined : kinds.join(","), pick };
+}
+
+export function KindFilters() {
   const t = useT();
+  const { picked, pick: onPick } = useContext(KindPickContext);
   const setup = useKindSetup();
   const [editing, setEditing] = useState(false);
   const now = ticked(picked, setup);
@@ -100,7 +121,7 @@ export function KindFilters({
         aria-haspopup="dialog"
         onClick={() => setEditing(true)}
       >
-        <Icon name="sliders" size={16} />
+        <Icon name="settings" size={16} />
       </button>
       {allShown ? (
         <button type="button" className="mc-chip" aria-pressed={whole} onClick={() => onPick(everything)}>

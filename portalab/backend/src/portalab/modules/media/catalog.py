@@ -244,7 +244,8 @@ class CatalogQuery:
         statuses = ("active", "hidden") if await self._can(principal, MEDIA_MANAGE) else ("active",)
         stmt = select(MediaObject).where(MediaObject.status.in_(statuses))
         if kind:
-            stmt = stmt.where(MediaObject.kind == kind)
+            # issue 659: several kinds separated by commas (the app's filters)
+            stmt = stmt.where(MediaObject.kind.in_(kind.split(",")))
         elif top_level:
             stmt = stmt.where(MediaObject.parent_id.is_(None))
         if year is not None:

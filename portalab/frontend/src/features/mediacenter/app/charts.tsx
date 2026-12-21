@@ -21,8 +21,10 @@ import "./charts.css";
  */
 
 export type ChartName = "trending" | "popular" | "timeless" | "theme" | "provider";
-export type ChartKind = "all" | "movie" | "series" | "book" | "audiobook" | "game";
-export const CHART_KINDS: ChartKind[] = ["all", "movie", "series", "book", "audiobook", "game"];
+export type OneKind = "all" | "movie" | "series" | "book" | "audiobook" | "game";
+export const CHART_KINDS: OneKind[] = ["all", "movie", "series", "book", "audiobook", "game"];
+/** A list's kinds: ``all``, one kind, or — issue 659, the app's filters — several separated by commas. */
+export type ChartKind = string;
 
 export interface ChartItem {
   kind: string;
@@ -89,7 +91,7 @@ export const CHART_PAGES: Record<string, { title: string; hint: string; ranked: 
 };
 const WHOLE = 60;
 
-const KIND_ROW: Record<ChartKind, string> = {
+const KIND_ROW: Record<OneKind, string> = {
   all: "media:center.chip.all",
   movie: "media:center.row.movies",
   series: "media:center.row.series",
@@ -97,7 +99,7 @@ const KIND_ROW: Record<ChartKind, string> = {
   audiobook: "media:center.row.audiobooks",
   game: "media:center.row.games",
 };
-export const kindLabel = (kind: ChartKind) => KIND_ROW[kind];
+export const kindLabel = (kind: OneKind) => KIND_ROW[kind];
 
 /** A list as a rail: its name and what it is, then its titles — numbered when it is a ranking; « See all »
  * opens it whole. */
@@ -133,9 +135,13 @@ export function ChartRail({
               className="mc-link mc-row__more"
               aria-label={`${t("media:center.today.all")} — ${title}`}
               onClick={() =>
-                navigate(`/app/discover/${name}${kind === "all" ? "" : `?kind=${kind}`}`, {
-                  viewTransition: true,
-                })
+                // several kinds: the whole list has its own chips (one kind each), from all of them
+                navigate(
+                  `/app/discover/${name}${kind === "all" || kind.includes(",") ? "" : `?kind=${kind}`}`,
+                  {
+                    viewTransition: true,
+                  },
+                )
               }
             >
               {t("media:center.today.all")}
@@ -158,8 +164,8 @@ export function ChartView({ scrolled }: { scrolled: boolean }) {
   const charts = useCharts().data;
   const page = CHART_PAGES[name];
   const offered = CHART_KINDS.filter((k) => k === "all" || (charts?.kinds ?? []).includes(k));
-  const asked = params.get("kind") as ChartKind | null;
-  const kind: ChartKind = asked && offered.includes(asked) ? asked : "all";
+  const asked = params.get("kind") as OneKind | null;
+  const kind: OneKind = asked && offered.includes(asked) ? asked : "all";
   const chart = useChart((page ? name : "popular") as ChartName, kind, WHOLE);
   if (!page) return <Navigate to="/app/discover" replace />;
   const items = chart.data ?? [];

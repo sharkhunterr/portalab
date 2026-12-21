@@ -202,6 +202,54 @@ describe("the kinds as filters", () => {
   });
 });
 
+describe("the kinds kept on the media tab's four pages", () => {
+  const pressed = (name: string) => screen.getByRole("button", { name }).getAttribute("aria-pressed");
+  const page = { "/api/v1/media": { items: [], total: 0, next_cursor: null } };
+  const catalog = (asked: URL[]) =>
+    asked.filter((u) => u.pathname === "/api/v1/media").map((u) => u.searchParams.get("kind"));
+
+  it("keeps the kind picked on « Discover » on « Library »", async () => {
+    const { asked } = serve(page);
+    mount(<AppShell />, "/app/discover");
+    fireEvent.click(await screen.findByRole("button", { name: "Books" }));
+    expect(pressed("Books")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Library" }));
+    await vi.waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/app/library"));
+    expect(pressed("Books")).toBe("true");
+    expect(pressed("All")).toBe("false");
+    await vi.waitFor(() => expect(catalog(asked)).toContain("book"));
+  });
+
+  it("ticks the kinds a link asks for on « Library », then leaves them out of the address", async () => {
+    const { asked } = serve(page);
+    mount(<AppShell />, "/app/library?kind=movie&genre=comedy");
+    await vi.waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/app/library?genre=comedy"));
+    expect(pressed("Films")).toBe("true");
+    expect(pressed("Series")).toBe("false");
+    await vi.waitFor(() => expect(catalog(asked)).toContain("movie"));
+    expect(catalog(asked)).not.toContain(null); // never the whole catalog on the way
+  });
+
+  it("shows on « Requests » only the kinds ticked", async () => {
+    fake.entries = ["media.requests"];
+    const request = (id: string, title: string, kind: string) => ({
+      request_id: id, id: null, title, kind, state: "pending",
+      requested_at: new Date().toISOString(), image_id: null, route: null,
+    }); // biome-ignore format: test data
+    serve({
+      ...preferences({ hidden: [], unticked: ["movie", "series", "audiobook", "game"], all: true }),
+      "/api/v1/me/media/requests/list": {
+        items: [request("r-1", "Dune", "movie"), request("r-2", "Astérix", "book")],
+      },
+    });
+    mount(<AppShell />, "/app/requests");
+    expect(await screen.findByText("Astérix")).toBeTruthy();
+    expect(screen.queryByText("Dune")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Films" }));
+    expect(await screen.findByText("Dune")).toBeTruthy();
+  });
+});
+
 describe("what « Today » held, elsewhere", () => {
   it("shows the running campaign on « Play »", async () => {
     fake.entries = ["games.page"];

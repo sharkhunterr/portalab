@@ -1,8 +1,4 @@
 /* --- discover: the databases' lists (issue 549) ------------------------------------------------------------------ */
-.mc-discover__kinds {
-  margin-block-end: -0.4rem;
-  padding-inline: var(--mc-pad); /* the chips scroll to the screen's edges from there */
-}
 .mc-chart__head {
   display: grid;
   gap: 0.1rem;

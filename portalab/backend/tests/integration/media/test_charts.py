@@ -166,6 +166,12 @@ async def test_every_kind_in_turn_and_the_season(
     assert ("movie", "theme", "en", "christmas") in films.asked
     assert (await client.get("/api/v1/media/charts/theme", params={"theme": "easter"})).status_code == 422
     assert (await client.get("/api/v1/media/charts/latest")).status_code == 422
+    # issue 659: several kinds at once, each once; never an unknown one
+    some = (await client.get("/api/v1/media/charts/trending", params={"kind": "book,movie,book"})).json()
+    assert {i["kind"] for i in some["items"]} <= {"movie", "book"} and some["items"]
+    for wrong in ("movie,", "movie,comic", "all,movie"):
+        answer = await client.get("/api/v1/media/charts/trending", params={"kind": wrong})
+        assert answer.status_code == 422, wrong
     overview = (await client.get("/api/v1/media/charts")).json()
     assert set(overview["kinds"]) == {"movie", "series", "book", "audiobook"}
 

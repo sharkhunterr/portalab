@@ -17,7 +17,7 @@ import { useMe } from "../../auth/useAuth";
 import type { MediaCard } from "../../media/api";
 import { useListen } from "../../media/listen/store";
 import { useRadioPlayback } from "../../media/radio/store";
-import { RowView, rowsOf, Sheet } from "../shared";
+import { RowView, rowsOf, Sheet, useCategories } from "../shared";
 import { AccountsScreen } from "./accounts";
 import { AdminScreen, useHubs } from "./admin";
 import { CardSetView, CardsView } from "./cards";
@@ -57,7 +57,7 @@ import {
 } from "./householdScreens";
 import { NotificationsView } from "./inbox";
 import { DockAssistant } from "./journey";
-import { KindFilters, ticked, useKindSetup } from "./kindFilters";
+import { KindFilters, KindPicking, useTicked } from "./kindFilters";
 import { useAllowed } from "./kit";
 import { LibraryView } from "./LibraryView";
 import { LiveRow } from "./live";
@@ -191,8 +191,6 @@ export function AppShell() {
   const navigation = useNavigationType();
   const [scrolled, setScrolled] = useState(false);
   const [peek, setPeek] = useState<MediaCard | null>(null);
-  // issue 659: the kinds ticked on this visit (``null``: the member's defaults)
-  const [kinds, setKinds] = useState<string[] | null>(null);
   const scrolls = useRef(new Map<string, number>());
   const openTitle = useOpenTitle();
   const actions = useMemo<AppActions>(
@@ -232,88 +230,90 @@ export function AppShell() {
     return <FullPlayer watching={/^\/app\/(watch|live)\//.test(location.pathname)} />;
   return (
     <AppContext.Provider value={actions}>
-      <div
-        ref={root}
-        className="mc"
-        data-variant="app"
-        data-listening={listening || undefined}
-        onScroll={onScroll}
-        onTouchStart={pull.start}
-        onTouchMove={pull.move}
-        onTouchEnd={pull.end}
-      >
-        {pull.indicator}
-        <Routes>
-          <Route index element={TODAY ? <TodayView {...s} /> : <Navigate to="/app/media" replace />} />
-          <Route path="media" element={<MediaHome scrolled={scrolled} picked={kinds} onPick={setKinds} />} />
-          <Route path="discover" element={<DiscoverView {...s} />} />
-          <Route path="discover/:chart" element={<ChartView {...s} />} />
-          <Route path="discover/:kind/:tmdb" element={<DiscoverTitleView {...s} />} />
-          <Route path="library" element={<LibraryView {...s} />} />
-          <Route path="requests" element={<RequestsView {...s} />} />
-          <Route path="feed" element={<FeedView {...s} />} />
-          <Route path="search" element={<SearchView {...s} />} />
-          <Route path="title/:id" element={<TitlePage {...s} />} />
-          <Route path="person/:name" element={<PersonScreen {...s} />} />
-          <Route path="notifications" element={<NotificationsView {...s} />} />
-          <Route path="news" element={<NewsView {...s} />} />
-          <Route path="news/:slug" element={<ArticleView {...s} />} />
-          <Route path="agenda" element={<AgendaView {...s} />} />
-          <Route path="campaigns" element={<CampaignsView {...s} />} />
-          <Route path="campaigns/:key" element={<CampaignView {...s} />} />
-          <Route path="wiki" element={<WikiView {...s} />} />
-          <Route path="wiki/:slug" element={<WikiPageView {...s} />} />
-          <Route path="support" element={<SupportView {...s} />} />
-          <Route path="support/new" element={<NewTicketView {...s} />} />
-          <Route path="support/:id" element={<TicketView {...s} />} />
-          <Route path="feedback" element={<FeedbackView {...s} />} />
-          <Route path="feedback/:id" element={<FeedbackDetailView {...s} />} />
-          <Route path="incidents" element={<IncidentsView {...s} />} />
-          <Route path="incidents/:id" element={<IncidentView {...s} />} />
-          <Route path="household" element={<HouseholdView {...s} />} />
-          <Route path="household/profiles" element={<ProfilesScreen {...s} />} />
-          <Route path="household/profile/new" element={<ProfileEditScreen {...s} />} />
-          <Route path="household/profile/:id" element={<ProfileScreen {...s} />} />
-          <Route path="household/profile/:id/edit/:subject" element={<ProfileEditScreen {...s} />} />
-          <Route path="household/profile/:id/activity" element={<ProfileActivityScreen {...s} />} />
-          <Route path="household/schedule" element={<ScheduleScreen {...s} />} />
-          <Route path="household/requests" element={<RequestsScreen {...s} />} />
-          <Route path="household/family" element={<FamilyScreen {...s} />} />
-          <Route path="household/*" element={<Navigate to="/app/household" replace />} />
-          <Route path="community" element={<CommunityView {...s} />} />
-          <Route path="community/members" element={<MembersView {...s} />} />
-          <Route path="community/members/:id" element={<MemberView {...s} />} />
-          <Route path="community/leaderboards" element={<LeaderboardsView {...s} />} />
-          <Route path="community/events" element={<EventsView {...s} />} />
-          <Route path="community/proposals" element={<ProposalsView {...s} />} />
-          <Route path="community/proposals/:id" element={<ProposalView {...s} />} />
-          <Route path="play" element={<PlayView {...s} />} />
-          <Route path="play/quests" element={<QuestsView {...s} />} />
-          <Route path="play/achievements" element={<AchievementsView {...s} />} />
-          <Route path="play/progression" element={<ProgressionView {...s} />} />
-          <Route path="play/cards" element={<CardsView {...s} />} />
-          <Route path="play/cards/sets/:key" element={<CardSetView {...s} />} />
-          <Route path="play/games" element={<GamesView {...s} />} />
-          <Route path="play/games/*" element={<GameScreen {...s} />} />
-          <Route path="shop" element={<ShopView {...s} />} />
-          <Route path="shop/owned" element={<OwnedView {...s} />} />
-          <Route path="shop/reserve" element={<ReserveView {...s} />} />
-          <Route path="shop/product/:key" element={<ProductView {...s} />} />
-          <Route path="projects" element={<ProjectsView {...s} />} />
-          <Route path="projects/:id" element={<ProjectView {...s} />} />
-          <Route path="me" element={<ProfileView {...s} />} />
-          {/* issue 640: the administration, inside the app */}
-          <Route path="admin/*" element={<AdminScreen {...s} />} />
-          <Route path="me/stats" element={<StatsView {...s} />} />
-          <Route path="me/settings/media-accounts" element={<AccountsScreen {...s} />} />
-          <Route path="me/settings/*" element={<SettingsScreen {...s} />} />
-          <Route path="*" element={<Navigate to="/app" replace />} />
-        </Routes>
-        <NowPlaying />
-        <Dock />
-        {peek ? <Sheet card={peek} variant="app" onClose={() => setPeek(null)} /> : null}
-        <ProfileSheetHost />
-      </div>
+      <KindPicking>
+        <div
+          ref={root}
+          className="mc"
+          data-variant="app"
+          data-listening={listening || undefined}
+          onScroll={onScroll}
+          onTouchStart={pull.start}
+          onTouchMove={pull.move}
+          onTouchEnd={pull.end}
+        >
+          {pull.indicator}
+          <Routes>
+            <Route index element={TODAY ? <TodayView {...s} /> : <Navigate to="/app/media" replace />} />
+            <Route path="media" element={<MediaHome scrolled={scrolled} />} />
+            <Route path="discover" element={<DiscoverView {...s} />} />
+            <Route path="discover/:chart" element={<ChartView {...s} />} />
+            <Route path="discover/:kind/:tmdb" element={<DiscoverTitleView {...s} />} />
+            <Route path="library" element={<LibraryView {...s} />} />
+            <Route path="requests" element={<RequestsView {...s} />} />
+            <Route path="feed" element={<FeedView {...s} />} />
+            <Route path="search" element={<SearchView {...s} />} />
+            <Route path="title/:id" element={<TitlePage {...s} />} />
+            <Route path="person/:name" element={<PersonScreen {...s} />} />
+            <Route path="notifications" element={<NotificationsView {...s} />} />
+            <Route path="news" element={<NewsView {...s} />} />
+            <Route path="news/:slug" element={<ArticleView {...s} />} />
+            <Route path="agenda" element={<AgendaView {...s} />} />
+            <Route path="campaigns" element={<CampaignsView {...s} />} />
+            <Route path="campaigns/:key" element={<CampaignView {...s} />} />
+            <Route path="wiki" element={<WikiView {...s} />} />
+            <Route path="wiki/:slug" element={<WikiPageView {...s} />} />
+            <Route path="support" element={<SupportView {...s} />} />
+            <Route path="support/new" element={<NewTicketView {...s} />} />
+            <Route path="support/:id" element={<TicketView {...s} />} />
+            <Route path="feedback" element={<FeedbackView {...s} />} />
+            <Route path="feedback/:id" element={<FeedbackDetailView {...s} />} />
+            <Route path="incidents" element={<IncidentsView {...s} />} />
+            <Route path="incidents/:id" element={<IncidentView {...s} />} />
+            <Route path="household" element={<HouseholdView {...s} />} />
+            <Route path="household/profiles" element={<ProfilesScreen {...s} />} />
+            <Route path="household/profile/new" element={<ProfileEditScreen {...s} />} />
+            <Route path="household/profile/:id" element={<ProfileScreen {...s} />} />
+            <Route path="household/profile/:id/edit/:subject" element={<ProfileEditScreen {...s} />} />
+            <Route path="household/profile/:id/activity" element={<ProfileActivityScreen {...s} />} />
+            <Route path="household/schedule" element={<ScheduleScreen {...s} />} />
+            <Route path="household/requests" element={<RequestsScreen {...s} />} />
+            <Route path="household/family" element={<FamilyScreen {...s} />} />
+            <Route path="household/*" element={<Navigate to="/app/household" replace />} />
+            <Route path="community" element={<CommunityView {...s} />} />
+            <Route path="community/members" element={<MembersView {...s} />} />
+            <Route path="community/members/:id" element={<MemberView {...s} />} />
+            <Route path="community/leaderboards" element={<LeaderboardsView {...s} />} />
+            <Route path="community/events" element={<EventsView {...s} />} />
+            <Route path="community/proposals" element={<ProposalsView {...s} />} />
+            <Route path="community/proposals/:id" element={<ProposalView {...s} />} />
+            <Route path="play" element={<PlayView {...s} />} />
+            <Route path="play/quests" element={<QuestsView {...s} />} />
+            <Route path="play/achievements" element={<AchievementsView {...s} />} />
+            <Route path="play/progression" element={<ProgressionView {...s} />} />
+            <Route path="play/cards" element={<CardsView {...s} />} />
+            <Route path="play/cards/sets/:key" element={<CardSetView {...s} />} />
+            <Route path="play/games" element={<GamesView {...s} />} />
+            <Route path="play/games/*" element={<GameScreen {...s} />} />
+            <Route path="shop" element={<ShopView {...s} />} />
+            <Route path="shop/owned" element={<OwnedView {...s} />} />
+            <Route path="shop/reserve" element={<ReserveView {...s} />} />
+            <Route path="shop/product/:key" element={<ProductView {...s} />} />
+            <Route path="projects" element={<ProjectsView {...s} />} />
+            <Route path="projects/:id" element={<ProjectView {...s} />} />
+            <Route path="me" element={<ProfileView {...s} />} />
+            {/* issue 640: the administration, inside the app */}
+            <Route path="admin/*" element={<AdminScreen {...s} />} />
+            <Route path="me/stats" element={<StatsView {...s} />} />
+            <Route path="me/settings/media-accounts" element={<AccountsScreen {...s} />} />
+            <Route path="me/settings/*" element={<SettingsScreen {...s} />} />
+            <Route path="*" element={<Navigate to="/app" replace />} />
+          </Routes>
+          <NowPlaying />
+          <Dock />
+          {peek ? <Sheet card={peek} variant="app" onClose={() => setPeek(null)} /> : null}
+          <ProfileSheetHost />
+        </div>
+      </KindPicking>
     </AppContext.Provider>
   );
 }
@@ -422,34 +422,26 @@ function usePullToRefresh(root: React.RefObject<HTMLDivElement | null>) {
 
 /** The media tab's own screen — the app's home (issue 659): the newest titles as a banner, the shelves, the kinds
  *  as filters one ticks (several at once), led by the button that sets them up. */
-function MediaHome({
-  scrolled,
-  picked,
-  onPick,
-}: {
-  scrolled: boolean;
-  picked: string[] | null;
-  onPick: (kinds: string[] | null) => void;
-}) {
+function MediaHome({ scrolled }: { scrolled: boolean }) {
   const t = useT();
   const { open, peek } = useApp();
   const progress = useProgress().data;
-  const setup = useKindSetup();
-  const kinds = ticked(picked, setup);
-  const whole = setup.kinds.every((k) => kinds.includes(k));
-  const kind = whole ? undefined : kinds.join(",");
+  const { kinds, whole, kind } = useTicked();
+  const every = useCategories()
+    .map((c) => c.key as string)
+    .filter((k) => k !== "home");
   const choose = (card: MediaCard, from: HTMLElement) => open(card, from);
   return (
     <>
       <AppTop scrolled={scrolled} title={t("media:center.dock.media")}>
         <MediaTabs />
-        <KindFilters picked={picked} onPick={onPick} />
+        <KindFilters />
       </AppTop>
       <AppHero kind={kind} onOpen={choose} />
       {/* issue 647: « Une envie ? » — a wish in a sentence, up to five titles the assistant picks */}
       <MoodFinder />
       <main className="mc-rows" key={kind ?? "all"}>
-        {rowsOf(kinds, setup.kinds).map((row, index) => (
+        {rowsOf(kinds, every).map((row, index) => (
           <Fragment key={`${row.key}-${row.kind ?? ""}`}>
             <RowView
               row={row}

@@ -25,6 +25,16 @@ from portalab.modules.media.discovery.rails import SLOT_HOURS
 from portalab.modules.media.models import MediaObject
 from portalab.modules.media.region import country_of
 
+# issue 659: one kind, or several separated by commas (the app's filters: films and series together)
+_KIND = r"(movie|series|book|audiobook|game)"
+SEVERAL = rf"^(all|{_KIND}(,{_KIND}){{0,4}})$"
+
+
+def _several(kind: str) -> tuple[str, ...]:
+    """The kinds asked for: every kind for ``all``, else each one listed, once, in its order."""
+    return KINDS if kind == "all" else tuple(dict.fromkeys(kind.split(",")))
+
+
 router = APIRouter(prefix="/api/v1", tags=["media"])
 SEASON = r"^(christmas|halloween|valentine|summer)$"
 THEME = r"^(christmas|halloween|valentine|summer|[a-z]{2,12}:[A-Z]{2})$"  # a season, or a platform's
@@ -148,7 +158,7 @@ async def chart(
     principal: Reader,
     module: Module,
     name: Annotated[str, Path(pattern=r"^(trending|popular|timeless|theme|provider)$")],
-    kind: Annotated[str, Query(pattern=r"^(all|movie|series|book|audiobook|game)$")] = "all",
+    kind: Annotated[str, Query(pattern=SEVERAL)] = "all",
     theme: Annotated[str | None, Query(pattern=THEME, max_length=16)] = None,
     limit: Annotated[int, Query(ge=1, le=FULL)] = SIZE,
 ) -> ChartOut:
@@ -169,7 +179,7 @@ async def chart(
     language = await module.member_language(principal)
     hidden = await module.gate.hidden(principal)
     library_only = await module.gate.restrictions(principal) is not None
-    kinds = KINDS if kind == "all" else (kind,)
+    kinds = _several(kind)
     lists = await asyncio.gather(
         *(
             module.charts.chart(name, k, language, theme, hidden, library_only, FULL if varied else limit)
@@ -243,22 +253,23 @@ async def genres(
 async def my_rails(
     principal: Reader,
     module: Module,
-    kind: Annotated[str, Query(pattern=r"^(all|movie|series|book|audiobook|game)$")] = "all",
+    kind: Annotated[str, Query(pattern=SEVERAL)] = "all",
 ) -> RailsOut:
     """Issue 629: « Discover »'s rails made for me — what I follow (a person, a title's saga, a genre), the
     sagas I started, a console's best games, the genre of the moment and what is popular here, and what to
     see again — each only with enough titles I have not seen yet; others a few hours later."""
     me = _me(principal)
+    kinds = _several(kind)
     rails = await module.rails.rails(
         me,
         await module.feed.follows(me),
-        kind=None if kind == "all" else kind,
+        kind=kinds[0] if len(kinds) == 1 else None,  # issue 659: several, each rail kept to them below
         hidden=await module.gate.hidden(principal),
     )
     told = {card.id: card for card in await _cards(module, [p for r in rails for p in r.picks], principal)}
     out = []
     for rail in rails:
-        items = [told[p.work.id] for p in rail.picks if p.work.id in told]
+        items = [told[p.work.id] for p in rail.picks if p.work.id in told and told[p.work.id].kind in kinds]
         if items:
             out.append(RailOut(key=rail.key, type=rail.type, name=rail.name, slot=rail.slot, items=items))
     return RailsOut(items=out)

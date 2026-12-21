@@ -5,7 +5,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 // Issue 549: the phone app's « Discover » proposes the databases' lists — the season's banner, what is trending
 // (numbered), popular and timeless — the library's titles as its cards, the others « to request »: a book asked of
-// the team in one gesture, a film on its page; the kinds as chips filter every list.
+// the team in one gesture, a film on its page; the kinds as chips filter every list. Issue 659: those chips are the
+// media tab's own, shared by its four pages — picked on « Discover », kept on « Library ».
 
 const fake = vi.hoisted(() => ({
   handler: (_: Request): Response | Promise<Response> => new Response(null),
@@ -26,6 +27,7 @@ vi.mock("../../../src/shell/nav/NavigationProvider", async (importOriginal) => {
 
 import { ChartView } from "../../../src/features/mediacenter/app/charts";
 import { DiscoverView } from "../../../src/features/mediacenter/app/DiscoverView";
+import { KindPicking } from "../../../src/features/mediacenter/app/kindFilters";
 import { json } from "../../support/fake-api";
 
 const card = (id: string, title: string, kind = "movie") => ({
@@ -122,10 +124,12 @@ function mount(at = "/app/discover") {
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[at]}>
-        <Routes>
-          <Route path="/app/discover/:chart" element={<ChartView scrolled={false} />} />
-          <Route path="*" element={<DiscoverView scrolled={false} />} />
-        </Routes>
+        <KindPicking>
+          <Routes>
+            <Route path="/app/discover/:chart" element={<ChartView scrolled={false} />} />
+            <Route path="*" element={<DiscoverView scrolled={false} />} />
+          </Routes>
+        </KindPicking>
         <Where />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -180,7 +184,8 @@ describe("discover's lists", () => {
     const { asked } = serve();
     mount();
     fireEvent.click(await screen.findByRole("button", { name: "Books" }));
-    expect(screen.getByTestId("where").textContent).toBe("/app/discover?kind=book");
+    expect(screen.getByRole("button", { name: "Books" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "All" }).getAttribute("aria-pressed")).toBe("false");
     const trending = await screen.findByRole("region", { name: "Trending this week" });
     expect(await within(trending).findByText("Dune")).toBeTruthy();
     expect(within(trending).queryByText("Interstellar")).toBeNull();
@@ -192,8 +197,8 @@ describe("discover's lists", () => {
 
   it("opens a list whole from « See all », its kind kept, as a grid", async () => {
     const { asked } = serve();
-    mount("/app/discover?kind=movie");
-    await screen.findByRole("button", { name: "Books" }); // the kinds told: the rails are the film's
+    mount();
+    fireEvent.click(await screen.findByRole("button", { name: "Films" })); // the rails are the films'
     const trending = await screen.findByRole("region", { name: "Trending this week" });
     fireEvent.click(await within(trending).findByRole("button", { name: /See all/ }));
     expect(screen.getByTestId("where").textContent).toBe("/app/discover/trending?kind=movie");
@@ -249,8 +254,10 @@ describe("issue 620 — discover's genres", () => {
 
   it("tells no streaming platform for books, and my rails of that kind", async () => {
     const { asked } = serve();
-    mount("/app/discover?kind=book");
-    await screen.findByRole("button", { name: "Books" });
+    mount();
+    await screen.findByRole("region", { name: "Popular on Netflix" }); // every kind: the platforms told
+    asked.length = 0;
+    fireEvent.click(screen.getByRole("button", { name: "Books" }));
     await screen.findByRole("region", { name: "Popular on the server" });
     expect(screen.queryByRole("region", { name: /Popular on Netflix/ })).toBeNull();
     expect(asked.some((u) => u.pathname === "/api/v1/media/charts/provider")).toBe(false);
@@ -263,8 +270,8 @@ describe("issue 620 — discover's genres", () => {
 
   it("asks the genres of the kind chosen and keeps it for the library", async () => {
     const { asked } = serve();
-    mount("/app/discover?kind=book");
-    await screen.findByRole("button", { name: "Books" });
+    mount();
+    fireEvent.click(await screen.findByRole("button", { name: "Books" }));
     const genres = await screen.findByRole("region", { name: "Genres" });
     fireEvent.click(await within(genres).findByRole("button", { name: /Comedy/ }));
     expect(

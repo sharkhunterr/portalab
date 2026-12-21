@@ -57720,7 +57720,7 @@
             "required": false,
             "schema": {
               "default": "all",
-              "pattern": "^(all|movie|series|book|audiobook|game)$",
+              "pattern": "^(all|(movie|series|book|audiobook|game)(,(movie|series|book|audiobook|game)){0,4})$",
               "title": "Kind",
               "type": "string"
             }
@@ -62082,7 +62082,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "maxLength": 40,
+                  "pattern": "^[a-z_]{2,20}(,[a-z_]{2,20}){0,7}$",
                   "type": "string"
                 },
                 {
@@ -62738,7 +62738,7 @@
             "required": false,
             "schema": {
               "default": "all",
-              "pattern": "^(all|movie|series|book|audiobook|game)$",
+              "pattern": "^(all|(movie|series|book|audiobook|game)(,(movie|series|book|audiobook|game)){0,4})$",
               "title": "Kind",
               "type": "string"
             }

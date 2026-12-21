@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, type PointerEvent as ReactPointerEvent, useRef, useState } from "react";
-import { useSearchParams } from "react-router";
 import { api } from "../../../api/client";
 import { Icon } from "../../../design-system/components/Icon";
 import { useFormat } from "../../../i18n/format/useFormat";
@@ -16,12 +15,13 @@ import {
 } from "../../media/taste/api";
 import { reasonOf } from "../../media/taste/reason";
 import { CardView, Track } from "../shared";
-import { CHART_KINDS, type ChartKind, ChartRail, kindLabel, SeasonHero, useCharts } from "./charts";
+import { type ChartKind, ChartRail, SeasonHero, useCharts } from "./charts";
 import { GenreTiles } from "./genres";
 import { AppTop } from "./home";
+import { KindFilters, useTicked } from "./kindFilters";
 import { MediaTabs } from "./mediaTabs";
 import { DiscoverRails, useDiscoverRails } from "./rails";
-import { Chips, useApp } from "./ui";
+import { useApp } from "./ui";
 
 /**
  * « Discover » in the phone app (issue 548, issue 549): the kinds as chips; the season's banner (Christmas films at
@@ -36,18 +36,17 @@ import { Chips, useApp } from "./ui";
 export function DiscoverView({ scrolled }: { scrolled: boolean }) {
   const t = useT();
   const { open, peek } = useApp();
-  const [params, setParams] = useSearchParams();
   const charts = useCharts().data;
-  const offered = CHART_KINDS.filter((k) => k === "all" || (charts?.kinds ?? []).includes(k));
-  const asked = params.get("kind") as ChartKind | null;
-  const kind: ChartKind = asked && offered.includes(asked) ? asked : "all";
-  const mine = (cards: MediaCard[]) => (kind === "all" ? cards : cards.filter((c) => c.kind === kind));
+  // issue 659: the kinds ticked above, as on every page of the media tab
+  const { kinds, whole } = useTicked();
+  const kind: ChartKind = whole ? "all" : kinds.join(",");
+  const mine = (cards: MediaCard[]) => (whole ? cards : cards.filter((c) => kinds.includes(c.kind)));
   const recs = mine((useRecommendations(undefined, 20).data ?? []) as unknown as MediaCard[]);
   const detours = mine((useDiscoveries(14).data ?? []) as unknown as MediaCard[]);
   const later = mine((useTasteList("later").data ?? []) as unknown as MediaCard[]);
   const rails = useDiscoverRails(kind).data ?? [];
   // the streaming platforms of the moment (films and series only)
-  const streamed = kind === "all" || kind === "movie" || kind === "series";
+  const streamed = whole || kinds.some((k) => k === "movie" || k === "series");
   const platforms = streamed && charts?.country ? (charts.platforms ?? []) : [];
   // popular and timeless in turn, every four hours
   const [turn] = useState(() => Math.floor(Date.now() / (4 * 3_600_000)) % 2 === 1);
@@ -83,18 +82,9 @@ export function DiscoverView({ scrolled }: { scrolled: boolean }) {
     <>
       <AppTop scrolled={scrolled} title={t("media:center.dock.media")}>
         <MediaTabs />
+        <KindFilters />
       </AppTop>
       <main className="mc-rows mc-discover">
-        {offered.length > 2 ? (
-          <div className="mc-discover__kinds">
-            <Chips
-              label={t("media:center.discover.kinds")}
-              options={offered.map((k) => ({ value: k, label: t(kindLabel(k)) }))}
-              value={kind}
-              onChange={(k) => setParams(k === "all" ? {} : { kind: k }, { replace: true })}
-            />
-          </div>
-        ) : null}
         {charts?.season ? <SeasonHero key={`season-${kind}`} season={charts.season} kind={kind} /> : null}
         <ChartRail
           name="trending"
@@ -165,7 +155,7 @@ function Genres({ kind }: { kind: ChartKind }) {
         <h2 className="mc-row__title">{t("media:center.discover.genres")}</h2>
         {kind === "all" ? <p className="mc-chart__hint">{t("media:center.discover.genresHint")}</p> : null}
       </header>
-      <GenreTiles kind={kind === "all" ? undefined : kind} />
+      <GenreTiles kind={kind === "all" || kind.includes(",") ? undefined : kind} />
     </section>
   );
 }

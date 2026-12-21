@@ -34,3 +34,29 @@ async def test_a_shelf_of_several_kinds(app: FastAPI, client: httpx.AsyncClient,
     assert await kinds("?kind=series,movie,series") == ["movie", "series"]
     for wrong in ("movie,", ",movie", "movie;book", "MOVIE", ",".join(["movie"] * 9)):
         assert (await client.get(f"/api/v1/media/discovery/new?kind={wrong}")).status_code == 422, wrong
+
+
+async def test_the_catalog_of_several_kinds(
+    app: FastAPI, client: httpx.AsyncClient, media: MediaHarness
+) -> None:
+    await users(app, media, "alex")
+    one = media.service(1)
+    media.library(one)
+    await media.module.library.upsert(
+        [
+            library_record("m1", kind="movie", title="Heat", year=1995),
+            library_record("s1", kind="series", title="Dark", year=2017),
+            library_record("b1", kind="book", title="Dune", year=1965),
+        ],
+        one,
+    )
+    await login(client, "alex")
+
+    async def kinds(query: str) -> list[str]:
+        answer = await client.get(f"/api/v1/media{query}")
+        assert answer.status_code == 200, answer.text
+        return sorted(i["kind"] for i in answer.json()["items"])
+
+    assert await kinds("?kind=movie,series") == ["movie", "series"]
+    assert await kinds("?kind=book") == ["book"]
+    assert (await client.get("/api/v1/media?kind=movie;book")).status_code == 422

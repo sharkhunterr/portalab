@@ -1,12 +1,13 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { Icon } from "../../../design-system/components/Icon";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
 import { type CatalogFilters, type MediaCard, useCatalogFacets, useCatalogPage } from "../../media/api";
-import { CardView, useCategories } from "../shared";
+import { CardView } from "../shared";
 import { GENRE_KINDS, useGenreLabel, useGenres } from "./genres";
 import { AppTop } from "./home";
+import { KindFilters, useTicked } from "./kindFilters";
 import { MediaTabs } from "./mediaTabs";
 import { BottomSheet, Chips, Sentinel, useApp } from "./ui";
 
@@ -65,12 +66,27 @@ export function toFilters(kind: string, sort: Sort, d: Draft): CatalogFilters {
 
 export function LibraryView({ scrolled }: { scrolled: boolean }) {
   const t = useT();
-  const categories = useCategories();
   const format = useFormat();
   const genreLabel = useGenreLabel();
   const { open, peek } = useApp();
   const [params, setParams] = useSearchParams();
-  const kind = params.get("kind") ?? "";
+  // issue 659: the kinds ticked above, as on every page of the media tab — a link asking for some kinds
+  // (« See all » of a row of films) ticks them
+  const { whole, kind: ticked, pick } = useTicked();
+  const linked = params.get("kind");
+  useEffect(() => {
+    if (linked === null) return;
+    if (linked) pick(linked.split(","));
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        next.delete("kind");
+        return next;
+      },
+      { replace: true },
+    );
+  }, [linked, pick, setParams]);
+  const kind = linked ?? (whole ? "" : (ticked ?? ""));
   const sort = (params.get("sort") as Sort | null) ?? "added";
   const applied: Draft = {
     genre: params.get("genre") ?? "",
@@ -124,17 +140,7 @@ export function LibraryView({ scrolled }: { scrolled: boolean }) {
       <AppTop scrolled={scrolled} title={t("media:center.dock.media")}>
         <MediaTabs />
         <div className="mc-library__bar">
-          <Chips
-            label={t("media:center.sections")}
-            value={kind || "home"}
-            onChange={(value) =>
-              set({ kind: value === "home" ? "" : value, ...(value === "game" ? {} : { platform: "" }) })
-            }
-            options={categories.map((c) => ({
-              value: c.key,
-              label: c.key === "home" ? t("media:center.chip.all") : t(`media:center.tab.${c.key}`),
-            }))}
-          />
+          <KindFilters />
           <button
             type="button"
             className="mc-filter-button"
@@ -281,7 +287,7 @@ function FilterSheet({
   const genreLabel = useGenreLabel();
   const ranked = useGenres(GENRE_KINDS.includes(kind) ? kind : undefined).data ?? [];
   // the years the library spans for this kind, and a game's platforms, the most common first
-  const facets = useCatalogFacets(kind || undefined).data;
+  const facets = useCatalogFacets(kind && !kind.includes(",") ? kind : undefined).data;
   const platforms = kind === "game" ? [...(facets?.platforms ?? [])] : [];
   if (draft.platform && !platforms.includes(draft.platform)) platforms.unshift(draft.platform);
   const now = new Date().getFullYear();

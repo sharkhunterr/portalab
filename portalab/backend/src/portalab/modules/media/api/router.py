@@ -438,7 +438,7 @@ def _request(row: MediaRequest) -> MediaRequestOut:
 async def browse(
     principal: Reader,
     module: Module,
-    kind: Annotated[str | None, Query(max_length=40)] = None,
+    kind: Annotated[str | None, Query(pattern=r"^[a-z_]{2,20}(,[a-z_]{2,20}){0,7}$")] = None,
     genre: Annotated[str | None, Query(max_length=120)] = None,
     year: Annotated[int | None, Query(ge=1800, le=2200)] = None,
     availability: Literal["available", "unavailable"] | None = None,

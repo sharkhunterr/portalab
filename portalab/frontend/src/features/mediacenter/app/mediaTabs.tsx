@@ -12,6 +12,7 @@ import {
   useRequestList,
   useSoon,
 } from "../../media/requests/api";
+import { KindFilters, useTicked } from "./kindFilters";
 import { Empty, Fab, Ghosts, Item, Pill, Screen, useAgo, useAllowed } from "./kit";
 import { BottomSheet, Chips, Progress, useApp } from "./ui";
 
@@ -44,15 +45,19 @@ export function RequestsView({ scrolled }: { scrolled: boolean }) {
   const group: Group = askedGroup && GROUPS.includes(askedGroup) ? askedGroup : "all";
   const setGroup = (value: Group) => setParams(value === "all" ? {} : { group: value }, { replace: true });
   const [asked, setAsked] = useState<RequestCard | null>(null);
-  const all = list.data ?? [];
+  // issue 659: the kinds ticked above, as on every page of the media tab
+  const { kinds, whole } = useTicked();
+  const ofKinds = (item: RequestCard) => whole || kinds.includes(item.kind);
+  const all = (list.data ?? []).filter(ofKinds);
+  const awaited = (soon.data ?? []).filter(ofKinds);
   const items = all.filter((item) => group === "all" || GROUP_OF[item.state] === group);
-  const coming = (soon.data ?? []).slice(0, group === "soon" ? 30 : 6);
+  const coming = awaited.slice(0, group === "soon" ? 30 : 6);
   // as on the portal's list: how many in each group, on its chip
   const count = (g: Group) =>
     g === "all"
       ? all.length
       : g === "soon"
-        ? (soon.data ?? []).length
+        ? awaited.length
         : all.filter((item) => GROUP_OF[item.state] === g).length;
   const shown = GROUPS.filter((g) => g === "all" || count(g) > 0 || g === group);
   const go = (item: RequestCard) => {
@@ -66,6 +71,7 @@ export function RequestsView({ scrolled }: { scrolled: boolean }) {
       top={
         <>
           <MediaTabs />
+          <KindFilters />
           <Chips
             label={t("media:requests.title")}
             value={group}
