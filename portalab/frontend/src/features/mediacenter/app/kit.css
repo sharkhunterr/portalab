@@ -1162,8 +1162,13 @@
 }
 
 /* --- issue 659: the media tab's kinds as filters, their setup; the portal's alert under its top ---------------- */
-.mc-media-alert {
+.mc-hero-lead {
+  position: relative;
+  z-index: 1;
   margin-block: 0.2rem 0.8rem;
+}
+.mc-hero-lead:empty {
+  display: none;
 }
 .mc-kindbar__setup {
   padding-inline: 0.7rem;

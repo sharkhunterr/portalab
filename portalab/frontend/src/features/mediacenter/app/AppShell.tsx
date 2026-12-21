@@ -445,9 +445,9 @@ function MediaHome({
         <MediaTabs />
         <KindFilters picked={picked} onPick={onPick} />
       </AppTop>
-      {/* issue 659: something wrong with the portal (an incident, an announcement), from « Today » */}
-      <StatusAlert className="mc-media-alert" />
-      <AppHero kind={kind} onOpen={choose} />
+      {/* issue 659: something wrong with the portal (an incident, an announcement), from « Today », just under
+          the top — inside the banner, so that its glow still reaches the top and never covers it */}
+      <AppHero kind={kind} onOpen={choose} lead={<StatusAlert />} />
       {/* issue 647: « Une envie ? » — a wish in a sentence, up to five titles the assistant picks */}
       <MoodFinder />
       <main className="mc-rows" key={kind ?? "all"}>

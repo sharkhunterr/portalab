@@ -106,7 +106,7 @@ export function TodayView({ scrolled }: { scrolled: boolean }) {
  * Something wrong with the portal (an incident, an announcement, a maintenance): the first, the others named
  * under it, the whole list one tap away — nothing when all is well. Issue 659: above the media tab's segments.
  */
-export function StatusAlert({ className }: { className?: string | undefined }) {
+export function StatusAlert() {
   const t = useT();
   const signals = usePortalSignals();
   const [status, setStatus] = useState(false);
@@ -116,7 +116,7 @@ export function StatusAlert({ className }: { className?: string | undefined }) {
     <>
       <button
         type="button"
-        className={className ? `mc-today__alert ${className}` : "mc-today__alert"}
+        className="mc-today__alert"
         data-state={top.state}
         data-tone={top.tone}
         onClick={() => setStatus(true)}

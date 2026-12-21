@@ -138,10 +138,13 @@ const AUTO_MS = 7000;
 export function AppHero({
   kind,
   onOpen,
+  lead,
 }: {
   /** issue 659: the kinds ticked (``movie,series``), none for all of them */
   kind?: string | undefined;
   onOpen: (card: MediaCard, from: HTMLElement) => void;
+  /** issue 659: what comes first, over the banner's glow (the portal's alert) — its glow reaches the top still */
+  lead?: ReactNode;
 }) {
   const t = useT();
   const primaryOf = usePrimary(true);
@@ -196,9 +199,8 @@ export function AppHero({
     track.current?.scrollTo({ left: 0 });
   }, [kind]);
 
-  if (!slides.length) return null;
   const active = slides[Math.min(index, slides.length - 1)] ?? slides[0];
-  if (!active) return null;
+  if (!active) return lead ? <div className="mc-hero-lead">{lead}</div> : null;
   const ambient = imageUrl(active.image_id);
   const primary = primaryOf(active);
   return (
@@ -206,6 +208,7 @@ export function AppHero({
       <div className="mc-ambient" aria-hidden="true">
         {ambient ? <img key={ambient} src={ambient} alt="" /> : null}
       </div>
+      {lead ? <div className="mc-hero-lead">{lead}</div> : null}
       <div
         ref={track}
         className="mc-carousel__track"
