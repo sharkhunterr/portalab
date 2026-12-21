@@ -114,7 +114,8 @@ describe("the portal's addresses in the app", () => {
   });
 
   it("knows which tab a screen belongs to", () => {
-    expect(tabOf("/app")).toBe("home");
+    expect(tabOf("/app")).toBe("media"); // issue 659: « Today » is off, the media tab is the home
+    expect(tabOf("/app/notifications")).toBe("media");
     expect(tabOf("/app/title/x")).toBe("media");
     expect(tabOf("/app/news/x")).toBe("community");
     expect(tabOf("/app/shop/owned")).toBe("me"); // reached from « Mon suivi »
@@ -134,7 +135,7 @@ describe("the tabs", () => {
     const labels = within(dock)
       .getAllByRole("button")
       .map((b) => b.textContent);
-    expect(labels).toEqual(["Home", "Media", "Shop", "Me"]);
+    expect(labels).toEqual(["Media", "Shop", "Me"]);
     fireEvent.click(within(dock).getByRole("button", { name: "Media" }));
     expect(screen.getByTestId("where").textContent).toBe("/app/media");
   });
@@ -161,7 +162,7 @@ describe("the tabs", () => {
     const labels = within(dock)
       .getAllByRole("button")
       .map((b) => b.textContent);
-    expect(labels).toEqual(["Home", "Media", "Me", "Admin"]);
+    expect(labels).toEqual(["Media", "Me", "Admin"]);
     fireEvent.click(within(dock).getByRole("button", { name: "Admin" }));
     expect(screen.getByTestId("where").textContent).toBe("/app/admin");
   });

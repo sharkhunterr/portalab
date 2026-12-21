@@ -63310,7 +63310,7 @@
     },
     "/api/v1/media/discovery/{shelf}": {
       "get": {
-        "description": "A discovery shelf \u2014 issue 435: \u00ab new \u00bb and \u00ab released \u00bb of one kind of media (``kind``) too; issue\n620: \u00ab continue \u00bb as well.",
+        "description": "A discovery shelf \u2014 issue 435: \u00ab new \u00bb and \u00ab released \u00bb of one kind of media (``kind``) too; issue\n620: \u00ab continue \u00bb as well; issue 659: of several kinds at once (``movie,series``, the app's filters).",
         "operationId": "discovery_api_v1_media_discovery__shelf__get",
         "parameters": [
           {
@@ -63329,7 +63329,7 @@
             "schema": {
               "anyOf": [
                 {
-                  "pattern": "^[a-z]{2,12}$",
+                  "pattern": "^[a-z]{2,12}(,[a-z]{2,12}){0,7}$",
                   "type": "string"
                 },
                 {

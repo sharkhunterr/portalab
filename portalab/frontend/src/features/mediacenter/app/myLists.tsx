@@ -1,24 +1,25 @@
 import type { MediaCard } from "../../media/api";
 import { useTasteList } from "../../media/taste/api";
-import { CardView, type Category, Track } from "../shared";
+import { CardView, Track } from "../shared";
 import { useApp } from "./ui";
 
 /**
- * My own lists on the media tab: what I kept « for later » and my favourites — of the kind chosen above
- * (« All », films, series…), as a row of posters like the others.
+ * My own lists on the media tab: what I kept « for later » and my favourites — of the kinds ticked above
+ * (issue 659: films and series together…), as a row of posters like the others.
  */
 export function TasteRail({
   verdict,
   title,
-  category,
+  kinds,
 }: {
   verdict: "later" | "like";
   title: string;
-  category: Category;
+  /** issue 659: the kinds ticked, none for all of them */
+  kinds?: string[] | undefined;
 }) {
   const { open, peek } = useApp();
   const all = (useTasteList(verdict).data ?? []) as unknown as MediaCard[];
-  const items = category === "home" ? all : all.filter((card) => card.kind === category);
+  const items = kinds ? all.filter((card) => kinds.includes(card.kind)) : all;
   if (!items.length) return null;
   return (
     <Track title={title}>

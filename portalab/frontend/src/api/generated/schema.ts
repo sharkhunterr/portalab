@@ -11325,7 +11325,7 @@ export interface paths {
         /**
          * Discovery
          * @description A discovery shelf — issue 435: « new » and « released » of one kind of media (``kind``) too; issue
-         *     620: « continue » as well.
+         *     620: « continue » as well; issue 659: of several kinds at once (``movie,series``, the app's filters).
          */
         get: operations["discovery_api_v1_media_discovery__shelf__get"];
         put?: never;

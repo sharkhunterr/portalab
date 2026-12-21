@@ -7,7 +7,7 @@ import { useT } from "../../../i18n/hooks/useT";
 import { useSite } from "../../../shell/site/site";
 import { useMe } from "../../auth/useAuth";
 import { imageUrl, type MediaCard, useShelf } from "../../media/api";
-import { type Category, Facts, usePrimary } from "../shared";
+import { Facts, usePrimary } from "../shared";
 import { Bell } from "./inbox";
 import { LevelRing, useCoins, useLevel, useLevelGained } from "./level";
 import { StatusPulse } from "./StatusPulse";
@@ -136,15 +136,15 @@ export function AppTop({
 const AUTO_MS = 7000;
 
 export function AppHero({
-  category,
+  kind,
   onOpen,
 }: {
-  category: Category;
+  /** issue 659: the kinds ticked (``movie,series``), none for all of them */
+  kind?: string | undefined;
   onOpen: (card: MediaCard, from: HTMLElement) => void;
 }) {
   const t = useT();
   const primaryOf = usePrimary(true);
-  const kind = category === "home" ? undefined : category;
   const shelf = useShelf("new", kind);
   const slides = useMemo(
     () =>
@@ -194,7 +194,7 @@ export function AppHero({
   useEffect(() => {
     setIndex(0);
     track.current?.scrollTo({ left: 0 });
-  }, [category]);
+  }, [kind]);
 
   if (!slides.length) return null;
   const active = slides[Math.min(index, slides.length - 1)] ?? slides[0];

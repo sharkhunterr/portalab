@@ -13,6 +13,7 @@ import {
   useSoon,
 } from "../../media/requests/api";
 import { Empty, Fab, Ghosts, Item, Pill, Screen, useAgo, useAllowed } from "./kit";
+import { StatusAlert } from "./today";
 import { BottomSheet, Chips, Progress, useApp } from "./ui";
 
 /**
@@ -233,7 +234,8 @@ function Quota({ quota }: { quota: RequestQuota | undefined }) {
   );
 }
 
-/** The media tab's pages as a segmented choice under its title: the shelves, discover, the library, my requests. */
+/** The media tab's pages as a segmented choice under its title: the shelves, discover, the library, my requests —
+ *  issue 659: something wrong with the portal (an incident, an announcement) above them. */
 export function MediaTabs() {
   const t = useT();
   const navigate = useNavigate();
@@ -248,18 +250,21 @@ export function MediaTabs() {
       : []),
   ];
   return (
-    <nav className="mc-segments" aria-label={t("media:center.dock.media")}>
-      {pages.map((page) => (
-        <button
-          key={page.path}
-          type="button"
-          className="mc-segment"
-          aria-current={pathname === page.path ? "page" : undefined}
-          onClick={() => navigate(page.path, { replace: true, viewTransition: true })}
-        >
-          {page.label}
-        </button>
-      ))}
-    </nav>
+    <>
+      <StatusAlert />
+      <nav className="mc-segments" aria-label={t("media:center.dock.media")}>
+        {pages.map((page) => (
+          <button
+            key={page.path}
+            type="button"
+            className="mc-segment"
+            aria-current={pathname === page.path ? "page" : undefined}
+            onClick={() => navigate(page.path, { replace: true, viewTransition: true })}
+          >
+            {page.label}
+          </button>
+        ))}
+      </nav>
+    </>
   );
 }

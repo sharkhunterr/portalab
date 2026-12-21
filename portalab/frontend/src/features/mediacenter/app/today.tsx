@@ -39,10 +39,7 @@ export function TodayView({ scrolled }: { scrolled: boolean }) {
   const { open, peek } = useApp();
   const navigate = useNavigate();
   const progress = useProgress().data;
-  const signals = usePortalSignals();
-  const [status, setStatus] = useState(false);
   const campaigns = useHasPermission("campaigns.read");
-  const top = signals.signals[0];
   const choose = (card: MediaCard, from: HTMLElement) => open(card, from);
   const range = useMemo(() => {
     const from = new Date();
@@ -56,29 +53,7 @@ export function TodayView({ scrolled }: { scrolled: boolean }) {
     <>
       <AppTop scrolled={scrolled} />
       <main className="mc-screen mc-today">
-        {top ? (
-          <button
-            type="button"
-            className="mc-today__alert"
-            data-state={top.state}
-            data-tone={top.tone}
-            onClick={() => setStatus(true)}
-          >
-            <span className="mc-today__alert-icon" aria-hidden="true">
-              <Icon name={top.icon} size={22} />
-            </span>
-            <span className="mc-item__text">
-              <strong>{top.label}</strong>
-              <small>
-                {signals.signals
-                  .slice(1)
-                  .map((s) => s.label)
-                  .join(" · ") || t("media:center.today.statusMore")}
-              </small>
-            </span>
-            <Icon name="chevron-right" size={18} />
-          </button>
-        ) : null}
+        <StatusAlert />
 
         {campaigns ? <LiveCampaign /> : null}
         <QuickActions />
@@ -123,6 +98,43 @@ export function TodayView({ scrolled }: { scrolled: boolean }) {
           />
         </Section>
       </main>
+    </>
+  );
+}
+
+/**
+ * Something wrong with the portal (an incident, an announcement, a maintenance): the first, the others named
+ * under it, the whole list one tap away — nothing when all is well. Issue 659: above the media tab's segments.
+ */
+export function StatusAlert() {
+  const t = useT();
+  const signals = usePortalSignals();
+  const [status, setStatus] = useState(false);
+  const top = signals.signals[0];
+  if (!top) return null;
+  return (
+    <>
+      <button
+        type="button"
+        className="mc-today__alert"
+        data-state={top.state}
+        data-tone={top.tone}
+        onClick={() => setStatus(true)}
+      >
+        <span className="mc-today__alert-icon" aria-hidden="true">
+          <Icon name={top.icon} size={22} />
+        </span>
+        <span className="mc-item__text">
+          <strong>{top.label}</strong>
+          <small>
+            {signals.signals
+              .slice(1)
+              .map((s) => s.label)
+              .join(" · ") || t("media:center.today.statusMore")}
+          </small>
+        </span>
+        <Icon name="chevron-right" size={18} />
+      </button>
       {status ? <StatusSheet signals={signals} onClose={() => setStatus(false)} /> : null}
     </>
   );
@@ -190,8 +202,9 @@ function QuickActions() {
   );
 }
 
-/** The campaign running now (the first), as a card of its own: its boosts, the time left, how far it went. */
-function LiveCampaign() {
+/** The campaign running now (the first), as a card of its own: its boosts, the time left, how far it went —
+ *  issue 659: at the top of « Play ». */
+export function LiveCampaign() {
   const campaigns = useCampaigns();
   const live = (campaigns.data ?? []).filter((c) => c.status === "live");
   const first = live[0];
@@ -442,8 +455,9 @@ function Agenda({ items }: { items: CalendarItem[] }) {
   );
 }
 
-/** The latest news, their covers as the portal draws them (a newsletter's poster wall too), in a rail. */
-function LatestNews() {
+/** The latest news, their covers as the portal draws them (a newsletter's poster wall too), in a rail —
+ *  issue 659: on « Community ». */
+export function LatestNews() {
   const t = useT();
   const navigate = useNavigate();
   const news = useNewsList();

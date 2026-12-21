@@ -300,7 +300,7 @@ describe("my lists on the media tab", () => {
         ],
       },
     });
-    mount(<TasteRail verdict="like" title="My favourites" category="series" />);
+    mount(<TasteRail verdict="like" title="My favourites" kinds={["series"]} />);
     const rail = await screen.findByRole("region", { name: "My favourites" });
     expect(within(rail).getByText("Severance")).toBeTruthy();
     expect(within(rail).queryByText("Arrival")).toBeNull();

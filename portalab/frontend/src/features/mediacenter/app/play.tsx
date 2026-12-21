@@ -6,6 +6,7 @@ import { Icon } from "../../../design-system/components/Icon";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
 import { useShellPreference } from "../../../shell/preferences";
+import { useHasPermission } from "../../authz/useMyPermissions";
 import { type CardPack, cardImage, usePacks } from "../../cards/api";
 import { useCollectsCards } from "../../cards/collects";
 import { type AchievementView, toQuestItem, useAchievements, useProgression } from "../../gamification/api";
@@ -13,6 +14,7 @@ import { useMyStreak } from "../../gamification/boost";
 import { deadlineOf, ordered, type QuestItem, useQuestText } from "../../gamification/quests/QuestList";
 import { Empty, Ghosts, Pill, Screen, Section, Tile, Tiles, useAgo, useAllowed } from "./kit";
 import { ShopCard, useShopPages } from "./shop";
+import { LiveCampaign } from "./today";
 import { BottomSheet, Chips, Progress } from "./ui";
 import "./play.css";
 
@@ -124,6 +126,7 @@ export function PlayView({ scrolled }: { scrolled: boolean }) {
   const navigate = useNavigate();
   const allowed = useAllowed();
   const gaming = useGaming();
+  const campaigns = useHasPermission("campaigns.read");
   const collects = useCollectsCards();
   const can = {
     quests: gaming && allowed("community.quests"),
@@ -152,6 +155,8 @@ export function PlayView({ scrolled }: { scrolled: boolean }) {
       className="mc-play"
     >
       <PlayHero gaming={gaming} />
+      {/* issue 659: the campaign running now, from « Today » */}
+      {campaigns ? <LiveCampaign /> : null}
       {nothing ? <Empty page icon="gamepad" title={t("media:center.play.nothing")} /> : null}
       <Tiles label={t("media:center.play.ways")}>
         {can.quests ? (

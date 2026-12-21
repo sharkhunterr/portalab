@@ -1160,3 +1160,74 @@
 .mc-section > .mc-row > .mc-row__head {
   display: none;
 }
+
+/* --- issue 659: the media tab's kinds as filters, their setup; the portal's alert above the segments ---------- */
+.mc-apptop .mc-today__alert {
+  margin-inline: 0;
+  padding: 0.6rem 0.85rem;
+}
+.mc-apptop .mc-today__alert-icon {
+  inline-size: 2.1rem;
+  block-size: 2.1rem;
+}
+.mc-kinds__setup {
+  padding-inline: 0.7rem;
+  color: var(--mc-muted);
+}
+.mc-kindset__hint {
+  margin: 0 0 0.8rem;
+  font-size: 0.86rem;
+}
+.mc-kindset {
+  inline-size: 100%;
+  margin-block-end: 1rem;
+  border-collapse: separate;
+  border-spacing: 0 0.35rem;
+}
+.mc-kindset th[scope="col"] {
+  padding: 0 0.5rem 0.2rem;
+  color: var(--mc-muted);
+  font-size: 0.78rem;
+  font-weight: var(--font-weight-semibold);
+  text-align: center;
+}
+.mc-kindset th[scope="col"]:first-child {
+  text-align: start;
+}
+.mc-kindset tbody th,
+.mc-kindset tbody td {
+  padding: 0.65rem 0.5rem;
+  background: var(--mc-glass);
+}
+.mc-kindset tbody th {
+  border-start-start-radius: var(--mc-radius);
+  border-end-start-radius: var(--mc-radius);
+  padding-inline-start: 1rem;
+  font-weight: var(--font-weight-semibold);
+  text-align: start;
+}
+.mc-kindset tbody td:last-child {
+  border-start-end-radius: var(--mc-radius);
+  border-end-end-radius: var(--mc-radius);
+}
+.mc-kindset__kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+.mc-kindset .mc-kindset__switch {
+  display: table-cell;
+  inline-size: 4.5rem;
+  border-radius: 0;
+  text-align: center;
+  vertical-align: middle;
+  cursor: default;
+}
+.mc-kindset__switch input {
+  display: inline-block;
+  vertical-align: middle;
+}
+.mc-kindset__switch input:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

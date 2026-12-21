@@ -17,7 +17,7 @@ import { useMe } from "../../auth/useAuth";
 import type { MediaCard } from "../../media/api";
 import { useListen } from "../../media/listen/store";
 import { useRadioPlayback } from "../../media/radio/store";
-import { CATEGORIES, type Category, ROWS, RowView, Sheet } from "../shared";
+import { RowView, rowsOf, Sheet } from "../shared";
 import { AccountsScreen } from "./accounts";
 import { AdminScreen, useHubs } from "./admin";
 import { CardSetView, CardsView } from "./cards";
@@ -57,6 +57,7 @@ import {
 } from "./householdScreens";
 import { NotificationsView } from "./inbox";
 import { DockAssistant } from "./journey";
+import { KindFilters, ticked, useKindSetup } from "./kindFilters";
 import { useAllowed } from "./kit";
 import { LibraryView } from "./LibraryView";
 import { LiveRow } from "./live";
@@ -85,7 +86,7 @@ import {
 } from "./support";
 import { TitlePage } from "./TitlePage";
 import { TodayView } from "./today";
-import { type AppActions, AppContext, Chips, useApp, useOpenTitle, useProgress } from "./ui";
+import { type AppActions, AppContext, useApp, useOpenTitle, useProgress } from "./ui";
 import "./app.css";
 import "./me.css";
 import "./kit.css";
@@ -111,13 +112,20 @@ interface Tab {
   /** shown only to the members who hold some of the administration (issue 640) */
   admin?: boolean;
 }
+/**
+ * Issue 659: « Today », the app's first screen, is turned off — the media tab is the app's home. Its code is
+ * kept: ``true`` brings it back (its tab, its address).
+ */
+const TODAY = false;
+
 const TABS: Tab[] = [
-  { key: "home", path: "/app", icon: "home", owns: ["/app/notifications"] },
+  ...(TODAY ? [{ key: "home", path: "/app", icon: "home", owns: ["/app/notifications"] }] : []),
   {
     key: "media",
     path: "/app/media",
     icon: "film",
     owns: [
+      ...(TODAY ? [] : ["/app/notifications"]),
       "/app/media",
       "/app/discover",
       "/app/library",
@@ -183,7 +191,8 @@ export function AppShell() {
   const navigation = useNavigationType();
   const [scrolled, setScrolled] = useState(false);
   const [peek, setPeek] = useState<MediaCard | null>(null);
-  const [category, setCategory] = useState<Category>("home");
+  // issue 659: the kinds ticked on this visit (``null``: the member's defaults)
+  const [kinds, setKinds] = useState<string[] | null>(null);
   const scrolls = useRef(new Map<string, number>());
   const openTitle = useOpenTitle();
   const actions = useMemo<AppActions>(
@@ -235,11 +244,8 @@ export function AppShell() {
       >
         {pull.indicator}
         <Routes>
-          <Route index element={<TodayView {...s} />} />
-          <Route
-            path="media"
-            element={<MediaHome scrolled={scrolled} category={category} onCategory={setCategory} />}
-          />
+          <Route index element={TODAY ? <TodayView {...s} /> : <Navigate to="/app/media" replace />} />
+          <Route path="media" element={<MediaHome scrolled={scrolled} picked={kinds} onPick={setKinds} />} />
           <Route path="discover" element={<DiscoverView {...s} />} />
           <Route path="discover/:chart" element={<ChartView {...s} />} />
           <Route path="discover/:kind/:tmdb" element={<DiscoverTitleView {...s} />} />
@@ -314,7 +320,7 @@ export function AppShell() {
 
 /** Which tab a screen belongs to: the one owning the longest prefix of its address. */
 export function tabOf(pathname: string): string {
-  let best = "home";
+  let best = TODAY ? "home" : "media";
   let length = 0;
   for (const tab of TABS)
     for (const prefix of tab.owns)
@@ -414,39 +420,36 @@ function usePullToRefresh(root: React.RefObject<HTMLDivElement | null>) {
   return { start, move, end, indicator };
 }
 
-/** The media tab's own screen: the newest titles as a banner, the shelves, the kinds as chips. */
+/** The media tab's own screen — the app's home (issue 659): the newest titles as a banner, the shelves, the kinds
+ *  as filters one ticks (several at once), led by the button that sets them up. */
 function MediaHome({
   scrolled,
-  category,
-  onCategory,
+  picked,
+  onPick,
 }: {
   scrolled: boolean;
-  category: Category;
-  onCategory: (category: Category) => void;
+  picked: string[] | null;
+  onPick: (kinds: string[] | null) => void;
 }) {
   const t = useT();
   const { open, peek } = useApp();
   const progress = useProgress().data;
+  const setup = useKindSetup();
+  const kinds = ticked(picked, setup);
+  const whole = setup.kinds.every((k) => kinds.includes(k));
+  const kind = whole ? undefined : kinds.join(",");
   const choose = (card: MediaCard, from: HTMLElement) => open(card, from);
   return (
     <>
       <AppTop scrolled={scrolled} title={t("media:center.dock.media")}>
         <MediaTabs />
-        <Chips
-          label={t("media:center.sections")}
-          value={category}
-          onChange={onCategory}
-          options={CATEGORIES.map((c) => ({
-            value: c.key,
-            label: c.key === "home" ? t("media:center.chip.all") : t(`media:center.tab.${c.key}`),
-          }))}
-        />
+        <KindFilters picked={picked} onPick={onPick} />
       </AppTop>
-      <AppHero category={category} onOpen={choose} />
+      <AppHero kind={kind} onOpen={choose} />
       {/* issue 647: « Une envie ? » — a wish in a sentence, up to five titles the assistant picks */}
       <MoodFinder />
-      <main className="mc-rows" key={category}>
-        {ROWS[category].map((row, index) => (
+      <main className="mc-rows" key={kind ?? "all"}>
+        {rowsOf(kinds, setup.kinds).map((row, index) => (
           <Fragment key={`${row.key}-${row.kind ?? ""}`}>
             <RowView
               row={row}
@@ -456,18 +459,26 @@ function MediaHome({
               onPeek={(card) => peek(card)}
               progress={progress}
             />
-            {/* « Tout »: the live radio and TV under where I stopped, as on « Today » */}
-            {category === "home" && index === 0 ? (
+            {/* every kind: the live radio and TV under where I stopped, as on « Today » */}
+            {whole && index === 0 ? (
               <>
                 <RadioCard />
                 <LiveRow variant="app" />
               </>
             ) : null}
-            {/* my own lists of the chosen kind, after what is new */}
+            {/* my own lists of the kinds ticked, after what is new */}
             {index === 1 ? (
               <>
-                <TasteRail verdict="later" title={t("media:center.discover.later")} category={category} />
-                <TasteRail verdict="like" title={t("media:center.me.liked")} category={category} />
+                <TasteRail
+                  verdict="later"
+                  title={t("media:center.discover.later")}
+                  kinds={whole ? undefined : kinds}
+                />
+                <TasteRail
+                  verdict="like"
+                  title={t("media:center.me.liked")}
+                  kinds={whole ? undefined : kinds}
+                />
               </>
             ) : null}
           </Fragment>

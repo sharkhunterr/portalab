@@ -30,6 +30,8 @@ export interface Row {
   shelf?: ShelfName;
   kind?: string;
   catalog?: string;
+  /** issue 659: the kinds kept of a shelf that cannot be asked for some kinds only (recommended, leaving) */
+  only?: string[];
 }
 
 export const CATEGORIES: { key: Category; icon: string }[] = [
@@ -70,6 +72,25 @@ export const ROWS: Record<Category, Row[]> = {
   book: kindRows("book"),
   game: kindRows("game"),
 };
+/**
+ * Issue 659: the rows of the kinds ticked in the app — all of them: the home's rows; one: its own rows; some:
+ * where I stopped, what is new and what came out of those kinds together, then each one's newest, what is
+ * recommended and what leaves, of those kinds only.
+ */
+export function rowsOf(kinds: string[], every: string[]): Row[] {
+  if (every.every((k) => kinds.includes(k))) return ROWS.home;
+  const [one] = kinds;
+  if (kinds.length === 1 && one) return kindRows(one);
+  const kind = kinds.join(",");
+  return [
+    { key: "continue", shelf: "continue", kind },
+    { key: "new", shelf: "new", kind },
+    { key: "released", shelf: "released", kind },
+    ...ROWS.home.filter((row) => row.kind && kinds.includes(row.kind)),
+    { key: "recommended", shelf: "recommended", only: kinds },
+    { key: "leaving", shelf: "leaving", only: kinds },
+  ];
+}
 export const READ = new Set(["book", "comic", "manga", "magazine"]);
 
 // --- the rows ------------------------------------------------------------------------------------------
@@ -116,7 +137,7 @@ export function libraryOf(row: Row): string | null {
     if (row.shelf === "continue") query.set("seen", "started");
     else if (row.shelf === "released") query.set("sort", "year");
     else if (row.shelf !== "new") return null;
-    if (row.kind) query.set("kind", row.kind);
+    if (row.kind && !row.kind.includes(",")) query.set("kind", row.kind); // several: the whole library
   }
   const search = query.toString();
   return `/app/library${search ? `?${search}` : ""}`;
@@ -128,7 +149,15 @@ export function RowView(props: RowProps) {
 
 function ShelfRow(props: RowProps) {
   const shelf = useShelf(props.row.shelf ?? "new", props.row.kind);
-  return <RowBody {...props} items={(shelf.data?.items ?? []) as MediaCard[]} loading={shelf.isPending} />;
+  const { only } = props.row;
+  const items = (shelf.data?.items ?? []) as MediaCard[];
+  return (
+    <RowBody
+      {...props}
+      items={only ? items.filter((card) => only.includes(card.kind)) : items}
+      loading={shelf.isPending}
+    />
+  );
 }
 
 function CatalogRow(props: RowProps) {
@@ -158,7 +187,12 @@ function RowBody({
       : t("media:widget.leaving.someday");
   const playing = useListenValue((state) => state.objectId);
   const all = variant === "app" ? libraryOf(row) : null; // the phone's « See all »: the library, filtered
-  const size = row.key === "new" && !row.kind ? "large" : row.key === "continue" ? "resume" : undefined;
+  const size =
+    row.key === "new" && (!row.kind || row.kind.includes(","))
+      ? "large"
+      : row.key === "continue"
+        ? "resume"
+        : undefined;
   if (loading)
     return (
       <Track title={null} size={size}>

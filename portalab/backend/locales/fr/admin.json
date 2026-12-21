@@ -1795,6 +1795,8 @@
   "setting.security.rateLimit.perIpPerMinute.label": "Requêtes par minute et par adresse",
   "setting.security.rateLimit.perUserPerMinute.hint": "Nombre de requêtes autorisées par minute pour une même session connectée.",
   "setting.security.rateLimit.perUserPerMinute.label": "Requêtes par minute et par session",
+  "setting.shell.app.mediaFilters.hint": "Dans l’app, les types de médias affichés en filtres, ceux cochés par défaut, et le bouton « Tout ».",
+  "setting.shell.app.mediaFilters.label": "Filtres des médias (app)",
   "setting.shell.levelUp.celebrated.hint": "Le dernier niveau dont vous avez vu la célébration : un niveau atteint en votre absence est célébré à votre retour.",
   "setting.shell.levelUp.celebrated.label": "Dernière montée de niveau célébrée",
   "setting.shell.navigation.allowUserOrdering.hint": "Les membres peuvent modifier l'ordre de leur menu de navigation.",

@@ -534,10 +534,10 @@ async def discovery(
     principal: Reader,
     shelf: str,
     module: Module,
-    kind: Annotated[str | None, Query(pattern=r"^[a-z]{2,12}$")] = None,
+    kind: Annotated[str | None, Query(pattern=r"^[a-z]{2,12}(,[a-z]{2,12}){0,7}$")] = None,
 ) -> MediaShelf:
     """A discovery shelf — issue 435: « new » and « released » of one kind of media (``kind``) too; issue
-    620: « continue » as well."""
+    620: « continue » as well; issue 659: of several kinds at once (``movie,series``, the app's filters)."""
     # 032: not what a profile's age rating keeps from it — issue 474: left out by the query itself, so the
     # next titles fill the shelf instead of leaving it nearly empty
     hidden = await module.gate.hidden(principal)
@@ -547,7 +547,7 @@ async def discovery(
         raise MediaNotFound("This shelf does not exist.")
     if shelf in ("new", "released"):  # 027: with when it was added or released
         size = max(1, min(module.config.discovery_shelf_size, 50))
-        kinds = [kind] if kind else None
+        kinds = _kinds(kind)
         recents = await module.discovery.recent(shelf, limit=size, kinds=kinds, hidden=hidden)
         async with module.database.session() as session:
             images = await module.catalog._images(session, [r.id for r, _ in recents])
@@ -558,7 +558,7 @@ async def discovery(
         items = await module.gate.mark(principal, await _asked(module, items))
         return MediaShelf(shelf=shelf, items=items, next_action=None if items else "browse")
     # issue 620: « continue » of one kind too (the apps' rows per kind); the other shelves stay whole
-    only = [kind] if kind and shelf == "continue" else None
+    only = _kinds(kind) if shelf == "continue" else None
     rows, next_action = await module.discovery.shelf(shelf, principal, hidden, only)
     rows = await module.gate.keep(principal, rows)
     async with module.database.session() as session:
@@ -567,6 +567,11 @@ async def discovery(
         principal, await _asked(module, [_card(r, images.get(r.id)) for r in rows])
     )
     return MediaShelf(shelf=shelf, items=cards, next_action=next_action)
+
+
+def _kinds(kind: str | None) -> list[str] | None:
+    """Issue 659: the kinds a shelf is asked for — one, or several separated by commas, each once."""
+    return list(dict.fromkeys(kind.split(","))) if kind else None
 
 
 async def _leaving_shelf(module: MediaModule, principal: Principal, hidden: frozenset[UUID]) -> MediaShelf:

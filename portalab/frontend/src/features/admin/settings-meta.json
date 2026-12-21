@@ -1335,6 +1335,10 @@
     "advanced": true,
     "group": "security"
   },
+  "shell.app.mediaFilters": {
+    "advanced": true,
+    "group": "members"
+  },
   "shell.levelUp.celebrated": {
     "advanced": true,
     "group": "members"

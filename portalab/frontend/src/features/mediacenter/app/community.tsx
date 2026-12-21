@@ -39,6 +39,7 @@ import {
   useAgo,
   useAllowed,
 } from "./kit";
+import { LatestNews } from "./today";
 import { BottomSheet, Chips, Sentinel } from "./ui";
 import "./community.css";
 
@@ -161,6 +162,8 @@ export function CommunityView({ scrolled }: { scrolled: boolean }) {
       ) : (
         <Empty page icon="users" title={t("community:discovery.empty")} />
       )}
+      {/* issue 659: the latest news, from « Today » */}
+      {allowed("news.page") ? <LatestNews /> : null}
       {allowed("community.leaderboards") || allowed("community.page") ? <PodiumCard /> : null}
       {allowed("community.page") ? <RecentUnlocks /> : null}
       {allowed("community.proposals") ? <ToSupport /> : null}
