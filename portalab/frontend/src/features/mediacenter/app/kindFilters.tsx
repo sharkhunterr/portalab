@@ -80,24 +80,29 @@ export function KindFilters({
   const now = ticked(picked, setup);
   // « All »: every kind shown, and those hidden but always in
   const everything = [...new Set([...setup.shown, ...setup.defaults])];
-  const whole = everything.every((k) => now.includes(k));
+  const always = setup.defaults.filter((k) => !setup.shown.includes(k));
+  const allShown = setup.all && setup.shown.length > 1;
+  // with « All » on, as before: only « All » is lit — a kind tapped then is that kind alone
+  const whole = allShown && everything.every((k) => now.includes(k));
   const toggle = (kind: string) => {
+    if (whole) return onPick([kind, ...always]);
     const next = now.includes(kind) ? now.filter((k) => k !== kind) : [...now, kind];
-    if (next.length) onPick(next); // the last one ticked stays: an empty page says nothing
+    // one kind shown stays ticked: an empty page says nothing
+    if (next.some((k) => setup.shown.includes(k)) || !setup.shown.length) onPick(next);
   };
   return (
-    <fieldset className="mc-chips mc-kinds">
+    <fieldset className="mc-chips mc-kindbar">
       <legend className="mc-sr">{t("media:center.sections")}</legend>
       <button
         type="button"
-        className="mc-chip mc-kinds__setup"
+        className="mc-chip mc-kindbar__setup"
         aria-label={t("media:center.kinds.setup")}
         aria-haspopup="dialog"
         onClick={() => setEditing(true)}
       >
         <Icon name="sliders" size={16} />
       </button>
-      {setup.all && setup.shown.length > 1 ? (
+      {allShown ? (
         <button type="button" className="mc-chip" aria-pressed={whole} onClick={() => onPick(everything)}>
           {t("media:center.chip.all")}
         </button>
@@ -107,7 +112,7 @@ export function KindFilters({
           key={kind}
           type="button"
           className="mc-chip"
-          aria-pressed={now.includes(kind)}
+          aria-pressed={!whole && now.includes(kind)}
           onClick={() => toggle(kind)}
         >
           {t(`media:center.tab.${kind}`)}

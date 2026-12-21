@@ -33,8 +33,14 @@ test("the media tab opens the app, its kinds ticked and set up", async ({ page }
   });
   await kinds.getByRole("button", { name: "Films" }).click();
   await kinds.getByRole("button", { name: "Series" }).click();
-  await expect(kinds.getByRole("button", { name: "Films" })).toHaveAttribute("aria-pressed", "false");
+  await expect(kinds.getByRole("button", { name: "Films" })).toHaveAttribute("aria-pressed", "true");
+  await expect(kinds.getByRole("button", { name: "Series" })).toHaveAttribute("aria-pressed", "true");
   await expect(kinds.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "false");
+  // one line of chips, as before: no chip under another
+  const tops = await kinds
+    .getByRole("button")
+    .evaluateAll((all) => all.map((b) => b.getBoundingClientRect().top));
+  expect(new Set(tops).size).toBe(1);
   await checked(page, "app-media-kinds", ".mc-apptop");
 
   await kinds.getByRole("button", { name: "Customize the filters" }).click();
@@ -45,5 +51,5 @@ test("the media tab opens the app, its kinds ticked and set up", async ({ page }
   await sheet.getByRole("button", { name: "Done" }).click();
   await expect(kinds.getByRole("button", { name: "Books", exact: true })).toHaveCount(0);
   // hiding a kind keeps what was ticked on this visit
-  await expect(kinds.getByRole("button", { name: "Films" })).toHaveAttribute("aria-pressed", "false");
+  await expect(kinds.getByRole("button", { name: "Films" })).toHaveAttribute("aria-pressed", "true");
 });

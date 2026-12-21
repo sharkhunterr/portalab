@@ -1161,16 +1161,11 @@
   display: none;
 }
 
-/* --- issue 659: the media tab's kinds as filters, their setup; the portal's alert above the segments ---------- */
-.mc-apptop .mc-today__alert {
-  margin-inline: 0;
-  padding: 0.6rem 0.85rem;
+/* --- issue 659: the media tab's kinds as filters, their setup; the portal's alert under its top ---------------- */
+.mc-media-alert {
+  margin-block: 0.2rem 0.8rem;
 }
-.mc-apptop .mc-today__alert-icon {
-  inline-size: 2.1rem;
-  block-size: 2.1rem;
-}
-.mc-kinds__setup {
+.mc-kindbar__setup {
   padding-inline: 0.7rem;
   color: var(--mc-muted);
 }

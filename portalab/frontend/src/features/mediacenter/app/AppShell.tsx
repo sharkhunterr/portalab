@@ -85,7 +85,7 @@ import {
   TicketView,
 } from "./support";
 import { TitlePage } from "./TitlePage";
-import { TodayView } from "./today";
+import { StatusAlert, TodayView } from "./today";
 import { type AppActions, AppContext, useApp, useOpenTitle, useProgress } from "./ui";
 import "./app.css";
 import "./me.css";
@@ -445,6 +445,8 @@ function MediaHome({
         <MediaTabs />
         <KindFilters picked={picked} onPick={onPick} />
       </AppTop>
+      {/* issue 659: something wrong with the portal (an incident, an announcement), from « Today » */}
+      <StatusAlert className="mc-media-alert" />
       <AppHero kind={kind} onOpen={choose} />
       {/* issue 647: « Une envie ? » — a wish in a sentence, up to five titles the assistant picks */}
       <MoodFinder />

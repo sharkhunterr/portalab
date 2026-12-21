@@ -5,8 +5,8 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // Issue 659: the media tab is the app's home (« Today » is off); its kinds are filters one ticks, several at once,
-// set up per member (shown or not, ticked by default or not, « All » or not); the portal's alert sits above the
-// media tab's segments, the running campaign on « Play », the latest news on « Community ».
+// set up per member (shown or not, ticked by default or not, « All » or not); the portal's alert sits under the
+// media tab's top, the running campaign on « Play », the latest news on « Community ».
 
 const fake = vi.hoisted(() => ({
   handler: (_: Request): Response | Promise<Response> => new Response(null),
@@ -159,16 +159,26 @@ describe("the kinds as filters", () => {
     expect(within(kinds).getByRole("button", { name: "Series" }).getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("ticks every kind with « All », by default", async () => {
+  it("lights « All » alone by default, a kind tapped then being that kind alone, as before", async () => {
     const { asked } = serve({});
     mount(<AppShell />);
     const kinds = await screen.findByRole("group", { name: "Sections" });
     const all = within(kinds).getByRole("button", { name: "All" });
+    const films = within(kinds).getByRole("button", { name: "Films" });
+    const series = within(kinds).getByRole("button", { name: "Series" });
     expect(all.getAttribute("aria-pressed")).toBe("true");
-    fireEvent.click(within(kinds).getByRole("button", { name: "Films" }));
+    expect(films.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(films);
     expect(all.getAttribute("aria-pressed")).toBe("false");
+    expect(films.getAttribute("aria-pressed")).toBe("true");
+    expect(series.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(series);
+    expect(films.getAttribute("aria-pressed")).toBe("true");
+    expect(series.getAttribute("aria-pressed")).toBe("true");
+    await vi.waitFor(() => expect(newShelves(asked)).toContain("movie,series"));
     fireEvent.click(all);
     expect(all.getAttribute("aria-pressed")).toBe("true");
+    expect(films.getAttribute("aria-pressed")).toBe("false");
     expect(newShelves(asked)).toContain(null); // every kind: the shelf of all of them
   });
 
@@ -212,7 +222,7 @@ describe("the kinds as filters", () => {
 });
 
 describe("what « Today » held, elsewhere", () => {
-  it("puts the portal's alert above the media tab's segments", async () => {
+  it("puts the portal's alert under the media tab's top", async () => {
     fake.signals = [
       { key: "i-1", state: "incident", tone: "critical", icon: "alert", label: "Plex is down" },
     ];
@@ -222,7 +232,8 @@ describe("what « Today » held, elsewhere", () => {
     const alert = document.querySelector(".mc-today__alert");
     expect(alert?.textContent).toContain("Plex is down");
     if (!alert) return;
-    expect(alert.compareDocumentPosition(segments) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(alert.compareDocumentPosition(segments) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+    expect(alert.closest(".mc-apptop")).toBeNull();
   });
 
   it("shows the running campaign on « Play »", async () => {
