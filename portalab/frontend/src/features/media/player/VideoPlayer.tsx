@@ -27,14 +27,17 @@ import { airPlayCapable, useAirPlay, useCast } from "./cast";
 import { loadPrefs, type PlayerPrefs, savePrefs } from "./prefs";
 import {
   AUTO,
+  AUTO_MODES,
+  type AutoMode,
   autoLadder,
-  autoStart,
   bitrateLabel,
   CAREFUL,
   clock,
   connectionHint,
   initialAudio,
   initialSubtitle,
+  isAuto,
+  modeStart,
   originalKbps,
   QUALITY_INFO,
   qualitiesFor,
@@ -42,6 +45,7 @@ import {
   stepUp,
   throughput,
   trackById,
+  tuningOf,
 } from "./quality";
 import { chapterAt, SettingsMenu } from "./SettingsMenu";
 import "./player.css";
@@ -99,14 +103,18 @@ export function VideoPlayer({ objectId, info, fromStart = false, onExit, onEpiso
   const qualities = useMemo(() => qualitiesFor(info.qualities, version), [info.qualities, version]);
   // « Auto »: chosen once from the connection (not at each of its estimates: the stream would restart),
   // lowered when the picture keeps stopping
-  const auto = prefs.quality === AUTO;
+  const auto = isAuto(prefs.quality);
+  const mode: AutoMode = isAuto(prefs.quality) ? prefs.quality : AUTO;
   const ladder = useMemo(() => autoLadder(qualities, version), [qualities, version]);
-  const tuning = info.auto ?? CAREFUL; // the administrator's profile (issue 655): careful, quality or their own values
-  const startKbps = tuning.mobile_start_kbps;
+  // balanced: the administrator's profile (issue 655: careful, quality or their own values); issue 659: quality
+  // first or smooth first, the member's pick
+  const tuning = useMemo(() => tuningOf(mode, info.auto ?? CAREFUL), [mode, info.auto]);
   const [autoQuality, setAutoQuality] = useState<string>(() =>
-    autoStart(ladder, connectionHint(), startKbps),
+    modeStart(mode, ladder, connectionHint(), tuning, version),
   );
-  const autoKey = ladder.includes(autoQuality) ? autoQuality : autoStart(ladder, connectionHint(), startKbps);
+  const autoKey = ladder.includes(autoQuality)
+    ? autoQuality
+    : modeStart(mode, ladder, connectionHint(), tuning, version);
   const quality = auto
     ? autoKey
     : qualities.includes(prefs.quality)
@@ -1125,8 +1133,8 @@ export function VideoPlayer({ objectId, info, fromStart = false, onExit, onEpiso
                 info={info}
                 stream={stream}
                 versionIndex={versionIndex}
-                quality={auto ? AUTO : quality}
-                qualities={[AUTO, ...qualities]}
+                quality={auto ? mode : quality}
+                qualities={[...AUTO_MODES, ...qualities]}
                 autoQuality={quality}
                 audio={audio}
                 subtitle={subtitle}
@@ -1136,7 +1144,14 @@ export function VideoPlayer({ objectId, info, fromStart = false, onExit, onEpiso
                   setAudio(initialAudio(item.versions[index]));
                   setSubtitle(null);
                 }}
-                onQuality={(key) => updatePrefs({ quality: key })}
+                onQuality={(key) => {
+                  // a mode picked starts where it would have started
+                  if (isAuto(key) && key !== mode)
+                    setAutoQuality(
+                      modeStart(key, ladder, connectionHint(), tuningOf(key, info.auto ?? CAREFUL), version),
+                    );
+                  updatePrefs({ quality: key });
+                }}
                 onAudio={setAudio}
                 onSubtitle={(id) => {
                   setSubtitle(id);

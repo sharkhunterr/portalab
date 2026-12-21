@@ -60,6 +60,15 @@ export function originalKbps(version: PlayerVersion | undefined): number {
  */
 export const AUTO = "auto";
 
+/**
+ * Issue 659: « Auto » in three ways the member picks (remembered with the quality): balanced — the
+ * administrator's profile, as before —, quality first — up soon, down late —, or smooth first — up late, down
+ * soon, a conversion started at a lighter level.
+ */
+export const AUTO_MODES = [AUTO, "auto:quality", "auto:smooth"] as const;
+export type AutoMode = (typeof AUTO_MODES)[number];
+export const isAuto = (key: string): key is AutoMode => (AUTO_MODES as readonly string[]).includes(key);
+
 export interface ConnectionHint {
   type?: string | undefined;
   effectiveType?: string | undefined;
@@ -94,6 +103,45 @@ export const CAREFUL: AutoTuning = {
   hold_s: 60,
   mobile_start_kbps: 4_000,
 };
+
+/** « Auto · quality first »: the administrator's « quality » profile (issue 655). */
+export const QUALITY_FIRST: AutoTuning = {
+  raise_margin: 80,
+  lower_margin: 85,
+  hold_s: 25,
+  mobile_start_kbps: 8_000,
+};
+
+/** « Auto · smooth first »: a higher level only with ample room, down as soon as the picture stops. */
+export const SMOOTH: AutoTuning = {
+  raise_margin: 45,
+  lower_margin: 55,
+  hold_s: 120,
+  mobile_start_kbps: 2_000,
+};
+
+/** Smooth first: a file the server converts starts at most there (kb/s), not at its full ~20 Mb/s. */
+export const SMOOTH_CONVERTED_START = 8_000;
+
+/** How the mode picked moves: balanced is the administrator's profile (``server``). */
+export function tuningOf(mode: AutoMode, server: AutoTuning): AutoTuning {
+  return mode === "auto:quality" ? QUALITY_FIRST : mode === "auto:smooth" ? SMOOTH : server;
+}
+
+/** Where a mode starts: smooth first caps a conversion's start, the others start from the connection only. */
+export function modeStart(
+  mode: AutoMode,
+  qualities: string[],
+  hint: ConnectionHint,
+  tuning: AutoTuning,
+  version: PlayerVersion | undefined,
+): string {
+  const start = autoStart(qualities, hint, tuning.mobile_start_kbps);
+  if (mode !== "auto:smooth" || browserFriendly(version)) return start;
+  const capped = within(qualities, SMOOTH_CONVERTED_START);
+  const kbps = (key: string) => QUALITY_INFO[key]?.kbps ?? Infinity;
+  return capped && kbps(capped) < kbps(start) ? capped : start;
+}
 
 /** Where « Auto » starts: the file as it is on a good connection, a converted quality on a phone's network. */
 export function autoStart(qualities: string[], hint: ConnectionHint, mobileStartKbps = 4_000): string {

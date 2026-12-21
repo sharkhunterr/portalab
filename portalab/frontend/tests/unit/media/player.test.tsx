@@ -52,11 +52,15 @@ import {
   autoStart,
   CAREFUL,
   clock,
+  modeStart,
   originalKbps,
+  QUALITY_FIRST,
   qualitiesFor,
+  SMOOTH,
   stepDown,
   stepUp,
   throughput,
+  tuningOf,
 } from "../../../src/features/media/player/quality";
 import { json } from "../../support/fake-api";
 import { INFO, VERSION } from "./player-fixtures";
@@ -167,6 +171,27 @@ describe("player helpers", () => {
     expect(autoStart(all, { type: "cellular" }, 8_000)).toBe("8m");
     expect(autoStart(all, { type: "cellular", downlink: 10 }, 8_000)).toBe("4m"); // what the phone reports wins
     expect(autoStart(all, { type: "cellular" }, CAREFUL.mobile_start_kbps)).toBe("4m");
+  });
+
+  // issue 659: « Auto » balanced (the administrator's profile), quality first or smooth first
+  it("« Auto » moves as the mode picked, smooth first starting a conversion lighter", () => {
+    const server = { ...CAREFUL, raise_margin: 70 };
+    expect(tuningOf("auto", server)).toBe(server);
+    expect(tuningOf("auto:quality", server)).toBe(QUALITY_FIRST);
+    expect(tuningOf("auto:smooth", server)).toBe(SMOOTH);
+    const hevc = { ...VERSION, video_codec: "hevc" };
+    const ladder = autoLadder(INFO.qualities, hevc);
+    expect(modeStart("auto", ladder, {}, CAREFUL, hevc)).toBe("original");
+    expect(modeStart("auto:quality", ladder, {}, QUALITY_FIRST, hevc)).toBe("original");
+    expect(modeStart("auto:smooth", ladder, {}, SMOOTH, hevc)).toBe("8m"); // converted: 8 Mb/s at most
+    expect(modeStart("auto:smooth", ladder, { type: "cellular" }, SMOOTH, hevc)).toBe("2m"); // lighter still
+    // a file the browser plays as it is is not converted: smooth first streams it so
+    expect(modeStart("auto:smooth", autoLadder(INFO.qualities, VERSION), {}, SMOOTH, VERSION)).toBe(
+      "original",
+    );
+    // smooth first lowers sooner and raises later than balanced
+    expect(stepDown(INFO.qualities, "original", 20_400, 12_000_000, SMOOTH.lower_margin)).toBe("4m");
+    expect(stepUp(ladder, "4m", 15_000_000, 20_000, null, SMOOTH.raise_margin)).toBeNull();
   });
 
   it("reads the throughput as the median of the last segments", () => {
@@ -283,6 +308,42 @@ describe("player", () => {
     await waitFor(() => expect(starts).toHaveLength(1));
     await waitFor(() => expect(hls.instances[0]?.config.startPosition).toBe(0));
     expect(screen.queryByRole("button", { name: /20:34/ })).toBeNull();
+  });
+
+  it("restarts at a lighter conversion when « Auto · smooth » is picked, and keeps that choice", async () => {
+    const starts: Array<Record<string, unknown>> = [];
+    const hevc = { ...INFO, item: { ...INFO.item, versions: [{ ...VERSION, video_codec: "hevc" }] } };
+    fake.handler = async (request) => {
+      const path = new URL(request.url).pathname;
+      if (path.endsWith("/player")) return json(200, hevc);
+      if (path.endsWith("/player/start")) {
+        starts.push((await request.json()) as Record<string, unknown>);
+        return json(200, {
+          ticket: TICKET,
+          playlist: `session/m${starts.length}/base/index.m3u8`,
+          video: "transcode",
+          audio: "transcode",
+          subtitles: "none",
+          width: 1920,
+          height: 800,
+          bitrate_kbps: 20_400,
+          video_codec: "h264",
+          audio_codec: "aac",
+        });
+      }
+      return new Response(null, { status: 204 });
+    };
+    show("?start=0");
+    await waitFor(() => expect(starts).toHaveLength(1));
+    expect(starts[0]).toMatchObject({ quality: "original" }); // balanced: full quality on an unknown connection
+    fireEvent.click(screen.getByRole("button", { name: "Playback settings" }));
+    fireEvent.click(await screen.findByRole("button", { name: /Quality/ }));
+    expect(screen.getByRole("button", { name: /Auto · balanced/ }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: /Auto · quality/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Auto · smooth/ }));
+    await waitFor(() => expect(starts).toHaveLength(2));
+    expect(starts[1]).toMatchObject({ quality: "8m" });
+    expect(JSON.parse(localStorage.getItem("portalab.player") ?? "{}").quality).toBe("auto:smooth");
   });
 
   it("« Auto » lowers the quality when the picture keeps stopping, and says so", async () => {

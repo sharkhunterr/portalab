@@ -3,7 +3,7 @@ import { Icon } from "../../../design-system/components/Icon";
 import { useT } from "../../../i18n/hooks/useT";
 import { type PlayerInfo, type PlayerTrack, playerImage, type StreamStarted } from "./api";
 import type { PlayerPrefs } from "./prefs";
-import { AUTO, bitrateLabel, clock, QUALITY_INFO, trackById } from "./quality";
+import { type AutoMode, bitrateLabel, clock, isAuto, QUALITY_INFO, trackById } from "./quality";
 
 /**
  * The player's settings (027, #2), as Plex's player offers them: quality, version, audio track, subtitles
@@ -95,10 +95,18 @@ export function SettingsMenu(props: SettingsMenuProps) {
     (current ?? box.current?.querySelector<HTMLButtonElement>("button"))?.focus();
   }, [panel]);
 
+  // issue 659: « Auto » balanced, quality first or smooth first
+  const MODE: Record<AutoMode, string> = {
+    auto: "balanced",
+    "auto:quality": "quality",
+    "auto:smooth": "smooth",
+  };
+  const modeLabel = (key: AutoMode) =>
+    `${t("media:player.quality.auto")} · ${t(`media:player.quality.mode.${MODE[key]}`)}`;
   const qualityLabel = (key: string): string => {
-    if (key === AUTO) {
+    if (isAuto(key)) {
       const now = props.autoQuality ? qualityLabel(props.autoQuality) : null;
-      return now ? `${t("media:player.quality.auto")} · ${now}` : t("media:player.quality.auto");
+      return now ? `${modeLabel(key)} · ${now}` : modeLabel(key);
     }
     const cap = QUALITY_INFO[key];
     if (!cap) {
@@ -230,8 +238,17 @@ export function SettingsMenu(props: SettingsMenuProps) {
           {back}
           <ul>
             {props.qualities.map((key) => (
-              <Choice key={key} selected={key === props.quality} onSelect={pick(() => props.onQuality(key))}>
-                {qualityLabel(key)}
+              <Choice
+                key={key}
+                selected={key === props.quality}
+                onSelect={pick(() => props.onQuality(key))}
+                hint={
+                  isAuto(key) && key === props.quality && props.autoQuality
+                    ? qualityLabel(props.autoQuality)
+                    : undefined
+                }
+              >
+                {isAuto(key) ? modeLabel(key) : qualityLabel(key)}
               </Choice>
             ))}
           </ul>
