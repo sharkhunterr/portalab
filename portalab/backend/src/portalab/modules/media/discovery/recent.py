@@ -66,6 +66,18 @@ def _work(object_id: UUID, known: dict[UUID, MediaObject]) -> tuple[MediaObject 
     return row, episode
 
 
+async def works_of(session: AsyncSession, ids: Sequence[UUID]) -> dict[UUID, tuple[MediaObject, str | None]]:
+    """Issue 659: the work each object belongs to — an episode's series, with « S02E05 » — for the objects
+    that are a part of one (an object that is a work itself, or whose work is gone, is left out)."""
+    known = await _lineage(session, set(ids))
+    out: dict[UUID, tuple[MediaObject, str | None]] = {}
+    for object_id in ids:
+        work, episode = _work(object_id, known)
+        if work is not None and work.id != object_id:
+            out[object_id] = (work, episode)
+    return out
+
+
 async def _rank(
     session: AsyncSession,
     rows: Sequence[tuple[UUID, Any]],

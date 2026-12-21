@@ -37,6 +37,7 @@ from portalab.core.jobs.queue import enqueue
 from portalab.core.time import utc_now
 from portalab.modules.media.backup import CATCH_UP_JOB
 from portalab.modules.media.catalog import ObjectView, Refine
+from portalab.modules.media.discovery.recent import works_of
 from portalab.modules.media.discovery.shelves import SHELVES
 from portalab.modules.media.fields.resolver import ADMIN, FIELDS
 from portalab.modules.media.identity.resolver import MediaNotFound
@@ -562,11 +563,28 @@ async def discovery(
     rows, next_action = await module.discovery.shelf(shelf, principal, hidden, only)
     rows = await module.gate.keep(principal, rows)
     async with module.database.session() as session:
-        images = await module.catalog._images(session, [r.id for r in rows])
+        # issue 659: an episode under way told as its series — its name, its poster, « S02E05 »
+        works = await works_of(session, [r.id for r in rows]) if shelf == "continue" else {}
+        images = await module.catalog._images(
+            session, [r.id for r in rows] + [w.id for w, _ in works.values()]
+        )
     cards = await module.gate.mark(
-        principal, await _asked(module, [_card(r, images.get(r.id)) for r in rows])
+        principal, await _asked(module, [_resumed(r, works.get(r.id), images) for r in rows])
     )
     return MediaShelf(shelf=shelf, items=cards, next_action=next_action)
+
+
+def _resumed(
+    row: MediaObject, work: tuple[MediaObject, str | None] | None, images: dict[UUID, UUID]
+) -> MediaCard:
+    """A card — issue 659: a part of a work (an episode) as the work, the part named (« S02E05 »), its own id
+    kept so that it is the part one resumes."""
+    if work is None:
+        return _card(row, images.get(row.id))
+    series, episode = work
+    return _card(row, images.get(series.id) or images.get(row.id)).model_copy(
+        update={"title": series.title, "year": series.year, "episode": episode or row.title}
+    )
 
 
 def _kinds(kind: str | None) -> list[str] | None:
