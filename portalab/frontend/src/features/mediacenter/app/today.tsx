@@ -104,9 +104,9 @@ export function TodayView({ scrolled }: { scrolled: boolean }) {
 
 /**
  * Something wrong with the portal (an incident, an announcement, a maintenance): the first, the others named
- * under it, the whole list one tap away — nothing when all is well. Issue 659: above the media tab's segments.
+ * under it, the whole list one tap away — nothing when all is well.
  */
-export function StatusAlert() {
+function StatusAlert() {
   const t = useT();
   const signals = usePortalSignals();
   const [status, setStatus] = useState(false);

@@ -5,13 +5,12 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // Issue 659: the media tab is the app's home (« Today » is off); its kinds are filters one ticks, several at once,
-// set up per member (shown or not, ticked by default or not, « All » or not); the portal's alert sits under the
-// media tab's top, the running campaign on « Play », the latest news on « Community ».
+// set up per member (shown or not, ticked by default or not, « All » or not); the running campaign on « Play »,
+// the latest news on « Community ».
 
 const fake = vi.hoisted(() => ({
   handler: (_: Request): Response | Promise<Response> => new Response(null),
   entries: [] as string[],
-  signals: [] as unknown[],
 }));
 vi.mock("../../../src/api/client", async (importOriginal) => {
   const { installFakeApi } = await import("../../support/fake-api");
@@ -25,23 +24,6 @@ vi.mock("../../../src/shell/nav/NavigationProvider", async (importOriginal) => {
     ...actual,
     useNavigationView: () => ({
       view: { groups: [{ entries: fake.entries.map((key) => ({ key })) }], sections: [], personal: [] },
-    }),
-  };
-});
-vi.mock("../../../src/shell/status/signals", async (importOriginal) => {
-  const actual = await importOriginal<Record<string, unknown>>();
-  return {
-    ...actual,
-    usePortalSignals: () => ({
-      now: Date.now(),
-      canRead: false,
-      incidents: [],
-      week: [],
-      announcements: [],
-      services: [],
-      troubled: 0,
-      signals: fake.signals,
-      ok: { state: "ok", count: 0, label: "All good", icon: "heart" },
     }),
   };
 });
@@ -99,7 +81,6 @@ const newShelves = (asked: URL[]) =>
 
 afterEach(() => {
   fake.entries = [];
-  fake.signals = [];
 });
 
 describe("the rows of the kinds ticked", () => {
@@ -222,20 +203,6 @@ describe("the kinds as filters", () => {
 });
 
 describe("what « Today » held, elsewhere", () => {
-  it("puts the portal's alert under the media tab's top", async () => {
-    fake.signals = [
-      { key: "i-1", state: "incident", tone: "critical", icon: "alert", label: "Plex is down" },
-    ];
-    serve({});
-    mount(<AppShell />);
-    const segments = await screen.findByRole("navigation", { name: "Media" });
-    const alert = document.querySelector(".mc-today__alert");
-    expect(alert?.textContent).toContain("Plex is down");
-    if (!alert) return;
-    expect(alert.compareDocumentPosition(segments) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
-    expect(alert.closest(".mc-apptop")).toBeNull();
-  });
-
   it("shows the running campaign on « Play »", async () => {
     fake.entries = ["games.page"];
     serve({
