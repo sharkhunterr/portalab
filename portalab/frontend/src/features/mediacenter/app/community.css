@@ -18,7 +18,7 @@
 .mc-comm__faces ul::-webkit-scrollbar {
   display: none;
 }
-.mc-comm__faces button {
+.mc-comm__faces li > button {
   display: grid;
   justify-items: center;
   gap: 0.35rem;
@@ -30,7 +30,7 @@
   font: inherit;
   cursor: pointer;
 }
-.mc-comm__faces button > span:last-child {
+.mc-comm__faces li > button > span:last-child {
   overflow: hidden;
   inline-size: 100%;
   font-size: 0.75rem;
@@ -38,7 +38,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.mc-comm__faces button:focus-visible,
+.mc-comm__faces li > button:focus-visible,
 .mc-comm__unlocks button:focus-visible {
   outline: 2px solid var(--mc-glow);
   outline-offset: 3px;
