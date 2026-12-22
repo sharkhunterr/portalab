@@ -161,17 +161,22 @@ const LISTED: Record<string, string> = {
   badges: "badges",
 };
 
+/** The time given to one design worn, its page loaded, settled and checked. */
+const PER_DESIGN = 30_000;
+
 test.describe("profile designs", () => {
   // each slot is worn apart from the others: the slots go side by side, one design at a time in each
 
   for (const slot of Object.keys(LISTED)) {
     test(`look profile ${slot} — every design`, async ({ page, request, errors }, info) => {
       desktopOnly(info.project.name);
-      test.setTimeout(20 * 60_000);
       const me = await api<{ id: string }>(request, "GET", "/api/v1/me");
       const catalog = await api<Record<string, unknown>>(request, "GET", "/api/v1/me/profile-looks");
       const choices = designsOf(catalog, slot);
       expect(choices.length, `designs offered for « ${slot} »`).toBeGreaterThan(0);
+      // the catalog grows with each pack: so does the time to wear it all (9 s a design on the busy runner — a
+      // fixed 20 minutes ran out one night); a page that hangs still fails on its own waits
+      test.setTimeout(60_000 + choices.length * PER_DESIGN);
       for (const choice of choices) {
         const value = slot === "badges" ? [choice] : choice;
         const worn = await request.put("/api/v1/me/profile-looks", {
