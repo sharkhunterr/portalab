@@ -55,6 +55,46 @@
 
 ---
 
+# v1.31.0
+
+## Portalab v1.31.0 — The media tab becomes the app's home
+
+The phone app now opens on the media: filters each member sets up for themselves, live TV and the radio a tap away, a TV guide of its own, and an assistant that keeps to what you ticked.
+
+### Highlights
+- **The media tab is the app's home** — the « Today » screen is gone; the running campaign is on Play and the latest news on Community. The kinds (films, series, audiobooks, books, games) are filters you tick, several at once, shared by Featured, Discover, Library and Requests. A sheet sets up which ones are shown and ticked by default.
+- **Live TV and the radio on Featured** — a row of small channel cards with what is on now, the radio under it, whichever kinds are ticked. « TV guide » opens the guide as a screen of the app: six hours of every channel, a programme told in a sheet, its channel one tap away.
+- **« In the mood for… » keeps to your filters** — with only films ticked, the assistant proposes films; the block shows the kinds it searches, and « Guide me » offers only those. A wish that names another kind (« an audiobook for the road ») still wins.
+- **Three « Auto » qualities in the player** — balanced (the administrator's profile, as before), quality first, or smooth first, which starts a conversion lighter and lowers it at the first stall.
+- **« Continue » shows a series once** — by its name and poster, with the episode where you stopped.
+- **Something else to see each time** — « In the library » on Featured is drawn at random at each visit, and the Library gets a « Shuffled » order with its « Shuffle » button.
+- **Community opens on what moves** — the leaderboard, the news, the shortcuts, then the members.
+
+### Closed issues
+
+#### Fixed
+- `bug` Media: « Continue » showed every episode begun of a series as its own card — the series is shown once, and resumes the episode left last
+- `bug` App: the live TV cards turned white, their title unreadable, with a light theme
+- `bug` TV guide: the channels' column left the side when scrolling through the hours
+
+#### New
+- `feat` App: the media tab as the home, with kind filters each member sets up, shared by its four pages
+- `feat` App: live TV and the radio on Featured, and the TV guide as a screen of the app
+- `feat` App: « In the library » drawn at random at each visit, a shuffled order in the Library
+- `feat` Assistant: « In the mood for… » searches only the kinds ticked, and shows them
+- `feat` Player: « Auto » balanced, quality first or smooth first
+
+#### Improved
+- `improvement` App: the Community page leads with the leaderboard and the news, the members' list one tap away
+
+#### Documentation and tooling
+- `bug` Nightly regression: the profile banners and backgrounds ran out of time — the time given now follows the number of designs
+
+### Upgrading
+- `docker compose pull && docker compose up -d` (no migration). The app's former first screen, `/app`, opens the media tab: bookmarks and installed apps keep working.
+
+---
+
 # v1.30.0
 
 ## Portalab v1.30.0 — Delete a ticket for good, an e-mail summary of its own
