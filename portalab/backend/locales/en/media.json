@@ -521,6 +521,7 @@
   "center.mood.step.write": "Writing the answer",
   "center.mood.title": "In the mood for…",
   "center.mood.understood": "Understood:",
+  "center.mood.within": "Among:",
   "center.more": "Details",
   "center.newBadge": "New",
   "center.person.age": "{age, plural, one {# year old} other {# years old}}",

@@ -182,6 +182,9 @@ class Criteria:
     # which it must have (« voyage dans le temps »)
     also: list[str] = field(default_factory=list)
     keywords: list[str] = field(default_factory=list)
+    # issue 659: the kinds ticked on the media tab (none: every kind) — a wish keeps to them, unless it names
+    # a kind of its own (« un livre audio pour la route » while only films are ticked)
+    within: set[str] = field(default_factory=set)
 
     def understood(self, index: Index) -> dict[str, Any]:
         """What the wish was taken to mean, as the page shows it (« Jeu vidéo · Super Nintendo · … »)."""
@@ -201,10 +204,13 @@ class Criteria:
         }
 
     def kinds(self) -> set[str]:
-        """The kinds a title may be of: the one asked for, else those of the titles named, else any."""
+        """The kinds a title may be of: the one asked for, else those of the titles named, else any — kept
+        to the kinds ticked on the page when the wish fits some of them."""
         if self.kind != "any":
-            return {self.kind}
-        return {w.kind for w in self.like} or ({"movie", "series"} if self.watch else set(KINDS))
+            wished = {self.kind}
+        else:
+            wished = {w.kind for w in self.like} or ({"movie", "series"} if self.watch else set(KINDS))
+        return (wished & self.within) or wished
 
     def fits(self, work: Work, ages: Mapping[UUID, int | None]) -> bool:
         """Whether an available title meets the hard constraints (the kind, a platform, years, ratings, the
@@ -612,15 +618,16 @@ class MoodFinder:
         progress: Progress | None = None,
         *,
         feature: bool = True,
+        kinds: Iterable[str] = (),
     ) -> MoodAnswer:
         """``feature``: asked from « Une envie ? » (the Admin may turn it off); the assistant's own tool
-        (« suggest ») asks without it."""
+        (« suggest ») asks without it. ``kinds``: those ticked on the page (issue 659; none: every kind)."""
         ai = self.ready(feature=feature)
         return await self._counted(
             ai,
             principal,
             FEATURE_MOOD if feature else None,
-            self._find(ai, principal, user, wish, language, progress),
+            self._find(ai, principal, user, wish, language, progress, {k for k in kinds if k in KINDS}),
         )
 
     async def choose(
@@ -680,6 +687,7 @@ class MoodFinder:
         wish: str,
         language: str,
         progress: Progress | None,
+        within: set[str],
     ) -> MoodAnswer:
         async def understanding() -> None:
             await step(progress, "understand")
@@ -702,6 +710,7 @@ class MoodFinder:
             raise MoodUnavailable("The assistant did not understand the wish.") from exc
         await step(progress, "search")
         criteria = self.read_criteria(raw, wish, index, platforms)
+        criteria.within = within
         return await self._choose(ai, principal, user, wish, criteria, index, language, progress)
 
     async def _choose(

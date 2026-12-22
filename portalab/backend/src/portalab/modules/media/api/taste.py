@@ -169,8 +169,13 @@ async def unjudge(principal: Reader, object_id: UUID, module: Module) -> None:
     await module.taste.unjudge(_me(principal), object_id)
 
 
+# issue 659: the kinds ticked on the media tab (none: every kind) — « Une envie ? » keeps to them
+TickedKinds = Annotated[list[Annotated[str, Field(pattern=r"^[a-z_]{2,20}$")]], Field(max_length=8)]
+
+
 class MoodIn(BaseModel):
     wish: str = Field(min_length=3, max_length=MAX_WISH)
+    kinds: TickedKinds = []
 
 
 class MoodUnderstood(BaseModel):
@@ -209,9 +214,14 @@ async def mood_status(principal: Reader, module: Module) -> MoodStatus:
     return MoodStatus(available=module.mood.available())
 
 
-async def _mood(principal: Principal, module: Any, wish: str, progress: Progress | None = None) -> MoodOut:
+async def _mood(principal: Principal, module: Any, body: MoodIn, progress: Progress | None = None) -> MoodOut:
     answer = await module.mood.find(
-        principal, _me(principal), wish, await module.member_language(principal), progress
+        principal,
+        _me(principal),
+        body.wish,
+        await module.member_language(principal),
+        progress,
+        kinds=body.kinds,
     )
     return await _answer(principal, module, answer)
 
@@ -230,7 +240,7 @@ async def my_mood(principal: Reader, module: Module, body: MoodIn) -> MoodOut:
     """Issue 647: up to five titles of the library for a wish said in a sentence (« un truc drôle et pas
     trop long avec les enfants »), each with why — picked by the assistant on the member's own budget,
     never a title the viewer may not open."""
-    return await _mood(principal, module, body.wish)
+    return await _mood(principal, module, body)
 
 
 def _sse(name: str, data: dict[str, Any]) -> bytes:
@@ -251,7 +261,7 @@ async def my_mood_stream(principal: Reader, module: Module, body: MoodIn) -> Str
         raise MoodUnavailable("The assistant is not available.")
 
     async def make(progress: Progress) -> MoodOut:
-        return await _mood(principal, module, body.wish, progress)
+        return await _mood(principal, module, body, progress)
 
     return _told(make)
 
@@ -315,6 +325,7 @@ class GuideAnswer(BaseModel):
 
 class GuideIn(BaseModel):
     answers: list[GuideAnswer] = Field(default=[], max_length=10)
+    kinds: TickedKinds = []
 
 
 class GuideQuestion(BaseModel):
@@ -366,7 +377,7 @@ async def _guide_step(
     principal: Principal, module: Any, body: GuideIn, progress: Progress | None = None
 ) -> GuideOut:
     language = await module.member_language(principal)
-    step = await module.mood_guide.next(principal, _answers(body), language, progress)
+    step = await module.mood_guide.next(principal, _answers(body), language, progress, body.kinds)
     question = step.question
     return GuideOut(
         question=None
@@ -399,7 +410,7 @@ async def my_mood_guide_stream(principal: Reader, module: Module, body: GuideIn)
 
     async def make(progress: Progress) -> MoodOut:
         index = await module.taste.index()
-        criteria, wish = module.mood_guide.wish(_answers(body), index)
+        criteria, wish = module.mood_guide.wish(_answers(body), index, body.kinds)
         answer = await module.mood.choose(principal, _me(principal), criteria, wish, language, progress)
         return await _answer(principal, module, answer)
 

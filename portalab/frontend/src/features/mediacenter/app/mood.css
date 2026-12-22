@@ -168,6 +168,21 @@
   gap: 0.35rem;
   margin: 0;
 }
+/* issue 659: the kinds ticked on the tab, which the assistant keeps to */
+.mc-mood__within {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  color: var(--mc-muted);
+  font-size: 0.8rem;
+}
+.mc-mood__within .mc-mood__tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
 .mc-mood__tag {
   padding: 0.18rem 0.6rem;
   border-radius: 999px;

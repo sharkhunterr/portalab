@@ -18,7 +18,7 @@ far, so an earlier answer is changed by sending the answers up to it again."""
 import datetime as dt
 import time
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 from uuid import UUID
@@ -157,15 +157,27 @@ class MoodGuide:
                         out[trait[1]] = index.labels.get(trait, trait[1])
         return out
 
-    def read(self, answers: Sequence[Answer], index: Index) -> _Read:
+    @staticmethod
+    def present(index: Index, within: Iterable[str] = ()) -> Counter[str]:
+        """The kinds the library holds titles of (and how many), kept to those ticked on the page (issue
+        659: none ticked, every kind)."""
+        present = Counter(w.kind for w in index.works.values() if w.available)
+        kept = {k for k in within if k in KINDS}
+        return Counter({k: n for k, n in present.items() if n and (not kept or k in kept)})
+
+    def read(self, answers: Sequence[Answer], index: Index, within: Iterable[str] = ()) -> _Read:
         """The answers as criteria — an unknown topic or choice is left out, the last answer to a topic
-        counts, and the kind comes first (a topic another kind would get is dropped)."""
+        counts, and the kind comes first (a topic another kind would get is dropped; one kind ticked on the
+        page is that kind, not asked)."""
         by_topic: dict[str, Answer] = {}
         for answer in answers:
             if answer.topic in TOPICS:
                 by_topic[answer.topic] = answer
         kind_answer = by_topic.pop("kind", None)
         kind = next((c.id for c in (kind_answer.choices if kind_answer else []) if c.id in KINDS), None)
+        present = self.present(index, within)
+        if kind is None and len(present) == 1:
+            kind = next(iter(present))
         criteria, hard = Criteria(), Criteria()
         answered: list[Answer] = []
         if kind is None:
@@ -330,13 +342,14 @@ class MoodGuide:
         answers: Sequence[Answer],
         language: str,
         progress: Progress | None = None,
+        within: Iterable[str] = (),
     ) -> GuideStep:
         """The next question (``progress``: the model loading, then the question being written)."""
         ai = self.finder.ready()
         index = await self.finder.taste.index()
-        read = self.read(answers, index)
+        read = self.read(answers, index, within)
         if read.kind is None:
-            present = Counter(w.kind for w in index.works.values() if w.available)
+            present = self.present(index, within)
             kinds = [Choice(k, "", present[k]) for k in KINDS if present[k]]
             matching = sum(present.values())
             return GuideStep(Question("kind", None, False, kinds), matching, read.criteria.understood(index))
@@ -534,9 +547,11 @@ class MoodGuide:
         }
 
     # --- the titles -----------------------------------------------------------------------------------
-    def wish(self, answers: Sequence[Answer], index: Index) -> tuple[Criteria, str]:
+    def wish(
+        self, answers: Sequence[Answer], index: Index, within: Iterable[str] = ()
+    ) -> tuple[Criteria, str]:
         """The criteria of the answers, and the answers as the model choosing the titles reads them."""
-        read = self.read(answers, index)
+        read = self.read(answers, index, within)
         lines = [f"Kind: {KIND_NAMES[read.kind]}" if read.kind else "Kind: any"]
         for answer in read.answered[1:]:
             if answer.choices:

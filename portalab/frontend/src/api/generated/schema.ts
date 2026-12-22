@@ -18790,6 +18790,11 @@ export interface components {
              * @default []
              */
             answers: components["schemas"]["GuideAnswer"][];
+            /**
+             * Kinds
+             * @default []
+             */
+            kinds: string[];
         };
         /** GuideOut */
         GuideOut: {
@@ -21044,6 +21049,11 @@ export interface components {
         };
         /** MoodIn */
         MoodIn: {
+            /**
+             * Kinds
+             * @default []
+             */
+            kinds: string[];
             /** Wish */
             wish: string;
         };

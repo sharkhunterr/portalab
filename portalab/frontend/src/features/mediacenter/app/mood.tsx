@@ -1,4 +1,4 @@
-import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Icon } from "../../../design-system/components/Icon";
 import { ThinkingOrb, ThinkingSteps } from "../../../design-system/components/Thinking";
 import { useT } from "../../../i18n/hooks/useT";
@@ -16,6 +16,7 @@ import {
   useMoodStatus,
 } from "../../media/taste/api";
 import { iconOf } from "../shared";
+import { useTicked } from "./kindFilters";
 import { useApp } from "./ui";
 
 const EXAMPLES = ["kids", "space", "listen", "retro"] as const;
@@ -33,6 +34,10 @@ const KNOWN_ERRORS = new Set(["ai.rate_limited", "rate_limited", "ai.budget_exce
 export function MoodFinder() {
   const t = useT();
   const status = useMoodStatus();
+  // issue 659: the kinds ticked on the tab — shown in the block, and the assistant keeps to them
+  const ticked = useTicked();
+  const scope = ticked.whole ? "" : ticked.kinds.join(",");
+  const within = useMemo(() => (scope ? scope.split(",") : []), [scope]);
   const [mode, setMode] = useState<"say" | "guide">("say");
   const [guided, setGuided] = useState(false); // the questions, once opened, stay as they were left
   const [busy, setBusy] = useState({ say: false, guide: false });
@@ -76,8 +81,19 @@ export function MoodFinder() {
           {tab("guide")}
         </div>
       </div>
+      {within.length ? (
+        <p className="mc-mood__within">
+          <span>{t("media:center.mood.within")}</span>
+          {within.map((kind) => (
+            <span key={kind} className="mc-mood__tag">
+              <Icon name={iconOf(kind)} size={13} />
+              {t(`media:kind.${kind}`)}
+            </span>
+          ))}
+        </p>
+      ) : null}
       <div role="tabpanel" id={`${label}-say-panel`} aria-labelledby={`${label}-say`} hidden={mode !== "say"}>
-        <MoodSay onBusy={sayBusy} />
+        <MoodSay key={scope} within={within} onBusy={sayBusy} />
       </div>
       <div
         role="tabpanel"
@@ -85,13 +101,18 @@ export function MoodFinder() {
         aria-labelledby={`${label}-guide`}
         hidden={mode !== "guide"}
       >
-        {guided ? <MoodGuideForm onBusy={guideBusy} /> : null}
+        {guided ? <MoodGuideForm key={scope} within={within} onBusy={guideBusy} /> : null}
       </div>
     </section>
   );
 }
 
-function MoodSay({ onBusy }: { onBusy: (on: boolean) => void }) {
+interface PanelProps {
+  within: string[];
+  onBusy: (on: boolean) => void;
+}
+
+function MoodSay({ within, onBusy }: PanelProps) {
   const t = useT();
   const mood = useMood();
   const [wish, setWish] = useState("");
@@ -100,7 +121,7 @@ function MoodSay({ onBusy }: { onBusy: (on: boolean) => void }) {
   const ask = (text: string) => {
     const said = text.trim();
     if (said.length < 3 || mood.isPending) return;
-    mood.mutate(said);
+    mood.mutate(said, within);
   };
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -208,7 +229,7 @@ function answersOf(trail: Asked[]): GuideAnswer[] {
  * one may be changed (the questions after it are asked again). Once enough is known — or when the member
  * asks — the titles are proposed as for a wish said in a sentence.
  */
-function MoodGuideForm({ onBusy }: { onBusy: (on: boolean) => void }) {
+function MoodGuideForm({ within, onBusy }: PanelProps) {
   const t = useT();
   const next = useGuideStep();
   const titles = useGuideAnswer();
@@ -226,7 +247,7 @@ function MoodGuideForm({ onBusy }: { onBusy: (on: boolean) => void }) {
     setCurrent(null);
     setTicked([]);
     sent.current = answered;
-    next.mutate(answersOf(answered));
+    next.mutate(answersOf(answered), within);
   };
   const { mutate: proposeFor } = titles;
   const step = next.status === "done" ? next.data : null;
@@ -237,9 +258,9 @@ function MoodGuideForm({ onBusy }: { onBusy: (on: boolean) => void }) {
       setCurrent(step.question);
       requestAnimationFrame(() => asking.current?.focus());
     } else {
-      proposeFor(answersOf(sent.current)); // enough is known: the titles
+      proposeFor(answersOf(sent.current), within); // enough is known: the titles
     }
-  }, [step, proposeFor]);
+  }, [step, proposeFor, within]);
   useEffect(() => {
     if (started.current) return;
     started.current = true;
@@ -261,7 +282,7 @@ function MoodGuideForm({ onBusy }: { onBusy: (on: boolean) => void }) {
     setTicked(asked.picked);
     requestAnimationFrame(() => asking.current?.focus());
   };
-  const propose = () => titles.mutate(answersOf(trail));
+  const propose = () => titles.mutate(answersOf(trail), within);
   const again = () => {
     setTrail([]);
     setMatching(null);

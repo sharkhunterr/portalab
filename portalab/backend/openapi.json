@@ -10828,6 +10828,16 @@
             "maxItems": 10,
             "title": "Answers",
             "type": "array"
+          },
+          "kinds": {
+            "default": [],
+            "items": {
+              "pattern": "^[a-z_]{2,20}$",
+              "type": "string"
+            },
+            "maxItems": 8,
+            "title": "Kinds",
+            "type": "array"
           }
         },
         "title": "GuideIn",
@@ -16862,6 +16872,16 @@
       },
       "MoodIn": {
         "properties": {
+          "kinds": {
+            "default": [],
+            "items": {
+              "pattern": "^[a-z_]{2,20}$",
+              "type": "string"
+            },
+            "maxItems": 8,
+            "title": "Kinds",
+            "type": "array"
+          },
           "wish": {
             "maxLength": 300,
             "minLength": 3,

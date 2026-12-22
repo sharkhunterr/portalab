@@ -184,3 +184,28 @@ async def test_the_next_question_is_told_step_by_step(
     done = events[-1][1]
     assert done["question"]["topic"] == "genres" and done["matching"] == 3
     assert [c["id"] for c in done["question"]["choices"]] == ["platform", "comedie"]
+
+
+async def test_the_kinds_ticked_on_the_page_are_the_only_ones_offered(
+    app: FastAPI, client: httpx.AsyncClient, media: MediaHarness
+) -> None:
+    """Issue 659: the kind question keeps to the kinds ticked on the media tab; one of them the library
+    holds is that kind, not asked."""
+    await users(app, media, "zoe")
+    await _library(media)
+    fake = FakeAi([])
+
+    async def broken(*args: Any, **kwargs: Any) -> dict[str, Any]:
+        raise AIError("down")
+
+    fake.ask = broken  # type: ignore[method-assign]
+    _provide(media, fake)
+    await login(client, "zoe")
+    both = (await client.post(GUIDE, json={"answers": [], "kinds": ["movie", "game"]})).json()
+    assert [c["id"] for c in both["question"]["choices"]] == ["movie", "game"]
+    # films and books ticked, no book in the library: films, without asking
+    films = (await client.post(GUIDE, json={"answers": [], "kinds": ["movie", "book"]})).json()
+    assert films["question"]["topic"] == "genres" and films["matching"] == 2
+    assert films["understood"]["kind"] == "movie"
+    bad = await client.post(GUIDE, json={"answers": [], "kinds": ["Movie; drop"]})
+    assert bad.status_code == 422

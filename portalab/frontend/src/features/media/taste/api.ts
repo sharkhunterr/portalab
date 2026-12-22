@@ -168,7 +168,8 @@ const MOOD_WAIT_MS = 150_000; // longer than the provider's own timeout: a strea
 export function useMood() {
   const told = useTold<MoodOut>("/api/v1/me/media/mood/stream", "model");
   const { mutate: tell } = told;
-  const mutate = useCallback((wish: string) => tell({ wish }), [tell]);
+  // issue 659: ``kinds`` — those ticked on the media tab (none: every kind)
+  const mutate = useCallback((wish: string, kinds: string[] = []) => tell({ wish, kinds }), [tell]);
   return { ...told, mutate };
 }
 
@@ -176,7 +177,10 @@ export function useMood() {
 export function useGuideAnswer() {
   const told = useTold<MoodOut>("/api/v1/me/media/mood/guide/stream", "search");
   const { mutate: tell } = told;
-  const mutate = useCallback((answers: GuideAnswer[]) => tell({ answers }), [tell]);
+  const mutate = useCallback(
+    (answers: GuideAnswer[], kinds: string[] = []) => tell({ answers, kinds }),
+    [tell],
+  );
   return { ...told, mutate };
 }
 
@@ -189,7 +193,10 @@ export type GuideAnswer = components["schemas"]["GuideAnswer"];
 export function useGuideStep() {
   const told = useTold<GuideOut>("/api/v1/me/media/mood/guide/ask", "model");
   const { mutate: tell } = told;
-  const mutate = useCallback((answers: GuideAnswer[]) => tell({ answers }), [tell]);
+  const mutate = useCallback(
+    (answers: GuideAnswer[], kinds: string[] = []) => tell({ answers, kinds }),
+    [tell],
+  );
   return { ...told, mutate };
 }
 

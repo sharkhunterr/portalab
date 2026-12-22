@@ -402,3 +402,31 @@ async def test_a_genre_is_named_in_the_librarys_own_words(
     await login(client, "zoe")
     answer = (await client.post("/api/v1/me/media/mood", json={"wish": "une comédie"})).json()
     assert answer["understood"]["genres"] == ["Comédie"]  # never « Comedy », the first name met
+
+
+async def test_a_wish_keeps_to_the_kinds_ticked_unless_it_names_one(
+    app: FastAPI, client: httpx.AsyncClient, media: MediaHarness
+) -> None:
+    """Issue 659: with only films ticked on the media tab, a wish of any kind is searched among the films;
+    a wish that names a kind of its own (« un jeu ») is searched among that kind."""
+    await users(app, media, "zoe")
+    await _library(media)
+    fake = FakeAi(
+        [
+            {**CRITERIA},
+            {"picks": [{"n": 1, "why": "Un bon film."}]},
+            {**CRITERIA, "kind": "game", "kind_quote": "un jeu"},
+            {"picks": [{"n": 1, "why": "Un bon jeu."}]},
+        ]
+    )
+    _provide(media, fake)
+    await login(client, "zoe")
+    films = await client.post("/api/v1/me/media/mood", json={"wish": "un truc sympa", "kinds": ["movie"]})
+    assert films.status_code == 200, films.text
+    _, listed, _ = fake.asked[1]
+    assert "[film]" in listed and "[video game]" not in listed
+    games = await client.post("/api/v1/me/media/mood", json={"wish": "un jeu sympa", "kinds": ["movie"]})
+    assert games.status_code == 200, games.text
+    _, listed, _ = fake.asked[3]
+    assert "[video game]" in listed and "[film]" not in listed
+    assert games.json()["understood"]["kind"] == "game"

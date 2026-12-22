@@ -14,6 +14,7 @@ vi.mock("../../../src/api/client", async (importOriginal) => {
   return importOriginal();
 });
 
+import { KindFilters, KindPicking } from "../../../src/features/mediacenter/app/kindFilters";
 import { MoodFinder } from "../../../src/features/mediacenter/app/mood";
 import { AppContext } from "../../../src/features/mediacenter/app/ui";
 import { json } from "../../support/fake-api";
@@ -171,5 +172,39 @@ describe("mood finder", () => {
     finish();
     expect(await screen.findByText(/Nothing in the library really fits/)).toBeTruthy();
     expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("shows the kinds ticked on the tab and keeps the wish to them (issue 659)", async () => {
+    const sent: unknown[] = [];
+    fake.handler = async (request) => {
+      const url = new URL(request.url);
+      if (request.method === "GET" && url.pathname === "/api/v1/me/media/mood")
+        return json(200, { available: true });
+      if (request.method === "POST" && url.pathname === "/api/v1/me/media/mood/stream") {
+        sent.push(await request.json());
+        return told({ understood: { ...UNDERSTOOD, kind: null, platform: null, genres: [] }, items: [] });
+      }
+      return json(200, {});
+    };
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <AppContext.Provider value={{ open: vi.fn(), peek: () => {} }}>
+          <KindPicking>
+            <KindFilters />
+            <MoodFinder />
+          </KindPicking>
+        </AppContext.Provider>
+      </QueryClientProvider>,
+    );
+    const input = await screen.findByRole("textbox");
+    expect(screen.queryByText("Among:")).toBeNull(); // every kind: nothing to tell
+    fireEvent.click(screen.getByRole("button", { name: "Films" }));
+    const among = (await screen.findByText("Among:")).parentElement as HTMLElement;
+    expect(among.textContent).toBe("Among:Movie");
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "something thoughtful" } });
+    fireEvent.submit(screen.getByRole("textbox").closest("form") as HTMLFormElement);
+    await waitFor(() => expect(sent).toEqual([{ wish: "something thoughtful", kinds: ["movie"] }]));
+    expect(input).toBeTruthy();
   });
 });
