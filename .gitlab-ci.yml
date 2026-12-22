@@ -180,7 +180,10 @@ validate:python-audit:
   script:
     # known vulnerabilities in runtime dependencies fail the release
     - uv export --frozen --no-dev --format requirements-txt --no-emit-project > /tmp/requirements.txt
-    - uvx pip-audit==2.10.1 --strict -r /tmp/requirements.txt
+    # reviewed exceptions, each until its fix is released:
+    # CVE-2026-137940 (issue 665): Pillow 13.0.0's ImageMath divided by -1 crashes, no fixed version yet — neither
+    # the portal nor its dependencies use ImageMath, and Ruff refuses its import (TID251, pyproject.toml)
+    - uvx pip-audit==2.10.1 --strict --ignore-vuln CVE-2026-137940 -r /tmp/requirements.txt
 
 validate:sast:
   extends: .python

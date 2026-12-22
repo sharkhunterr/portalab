@@ -61,8 +61,11 @@ src = ["src", "tests"]
 [tool.ruff.lint]
 # issue 397: RET, PIE, FURB, PERF too — but loops are not forced into comprehensions (PERF401/403: a marginal
 # gain, often less readable)
-select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC", "RUF", "SIM", "PTH", "DTZ", "RET", "PIE", "FURB", "PERF"]
+select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC", "RUF", "SIM", "PTH", "DTZ", "RET", "PIE", "FURB", "PERF", "TID251"]
 ignore = ["S101", "PERF401", "PERF403"]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"PIL.ImageMath".msg = "CVE-2026-137940 (issue 665): crashes on an image made for it; no fixed Pillow yet"
 
 [tool.ruff.lint.flake8-bugbear]
 # FastAPI dependency markers are immutable declarations, not calls evaluated per request
