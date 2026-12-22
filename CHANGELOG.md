@@ -3,6 +3,29 @@
 All notable changes to Portalab. The release pages (GitLab, GitHub) show the curated notes of
 [GITHUB_RELEASES.md](GITHUB_RELEASES.md); this file is generated from the commits by `npm run release`.
 
+## [1.31.0](https://github.com/sharkhunterr/portalab/compare/v1.30.0...v1.31.0) (2026-12-22)
+
+
+### Features
+
+* **app:** « In the library » drawn at random on « Featured », the library newest first again ([a9c10b8](https://github.com/sharkhunterr/portalab/commit/a9c10b8d570946eff4d3810fa326dd49925c562f))
+* **app:** community hub opens on the leaderboard and the news, members under the buttons ([0eb2ca0](https://github.com/sharkhunterr/portalab/commit/0eb2ca0f5ddbe3afc5cf94d5525a096b6fa0b312))
+* **app:** kind filters shared by Discover, Library and Requests ([6a49d84](https://github.com/sharkhunterr/portalab/commit/6a49d844e79f29294023fe205b34b73ad49b816e))
+* **app:** live TV and the radio on « Featured », the TV guide as a screen of the app ([2ab2a54](https://github.com/sharkhunterr/portalab/commit/2ab2a542315da57b910944bb30a880f0eeb8112e))
+* **app:** the library shuffled by default, « Shuffle » for another order ([bee8f3a](https://github.com/sharkhunterr/portalab/commit/bee8f3ab7b09bcfff7861c99a5a3138977633b12))
+* **app:** the media tab as the home, kind filters set up per member ([464173f](https://github.com/sharkhunterr/portalab/commit/464173fa9e6276bdf5f80d01a6ab4481f0cffc49))
+* **media:** « Une envie ? » keeps to the kinds ticked on the media tab ([30e77ba](https://github.com/sharkhunterr/portalab/commit/30e77bac9e27c1d2175b82116a03b636b21db607))
+* **player:** « Auto » balanced, quality first or smooth first ([de90277](https://github.com/sharkhunterr/portalab/commit/de90277423a1d5b7a133246f02ebfdf6595a20de))
+
+
+### Bug Fixes
+
+* **app:** no status alert on the media tab ([7ff91a3](https://github.com/sharkhunterr/portalab/commit/7ff91a375d7132c4b5a83d992454cbe0d44a9e91))
+* **app:** the media tab's alert under its top, the kinds on one line as before ([ae02114](https://github.com/sharkhunterr/portalab/commit/ae0211432f43dc80596e563632e5fac7d5d41fcf))
+* **app:** the Members « See all » styled like the other sections' links ([61cb718](https://github.com/sharkhunterr/portalab/commit/61cb7185ea74063aae2db4d905ca4631bb9697f4))
+* **app:** the portal's alert inside the media banner, over its glow ([7000ad6](https://github.com/sharkhunterr/portalab/commit/7000ad6c8659694f81dcbf1300ef9110fa1227a8))
+* **media:** a series once in « Continue », told as the series ([04dd97c](https://github.com/sharkhunterr/portalab/commit/04dd97c2c5d8a65048b6e93f67f8ebdaac87f3ed))
+
 ## [1.30.0](https://github.com/sharkhunterr/portalab/compare/v1.29.0...v1.30.0) (2026-12-20)
 
 
