@@ -8,7 +8,7 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import and_, case, func, literal, literal_column, not_, or_, select, union
+from sqlalchemy import String, and_, case, cast, func, literal, literal_column, not_, or_, select, union
 from sqlalchemy.orm import aliased
 
 from portalab.capabilities.media_core import MediaSummary
@@ -106,6 +106,7 @@ class Refine:
     fields: dict[str, str] = field(default_factory=dict)  # author, narrator, director, platform…
     seen: str | None = None  # unseen, started, finished — the member's own progress
     sort: str = "title"
+    seed: int = 0  # issue 659: « random » — the same seed, the same order (a page after another)
     age: str | None = None  # issue 437: up to an age (« 12 »), or what the member may open (« mine »)
     unrated: bool = True  # titles without a rating kept
 
@@ -122,6 +123,10 @@ class Refine:
         return stmt
 
     def order(self) -> tuple[Any, ...]:
+        if self.sort == "random":
+            # a shuffle that holds from one page to the next: the titles ranked by a hash of id and seed
+            shuffled = func.md5(func.concat(cast(MediaObject.id, String), str(self.seed)))
+            return (shuffled, MediaObject.id)
         if self.sort == "added":
             return (MediaObject.first_seen_at.desc(), MediaObject.id)
         if self.sort == "year":

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router";
+import { useLocation, useSearchParams } from "react-router";
 import { Icon } from "../../../design-system/components/Icon";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
@@ -18,7 +18,17 @@ import { BottomSheet, Chips, Sentinel, useApp } from "./ui";
  * finds them again.
  */
 type Seen = "" | "unseen" | "started" | "finished";
-type Sort = "added" | "title" | "year";
+type Sort = "random" | "added" | "title" | "year";
+
+/**
+ * Issue 659: the library shuffled by default — each visit its own order (the seed comes from the history
+ * entry: back to the library finds the same order and the same place, coming again shuffles anew).
+ */
+export function seedOf(key: string): number {
+  let hash = 0;
+  for (const char of key) hash = (Math.imul(hash, 31) + (char.codePointAt(0) ?? 0)) | 0;
+  return Math.abs(hash) % 2_147_483_647;
+}
 
 export interface Draft {
   genre: string;
@@ -50,8 +60,9 @@ export function span(d: Pick<Draft, "from" | "to">): { from?: number; to?: numbe
   return { ...(a !== undefined ? { from: a } : {}), ...(b !== undefined ? { to: b } : {}) };
 }
 
-export function toFilters(kind: string, sort: Sort, d: Draft): CatalogFilters {
+export function toFilters(kind: string, sort: Sort, d: Draft, seed = 0): CatalogFilters {
   const f: CatalogFilters = { sort };
+  if (sort === "random") f.seed = seed;
   if (kind) f.kind = kind;
   if (d.genre) f.genre = d.genre;
   if (kind === "game" && d.platform) f.platform = d.platform;
@@ -70,6 +81,7 @@ export function LibraryView({ scrolled }: { scrolled: boolean }) {
   const genreLabel = useGenreLabel();
   const { open, peek } = useApp();
   const [params, setParams] = useSearchParams();
+  const seed = seedOf(useLocation().key);
   // issue 659: the kinds ticked above, as on every page of the media tab — a link asking for some kinds
   // (« See all » of a row of films) ticks them
   const { whole, kind: ticked, pick } = useTicked();
@@ -87,7 +99,7 @@ export function LibraryView({ scrolled }: { scrolled: boolean }) {
     );
   }, [linked, pick, setParams]);
   const kind = linked ?? (whole ? "" : (ticked ?? ""));
-  const sort = (params.get("sort") as Sort | null) ?? "added";
+  const sort = (params.get("sort") as Sort | null) ?? "random";
   const applied: Draft = {
     genre: params.get("genre") ?? "",
     platform: kind === "game" ? (params.get("platform") ?? "") : "",
@@ -98,7 +110,7 @@ export function LibraryView({ scrolled }: { scrolled: boolean }) {
     mine: params.get("mine") === "1",
   };
   const [sheet, setSheet] = useState(false);
-  const filters = toFilters(kind, sort, applied);
+  const filters = toFilters(kind, sort, applied, seed);
   const page = useCatalogPage(filters);
   const items = useMemo(() => (page.data?.pages.flatMap((p) => p.items) ?? []) as MediaCard[], [page.data]);
   const total = page.data?.pages[0]?.total;
@@ -157,18 +169,33 @@ export function LibraryView({ scrolled }: { scrolled: boolean }) {
           <span className="mc-muted">
             {total !== undefined && total !== null ? t("media:center.library.count", { count: total }) : " "}
           </span>
-          <label className="mc-select">
-            <span className="mc-sr">{t("media:center.library.sort")}</span>
-            <Icon name="lines" size={16} />
-            <select
-              value={sort}
-              onChange={(event) => set({ sort: event.target.value === "added" ? "" : event.target.value })}
-            >
-              <option value="added">{t("media:center.library.sortAdded")}</option>
-              <option value="title">{t("media:center.library.sortTitle")}</option>
-              <option value="year">{t("media:center.library.sortYear")}</option>
-            </select>
-          </label>
+          <span className="mc-library__order">
+            <label className="mc-select">
+              <span className="mc-sr">{t("media:center.library.sort")}</span>
+              <Icon name="lines" size={16} />
+              <select
+                value={sort}
+                onChange={(event) => set({ sort: event.target.value === "random" ? "" : event.target.value })}
+              >
+                <option value="random">{t("media:center.library.sortRandom")}</option>
+                <option value="added">{t("media:center.library.sortAdded")}</option>
+                <option value="title">{t("media:center.library.sortTitle")}</option>
+                <option value="year">{t("media:center.library.sortYear")}</option>
+              </select>
+            </label>
+            {sort === "random" ? (
+              <button
+                type="button"
+                className="mc-select mc-library__shuffle"
+                aria-label={t("media:center.library.shuffle")}
+                title={t("media:center.library.shuffle")}
+                // a new history entry, so a new seed: another order (back is not one step per shuffle)
+                onClick={() => setParams((current) => new URLSearchParams(current), { replace: true })}
+              >
+                <Icon name="shuffle" size={16} />
+              </button>
+            ) : null}
+          </span>
         </div>
         {count ? (
           <div className="mc-active-filters">
@@ -231,6 +258,7 @@ export function LibraryView({ scrolled }: { scrolled: boolean }) {
         <FilterSheet
           kind={kind}
           sort={sort}
+          seed={seed}
           applied={applied}
           onClose={() => setSheet(false)}
           onApply={(d) => {
@@ -270,6 +298,7 @@ function ActiveFilter({ label, onClear }: { label: string; onClear: () => void }
 function FilterSheet({
   kind,
   sort,
+  seed,
   applied,
   onClose,
   onApply,
@@ -277,6 +306,7 @@ function FilterSheet({
 }: {
   kind: string;
   sort: Sort;
+  seed: number;
   applied: Draft;
   onClose: () => void;
   onApply: (draft: Draft) => void;
@@ -295,7 +325,7 @@ function FilterSheet({
   const low = Math.max(Math.min(facets?.years?.min ?? 1950, high), 1870);
   const years = Array.from({ length: high - low + 1 }, (_, i) => String(high - i));
   // how many titles these filters leave, before applying them
-  const preview = useCatalogPage(toFilters(kind, sort, draft));
+  const preview = useCatalogPage(toFilters(kind, sort, draft, seed));
   const left = preview.data?.pages[0]?.total;
   // 620: « Discover »'s genres (« Comédie », « Comedy », « Humour » one), the library's own word kept if chosen
   const genres = ranked.map((g) => g.key);

@@ -276,6 +276,21 @@
 .mc-select option {
   background: var(--mc-stage);
 }
+/* issue 659: the order, and « Shuffle » beside it while the library is shuffled */
+.mc-library__order {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.mc-library__shuffle {
+  justify-content: center;
+  inline-size: 2.1rem;
+  block-size: 2.1rem;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+}
 .mc-active-filters {
   display: flex;
   flex-wrap: wrap;

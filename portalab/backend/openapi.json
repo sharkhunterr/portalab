@@ -62092,7 +62092,7 @@
     },
     "/api/v1/media": {
       "get": {
-        "description": "The catalog (T014; #111): text, kind, genre, years, availability, and for each kind its own fields\n(author, narrator, director, platform, publisher, series, language), what I have already watched, read\nor played \u2014 issue 437: up to an age rating, or what I may open \u2014 and the order; with how many titles\nmatch in all.",
+        "description": "The catalog (T014; #111): text, kind, genre, years, availability, and for each kind its own fields\n(author, narrator, director, platform, publisher, series, language), what I have already watched, read\nor played \u2014 issue 437: up to an age rating, or what I may open \u2014 and the order; with how many titles\nmatch in all. Issue 659: ``random`` shuffles them, the same ``seed`` keeping the same order.",
         "operationId": "browse_api_v1_media_get",
         "parameters": [
           {
@@ -62386,10 +62386,23 @@
               "enum": [
                 "title",
                 "added",
-                "year"
+                "year",
+                "random"
               ],
               "title": "Sort",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "seed",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 2147483647,
+              "minimum": 0,
+              "title": "Seed",
+              "type": "integer"
             }
           },
           {

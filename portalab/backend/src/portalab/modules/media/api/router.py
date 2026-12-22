@@ -455,14 +455,15 @@ async def browse(
     series: Annotated[str | None, Query(max_length=200)] = None,
     language: Annotated[str | None, Query(max_length=40)] = None,
     seen: Literal["unseen", "started", "finished"] | None = None,
-    sort: Literal["title", "added", "year"] = "title",
+    sort: Literal["title", "added", "year", "random"] = "title",
+    seed: Annotated[int, Query(ge=0, le=2_147_483_647)] = 0,
     age: Literal["mine", "0", "6", "10", "12", "14", "16", "18"] | None = None,
     unrated: Literal["include", "exclude"] = "include",
 ) -> MediaPage:
     """The catalog (T014; #111): text, kind, genre, years, availability, and for each kind its own fields
     (author, narrator, director, platform, publisher, series, language), what I have already watched, read
     or played — issue 437: up to an age rating, or what I may open — and the order; with how many titles
-    match in all."""
+    match in all. Issue 659: ``random`` shuffles them, the same ``seed`` keeping the same order."""
     named = {
         "author": author,
         "narrator": narrator,
@@ -478,6 +479,7 @@ async def browse(
         fields={k: v for k, v in named.items() if v},
         seen=seen,
         sort=sort,
+        seed=seed,
         age=age,
         unrated=unrated == "include",
     )

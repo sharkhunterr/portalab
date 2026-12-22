@@ -25,7 +25,9 @@ export interface CatalogFilters {
   series?: string;
   language?: string;
   seen?: "unseen" | "started" | "finished";
-  sort?: "title" | "added" | "year";
+  sort?: "title" | "added" | "year" | "random";
+  /** issue 659: « random » — the same seed, the same order from one page to the next */
+  seed?: number;
   /** issue 437: up to an age rating, or what I may open (« mine »); unrated titles kept or left out */
   age?: "mine" | "0" | "6" | "10" | "12" | "14" | "16";
   unrated?: "include" | "exclude";

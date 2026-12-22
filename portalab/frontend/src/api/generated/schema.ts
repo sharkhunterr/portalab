@@ -10959,7 +10959,7 @@ export interface paths {
          * @description The catalog (T014; #111): text, kind, genre, years, availability, and for each kind its own fields
          *     (author, narrator, director, platform, publisher, series, language), what I have already watched, read
          *     or played — issue 437: up to an age rating, or what I may open — and the order; with how many titles
-         *     match in all.
+         *     match in all. Issue 659: ``random`` shuffles them, the same ``seed`` keeping the same order.
          */
         get: operations["browse_api_v1_media_get"];
         put?: never;
@@ -47024,7 +47024,8 @@ export interface operations {
                 series?: string | null;
                 language?: string | null;
                 seen?: ("unseen" | "started" | "finished") | null;
-                sort?: "title" | "added" | "year";
+                sort?: "title" | "added" | "year" | "random";
+                seed?: number;
                 age?: ("mine" | "0" | "6" | "10" | "12" | "14" | "16" | "18") | null;
                 unrated?: "include" | "exclude";
             };

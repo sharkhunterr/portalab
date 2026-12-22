@@ -100,6 +100,13 @@ async def test_catalog_filters_and_facets(
     assert await _titles(client, kind="movie", director="Ridley Scott") == ["Alien"]
     assert await _titles(client, kind="movie", year_from=1990, year_to=2000) == ["Heat"]
     assert await _titles(client, kind="game", sort="year") == ["Sonic", "Tetris"]
+    # issue 659: shuffled — the same seed the same order (a page after another), another seed another
+    everything = sorted(await _titles(client))
+    once = await _titles(client, sort="random", seed=42)
+    assert sorted(once) == everything and await _titles(client, sort="random", seed=42) == once
+    orders = {tuple(await _titles(client, sort="random", seed=seed)) for seed in range(12)}
+    assert len(orders) > 1
+    assert (await client.get("/api/v1/media", params={"sort": "random", "seed": -1})).status_code == 422
     # what I watched: a film finished, a series started from its episode
     assert await _titles(client, seen="finished") == ["Heat"]
     assert await _titles(client, seen="started") == ["Lost"]

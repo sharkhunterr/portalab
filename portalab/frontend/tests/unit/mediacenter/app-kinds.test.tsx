@@ -230,6 +230,23 @@ describe("the kinds kept on the media tab's four pages", () => {
     expect(catalog(asked)).not.toContain(null); // never the whole catalog on the way
   });
 
+  it("shuffles « Library » by default, a seed per visit kept from page to page, « Shuffle » another", async () => {
+    const { asked } = serve(page);
+    mount(<AppShell />, "/app/library");
+    const orders = () =>
+      asked
+        .filter((u) => u.pathname === "/api/v1/media")
+        .map((u) => `${u.searchParams.get("sort")}:${u.searchParams.get("seed")}`);
+    await vi.waitFor(() => expect(orders().length).toBeGreaterThan(0));
+    const first = orders()[0] as string;
+    expect(first).toMatch(/^random:\d+$/);
+    fireEvent.click(screen.getByRole("button", { name: "Shuffle" }));
+    await vi.waitFor(() => expect(orders().some((o) => o !== first && o.startsWith("random:"))).toBe(true));
+    fireEvent.change(screen.getByRole("combobox", { name: "Sort" }), { target: { value: "title" } });
+    await vi.waitFor(() => expect(orders()).toContain("title:null"));
+    expect(screen.queryByRole("button", { name: "Shuffle" })).toBeNull();
+  });
+
   it("shows on « Requests » only the kinds ticked", async () => {
     fake.entries = ["media.requests"];
     const request = (id: string, title: string, kind: string) => ({
