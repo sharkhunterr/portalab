@@ -181,41 +181,46 @@
 .mc-live[data-variant="tv"] .mc-row__track > .live-card {
   inline-size: 22rem;
 }
-/* the phone app: smaller cards, about one and a half on a phone's width, the next channel showing */
+/* the phone app (issue 663): small cards, two on a phone's width and the next channel showing — the channel, what
+   it shows and how far; the hours and what comes next are the guide's */
 .mc-live[data-variant="app"] .mc-row__track > .live-card {
-  inline-size: min(62vw, 15rem);
+  inline-size: min(41vw, 11.5rem);
+}
+/* the apps' stage is dark whatever the portal's theme: the cards take its glass, never a light surface */
+.mc-live .live-card {
+  border-color: var(--mc-line);
+  background: var(--mc-glass);
+  --color-text-muted: var(--mc-muted);
+}
+.mc-live .live-card__progress > span {
+  background: var(--mc-glow);
 }
 .mc-live[data-variant="app"] .live-card__logo {
-  inset-block-start: 0.4rem;
-  inset-inline-start: 0.4rem;
+  inset-block-start: 0.35rem;
+  inset-inline-start: 0.35rem;
+  max-inline-size: calc(100% - 0.7rem);
   gap: 0.3rem;
-  padding: 0.2rem 0.45rem 0.2rem 0.2rem;
-  font-size: 0.72rem;
+  padding: 0.15rem 0.45rem 0.15rem 0.15rem;
+  overflow: hidden;
+  font-size: 0.68rem;
+  white-space: nowrap;
 }
 .mc-live[data-variant="app"] .live-card__logo img {
-  inline-size: 1.3rem;
-  block-size: 1.3rem;
-}
-.mc-live[data-variant="app"] .live-card__on {
-  inset-block-start: 0.45rem;
-  inset-inline-end: 0.45rem;
-  padding: 0.1rem 0.4rem;
-  font-size: 0.6rem;
+  flex: none;
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
 }
 .mc-live[data-variant="app"] .live-card__body {
-  gap: 0.25rem;
-  padding: 0.55rem 0.7rem 0.7rem;
+  align-content: start;
+  gap: 0.4rem;
+  padding: 0.5rem 0.6rem 0.6rem;
 }
 .mc-live[data-variant="app"] .live-card__title {
-  font-size: 0.95rem;
+  font-size: 0.85rem;
 }
-.mc-live[data-variant="app"] .live-card__sub,
-.mc-live[data-variant="app"] .live-card__next {
-  font-size: 0.78rem;
-}
-.mc-live[data-variant="app"] .live-card__times {
-  gap: 0.4rem;
-  font-size: 0.72rem;
+.mc-live[data-variant="app"]
+  :is(.live-card__on, .live-card__sub, .live-card__next, .live-card__times > :not(.live-card__progress)) {
+  display: none;
 }
 .mc-live .live-card:focus-visible {
   outline: 3px solid var(--color-accent);
@@ -251,6 +256,7 @@
 .epg__row {
   display: grid;
   grid-template-columns: var(--epg-channel) var(--epg-width);
+  inline-size: max-content; /* as wide as its hours: the channel stays at the side to the grid's end */
   min-block-size: var(--epg-row);
   border-block-end: 1px solid var(--color-border);
 }
@@ -560,4 +566,51 @@ button.epg__channel:focus-visible {
 }
 .live-panel__channel small {
   color: var(--player-ink-muted);
+}
+
+/* the guide in the phone app (issue 663): the portal's grid on the app's dark stage, from edge to edge */
+.mc-guidetv .epg {
+  --epg-channel: 6.5rem;
+  --color-surface: transparent;
+  --color-surface-raised: color-mix(in oklab, var(--mc-stage) 90%, var(--mc-ink));
+  --color-border: var(--mc-line);
+  --color-text-muted: var(--mc-muted);
+  border-inline: 0;
+  border-radius: 0;
+  scrollbar-width: none;
+}
+.mc-guidetv .epg__channel {
+  gap: 0.35rem;
+  padding: 0.35rem 0.5rem;
+  font-size: 0.75rem;
+}
+.mc-guidetv .epg__channel img {
+  inline-size: 1.4rem;
+  block-size: 1.4rem;
+}
+.mc-guidetv .epg__channel > span {
+  display: -webkit-box;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.mc-guidetv .epg__channel > svg {
+  display: none;
+}
+.mc-airing {
+  display: grid;
+  gap: 0.6rem;
+}
+.mc-airing p {
+  margin: 0;
+  line-height: 1.5;
+}
+.mc-airing__when {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: var(--font-weight-semibold);
+}
+.mc-airing__when .live-card__on {
+  position: static;
 }

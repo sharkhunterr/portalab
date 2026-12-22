@@ -1444,7 +1444,7 @@
   "live.failure.restricted": "La TV en direct n'est pas ouverte à ce profil.",
   "live.failure.unavailable": "Le serveur multimédia n'a pas répondu.",
   "live.fullscreen": "Plein écran",
-  "live.guide": "Guide TV",
+  "live.guide": "Programme TV",
   "live.guideAll": "Toutes les chaînes",
   "live.guideClose": "Fermer le guide",
   "live.guideOn": "Sur {name}",

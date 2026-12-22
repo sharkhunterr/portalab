@@ -21,7 +21,7 @@ import { LivePlayer, useLength } from "./LivePlayer";
 import "./live.css";
 
 /** An airing's picture — the TV's icon when there is none, or when the tuner has none to give. */
-function LivePicture({ image }: { image: string | null }) {
+export function LivePicture({ image }: { image: string | null }) {
   const [failed, setFailed] = useState<string | null>(null);
   if (!image || failed === image) return <Icon name="tv" size={36} />;
   return <img src={liveImage(image)} alt="" loading="lazy" onError={() => setFailed(image)} />;
@@ -85,21 +85,106 @@ function placed(airing: LiveAiring, start: number): { left: number; width: numbe
   return { left: ((begins - start) / 60_000) * PX_PER_MIN, width: ((ends - begins) / 60_000) * PX_PER_MIN };
 }
 
+/** The guide's grid: six hours of every channel, a line where it is now (this page's, and the phone app's). */
+export function GuideGrid({
+  channels,
+  now,
+  chosen,
+  onChoose,
+  onWatch,
+}: {
+  channels: LiveChannel[];
+  now: number;
+  chosen?: LiveAiring | undefined;
+  onChoose: (channel: LiveChannel, airing: LiveAiring) => void;
+  onWatch: (key: string) => void;
+}) {
+  const t = useT();
+  const format = useFormat();
+  const start = Math.floor(now / STEP_MS) * STEP_MS;
+  const marks = Array.from({ length: SPAN_MS / STEP_MS }, (_, i) => start + i * STEP_MS);
+  const width = (SPAN_MS / 60_000) * PX_PER_MIN;
+  return (
+    <div className="epg" style={{ "--epg-width": `${width}px` } as React.CSSProperties}>
+      <div className="epg__row epg__row--ruler" aria-hidden="true">
+        <span className="epg__channel" />
+        <span className="epg__line">
+          {marks.map((mark) => (
+            <span
+              key={mark}
+              className="epg__mark"
+              style={{ insetInlineStart: `${((mark - start) / 60_000) * PX_PER_MIN}px` }}
+            >
+              {format.time(new Date(mark))}
+            </span>
+          ))}
+        </span>
+      </div>
+      {channels.map((channel) => (
+        <div key={channel.key} className="epg__row">
+          <button
+            type="button"
+            className="epg__channel"
+            onClick={() => onWatch(channel.key)}
+            aria-label={t("media:live.watchChannel", { name: `${channel.number} ${channel.name}` })}
+          >
+            {channel.logo ? <img src={liveImage(channel.logo)} alt="" loading="lazy" /> : null}
+            <span>
+              <strong>{channel.number}</strong> {channel.name}
+            </span>
+            <Icon name="play" size={16} />
+          </button>
+          <span className="epg__line">
+            {channel.airings.map((airing) => {
+              const at = placed(airing, start);
+              if (!at) return null;
+              const name = airingName(airing);
+              const on = Date.parse(airing.begins_at) <= now && now < Date.parse(airing.ends_at);
+              return (
+                <button
+                  key={`${airing.begins_at}-${airing.title}`}
+                  type="button"
+                  className="epg__airing"
+                  data-on={on || undefined}
+                  aria-pressed={chosen === airing}
+                  style={{ insetInlineStart: `${at.left}px`, inlineSize: `${at.width}px` }}
+                  title={`${format.time(airing.begins_at)} – ${format.time(airing.ends_at)} · ${name.title}${name.sub ? ` · ${name.sub}` : ""}`}
+                  onClick={() => onChoose(channel, airing)}
+                >
+                  <span className="epg__title">{name.title}</span>
+                  {at.width > 90 ? (
+                    <span className="epg__time">
+                      {format.time(airing.begins_at)} – {format.time(airing.ends_at)}
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </span>
+        </div>
+      ))}
+      <span
+        className="epg__now"
+        aria-hidden="true"
+        style={{
+          insetInlineStart: `calc(var(--epg-channel) + ${((now - start) / 60_000) * PX_PER_MIN}px)`,
+        }}
+      />
+    </div>
+  );
+}
+
 /**
  * ``/media/live``: the TV guide of every channel — a grid of six hours, a line where it is now; an airing
  * chosen tells what it is (its picture, its summary) and its channel is one button away.
  */
 export function LivePage() {
   const t = useT();
-  const format = useFormat();
   const navigate = useNavigate();
   const guide = useLiveGuide();
   const now = useNow();
   const data = guide.data;
   const [chosen, setChosen] = useState<{ channel: LiveChannel; airing: LiveAiring } | null>(null);
-  const start = Math.floor(now / STEP_MS) * STEP_MS;
-  const marks = Array.from({ length: SPAN_MS / STEP_MS }, (_, i) => start + i * STEP_MS);
-  const width = (SPAN_MS / 60_000) * PX_PER_MIN;
   const watch = (key: string) => navigate(`/media/live/${encodeURIComponent(key)}`);
   return (
     <div className="live-guide">
@@ -114,72 +199,13 @@ export function LivePage() {
       ) : null}
       {data?.enabled && data.channels.length ? (
         <>
-          <div className="epg" style={{ "--epg-width": `${width}px` } as React.CSSProperties}>
-            <div className="epg__row epg__row--ruler" aria-hidden="true">
-              <span className="epg__channel" />
-              <span className="epg__line">
-                {marks.map((mark) => (
-                  <span
-                    key={mark}
-                    className="epg__mark"
-                    style={{ insetInlineStart: `${((mark - start) / 60_000) * PX_PER_MIN}px` }}
-                  >
-                    {format.time(new Date(mark))}
-                  </span>
-                ))}
-              </span>
-            </div>
-            {data.channels.map((channel) => (
-              <div key={channel.key} className="epg__row">
-                <button
-                  type="button"
-                  className="epg__channel"
-                  onClick={() => watch(channel.key)}
-                  aria-label={t("media:live.watchChannel", { name: `${channel.number} ${channel.name}` })}
-                >
-                  {channel.logo ? <img src={liveImage(channel.logo)} alt="" loading="lazy" /> : null}
-                  <span>
-                    <strong>{channel.number}</strong> {channel.name}
-                  </span>
-                  <Icon name="play" size={16} />
-                </button>
-                <span className="epg__line">
-                  {channel.airings.map((airing) => {
-                    const at = placed(airing, start);
-                    if (!at) return null;
-                    const name = airingName(airing);
-                    const on = Date.parse(airing.begins_at) <= now && now < Date.parse(airing.ends_at);
-                    return (
-                      <button
-                        key={`${airing.begins_at}-${airing.title}`}
-                        type="button"
-                        className="epg__airing"
-                        data-on={on || undefined}
-                        aria-pressed={chosen?.airing === airing}
-                        style={{ insetInlineStart: `${at.left}px`, inlineSize: `${at.width}px` }}
-                        title={`${format.time(airing.begins_at)} – ${format.time(airing.ends_at)} · ${name.title}${name.sub ? ` · ${name.sub}` : ""}`}
-                        onClick={() => setChosen({ channel, airing })}
-                      >
-                        <span className="epg__title">{name.title}</span>
-                        {at.width > 90 ? (
-                          <span className="epg__time">
-                            {format.time(airing.begins_at)} – {format.time(airing.ends_at)}
-                          </span>
-                        ) : null}
-                      </button>
-                    );
-                  })}
-                </span>
-              </div>
-            ))}
-            <span
-              className="epg__now"
-              aria-hidden="true"
-              style={{
-                insetInlineStart: `calc(var(--epg-channel) + ${((now - start) / 60_000) * PX_PER_MIN}px)`,
-              }}
-            />
-          </div>
+          <GuideGrid
+            channels={data.channels}
+            now={now}
+            chosen={chosen?.airing}
+            onChoose={(channel, airing) => setChosen({ channel, airing })}
+            onWatch={watch}
+          />
           {chosen ? (
             <AiringDetails
               channel={chosen.channel}

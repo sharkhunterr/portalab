@@ -60,7 +60,7 @@ import { DockAssistant } from "./journey";
 import { KindFilters, KindPicking, useTicked } from "./kindFilters";
 import { useAllowed } from "./kit";
 import { LibraryView } from "./LibraryView";
-import { LiveRow } from "./live";
+import { GuideView, LiveRow } from "./live";
 import { MediaTabs, RequestsView } from "./mediaTabs";
 import { MoodFinder } from "./mood";
 import { TasteRail } from "./myLists";
@@ -127,6 +127,7 @@ const TABS: Tab[] = [
     owns: [
       ...(TODAY ? [] : ["/app/notifications"]),
       "/app/media",
+      "/app/live",
       "/app/discover",
       "/app/library",
       "/app/requests",
@@ -248,6 +249,7 @@ export function AppShell() {
             <Route path="discover" element={<DiscoverView {...s} />} />
             <Route path="discover/:chart" element={<ChartView {...s} />} />
             <Route path="discover/:kind/:tmdb" element={<DiscoverTitleView {...s} />} />
+            <Route path="live" element={<GuideView {...s} />} />
             <Route path="library" element={<LibraryView {...s} />} />
             <Route path="requests" element={<RequestsView {...s} />} />
             <Route path="feed" element={<FeedView {...s} />} />
@@ -451,11 +453,11 @@ function MediaHome({ scrolled }: { scrolled: boolean }) {
               onPeek={(card) => peek(card)}
               progress={progress}
             />
-            {/* every kind: the live radio and TV under where I stopped, as on « Today » */}
-            {whole && index === 0 ? (
+            {/* issue 663: the live TV and the radio under where I stopped, whichever kinds are ticked */}
+            {index === 0 ? (
               <>
-                <RadioCard />
                 <LiveRow variant="app" />
+                <RadioCard />
               </>
             ) : null}
             {/* my own lists of the kinds ticked, after what is new */}
