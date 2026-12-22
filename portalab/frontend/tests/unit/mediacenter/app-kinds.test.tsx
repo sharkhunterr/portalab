@@ -230,21 +230,36 @@ describe("the kinds kept on the media tab's four pages", () => {
     expect(catalog(asked)).not.toContain(null); // never the whole catalog on the way
   });
 
-  it("shuffles « Library » by default, a seed per visit kept from page to page, « Shuffle » another", async () => {
+  it("opens « Library » newest first; « Shuffled » keeps its order from page to page, « Shuffle » another", async () => {
     const { asked } = serve(page);
     mount(<AppShell />, "/app/library");
     const orders = () =>
       asked
         .filter((u) => u.pathname === "/api/v1/media")
         .map((u) => `${u.searchParams.get("sort")}:${u.searchParams.get("seed")}`);
-    await vi.waitFor(() => expect(orders().length).toBeGreaterThan(0));
-    const first = orders()[0] as string;
-    expect(first).toMatch(/^random:\d+$/);
+    await vi.waitFor(() => expect(orders()).toContain("added:null"));
+    expect(screen.queryByRole("button", { name: "Shuffle" })).toBeNull();
+    fireEvent.change(screen.getByRole("combobox", { name: "Sort" }), { target: { value: "random" } });
+    await vi.waitFor(() => expect(orders().some((o) => /^random:\d+$/.test(o))).toBe(true));
+    const first = orders().find((o) => o.startsWith("random:")) as string;
     fireEvent.click(screen.getByRole("button", { name: "Shuffle" }));
     await vi.waitFor(() => expect(orders().some((o) => o !== first && o.startsWith("random:"))).toBe(true));
-    fireEvent.change(screen.getByRole("combobox", { name: "Sort" }), { target: { value: "title" } });
-    await vi.waitFor(() => expect(orders()).toContain("title:null"));
-    expect(screen.queryByRole("button", { name: "Shuffle" })).toBeNull();
+  });
+
+  it("draws « In the library » at random on « Featured », other titles at another visit", async () => {
+    const { asked } = serve(page);
+    mount(<AppShell />, "/app/media");
+    const seeds = () =>
+      asked
+        .filter((u) => u.pathname === "/api/v1/media" && u.searchParams.get("sort") === "random")
+        .map((u) => u.searchParams.get("seed"));
+    fireEvent.click(await screen.findByRole("button", { name: "Films" }));
+    await vi.waitFor(() => expect(seeds()).toHaveLength(1));
+    expect(catalog(asked)).toEqual(["movie"]);
+    fireEvent.click(screen.getByRole("button", { name: "Discover" }));
+    await vi.waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/app/discover"));
+    fireEvent.click(screen.getByRole("button", { name: "Featured" }));
+    await vi.waitFor(() => expect(new Set(seeds()).size).toBe(2));
   });
 
   it("shows on « Requests » only the kinds ticked", async () => {

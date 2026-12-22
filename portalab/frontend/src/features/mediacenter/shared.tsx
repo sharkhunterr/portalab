@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { api } from "../../api/client";
 import { Icon } from "../../design-system/components/Icon";
 import { useFormat } from "../../i18n/format/useFormat";
@@ -17,6 +17,7 @@ import { type Metadata, metadataImage, normalize } from "../media/detail/Enrichm
 import { useLeavingFlag } from "../media/detail/Leaving";
 import { coverOf, openBook, toggle, useListen, useListenValue } from "../media/listen/store";
 import { useInterests } from "../onboarding/interests";
+import { seedOf } from "./shuffle";
 import { useSpatialNav } from "./spatial";
 
 /**
@@ -160,8 +161,12 @@ function ShelfRow(props: RowProps) {
   );
 }
 
+/** « In the library »: titles drawn from the whole library (issue 659), not always the first by name — others at
+ *  each visit, the same ones while it lasts and when coming back from a title. */
 function CatalogRow(props: RowProps) {
-  const catalog = useCatalogPage({ kind: props.row.catalog ?? "" });
+  const { key } = useLocation();
+  const [seed] = useState(() => seedOf(key));
+  const catalog = useCatalogPage({ kind: props.row.catalog ?? "", sort: "random", seed });
   const items = (catalog.data?.pages[0]?.items ?? []) as MediaCard[];
   return <RowBody {...props} items={items} loading={catalog.isPending} />;
 }

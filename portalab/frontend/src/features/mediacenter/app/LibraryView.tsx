@@ -5,6 +5,7 @@ import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
 import { type CatalogFilters, type MediaCard, useCatalogFacets, useCatalogPage } from "../../media/api";
 import { CardView } from "../shared";
+import { seedOf } from "../shuffle";
 import { GENRE_KINDS, useGenreLabel, useGenres } from "./genres";
 import { AppTop } from "./home";
 import { KindFilters, useTicked } from "./kindFilters";
@@ -18,17 +19,7 @@ import { BottomSheet, Chips, Sentinel, useApp } from "./ui";
  * finds them again.
  */
 type Seen = "" | "unseen" | "started" | "finished";
-type Sort = "random" | "added" | "title" | "year";
-
-/**
- * Issue 659: the library shuffled by default — each visit its own order (the seed comes from the history
- * entry: back to the library finds the same order and the same place, coming again shuffles anew).
- */
-export function seedOf(key: string): number {
-  let hash = 0;
-  for (const char of key) hash = (Math.imul(hash, 31) + (char.codePointAt(0) ?? 0)) | 0;
-  return Math.abs(hash) % 2_147_483_647;
-}
+type Sort = "added" | "random" | "title" | "year";
 
 export interface Draft {
   genre: string;
@@ -81,6 +72,8 @@ export function LibraryView({ scrolled }: { scrolled: boolean }) {
   const genreLabel = useGenreLabel();
   const { open, peek } = useApp();
   const [params, setParams] = useSearchParams();
+  // issue 659: « Shuffled » — the seed comes from the history entry: back to the library finds the same order
+  // and the same place, another visit (or « Shuffle ») another
   const seed = seedOf(useLocation().key);
   // issue 659: the kinds ticked above, as on every page of the media tab — a link asking for some kinds
   // (« See all » of a row of films) ticks them
@@ -99,7 +92,7 @@ export function LibraryView({ scrolled }: { scrolled: boolean }) {
     );
   }, [linked, pick, setParams]);
   const kind = linked ?? (whole ? "" : (ticked ?? ""));
-  const sort = (params.get("sort") as Sort | null) ?? "random";
+  const sort = (params.get("sort") as Sort | null) ?? "added";
   const applied: Draft = {
     genre: params.get("genre") ?? "",
     platform: kind === "game" ? (params.get("platform") ?? "") : "",
@@ -175,10 +168,10 @@ export function LibraryView({ scrolled }: { scrolled: boolean }) {
               <Icon name="lines" size={16} />
               <select
                 value={sort}
-                onChange={(event) => set({ sort: event.target.value === "random" ? "" : event.target.value })}
+                onChange={(event) => set({ sort: event.target.value === "added" ? "" : event.target.value })}
               >
-                <option value="random">{t("media:center.library.sortRandom")}</option>
                 <option value="added">{t("media:center.library.sortAdded")}</option>
+                <option value="random">{t("media:center.library.sortRandom")}</option>
                 <option value="title">{t("media:center.library.sortTitle")}</option>
                 <option value="year">{t("media:center.library.sortYear")}</option>
               </select>
