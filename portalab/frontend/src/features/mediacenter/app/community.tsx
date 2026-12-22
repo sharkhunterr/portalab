@@ -92,7 +92,6 @@ export function CommunityView({ scrolled }: { scrolled: boolean }) {
   const allowed = useAllowed();
   const to = (path: string) => () => navigate(path, { viewTransition: true });
   const tiles = [
-    { key: "news.page", icon: "newspaper", label: t("nav:nav.news"), path: "/app/news", tone: "content" },
     {
       key: "calendar.page",
       icon: "calendar",
@@ -115,20 +114,6 @@ export function CommunityView({ scrolled }: { scrolled: boolean }) {
       tone: "play",
     },
     {
-      key: "community.leaderboards",
-      icon: "trophy",
-      label: t("nav:nav.community_leaderboards"),
-      path: "/app/community/leaderboards",
-      tone: "shop",
-    },
-    {
-      key: "community.members",
-      icon: "users",
-      label: t("nav:nav.community_members"),
-      path: "/app/community/members",
-      tone: "media",
-    },
-    {
       key: "campaigns.list",
       icon: "star",
       label: t("nav:nav.campaigns"),
@@ -146,7 +131,9 @@ export function CommunityView({ scrolled }: { scrolled: boolean }) {
 
   return (
     <Screen title={t("nav:nav.community")} scrolled={scrolled} className="mc-comm">
-      {allowed("community.page") ? <NewFaces /> : null}
+      {/* issue 659: the podium and the news first, then where to go, then the members and the rest */}
+      {allowed("community.leaderboards") || allowed("community.page") ? <PodiumCard /> : null}
+      {allowed("news.page") ? <LatestNews /> : null}
       {tiles.length ? (
         <Tiles label={t("nav:nav.community")}>
           {tiles.map((tile) => (
@@ -159,12 +146,12 @@ export function CommunityView({ scrolled }: { scrolled: boolean }) {
             />
           ))}
         </Tiles>
-      ) : (
+      ) : null}
+      {allowed("community.page") || allowed("community.members") ? <NewFaces /> : null}
+      {tiles.length ||
+      ["news.page", "community.page", "community.leaderboards", "community.members"].some(allowed) ? null : (
         <Empty page icon="users" title={t("community:discovery.empty")} />
       )}
-      {/* issue 659: the latest news, from « Today » */}
-      {allowed("news.page") ? <LatestNews /> : null}
-      {allowed("community.leaderboards") || allowed("community.page") ? <PodiumCard /> : null}
       {allowed("community.page") ? <RecentUnlocks /> : null}
       {allowed("community.proposals") ? <ToSupport /> : null}
       {allowed("community.page") ? <Activity /> : null}
@@ -172,10 +159,11 @@ export function CommunityView({ scrolled }: { scrolled: boolean }) {
   );
 }
 
-/** The members who joined last, as faces to tap (« stories » on top of the hub). */
+/** The members who joined last, as faces to tap, and « See all » opening the members' list (issue 659). */
 function NewFaces() {
   const t = useT();
   const navigate = useNavigate();
+  const allowed = useAllowed();
   const shelf = useShelf("new_members");
   const items = (
     (shelf.data?.items ?? []) as unknown as Array<{
@@ -184,24 +172,31 @@ function NewFaces() {
       look?: MemberLook | null;
     }>
   ).slice(0, 12);
-  if (!items.length) return null;
+  const all = allowed("community.members");
+  if (!items.length && !all) return null;
   return (
-    <section className="mc-comm__faces" aria-label={t("media:center.community.newFaces")}>
-      <h2 className="mc-row__title">{t("media:center.community.newFaces")}</h2>
-      <ul>
-        {items.map((member) => (
-          <li key={member.id}>
-            <button
-              type="button"
-              onClick={() => navigate(`/app/community/members/${member.id}`, { viewTransition: true })}
-            >
-              <MemberAvatar id={member.id} name={member.display_name ?? ""} look={member.look} size="lg" />
-              <span>{member.display_name}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <Section
+      title={t("nav:nav.community_members")}
+      more={t("community:discovery.more")}
+      onMore={all ? () => navigate("/app/community/members", { viewTransition: true }) : undefined}
+      className="mc-comm__faces"
+    >
+      {items.length ? (
+        <ul>
+          {items.map((member) => (
+            <li key={member.id}>
+              <button
+                type="button"
+                onClick={() => navigate(`/app/community/members/${member.id}`, { viewTransition: true })}
+              >
+                <MemberAvatar id={member.id} name={member.display_name ?? ""} look={member.look} size="lg" />
+                <span>{member.display_name}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </Section>
   );
 }
 

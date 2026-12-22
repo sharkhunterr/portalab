@@ -102,16 +102,52 @@ const rank = (n: number, extra: Record<string, unknown> = {}) => ({
 
 describe("the community hub", () => {
   it("shows only the parts the member's menu holds, each opening its screen", async () => {
-    fake.menu = ["news.page", "community.leaderboards"];
-    serve({ "/api/v1/news": { items: [], next_cursor: null } });
+    fake.menu = ["community.events", "community.leaderboards"];
+    serve({});
     mount(<CommunityView scrolled={false} />);
     const tiles = await screen.findByRole("navigation", { name: "Community" });
-    expect(within(tiles).getByRole("button", { name: "News" })).toBeTruthy();
-    expect(within(tiles).getByRole("button", { name: "Leaderboards" })).toBeTruthy();
-    expect(within(tiles).queryByRole("button", { name: "Members" })).toBeNull();
+    expect(within(tiles).getByRole("button", { name: "Events" })).toBeTruthy();
     expect(within(tiles).queryByRole("button", { name: "Proposals" })).toBeNull();
-    fireEvent.click(within(tiles).getByRole("button", { name: "Leaderboards" }));
-    expect(screen.getByTestId("where").textContent).toBe("/app/community/leaderboards");
+    fireEvent.click(within(tiles).getByRole("button", { name: "Events" }));
+    expect(screen.getByTestId("where").textContent).toBe("/app/community/events");
+  });
+
+  it("puts the leaderboard, then the news, then the buttons, then the members — no tile for those", async () => {
+    fake.menu = ["news.page", "community.leaderboards", "community.members", "community.events"];
+    serve({
+      "/api/v1/news": {
+        items: [{ id: "n-1", slug: "hello", title: "Hello", category_id: null, published_at: null }],
+        next_cursor: null,
+      },
+      "/api/v1/community/leaderboards/xp": {
+        metric: "xp",
+        period: "week",
+        state: "ok",
+        entries: [rank(1)],
+        me: null,
+      },
+    });
+    mount(<CommunityView scrolled={false} />);
+    const members = await screen.findByRole("region", { name: "Members" });
+    await screen.findByRole("region", { name: "News" });
+    const order = [
+      screen.getByRole("region", { name: "Leaderboard" }),
+      screen.getByRole("region", { name: "News" }),
+      screen.getByRole("navigation", { name: "Community" }),
+      members,
+    ];
+    for (let i = 1; i < order.length; i++) {
+      const before = order[i - 1] as Node;
+      expect(
+        before.compareDocumentPosition(order[i] as Node) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
+    const tiles = screen.getByRole("navigation", { name: "Community" });
+    for (const name of ["News", "Leaderboards", "Members"]) {
+      expect(within(tiles).queryByRole("button", { name })).toBeNull();
+    }
+    fireEvent.click(within(members).getByRole("button", { name: /See all/ }));
+    expect(screen.getByTestId("where").textContent).toBe("/app/community/members");
   });
 });
 
@@ -146,7 +182,7 @@ describe("the community hub's life", () => {
       "/api/v1/me/quests": [{ key: "daily_double_feature", kind: "daily", label: "Double feature" }],
     });
     mount(<CommunityView scrolled={false} />);
-    const faces = await screen.findByRole("region", { name: "New faces" });
+    const faces = await screen.findByRole("region", { name: "Members" });
     fireEvent.click(within(faces).getByRole("button", { name: /Manon/ }));
     expect(screen.getByTestId("where").textContent).toBe("/app/community/members/u-m");
     expect(await screen.findByText("Thibaut completed 3 quests")).toBeTruthy();
