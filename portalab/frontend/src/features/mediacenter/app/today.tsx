@@ -478,6 +478,7 @@ export function LatestNews() {
             <NewsTile
               item={item}
               hero
+              compact
               label={names.get(item.category_id ?? "")}
               hue={hues.get(item.category_id ?? "")}
               onOpen={(card) => navigate(`/app/news/${card.slug}`, { viewTransition: true })}

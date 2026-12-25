@@ -85,27 +85,35 @@ export function NewsView({ scrolled }: { scrolled: boolean }) {
   );
 }
 
-/** One news: its cover, its title (the unread dot before it), its summary, how long ago. */
+/** One news: its cover, its title (the unread dot before it), its summary, how long ago. ``compact``: a small
+ *  card of a rail — a newsletter's title is on its cover already, it is not written again below. */
 export function NewsTile({
   item,
   hero = false,
+  compact = false,
   label,
   hue,
   onOpen,
 }: {
   item: NewsCard;
   hero?: boolean;
+  compact?: boolean;
   label?: string | undefined;
   hue?: number | undefined;
   onOpen: (item: NewsCard) => void;
 }) {
   const t = useT();
   const ago = useAgo();
+  const titled = compact && Boolean(item.cover);
+  const dot = item.unread ? (
+    <span className="mc-item__dot" role="img" aria-label={t("media:center.content.unread")} />
+  ) : null;
   return (
     <button
       type="button"
       className="mc-news"
       data-hero={hero || undefined}
+      data-compact={compact || undefined}
       data-unread={item.unread || undefined}
       onClick={() => onOpen(item)}
     >
@@ -126,14 +134,23 @@ export function NewsTile({
             {label}
           </span>
         ) : null}
-        <span className="mc-news__title">
-          {item.unread ? (
-            <span className="mc-item__dot" role="img" aria-label={t("media:center.content.unread")} />
-          ) : null}
-          {item.title}
-        </span>
-        {item.summary ? <span className="mc-news__summary">{item.summary}</span> : null}
-        {item.published_at ? <span className="mc-news__when">{ago(item.published_at)}</span> : null}
+        {titled ? (
+          <span className="visually-hidden">{item.title}</span>
+        ) : (
+          <span className="mc-news__title">
+            {compact ? null : dot}
+            {item.title}
+          </span>
+        )}
+        {item.summary && (titled || !compact) ? (
+          <span className="mc-news__summary">{item.summary}</span>
+        ) : null}
+        {item.published_at || (compact && dot) ? (
+          <span className="mc-news__when">
+            {compact ? dot : null}
+            {item.published_at ? ago(item.published_at) : null}
+          </span>
+        ) : null}
       </span>
     </button>
   );
