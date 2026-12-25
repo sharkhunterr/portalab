@@ -246,6 +246,14 @@ class MediaAiTools:
                 data["request"] = _compact(journey.get("request"))
                 data["download_manager"] = _compact(journey.get("manager"))
                 data["steps"] = steps
+                if episodes := journey.get("episodes"):  # issue 666: a series missing some of its episodes
+                    data["episodes"] = {
+                        "in_library": episodes["here"],
+                        "total": episodes["total"],
+                        "partially_available": episodes["partial"],
+                        "missing": episodes["missing_count"],
+                        "coming": episodes["coming"][:10],
+                    }
                 data["stuck_at"] = next((s["key"] for s in steps if s.get("status") in STUCK), None)
                 data["under_way"] = next((s["key"] for s in steps if s.get("status") in UNDER_WAY), None)
                 if not steps:

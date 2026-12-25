@@ -15,7 +15,9 @@ Authentication uses the API key of *Settings → General*, sent as ``X-Api-Key``
 the manager itself (``/api/v3/mediacover/<id>/poster.jpg``), never fetched from the internet.
 """
 
+import asyncio
 from collections.abc import AsyncIterator, Mapping, Sequence
+from dataclasses import replace
 from datetime import datetime
 from typing import Any, ClassVar
 
@@ -40,6 +42,7 @@ from portalab.capabilities.media import (
     MediaExtras,
     SourceAcquisition,
     SourceDownload,
+    SourceEpisode,
     SourceRelease,
 )
 from portalab.capabilities.results import InvalidPayload
@@ -51,6 +54,8 @@ from portalab.connectors.http_base import (
     parse_time,
     safe_id,
 )
+
+EPISODES_BYTES = 20 * 1024 * 1024  # issue 666: a very long series' episodes, with their summaries
 
 
 def _overview(item: Mapping[str, Any]) -> str | None:
@@ -117,6 +122,9 @@ class _ArrConnector(HttpConnector):
 
     async def releases_found(self, service: ServiceHandle, item: Mapping[str, Any]) -> Any:
         return []
+
+    async def episodes(self, service: ServiceHandle, item: Mapping[str, Any]) -> tuple[SourceEpisode, ...]:
+        return ()
 
 
 def queue_attention(record: Mapping[str, Any]) -> str | None:
@@ -277,9 +285,16 @@ class _Acquisition:
         item = await self.connector.find(self.service, kind, ids)
         if item is None:
             return None
-        return self.connector.acquisition(
-            self.service, item, await self.connector.history(self.service, item)
+        history, episodes = await asyncio.gather(
+            self.connector.history(self.service, item),
+            self.connector.episodes(self.service, item),
+            return_exceptions=True,
         )
+        if isinstance(history, BaseException):
+            raise history
+        found = self.connector.acquisition(self.service, item, history)
+        # issue 666: the episodes complete the answer, never prevent it
+        return found if isinstance(episodes, BaseException) else replace(found, episodes=episodes)
 
     async def search(self, kind: str, ids: Mapping[str, str]) -> Sequence[FoundRelease]:
         item = await self.connector.find(self.service, kind, ids)
@@ -553,6 +568,34 @@ class SonarrConnector(_ArrConnector):
     async def history(self, service: ServiceHandle, item: Mapping[str, Any]) -> list[Mapping[str, Any]]:
         found = await self.get_json(service, "/api/v3/history/series", seriesId=safe_id(item["id"]))
         return [r for r in found if isinstance(r, Mapping)] if isinstance(found, list) else []
+
+    async def episodes(self, service: ServiceHandle, item: Mapping[str, Any]) -> tuple[SourceEpisode, ...]:
+        """Issue 666: every episode Sonarr knows of a series, with its air date and whether it is there."""
+        found = await self.request(
+            service,
+            "GET",
+            "/api/v3/episode",
+            params={"seriesId": safe_id(item["id"])},
+            max_bytes=EPISODES_BYTES,
+        )
+        out = []
+        for record in found if isinstance(found, list) else []:
+            if not isinstance(record, Mapping):
+                continue
+            season, number = record.get("seasonNumber"), record.get("episodeNumber")
+            if not isinstance(season, int) or not isinstance(number, int):
+                continue
+            title = str(record.get("title") or "").strip()
+            out.append(
+                SourceEpisode(
+                    season=season,
+                    episode=number,
+                    title=title[:300] if title and title.upper() != "TBA" else None,
+                    air_at=parse_time(record.get("airDateUtc")),
+                    has_file=bool(record.get("hasFile")),
+                )
+            )
+        return tuple(out)
 
     async def releases_found(self, service: ServiceHandle, item: Mapping[str, Any]) -> Any:
         seasons: list[int] = [

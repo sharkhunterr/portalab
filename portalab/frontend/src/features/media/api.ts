@@ -177,6 +177,7 @@ export function useCollection(ref: string) {
 export function useSection(id: string, name: string) {
   return useQuery({
     queryKey: [...KEY, "section", id, name],
+    enabled: Boolean(id), // issue 666: a season the library has nothing of has no section
     retry: false,
     queryFn: async () => {
       const { data, error, response } = await api.GET("/api/v1/media/{object_id}/sections/{name}", {

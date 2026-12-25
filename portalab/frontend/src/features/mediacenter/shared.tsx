@@ -14,6 +14,8 @@ import { useFormat } from "../../i18n/format/useFormat";
 import { useT } from "../../i18n/hooks/useT";
 import { imageUrl, type MediaCard, type ShelfName, useCatalogPage, useSection, useShelf } from "../media/api";
 import { type Metadata, metadataImage, normalize } from "../media/detail/Enrichment";
+import { episodesOf, useEpisodeWords } from "../media/detail/episodes";
+import { useJourney } from "../media/detail/Journey";
 import { useLeavingFlag } from "../media/detail/Leaving";
 import { coverOf, openBook, toggle, useListen, useListenValue } from "../media/listen/store";
 import { useInterests } from "../onboarding/interests";
@@ -606,14 +608,21 @@ function TvEpisodes({ id, kind }: { id: string; kind: string }) {
   const t = useT();
   const navigate = useNavigate();
   const own = (useSection(id, "info").data?.data ?? {}) as { children?: Child[] };
+  const told = useJourney(id).data?.episodes; // issue 666: what is missing, what is to come
+  const words = useEpisodeWords();
   const seasons = kind === "series" ? (own.children ?? []).filter((c) => c.kind === "season") : [];
   const [season, setSeason] = useState<string | null>(null);
   const first = seasons.find((s) => (s.position ?? 0) > 0) ?? seasons[0];
   const chosen = kind === "season" ? id : (season ?? first?.id ?? null);
   const section = useSection(chosen ?? "", "info");
-  const episodes = (
-    (kind === "season" ? own.children : ((section.data?.data ?? {}) as { children?: Child[] }).children) ?? []
-  ).filter((c) => c.kind === "episode");
+  const episodes = episodesOf(
+    (kind === "season" ? own.children : ((section.data?.data ?? {}) as { children?: Child[] }).children) ??
+      [],
+    told,
+    kind === "season"
+      ? (told?.coming[0] ?? told?.missing[0])?.season // a season's journey tells its own episodes only
+      : seasons.find((s) => s.id === chosen)?.position,
+  );
   return (
     <div className="mc-tv-episodes">
       {seasons.length > 1 ? (
@@ -639,11 +648,24 @@ function TvEpisodes({ id, kind }: { id: string; kind: string }) {
         </fieldset>
       ) : null}
       <ol className="mc-tv-episodes__row">
-        {episodes.map((episode) => {
+        {episodes.map(({ key, child: episode, due }) => {
+          if (!episode)
+            return due ? (
+              <li key={key}>
+                {/* nothing to play yet, but the remote goes through it: the row scrolls to the last one */}
+                <button type="button" data-nav className="mc-tv-episode" aria-disabled="true">
+                  <span className="mc-tv-episode__still" aria-hidden="true">
+                    <Icon name="calendar" size={28} />
+                  </span>
+                  <strong>{words.name(due)}</strong>
+                  <small>{words.when(due)}</small>
+                </button>
+              </li>
+            ) : null;
           const still = imageUrl(episode.image_id);
           const available = episode.available !== false;
           return (
-            <li key={episode.id}>
+            <li key={key}>
               <button
                 type="button"
                 data-nav
@@ -665,8 +687,12 @@ function TvEpisodes({ id, kind }: { id: string; kind: string }) {
                   {episode.title}
                 </strong>
                 <small>
-                  {episode.duration_s ? `${Math.round(episode.duration_s / 60)} min` : null}
-                  {!available ? ` · ${t("media:center.unavailable")}` : null}
+                  {[
+                    episode.duration_s ? `${Math.round(episode.duration_s / 60)} min` : null,
+                    available ? null : due ? words.when(due) : t("media:center.unavailable"),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </small>
               </button>
             </li>

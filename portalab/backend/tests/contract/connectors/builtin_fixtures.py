@@ -159,6 +159,29 @@ RADARR: Routes = {
 
 SONARR: Routes = {
     "/api/v3/system/status": {"appName": "Sonarr", "version": "4.0.10"},
+    "/api/v3/history/series": [],
+    "/api/v3/episode": [
+        {
+            "id": 501,
+            "seriesId": 5,
+            "seasonNumber": 1,
+            "episodeNumber": 1,
+            "title": "Kassa",
+            "airDateUtc": "2022-09-21T07:00:00Z",
+            "hasFile": True,
+        },
+        {
+            "id": 502,
+            "seriesId": 5,
+            "seasonNumber": 3,
+            "episodeNumber": 1,
+            "title": "TBA",
+            "airDateUtc": "2027-01-10T08:00:00Z",
+            "hasFile": False,
+        },
+        {"id": 503, "seriesId": 5, "seasonNumber": 3, "episodeNumber": 2, "hasFile": False},
+        {"id": 504, "seriesId": 5, "episodeNumber": 9},
+    ],
     "/api/v3/calendar": lambda request: CALENDAR_SONARR,
     "/api/v3/queue": lambda request: {
         "records": [

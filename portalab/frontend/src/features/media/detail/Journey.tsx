@@ -8,6 +8,7 @@ import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
 import { useSlots } from "../../../shell/slots/providers";
 import { useMeasures } from "../insights/api";
+import { type SeriesEpisodes, useEpisodeWords } from "./episodes";
 
 interface Torrent {
   state: string;
@@ -73,6 +74,8 @@ export interface Journey {
   request: { state: string; requested_at: string } | null;
   manager: { name: string; status: string | null } | null;
   steps: Step[];
+  /** issue 666: a series' (or a season's) episodes — here, missing, to come */
+  episodes?: SeriesEpisodes | null;
   can_search: boolean;
   search: { at: string | null; releases: Release[] } | null;
   /** issue 498: a book's, a game's request — what the member asked and the team's word; its page once here */
@@ -296,6 +299,58 @@ function Transfer({ item }: { item: DownloadItem }) {
   );
 }
 
+/** A step's name — issue 666: a series here in part is « Partially available ». */
+export function useStepName(): (step: Step) => string {
+  const t = useT();
+  return (step) =>
+    step.key === "available" && step.detail === "partial"
+      ? t("media:journey.compact.partial")
+      : t(`media:journey.step.${step.key}`);
+}
+
+const DUE_SHOWN = 12;
+
+/** Issue 666: the episodes to come with their dates, and how many are missing, season by season. */
+function EpisodesDue({ told }: { told: SeriesEpisodes }) {
+  const t = useT();
+  const words = useEpisodeWords();
+  const seasons = new Map<number, number>();
+  for (const { season } of told.missing) seasons.set(season, (seasons.get(season) ?? 0) + 1);
+  if (!told.coming.length && !seasons.size) return null;
+  return (
+    <div className="journey-due">
+      {told.coming.length ? (
+        <section>
+          <h4>{t("media:journey.coming")}</h4>
+          <ul>
+            {told.coming.slice(0, DUE_SHOWN).map((due) => (
+              <li key={`${due.season}-${due.episode}`}>
+                <span>
+                  {t("media:center.title.season", { n: due.season })} · {words.name(due)}
+                </span>
+                <small>{words.when(due)}</small>
+              </li>
+            ))}
+          </ul>
+          {told.coming.length > DUE_SHOWN ? (
+            <small>{t("media:journey.moreEpisodes", { count: told.coming.length - DUE_SHOWN })}</small>
+          ) : null}
+        </section>
+      ) : null}
+      {seasons.size ? (
+        <section>
+          <h4>{t("media:journey.missing")}</h4>
+          <ul>
+            {[...seasons].map(([n, count]) => (
+              <li key={n}>{t("media:journey.missingSeason", { n, count })}</li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </div>
+  );
+}
+
 export function StepText({ step }: { step: Step }) {
   const size = useSize();
   const t = useT();
@@ -458,6 +513,8 @@ function JourneyView({
       ).data as unknown as { at: string | null; releases: Release[] },
     onSuccess: () => client.invalidateQueries({ queryKey: ["media", "journey", objectId] }),
   });
+  const stepName = useStepName();
+  const words = useEpisodeWords();
   const releases = search.data?.releases ?? data.search?.releases ?? null;
   const active = data.steps.find((s) => ["current", "blocked", "failed", "waiting"].includes(s.status));
   const transfers = data.steps.flatMap((s) =>
@@ -469,15 +526,23 @@ function JourneyView({
     const arrived =
       data.steps.find((s) => s.key === "available")?.at ?? data.steps.find((s) => s.key === "imported")?.at;
     const byMe = Boolean(data.steps.find((s) => s.key === "requested")?.by?.me);
+    const partial = Boolean(data.episodes?.partial);
+    const line = words.line(data.episodes);
     return (
       <section className="media-journey" data-compact="true" aria-labelledby={headingId}>
         <div className="journey-compact">
-          <span className="journey-step__dot" data-status="done" aria-hidden="true">
-            <Icon name="check" size={14} />
+          <span
+            className="journey-step__dot"
+            data-status="done"
+            data-partial={partial || undefined}
+            aria-hidden="true"
+          >
+            <Icon name={partial ? "hourglass" : "check"} size={14} />
           </span>
           <p id={headingId}>
-            <strong>{t("media:journey.compact.here")}</strong>
-            {arrived
+            <strong>{t(partial ? "media:journey.compact.partial" : "media:journey.compact.here")}</strong>
+            {line ? ` · ${line}` : ""}
+            {arrived && !partial
               ? ` · ${t("media:journey.compact.since", { date: format.date(arrived, "medium") })}`
               : ""}
             {byMe ? ` · ${t("media:journey.compact.byYou")}` : ""}
@@ -544,7 +609,7 @@ function JourneyView({
               />
             </span>
             <span className="journey-line__text">
-              <strong>{t(`media:journey.step.${step.key}`)}</strong>
+              <strong>{stepName(step)}</strong>
               <span className="visually-hidden">{t(`media:journey.status.${step.status}`)}</span>
               {step.status !== "upcoming" ? (
                 <small>
@@ -565,6 +630,7 @@ function JourneyView({
           ))}
         </ul>
       ) : null}
+      {data.episodes ? <EpisodesDue told={data.episodes} /> : null}
       {data.route ? (
         <p className="journey-now" data-status="done">
           <Link to={data.route}>{t("media:journey.open")}</Link>

@@ -6,14 +6,22 @@ from datetime import UTC, datetime
 import pytest
 
 from portalab.capabilities.connector_sdk import SourceRecord
-from portalab.capabilities.media import ACCOUNTS, ACTIVITY_HISTORY, CALENDAR, DOWNLOADS, LIBRARY, METADATA
+from portalab.capabilities.media import (
+    ACCOUNTS,
+    ACQUISITION,
+    ACTIVITY_HISTORY,
+    CALENDAR,
+    DOWNLOADS,
+    LIBRARY,
+    METADATA,
+)
 from portalab.capabilities.results import InvalidPayload, ProviderAuthError
 from portalab.connectors.arr import RadarrConnector, SonarrConnector
 from portalab.connectors.grimmory import GrimmoryConnector
 from portalab.connectors.plex import map_history
 from portalab.connectors.tautulli import TautulliConnector
 from portalab.connectors.tmdb import TmdbConnector, image_ref
-from tests.contract.connectors.builtin_fixtures import handle_for
+from tests.contract.connectors.builtin_fixtures import SONARR, handle_for
 
 
 class _Ctx:
@@ -150,6 +158,25 @@ async def test_download_queues() -> None:
         1,
         "queued",
     )
+
+
+async def test_sonarr_tells_a_series_episodes() -> None:
+    """Issue 666: every episode with its air date and its file; refused, the rest is told."""
+    found = (
+        await SonarrConnector()
+        .provider(ACQUISITION, handle_for("sonarr"))
+        .status("series", {"tvdb": "393189"})
+    )
+    assert [(e.season, e.episode, e.title, e.has_file) for e in found.episodes] == [
+        (1, 1, "Kassa", True),
+        (3, 1, None, False),  # « TBA » is no title
+        (3, 2, None, False),
+    ]
+    assert [e.air_at.year if e.air_at else None for e in found.episodes] == [2022, 2027, None]
+    routes = {path: answer for path, answer in SONARR.items() if path != "/api/v3/episode"}
+    provider = SonarrConnector().provider(ACQUISITION, handle_for("sonarr", routes=routes))
+    without = await provider.status("series", {"tvdb": "393189"})
+    assert without.files == 3 and without.episodes == ()
 
 
 async def test_large_libraries_are_read_whole() -> None:

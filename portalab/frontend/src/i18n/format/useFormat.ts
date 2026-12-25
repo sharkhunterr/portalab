@@ -12,6 +12,14 @@ export function useFormat() {
       new Intl.DateTimeFormat(ctx.locale, { dateStyle: style, timeZone: ctx.time_zone }).format(
         new Date(value),
       ),
+    /** issue 666: « 1 janv. » — a date of the coming months, where a year would only take room */
+    near: (value: Date | string) =>
+      new Intl.DateTimeFormat(ctx.locale, {
+        ...(Math.abs(new Date(value).getTime() - Date.now()) < 300 * 86_400_000
+          ? { day: "numeric", month: "short" }
+          : { dateStyle: "medium" }),
+        timeZone: ctx.time_zone,
+      }).format(new Date(value)),
     /** 027: a calendar leaf — the day and the short month apart (``{ day: "5", month: "oct." }``). */
     dayMonth: (value: Date | string) => {
       const parts = new Intl.DateTimeFormat(ctx.locale, {

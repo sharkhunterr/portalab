@@ -18,6 +18,7 @@ from typing import Any
 from uuid import UUID
 
 from sqlalchemy import func, select
+from sqlalchemy.orm import aliased
 
 from portalab.capabilities.identity_directory import CAPABILITY as DIRECTORY
 from portalab.capabilities.media import (
@@ -36,6 +37,7 @@ from portalab.modules.media.common import strong_ids
 from portalab.modules.media.identity.resolver import MediaNotFound
 from portalab.modules.media.models import MediaObject, MediaRequest, ObjectMetadata, SourceItem
 from portalab.modules.media.observability import log
+from portalab.modules.media.requests import episodes as series_episodes
 from portalab.modules.media.requests.insights import asked, kind_of
 
 # the download managers: their « added » is when a title was followed there, not when it came into the library
@@ -188,6 +190,37 @@ class RequestJourney:
                 )
             ).scalar_one_or_none()
 
+    async def _episodes(self, view: Any, acquisition: SourceAcquisition | None) -> dict[str, Any] | None:
+        """Issue 666: what a series (or a season) has here, misses and expects."""
+        if view.kind not in ("series", "season") or acquisition is None or not acquisition.episodes:
+            return None
+        season = aliased(MediaObject)
+        episode = aliased(MediaObject)
+        stmt = (
+            select(season.position, episode.position)
+            .join(episode, episode.parent_id == season.id)
+            .where(
+                season.kind == "season",
+                episode.kind == "episode",
+                episode.available.is_(True),
+                episode.status == "active",
+                season.position.is_not(None),
+                episode.position.is_not(None),
+                (season.id if view.kind == "season" else season.parent_id) == view.id,
+            )
+        )
+        async with self.database.session() as session:
+            held = {(int(s), int(n)) for s, n in (await session.execute(stmt)).all()}
+        if view.kind == "season" and view.position is None:
+            return None
+        return series_episodes.summary(
+            acquisition.episodes,
+            held,
+            utc_now(self.clock),
+            ended=acquisition.status in ("ended", "deleted"),
+            season=view.position if view.kind == "season" else None,
+        )
+
     async def journey(self, viewer: Principal, object_id: UUID) -> dict[str, Any]:
         view, kind, ids = await self._target(viewer, object_id)
         now = utc_now(self.clock)
@@ -204,11 +237,14 @@ class RequestJourney:
                 "request": None,
                 "manager": None,
                 "history": [],
+                "episodes": None,
                 "steps": [],
                 "can_search": False,
                 "search": None,
             }
         available = bool(view.available) or bool(acquisition and acquisition.has_file and kind == "movie")
+        episodes = await self._episodes(view, acquisition)
+        partial = bool(available and episodes and episodes["partial"])
 
         # 1. asked, 2. approved
         if request is not None:
@@ -384,8 +420,13 @@ class RequestJourney:
                     "available",
                     "done",
                     at=_iso(since or imported_at or view.first_seen_at),
-                    files=acquisition.files if acquisition else None,
-                    expected=acquisition.expected if acquisition and kind == "series" else None,
+                    detail="partial" if partial else None,
+                    files=episodes["here"] if episodes else acquisition.files if acquisition else None,
+                    expected=episodes["total"]
+                    if episodes
+                    else acquisition.expected
+                    if acquisition and kind == "series"
+                    else None,
                     quality=acquisition.quality if acquisition else None,
                     size=acquisition.size if acquisition else None,
                 )
@@ -419,6 +460,7 @@ class RequestJourney:
             if acquisition is not None
             else None,
             "history": history[:8],
+            "episodes": {**episodes, "partial": partial} if episodes else None,
             "steps": steps,
             "can_search": acquisition is not None and not available,
             "search": {"at": cached[1], "releases": cached[2]}
@@ -474,6 +516,7 @@ class RequestJourney:
             },
             "manager": None,
             "history": [],
+            "episodes": None,
             "steps": steps,
             "can_search": False,
             "search": None,

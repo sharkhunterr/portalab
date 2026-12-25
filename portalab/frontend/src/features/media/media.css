@@ -1183,6 +1183,33 @@ a.media-card__link:focus-visible .media-card__frame {
   color: var(--color-surface);
 }
 
+/* issue 666: a series here in part — its episodes to come, and those missing */
+.media-journey[data-compact="true"] .journey-step__dot[data-partial] {
+  border-color: var(--state-partial-fg);
+  background: var(--state-partial-fg);
+}
+.journey-due {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--space-4);
+}
+.journey-due h4 {
+  margin: 0 0 var(--space-2);
+}
+.journey-due ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.journey-due li {
+  display: grid;
+}
+.journey-due small {
+  color: var(--color-text-muted);
+}
+
 /* 027 (#22): my plays, and how many watched (two figures) */
 .media-viewing-counts {
   margin-block-end: var(--space-3);

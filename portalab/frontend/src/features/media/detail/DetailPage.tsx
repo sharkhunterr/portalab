@@ -203,6 +203,13 @@ function TitleBadges({ media }: { media: { id: string; kind: string; available: 
             : t("media:badge.unavailable")}
         </span>
       )}
+      {/* issue 666: a series here in part says so */}
+      {media.available && journey?.episodes?.partial ? (
+        <span className="media-badge" data-tone="requested">
+          <Icon name="hourglass" size={14} />
+          {t("media:journey.compact.partial")}
+        </span>
+      ) : null}
       {resume && series && resume.label ? (
         <span className="media-badge" data-tone="progress">
           <Icon name="play" size={14} />

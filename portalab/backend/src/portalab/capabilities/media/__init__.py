@@ -650,6 +650,17 @@ class AcquisitionEvent:
 
 
 @dataclass(frozen=True, slots=True)
+class SourceEpisode:
+    """Issue 666: an episode a download manager knows — when it airs, whether its file is there."""
+
+    season: int
+    episode: int
+    title: str | None = None
+    air_at: datetime | None = None  # ``None``: no date announced yet
+    has_file: bool = False
+
+
+@dataclass(frozen=True, slots=True)
 class SourceAcquisition:
     """027: where a download manager stands on one title (Radarr's film, Sonarr's series)."""
 
@@ -667,6 +678,7 @@ class SourceAcquisition:
     quality: str | None = None
     link: str | None = None  # the title's page in the manager
     history: tuple[AcquisitionEvent, ...] = ()
+    episodes: tuple[SourceEpisode, ...] = ()  # issue 666: a series' episodes, aired or to come
 
 
 @dataclass(frozen=True, slots=True)

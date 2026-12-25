@@ -1096,6 +1096,16 @@
 .mc-episode:not([data-available]) {
   opacity: 0.55;
 }
+/* issue 666: an episode missing or to come — its place in the season, and its date */
+.mc-episode[data-due] {
+  opacity: 1;
+}
+.mc-episode[data-due] :is(.mc-episode__art, .mc-episode__text) {
+  cursor: default;
+}
+.mc-episode[data-due] .mc-episode__art {
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+}
 .mc-episode--ghost {
   block-size: 4.8rem;
   border-radius: var(--mc-radius);
@@ -2081,6 +2091,19 @@
   background: var(--mc-like);
   box-shadow: none;
   color: var(--mc-stage);
+}
+/* issue 666: a series here in part */
+.mc-journey__dot[data-status="partial"] {
+  background: var(--app-state-partial);
+  box-shadow: none;
+  color: var(--mc-stage);
+}
+.mc-journey__episodes {
+  display: block;
+  color: var(--mc-muted);
+  font-size: 0.78rem;
+  line-height: 1.3;
+  white-space: normal;
 }
 .mc-journey__dot[data-status="current"] {
   background: color-mix(in oklab, var(--color-accent) 30%, transparent);

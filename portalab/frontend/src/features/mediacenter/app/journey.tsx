@@ -4,7 +4,8 @@ import { Icon } from "../../../design-system/components/Icon";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
 import { useSlots } from "../../../shell/slots/providers";
-import { ICONS, type Step, StepText, useJourney } from "../../media/detail/Journey";
+import { useEpisodeWords } from "../../media/detail/episodes";
+import { ICONS, type Step, StepText, useJourney, useStepName } from "../../media/detail/Journey";
 import { Progress } from "./ui";
 
 /**
@@ -25,6 +26,8 @@ export function TitleJourney({ id, title }: { id: string; title: string }) {
   const t = useT();
   const format = useFormat();
   const ask = useAsk();
+  const stepName = useStepName();
+  const words = useEpisodeWords();
   const [open, setOpen] = useState(false);
   const data = useJourney(id).data;
   if (!data || !Array.isArray(data.steps) || !data.steps.length) return null;
@@ -36,6 +39,9 @@ export function TitleJourney({ id, title }: { id: string; title: string }) {
   const arrived = settled
     ? (data.steps.find((s) => s.key === "available")?.at ?? data.steps.find((s) => s.key === "imported")?.at)
     : null;
+  // issue 666: a series here in part says so, with how many episodes are here and when the next one comes
+  const partial = settled && Boolean(data.episodes?.partial);
+  const line = settled ? words.line(data.episodes) : null;
   // one header row, folded or not: a settled title opens its steps under it, the others always show them
   const expanded = !settled || open;
   return (
@@ -46,16 +52,21 @@ export function TitleJourney({ id, title }: { id: string; title: string }) {
       aria-label={t("media:journey.title")}
     >
       <header className="mc-fold__head">
-        <span className="mc-journey__dot" data-status={settled ? "done" : undefined} aria-hidden="true">
-          <Icon name={settled ? "check" : "activity"} size={14} />
+        <span
+          className="mc-journey__dot"
+          data-status={partial ? "partial" : settled ? "done" : undefined}
+          aria-hidden="true"
+        >
+          <Icon name={partial ? "hourglass" : settled ? "check" : "activity"} size={14} />
         </span>
         <h2 id="mc-journey-title">
           {settled ? (
             <>
-              <strong>{t("media:journey.compact.here")}</strong>
-              {arrived ? (
+              <strong>{t(partial ? "media:journey.compact.partial" : "media:journey.compact.here")}</strong>
+              {arrived && !partial ? (
                 <span className="mc-journey__since"> · {format.date(arrived, "medium")}</span>
               ) : null}
+              {line ? <small className="mc-journey__episodes">{line}</small> : null}
             </>
           ) : (
             <strong>{t("media:journey.title")}</strong>
@@ -69,7 +80,8 @@ export function TitleJourney({ id, title }: { id: string; title: string }) {
             aria-controls="mc-journey-body"
             onClick={() => setOpen((was) => !was)}
           >
-            {t("media:journey.compact.more")}
+            {/* a longer line beside it: the chevron alone, its word kept for screen readers */}
+            <span className={partial ? "mc-sr" : undefined}>{t("media:journey.compact.more")}</span>
             <Icon name="chevron-down" size={14} />
           </button>
         ) : null}
@@ -89,7 +101,7 @@ export function TitleJourney({ id, title }: { id: string; title: string }) {
                   <Icon name={dotIcon(step)} size={14} />
                 </span>
                 <span className="mc-journey__text">
-                  <strong>{t(`media:journey.step.${step.key}`)}</strong>
+                  <strong>{stepName(step)}</strong>
                   <span className="mc-sr">{t(`media:journey.status.${step.status}`)}</span>
                   {step.status !== "upcoming" ? (
                     <small>

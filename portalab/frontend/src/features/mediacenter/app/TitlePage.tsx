@@ -19,6 +19,7 @@ import {
 import { usePlaceLabel, wordOf } from "../../media/collections/CollectionRow";
 import { metadataImage, useMetadata } from "../../media/detail/Enrichment";
 import { useExtras } from "../../media/detail/Extras";
+import { episodesOf, type SeriesEpisodes, seasonsOf, useEpisodeWords } from "../../media/detail/episodes";
 import { STAGE_BADGE_TONE, STAGE_ICONS, stageOf, useJourney } from "../../media/detail/Journey";
 import { useReviews } from "../../media/detail/Reviews";
 import { useFollows, useFollowToggle } from "../../media/feed/api";
@@ -235,7 +236,9 @@ export function TitlePage({ scrolled }: { scrolled: boolean }) {
         ))}
       </div>
       <div className="mc-title__panel" role="tabpanel" key={current}>
-        {current === "episodes" ? <Episodes id={id} kind={d.kind} info={info} /> : null}
+        {current === "episodes" ? (
+          <Episodes id={id} kind={d.kind} position={d.position ?? null} info={info} />
+        ) : null}
         {current === "about" ? (
           <About
             id={id}
@@ -496,12 +499,27 @@ function Actions({ id, title, onReport }: { id: string; title: string; onReport:
 }
 
 // --- the panels ---------------------------------------------------------------------------------------------
-function Episodes({ id, kind, info }: { id: string; kind: string; info: Info }) {
+function Episodes({
+  id,
+  kind,
+  position,
+  info,
+}: {
+  id: string;
+  kind: string;
+  position: number | null;
+  info: Info;
+}) {
   const t = useT();
-  const seasons = kind === "series" ? (info.children ?? []).filter((c) => c.kind === "season") : [];
+  const told = useJourney(id).data?.episodes; // issue 666: what is missing, what is to come
+  const seasons = (kind === "series" ? seasonsOf(info.children ?? [], told) : []).map((s) => ({
+    ...s,
+    key: s.id ?? `season-${s.position}`,
+  }));
   const [season, setSeason] = useState<string | null>(null);
   const first = seasons.find((s) => (s.position ?? 0) > 0) ?? seasons[0];
-  const chosen = kind === "season" ? id : (season ?? first?.id ?? null);
+  const chosen =
+    kind === "season" ? { key: id, id, position } : (seasons.find((s) => s.key === season) ?? first);
   return (
     <div className="mc-episodes">
       {seasons.length > 1 ? (
@@ -509,23 +527,28 @@ function Episodes({ id, kind, info }: { id: string; kind: string; info: Info }) 
           <legend className="mc-sr">{t("media:center.title.seasons")}</legend>
           {seasons.map((s) => (
             <button
-              key={s.id}
+              key={s.key}
               type="button"
-              aria-pressed={s.id === chosen}
+              aria-pressed={s.key === chosen?.key}
               className="mc-chip"
-              onClick={() => setSeason(s.id)}
+              onClick={() => setSeason(s.key)}
             >
               {s.position === 0
                 ? t("media:center.title.specials")
                 : s.position
                   ? t("media:center.title.season", { n: s.position })
-                  : s.title}
+                  : s.child?.title}
             </button>
           ))}
         </fieldset>
       ) : null}
       {chosen ? (
-        <EpisodeList seasonId={chosen} own={kind === "season" ? info.children : undefined} />
+        <EpisodeList
+          seasonId={chosen.id}
+          season={chosen.position}
+          own={kind === "season" ? info.children : undefined}
+          told={told}
+        />
       ) : (
         <p className="mc-muted">{t("media:center.title.noEpisodes")}</p>
       )}
@@ -533,14 +556,24 @@ function Episodes({ id, kind, info }: { id: string; kind: string; info: Info }) 
   );
 }
 
-function EpisodeList({ seasonId, own }: { seasonId: string; own?: Child[] | undefined }) {
+function EpisodeList({
+  seasonId,
+  season,
+  own,
+  told,
+}: {
+  /** ``null``: a season the library has nothing of yet */
+  seasonId: string | null;
+  season: number | null;
+  own?: Child[] | undefined;
+  told: SeriesEpisodes | null | undefined;
+}) {
   const t = useT();
+  const words = useEpisodeWords();
   const navigate = useNavigate();
-  const section = useSection(seasonId, "info");
-  const episodes = (own ?? ((section.data?.data ?? {}) as Info).children ?? []).filter(
-    (c) => c.kind === "episode",
-  );
-  if (section.isPending && !own)
+  const section = useSection(seasonId ?? "", "info");
+  const episodes = episodesOf(own ?? ((section.data?.data ?? {}) as Info).children ?? [], told, season);
+  if (section.isPending && seasonId && !own)
     return (
       <ul className="mc-episode-list" aria-busy="true">
         {[0, 1, 2].map((n) => (
@@ -551,11 +584,23 @@ function EpisodeList({ seasonId, own }: { seasonId: string; own?: Child[] | unde
   if (!episodes.length) return <p className="mc-muted">{t("media:center.title.noEpisodes")}</p>;
   return (
     <ul className="mc-episode-list">
-      {episodes.map((episode) => {
+      {episodes.map(({ key, child: episode, due }) => {
+        if (!episode)
+          return due ? (
+            <li key={key} className="mc-episode" data-due>
+              <span className="mc-episode__art" aria-hidden="true">
+                <Icon name="calendar" size={22} />
+              </span>
+              <span className="mc-episode__text">
+                <strong>{words.name(due)}</strong>
+                <small>{words.when(due)}</small>
+              </span>
+            </li>
+          ) : null;
         const still = imageUrl(episode.image_id);
         const available = episode.available !== false;
         return (
-          <li key={episode.id} className="mc-episode" data-available={available || undefined}>
+          <li key={key} className="mc-episode" data-available={available || undefined}>
             <button
               type="button"
               className="mc-episode__art"
@@ -580,8 +625,12 @@ function EpisodeList({ seasonId, own }: { seasonId: string; own?: Child[] | unde
                 {episode.title}
               </strong>
               <small>
-                {episode.duration_s ? duration(Math.round(episode.duration_s / 60)) : null}
-                {!available ? ` · ${t("media:center.unavailable")}` : null}
+                {[
+                  episode.duration_s ? duration(Math.round(episode.duration_s / 60)) : null,
+                  available ? null : due ? words.when(due) : t("media:center.unavailable"),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
               </small>
               {episode.overview ? <span className="mc-episode__overview">{episode.overview}</span> : null}
             </button>
