@@ -63,6 +63,7 @@ CLEANUP = "media.cleanup"  # #57: titles a cleanup tool will delete, and keeping
 IMAGE_SEARCH = "media.image_search"  # issue 229: images found on the web (a self-hosted SearXNG)
 ARTWORK = "media.artwork"  # issue 229: a work's artwork from an art site (fanart.tv): backgrounds, clearart…
 VIDEO_FRAMES = "media.video_frames"  # issue 230: still images taken from a title's own video file
+EXTRA_FILES = "media.extra_files"  # issue 667: a title's own trailers as files a browser plays
 THEMES = "media.themes"  # issue 265: a series' theme music, from its media server (the blind test)
 CHARACTERS = "media.characters"  # issue 231: each role's own image, made by a community database (TheTVDB)
 REQUEST_QUOTAS = "request.quotas"  # #3: each account's request limits on the request service (Seerr)
@@ -1295,6 +1296,17 @@ class ExtrasProvider(Protocol):
 
 
 @runtime_checkable
+class MediaExtraFiles(Protocol):
+    """Issue 667: a service whose own extras are also given as files a browser plays as they are (mp4) —
+    nothing converted, no session on the service."""
+
+    def extra_file(self, ref: str, byte_range: str | None) -> "AbstractAsyncContextManager[StreamBody]":
+        """The extra's file, from ``byte_range`` (an HTTP ``Range`` value); ``ProviderNotFound`` when it has
+        none a browser plays."""
+        ...
+
+
+@runtime_checkable
 class MetadataProvider(Protocol):
     async def lookup(
         self, kind: str, ids: Mapping[str, str], title: str, year: int | None, language: str
@@ -1921,6 +1933,7 @@ SPECS: tuple[CapabilitySpec, ...] = (
     _spec(IMAGE_SEARCH, ImageSearch, "Images found on the web for a query, fetched safely (issue 229)"),
     _spec(ARTWORK, ArtworkProvider, "A work's artwork from an art site: backgrounds, clearart (229)"),
     _spec(VIDEO_FRAMES, VideoFrames, "Still images taken from a title's own video file (issue 230)"),
+    _spec(EXTRA_FILES, MediaExtraFiles, "A title's own trailers, as files a browser plays (issue 667)"),
     _spec(THEMES, ThemeMusic, "A series' theme music, from its media server (issue 265)"),
     _spec(CHARACTERS, CharacterArt, "Each role's own image in a work, from a community database (231)"),
     _spec(ISSUES, IssueTracker, "Problems members report on titles in a request service (#619)"),

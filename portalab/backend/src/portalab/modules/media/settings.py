@@ -55,6 +55,8 @@ class MediaConfig:
     # issue 548: the Media Center's apps (the phone app /app, the TV app /tv), in beta — off until the
     # administrator opens them
     apps_enabled: bool = False
+    # issue 667: where the trailers playing behind the phone app's titles come from (``BACKGROUND_SOURCES``)
+    apps_trailer_source: str = "youtube"
     # issue 553: the media server's live TV channels, watched in the portal — off until the administrator
     # opens them
     livetv_enabled: bool = False
@@ -89,6 +91,7 @@ SETTINGS: dict[str, str] = {
     "books_own_access_required": "media.books.ownAccessRequired",
     "radio_free_requests_per_day": "media.radio.freeRequestsPerDay",
     "apps_enabled": "media.apps.enabled",
+    "apps_trailer_source": "media.apps.trailerSource",
     "livetv_enabled": "media.livetv.enabled",
     "livetv_hidden": "media.livetv.hiddenChannels",
     "metadata_cache_mode": "media.metadataCache.mode",
@@ -96,6 +99,7 @@ SETTINGS: dict[str, str] = {
     "metadata_cache_keep_days": "media.metadataCache.keepDays",
 }
 _SCHEMAS: dict[str, Any] = {
+    "apps_trailer_source": Literal["youtube", "plex_youtube", "plex"],
     "player_auto_profile": Literal["careful", "quality", "custom"],
     "player_auto_raise_margin": Annotated[int, Field(ge=30, le=95)],
     "player_auto_lower_margin": Annotated[int, Field(ge=30, le=95)],
@@ -150,6 +154,9 @@ _DESCRIPTIONS = {
     "apps_enabled": "Members who may watch can open the Media Center's apps, in beta: the phone app (/app) "
     "and the TV app (/tv), linked from their avatar menu. Off: the links are gone and the apps are not "
     "opened.",
+    "apps_trailer_source": "Where the trailers behind the phone app's titles come from: youtube, "
+    "plex_youtube (Plex's own when the title has one, else YouTube's) or plex. Plex's are relayed by the "
+    "portal as they are, 3 Mb/s at most: nothing is converted, but they use this server's connection.",
     "livetv_enabled": "Members who may play can watch the media server's live TV channels in the portal, the "
     "phone app and the TV app (Plex Live TV, its tuner such as Tunarr), as the server's own account.",
     "livetv_hidden": "The live TV channels members are not offered (their ids in the media server's guide).",

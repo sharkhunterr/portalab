@@ -27,7 +27,7 @@ export function useExtras(objectId: string, enabled = true) {
       const { data } = await api.GET("/api/v1/media/{object_id}/extras", {
         params: { path: { object_id: objectId } },
       });
-      return data ?? { videos: [], images: [] };
+      return data ?? { videos: [], images: [], background: [] };
     },
   });
 }
@@ -48,7 +48,7 @@ export function GameExtras({ gameRef, title }: { gameRef: string; title: string 
     staleTime: 30 * 60_000,
     queryFn: async (): Promise<MediaExtras> => {
       const { data } = await api.GET("/api/v1/media/game-extras", { params: { query: { ref: gameRef } } });
-      return data ?? { videos: [], images: [] };
+      return data ?? { videos: [], images: [], background: [] };
     },
   });
   return <ExtrasView extras={extras.data} title={title} />;
@@ -70,7 +70,7 @@ export function useDiscoverExtras(kind: string, tmdb: string) {
       const { data } = await api.GET("/api/v1/media/discover-extras", {
         params: { query: { kind, tmdb } },
       });
-      return data ?? { videos: [], images: [] };
+      return data ?? { videos: [], images: [], background: [] };
     },
   });
 }

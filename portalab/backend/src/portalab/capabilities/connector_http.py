@@ -31,7 +31,9 @@ class ResponseTooLarge(ConnectorHttpError):
 
 
 class RedirectRefused(ConnectorHttpError):
-    pass
+    def __init__(self, message: str, location: str = "") -> None:
+        super().__init__(message)
+        self.location = location  # where it led (issue 667): the caller may know that place, never the text
 
 
 @dataclass(frozen=True, slots=True)
@@ -188,7 +190,10 @@ class ConnectorHttpClient:
                 client.stream(method.upper(), url, headers=sent, params=params) as response,
             ):
                 if response.is_redirect:
-                    raise RedirectRefused("redirect refused on a stream")
+                    raise RedirectRefused(
+                        "redirect refused on a stream",
+                        urljoin(url, response.headers.get("location", "")),
+                    )
                 yield StreamedResponse(response.status_code, dict(response.headers), response.aiter_bytes())
         except (httpx.TransportError, httpx.TimeoutException) as exc:
             raise ConnectorHttpError(redact_text(f"{type(exc).__name__}: {exc}")) from exc

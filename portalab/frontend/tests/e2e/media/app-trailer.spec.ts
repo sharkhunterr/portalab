@@ -44,6 +44,7 @@ async function open(page: Page, trailers: boolean) {
       json: {
         images: [],
         videos: [{ index: 0, site: "youtube", youtube: "aaaaaaaaaaa", kind: "trailer", name: "Trailer" }],
+        background: [{ youtube: "aaaaaaaaaaa" }],
       },
     }),
   );

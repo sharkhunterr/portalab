@@ -16249,6 +16249,16 @@ export interface components {
             /** Supply */
             supply?: number | null;
         };
+        /**
+         * BackgroundTrailerOut
+         * @description Issue 667: a trailer to play behind the title's page — YouTube's, or the media server's file.
+         */
+        BackgroundTrailerOut: {
+            /** Stream */
+            stream?: string | null;
+            /** Youtube */
+            youtube?: string | null;
+        };
         /** BeatIn */
         BeatIn: {
             /**
@@ -20331,6 +20341,11 @@ export interface components {
         };
         /** MediaExtrasOut */
         MediaExtrasOut: {
+            /**
+             * Background
+             * @default []
+             */
+            background: components["schemas"]["BackgroundTrailerOut"][];
             /**
              * Images
              * @default []

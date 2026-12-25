@@ -11,6 +11,7 @@
 * ``media.streaming`` (027, #2): the portal's own player, fed by the universal transcoder (``streaming``).
 * ``media.livetv`` (issue 553): the DVR's live TV channels, their guide and streams (``livetv``).
 * ``media.video_frames`` (issue 230): still images of a film's own file, for the cards (``frames``).
+* ``media.extra_files`` (issue 667): a title's own trailers as files, relayed as they are (``trailers``).
 
 Authentication uses the server's ``X-Plex-Token`` (Plex Web → any item → *Get Info* → *View XML*: the
 ``X-Plex-Token`` parameter of the address, or ``Preferences.xml`` → ``PlexOnlineToken``).
@@ -31,6 +32,7 @@ from portalab.capabilities.health import HEALTH_PROBE
 from portalab.capabilities.media import (
     ACCOUNTS,
     ACTIVITY_HISTORY,
+    EXTRA_FILES,
     EXTRAS,
     ITEM_LINKS,
     LIBRARY,
@@ -122,6 +124,7 @@ class PlexConnector(HttpConnector):
         binding(TECHNICAL),  # #354
         binding(STREAMING),
         binding(VIDEO_FRAMES),
+        binding(EXTRA_FILES),
         binding(THEMES),
         binding(EXTRAS),  # issue 465: its extras (trailers, featurettes…)
         binding(LIVE_TV),  # issue 553: its DVR's live TV channels
@@ -250,6 +253,10 @@ class PlexConnector(HttpConnector):
             from portalab.connectors.plex.frames import PlexFrames
 
             return PlexFrames(self, service)
+        if capability == EXTRA_FILES:
+            from portalab.connectors.plex.trailers import PlexTrailers
+
+            return PlexTrailers(self, service)
         if capability == THEMES:
             return _Themes(self, service)
         if capability == EXTRAS:

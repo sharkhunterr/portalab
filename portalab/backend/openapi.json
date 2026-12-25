@@ -3822,6 +3822,35 @@
         "title": "AvailabilityIn",
         "type": "object"
       },
+      "BackgroundTrailerOut": {
+        "description": "Issue 667: a trailer to play behind the title's page \u2014 YouTube's, or the media server's file.",
+        "properties": {
+          "stream": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stream"
+          },
+          "youtube": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Youtube"
+          }
+        },
+        "title": "BackgroundTrailerOut",
+        "type": "object"
+      },
       "BeatIn": {
         "properties": {
           "active": {
@@ -15152,6 +15181,14 @@
       },
       "MediaExtrasOut": {
         "properties": {
+          "background": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/BackgroundTrailerOut"
+            },
+            "title": "Background",
+            "type": "array"
+          },
           "images": {
             "default": [],
             "items": {

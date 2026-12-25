@@ -2,14 +2,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../../../src/api/client";
-import type { ExtraVideo } from "../../../src/features/media/detail/Extras";
 import { TitleBackdrop } from "../../../src/features/mediacenter/app/backdrop";
 import {
   FOCUS_MS,
   GIVE_UP_MS,
   REVEAL_MS,
   START_MS,
-  trailersOf,
+  type TrailerVideo,
   useTrailer,
   useTrailerChoice,
 } from "../../../src/features/mediacenter/app/trailer";
@@ -17,12 +16,14 @@ import {
 const HOST = "https://www.youtube-nocookie.com";
 const A = "aaaaaaaaaaa";
 const B = "bbbbbbbbbbb";
+const TUBE = [{ youtube: A }, { youtube: B }];
+const STREAM = "/api/v1/media/m-1/extras/videos/0/stream";
 
 const SETTING = "media.apps.backgroundTrailers";
 let account: Record<string, unknown> = {};
 let client: QueryClient;
 
-function Title({ videos = [A, B], owner = "m-1", held = false, kind = "movie" }) {
+function Title({ videos = TUBE as TrailerVideo[], owner = "m-1", held = false, kind = "movie" }) {
   const trailer = useTrailer(owner, videos, useTrailerChoice(kind), held);
   return (
     <>
@@ -75,23 +76,6 @@ describe("a title's trailer behind its page (issue 667)", () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
-  });
-
-  it("keeps the trailers and teasers YouTube has, short ones, each once", () => {
-    const video = (youtube: string | null, kind: string, duration_s: number | null = null) =>
-      ({
-        index: 0,
-        site: youtube ? "youtube" : "service",
-        youtube,
-        kind,
-        duration_s,
-        name: "",
-      }) as ExtraVideo;
-    expect(
-      trailersOf([video(null, "trailer"), video(A, "trailer"), video(A, "teaser"), video(B, "teaser", 90)]),
-    ).toEqual([A, B]);
-    expect(trailersOf([video(A, "featurette"), video(B, "trailer", 3600)])).toEqual([]);
-    expect(trailersOf(undefined)).toEqual([]);
   });
 
   it("shows it only once it plays, silent, over the images", () => {
@@ -177,6 +161,41 @@ describe("a title's trailer behind its page (issue 667)", () => {
     fireEvent.click(toggle());
     await act(() => vi.advanceTimersByTimeAsync(0));
     expect(new URL(frame()?.src ?? "").searchParams.get("start")).toBe("42");
+  });
+
+  it("plays the media server's file, sharp at once, then YouTube's when it cannot", () => {
+    const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
+    const pause = vi.spyOn(HTMLMediaElement.prototype, "pause").mockReturnValue(undefined);
+    const videos = [{ stream: STREAM }, { youtube: A }];
+    const { rerender } = render(<Page videos={videos} />);
+    wait(START_MS);
+    const file = document.querySelector<HTMLVideoElement>(".mc-trailer video") as HTMLVideoElement;
+    expect(file.getAttribute("src")).toBe(STREAM);
+    expect(file.muted).toBe(true);
+    expect(play).toHaveBeenCalled();
+    expect(frame()).toBeNull(); // nothing asked of YouTube
+    fireEvent(file, new Event("playing"));
+    expect(document.querySelector(".mc-trailer[data-live][data-sharp]")).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /sound/i }));
+    expect(file.muted).toBe(false);
+    rerender(<Page videos={videos} held />);
+    expect(pause).toHaveBeenCalled();
+    expect(live()).toBe(false);
+    rerender(<Page videos={videos} />);
+    fireEvent(file, new Event("error"));
+    expect(document.querySelector(".mc-trailer video")).toBeNull();
+    expect(frame()?.src).toContain(A);
+  });
+
+  it("gives way to the images as the media server's file ends", () => {
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
+    render(<Page videos={[{ stream: STREAM }]} />);
+    wait(START_MS);
+    const file = document.querySelector<HTMLVideoElement>(".mc-trailer video") as HTMLVideoElement;
+    fireEvent(file, new Event("playing"));
+    fireEvent(file, new Event("ended"));
+    expect(document.querySelector(".mc-trailer")).toBeNull();
+    expect(toggle()).toBeChecked();
   });
 
   it("offers no switch where YouTube has no trailers", () => {

@@ -655,6 +655,10 @@
     "advanced": false,
     "group": "media"
   },
+  "media.apps.trailerSource": {
+    "advanced": false,
+    "group": "media"
+  },
   "media.books.ownAccessRequired": {
     "advanced": false,
     "group": "media"

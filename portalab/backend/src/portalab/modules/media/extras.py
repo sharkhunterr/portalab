@@ -13,6 +13,7 @@ import asyncio
 import time
 from collections import OrderedDict
 from collections.abc import Callable, Sequence
+from contextlib import AsyncExitStack
 from dataclasses import dataclass, replace
 from typing import Any
 from uuid import UUID
@@ -21,12 +22,15 @@ from sqlalchemy import select
 
 from portalab.capabilities.connector_http import ConnectorHttpClient, ConnectorHttpError
 from portalab.capabilities.media import (
+    EXTRA_FILES,
     EXTRA_VIDEO_KINDS,
     EXTRAS,
     YOUTUBE_ID,
     ExtraImage,
     ExtraVideo,
+    MediaExtraFiles,
     MediaExtras,
+    StreamBody,
     unwrap,
 )
 from portalab.capabilities.registry import CapabilityRegistry
@@ -53,6 +57,11 @@ YOUTUBE_PICTURES = "https://i.ytimg.com"
 # videos in this order of kinds (a game's gameplay right after its trailers)
 VIDEO_ORDER = {kind: i for i, kind in enumerate(("trailer", "teaser", "gameplay", *EXTRA_VIDEO_KINDS))}
 IMAGE_ORDER = {kind: i for i, kind in enumerate(("backdrop", "fanart", "still", "screenshot", "artwork"))}
+
+# issue 667: the trailers that may play behind a title's page
+BACKGROUND_KINDS = ("trailer", "teaser")
+BACKGROUND_LONGEST_S = 6 * 60  # longer than that, it is no trailer
+BACKGROUND_MOST = 3  # one may be withdrawn or refused in this country: the next is tried
 
 
 class ExtraNotFound(LookupError):
@@ -133,6 +142,21 @@ def arrange(found: Sequence[tuple[str, MediaExtras]], language: str) -> TitleExt
         ),
     )
     return TitleExtras(tuple(ordered_videos[:VIDEOS]), tuple(ordered_pictures[:IMAGES]))
+
+
+def background(extras: TitleExtras, source: str) -> list[tuple[int, Video]]:
+    """Issue 667: a title's trailers to try behind its page, with their index, the best first — from where the
+    administrator chose: ``youtube``, ``plex_youtube`` (the media server's own first) or ``plex``."""
+    fit = [
+        (i, v)
+        for i, v in enumerate(extras.videos)
+        if v.video.kind in BACKGROUND_KINDS and (v.video.duration_s or 0) <= BACKGROUND_LONGEST_S
+    ]
+    tube = [f for f in fit if f[1].video.site == "youtube"][:BACKGROUND_MOST]
+    held = [f for f in fit if f[1].video.site == "service"]
+    if source == "plex":
+        return held[:BACKGROUND_MOST]
+    return [*held[:1], *tube] if source == "plex_youtube" else tube
 
 
 class MediaExtrasService:
@@ -268,6 +292,32 @@ class MediaExtrasService:
             if str(registration.instance_ref) == service:
                 return registration.provider
         raise ExtraNotFound("the service telling it is gone")
+
+    async def background_file(
+        self,
+        object_id: UUID,
+        index: int,
+        language: str,
+        source: str,
+        byte_range: str | None,
+        stack: AsyncExitStack,
+    ) -> StreamBody:
+        """Issue 667: the file of a trailer the media server holds, entered on ``stack`` (closed by the caller
+        once relayed) — only of one that plays behind this title's page, never any other extra."""
+        told = background(await self.of(object_id, language), source)
+        found = next((v for i, v in told if i == index and v.video.site == "service"), None)
+        files = {r.instance_ref: r.provider for r in self.capabilities.system_providers(EXTRA_FILES)}
+        provider: MediaExtraFiles | None = files.get(found.service) if found is not None else None
+        if found is None or provider is None:
+            raise ExtraNotFound("no such trailer")
+        try:
+            body: StreamBody = await asyncio.wait_for(
+                stack.enter_async_context(provider.extra_file(found.video.key, byte_range)), IMAGE_TIMEOUT_S
+            )
+        except BaseException:
+            await stack.aclose()
+            raise
+        return body
 
     async def image(self, object_id: UUID, index: int, language: str, *, preview: bool) -> bytes:
         return await self.image_of(await self.of(object_id, language), index, preview=preview)

@@ -1,23 +1,24 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import type { components } from "../../../api/generated/schema";
 import { Icon } from "../../../design-system/components/Icon";
 import { useT } from "../../../i18n/hooks/useT";
 import { useShellPreference } from "../../../shell/preferences";
-import type { ExtraVideo } from "../../media/detail/Extras";
 import { connectionHint } from "../../media/player/quality";
 
 /**
  * Issue 667: a title's trailer playing behind its page in the phone app, instead of its images taking turns, when
- * YouTube has one. The administrator's setting (``media.apps.backgroundTrailers``) is the default; the member's
+ * there is one. The administrator's setting (``media.apps.backgroundTrailers``) is the default; the member's
  * switch, on every title's page, is the same everywhere and wins (kept with their account). The images stay until
  * the player tells that it really plays, and come back when it ends or cannot play here.
  *
- * YouTube's privacy-enhanced player, in a confined frame: the portal loads no script of YouTube's, it only
+ * The server tells which to try, in order, from where the administrator chose (``media.apps.trailerSource``): the
+ * media server's own file, played as it is, or YouTube's privacy-enhanced player, in a confined frame: the portal loads no script of YouTube's, it only
  * exchanges messages with the frame (checked: from this frame, of this origin).
  */
 const PLAYER = "https://www.youtube-nocookie.com";
 const SETTING = "media.apps.backgroundTrailers";
 const ANYWAY_KEY = "portalab.mc.trailersAnyway";
-/** The kinds YouTube has trailers of: their pages carry the switch. */
+/** The kinds that have trailers: their pages carry the switch. */
 const KINDS = new Set(["movie", "series", "game"]);
 /** The page settles first: a title passed through asks nothing of YouTube. */
 export const START_MS = 300;
@@ -28,19 +29,12 @@ export const REVEAL_MS = 150;
 export const FOCUS_MS = 4000;
 /** Not playing by then: refused here, or blocked by the browser. */
 export const GIVE_UP_MS = 12_000;
-const LONGEST_S = 6 * 60; // longer than that, it is no trailer
-const MOST = 3; // one may be withdrawn or refused in this country: the next is tried
 const PLAYING = 1;
 const PAUSED = 2;
 const ENDED = 0;
 
-/** The YouTube trailers of a title, the best first (the member's language, as the portal sorts them). */
-export function trailersOf(videos: readonly ExtraVideo[] | undefined): string[] {
-  const found = (videos ?? []).filter(
-    (v) => v.youtube && (v.kind === "trailer" || v.kind === "teaser") && (v.duration_s ?? 0) <= LONGEST_S,
-  );
-  return [...new Set(found.map((v) => v.youtube as string))].slice(0, MOST);
-}
+/** One to try: YouTube's, or the media server's file (its address through the portal). */
+export type TrailerVideo = components["schemas"]["BackgroundTrailerOut"];
 
 export interface TrailerChoice {
   /** Whether this title's page carries the switch. */
@@ -116,12 +110,13 @@ export interface Trailer {
 /** ``owner``: the title (another one starts afresh); ``held``: paused while something else plays or covers it. */
 export function useTrailer(
   owner: string,
-  videos: readonly string[],
+  videos: readonly TrailerVideo[],
   choice: TrailerChoice,
   held = false,
 ): Trailer {
   const t = useT();
   const frame = useRef<HTMLIFrameElement>(null);
+  const file = useRef<HTMLVideoElement>(null);
   const layer = useRef<HTMLDivElement>(null);
   const at = useRef(0);
   const lasts = useRef(0); // told once, apart from the time
@@ -144,8 +139,9 @@ export function useTrailer(
     setSound(false);
     setAway(false);
   }
-  const video = videos[tried];
-  const playable = Boolean(video) && choice.on && !ended;
+  const youtube = videos[tried]?.youtube ?? null;
+  const source = youtube ?? videos[tried]?.stream ?? null;
+  const playable = source !== null && choice.on && !ended;
   const mounted = playable && settled;
   const still = held || away;
 
@@ -157,7 +153,7 @@ export function useTrailer(
   useEffect(() => {
     at.current = 0;
     lasts.current = 0;
-  }, [owner, video]);
+  }, [owner, source]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: each title's page settles on its own
   useEffect(() => {
@@ -192,8 +188,59 @@ export function useTrailer(
 
   const soundRef = useRef(sound);
   soundRef.current = sound;
+  const next = useCallback(() => {
+    setLive(false);
+    setTried((n) => n + 1);
+  }, []);
+  const over = useCallback(() => {
+    setLive(false);
+    setSound(false);
+    setFrom(0);
+    at.current = 0;
+    setEnded(true);
+  }, []);
+
+  // the media server's file: nothing is written over it, it is sharp at once
   useEffect(() => {
-    if (!mounted) return;
+    const el = file.current;
+    if (!mounted || youtube || !el) return;
+    if (still) {
+      el.pause();
+      setLive(false);
+      return;
+    }
+    const giveUp = window.setTimeout(next, GIVE_UP_MS);
+    const play = () => void el.play()?.catch(() => {}); // refused by the browser: given up in a moment
+    const heard: Record<string, () => void> = {
+      playing: () => {
+        window.clearTimeout(giveUp);
+        setSharp(true);
+        setLive(true);
+      },
+      timeupdate: () => {
+        at.current = el.currentTime;
+      },
+      pause: () => {
+        if (!soundRef.current || el.ended) return;
+        // the browser refused the sound: on without it
+        el.muted = true;
+        setSound(false);
+        play();
+      },
+      ended: over,
+      error: next,
+    };
+    for (const [name, run] of Object.entries(heard)) el.addEventListener(name, run);
+    if (el.error) next();
+    else play();
+    return () => {
+      window.clearTimeout(giveUp);
+      for (const [name, run] of Object.entries(heard)) el.removeEventListener(name, run);
+    };
+  }, [mounted, youtube, still, next, over]);
+
+  useEffect(() => {
+    if (!mounted || !youtube) return;
     const heard = (event: MessageEvent): Told =>
       event.origin === PLAYER && event.source === frame.current?.contentWindow ? told(event.data) : {};
     if (still) {
@@ -211,18 +258,7 @@ export function useTrailer(
     let focus: number | undefined;
     setSharp(false);
     let state: number | undefined;
-    const next = () => {
-      setLive(false);
-      setTried((n) => n + 1);
-    };
     const giveUp = window.setTimeout(next, GIVE_UP_MS);
-    const over = () => {
-      setLive(false);
-      setSound(false);
-      setFrom(0);
-      at.current = 0;
-      setEnded(true);
-    };
     const onMessage = (event: MessageEvent) => {
       const now = heard(event);
       if (now.error) return next();
@@ -252,7 +288,7 @@ export function useTrailer(
       window.clearTimeout(reveal);
       window.clearTimeout(focus);
     };
-  }, [mounted, still, say]);
+  }, [mounted, youtube, still, say, next, over]);
 
   const toggle = () => {
     setFrom(Math.floor(at.current)); // on again: where it was
@@ -264,8 +300,10 @@ export function useTrailer(
     choice.set(!choice.on);
   };
   const toggleSound = () => {
-    if (!sound) say("setVolume", [100]);
-    say(sound ? "mute" : "unMute");
+    if (youtube) {
+      if (!sound) say("setVolume", [100]);
+      say(sound ? "mute" : "unMute");
+    }
     setSound(!sound);
   };
 
@@ -285,7 +323,7 @@ export function useTrailer(
   return {
     live,
     layer:
-      mounted && video ? (
+      mounted && source ? (
         <div
           ref={layer}
           className="mc-trailer"
@@ -294,23 +332,36 @@ export function useTrailer(
           inert
         >
           <div className="mc-trailer__picture">
-            <iframe
-              key={video}
-              ref={frame}
-              src={`${PLAYER}/embed/${video}?${params}`}
-              title={t("media:center.title.trailer")}
-              allow="autoplay; encrypted-media"
-              referrerPolicy="strict-origin"
-              sandbox="allow-scripts allow-same-origin allow-presentation"
-              onLoad={() => {
-                frame.current?.contentWindow?.postMessage(
-                  JSON.stringify({ event: "listening", id: "mc-trailer", channel: "widget" }),
-                  PLAYER,
-                );
-                say("addEventListener", ["onStateChange"]);
-                say("addEventListener", ["onError"]);
-              }}
-            />
+            {youtube ? (
+              <iframe
+                key={youtube}
+                ref={frame}
+                src={`${PLAYER}/embed/${youtube}?${params}`}
+                title={t("media:center.title.trailer")}
+                allow="autoplay; encrypted-media"
+                referrerPolicy="strict-origin"
+                sandbox="allow-scripts allow-same-origin allow-presentation"
+                onLoad={() => {
+                  frame.current?.contentWindow?.postMessage(
+                    JSON.stringify({ event: "listening", id: "mc-trailer", channel: "widget" }),
+                    PLAYER,
+                  );
+                  say("addEventListener", ["onStateChange"]);
+                  say("addEventListener", ["onError"]);
+                }}
+              />
+            ) : (
+              <video
+                key={source}
+                ref={file}
+                src={from ? `${source}#t=${from}` : source}
+                muted={!sound}
+                playsInline
+                preload="auto"
+                disablePictureInPicture
+                disableRemotePlayback
+              />
+            )}
           </div>
         </div>
       ) : null,

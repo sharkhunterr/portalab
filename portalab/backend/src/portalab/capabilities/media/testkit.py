@@ -279,6 +279,28 @@ class FakeExtras:
         return b"not a picture" if ref.startswith("bad") else TINY_PNG
 
 
+@dataclass
+class FakeExtraFiles:
+    """``media.extra_files`` (issue 667): every extra a ten-byte file, given by parts. Keeps the calls."""
+
+    calls: list[tuple[str, str | None]] = field(default_factory=list)
+
+    @asynccontextmanager
+    async def extra_file(self, ref: str, byte_range: str | None) -> AsyncIterator[StreamBody]:
+        self.calls.append((ref, byte_range))
+
+        async def chunks() -> AsyncIterator[bytes]:
+            yield b"0123" if byte_range else b"0123456789"
+
+        yield StreamBody(
+            status=206 if byte_range else 200,
+            content_type="video/mp4",
+            length=4 if byte_range else 10,
+            chunks=chunks(),
+            content_range="bytes 0-3/10" if byte_range else None,
+        )
+
+
 # --- 027 (#2): the portal's player ----------------------------------------------------------------------
 @dataclass
 class FakeStreaming:

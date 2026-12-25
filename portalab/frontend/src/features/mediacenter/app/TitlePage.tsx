@@ -34,7 +34,7 @@ import { TitleLeaving } from "./leaving";
 import { appPersonPath, PersonFace } from "./person";
 import { ReportSheet } from "./ReportSheet";
 import { TitleReports } from "./reports";
-import { trailersOf, useTrailer, useTrailerChoice } from "./trailer";
+import { useTrailer, useTrailerChoice } from "./trailer";
 import { Progress, useApp } from "./ui";
 
 /**
@@ -95,7 +95,7 @@ export function TitlePage({ scrolled }: { scrolled: boolean }) {
   // issue 667: its trailer behind the page — paused while its videos are open below
   const choice = useTrailerChoice(detail.data?.kind);
   const extras = useExtras(id, choice.on).data;
-  const trailer = useTrailer(id, trailersOf(extras?.videos), choice, tab === "videos");
+  const trailer = useTrailer(id, extras?.background ?? [], choice, tab === "videos");
 
   // the poster that flew here keeps its name only for the flight
   useEffect(() => {

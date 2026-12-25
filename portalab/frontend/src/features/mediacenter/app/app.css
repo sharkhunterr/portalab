@@ -798,7 +798,12 @@
   block-size: var(--trailer-block);
   overflow: hidden;
   /* it fades early: the title over it stays readable on a bright scene */
-  mask-image: linear-gradient(to bottom, black 38%, color-mix(in oklab, black 45%, transparent) 68%, transparent);
+  mask-image: linear-gradient(
+    to bottom,
+    black 38%,
+    color-mix(in oklab, black 45%, transparent) 68%,
+    transparent
+  );
 }
 .mc-trailer iframe {
   position: absolute;
@@ -807,10 +812,16 @@
   inline-size: max(100%, calc(var(--trailer-block) * 1.36 * 16 / 9));
   aspect-ratio: 16 / 9;
   border: 0;
+  transform: translate(-50%, -50%);
   /* out of focus while YouTube shows its pause sign in the middle */
   filter: blur(16px);
-  transform: translate(-50%, -50%);
   transition: filter 900ms ease-in-out;
+}
+/* the media server's file: nothing around the picture to keep out of sight */
+.mc-trailer video {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
 }
 .mc-trailer[data-sharp] iframe {
   filter: none;
