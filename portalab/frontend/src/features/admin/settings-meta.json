@@ -647,6 +647,10 @@
     "advanced": false,
     "group": "engagement"
   },
+  "media.apps.backgroundTrailers": {
+    "advanced": false,
+    "group": "media"
+  },
   "media.apps.enabled": {
     "advanced": false,
     "group": "media"

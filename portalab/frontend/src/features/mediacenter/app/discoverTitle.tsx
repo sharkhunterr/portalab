@@ -15,6 +15,7 @@ import { Facts, Track } from "../shared";
 import { canAsk, RequestSheet } from "./askTitle";
 import { TitleBackdrop } from "./backdrop";
 import { About, Cast, Scores, VideosView } from "./TitlePage";
+import { trailersOf, useBackgroundTrailers, useTrailer } from "./trailer";
 
 type Tab = "seasons" | "about" | "cast" | "videos";
 
@@ -32,6 +33,8 @@ export function DiscoverTitleView({ scrolled }: { scrolled: boolean }) {
   const extras = useDiscoverExtras(kind, tmdb).data;
   const [tab, setTab] = useState<Tab | null>(null);
   const [asking, setAsking] = useState(false);
+  const trailers = useBackgroundTrailers();
+  const trailer = useTrailer(`${kind}/${tmdb}`, trailers ? trailersOf(extras?.videos) : [], tab === "videos");
   const back = () => (window.history.length > 1 ? navigate(-1) : navigate("/app/media"));
   if (title.isError)
     return (
@@ -71,6 +74,7 @@ export function DiscoverTitleView({ scrolled }: { scrolled: boolean }) {
         key={data.tmdb_id}
         images={backdrops.length ? [...new Set(backdrops)] : poster ? [poster] : []}
         blur={!backdrops.length}
+        trailer={trailer}
       />
       <div className="mc-title__bar" data-scrolled={scrolled || undefined}>
         <button type="button" className="mc-icon-button" aria-label={t("media:center.back")} onClick={back}>
@@ -80,6 +84,7 @@ export function DiscoverTitleView({ scrolled }: { scrolled: boolean }) {
           {data.title}
         </span>
         <span className="mc-title__bar-end">
+          {trailer.controls}
           {typeof navigator.share === "function" ? (
             <button
               type="button"

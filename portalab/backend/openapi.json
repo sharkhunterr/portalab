@@ -14761,6 +14761,11 @@
           "enabled": {
             "title": "Enabled",
             "type": "boolean"
+          },
+          "trailers": {
+            "default": false,
+            "title": "Trailers",
+            "type": "boolean"
           }
         },
         "required": [

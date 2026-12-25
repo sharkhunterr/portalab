@@ -34,6 +34,7 @@ import { TitleLeaving } from "./leaving";
 import { appPersonPath, PersonFace } from "./person";
 import { ReportSheet } from "./ReportSheet";
 import { TitleReports } from "./reports";
+import { trailersOf, useBackgroundTrailers, useTrailer } from "./trailer";
 import { Progress, useApp } from "./ui";
 
 /**
@@ -91,6 +92,11 @@ export function TitlePage({ scrolled }: { scrolled: boolean }) {
   const [tab, setTab] = useState<Tab | null>(null);
   const [report, setReport] = useState(false);
   const back = () => (window.history.length > 1 ? navigate(-1) : navigate("/app"));
+  // issue 667: its trailer behind the page — silent while its videos are open below
+  const trailers = useBackgroundTrailers();
+  const kind = detail.data?.kind;
+  const extras = useExtras(id, trailers && (kind === "movie" || kind === "series" || kind === "game")).data;
+  const trailer = useTrailer(id, trailers ? trailersOf(extras?.videos) : [], tab === "videos");
 
   // the poster that flew here keeps its name only for the flight
   useEffect(() => {
@@ -146,6 +152,7 @@ export function TitlePage({ scrolled }: { scrolled: boolean }) {
         key={d.id}
         images={backdrops.length ? backdrops : poster ? [poster] : []}
         blur={!backdrops.length && d.kind !== "episode"}
+        trailer={trailer}
       />
       <div className="mc-title__bar" data-scrolled={scrolled || undefined}>
         <button type="button" className="mc-icon-button" aria-label={t("media:center.back")} onClick={back}>
@@ -155,6 +162,7 @@ export function TitlePage({ scrolled }: { scrolled: boolean }) {
           {d.title}
         </span>
         <span className="mc-title__bar-end">
+          {trailer.controls}
           {typeof navigator.share === "function" ? (
             <button
               type="button"

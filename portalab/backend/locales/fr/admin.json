@@ -1423,6 +1423,8 @@
   "setting.marketplace.quota.kinds.label": "Quotas crédités par les produits",
   "setting.marketplace.refundDefaults.hint": "Politique de remboursement par type de produit, utilisée quand un produit n'a pas la sienne.",
   "setting.marketplace.refundDefaults.label": "Politique de remboursement par défaut",
+  "setting.media.apps.backgroundTrailers.hint": "Dans l'appli téléphone, la bande-annonce d'un titre se lit sans le son en haut de sa fiche quand YouTube en a une ; sinon, ses images continuent de défiler. Le navigateur des membres contacte alors YouTube dès l'ouverture d'une fiche (lecteur sans cookie). Chacun peut la mettre en pause.",
+  "setting.media.apps.backgroundTrailers.label": "Bandes-annonces en arrière-plan des fiches",
   "setting.media.apps.enabled.hint": "Les membres qui peuvent regarder ouvrent l'appli téléphone (/app) et l'appli TV (/tv) depuis le menu de leur avatar. Désactivé : les liens disparaissent et les applis ne s'ouvrent plus.",
   "setting.media.apps.enabled.label": "Applis du Media Center (bêta)",
   "setting.media.books.ownAccessRequired.hint": "Les membres lisent et écoutent dans le portail une fois connectés avec leur propre compte de bibliothèque (Grimmory) ; sinon ils ouvrent le livre dans la bibliothèque.",
