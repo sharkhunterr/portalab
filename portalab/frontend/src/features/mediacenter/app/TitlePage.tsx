@@ -34,7 +34,7 @@ import { TitleLeaving } from "./leaving";
 import { appPersonPath, PersonFace } from "./person";
 import { ReportSheet } from "./ReportSheet";
 import { TitleReports } from "./reports";
-import { trailersOf, useBackgroundTrailers, useTrailer } from "./trailer";
+import { trailersOf, useTrailer, useTrailerChoice } from "./trailer";
 import { Progress, useApp } from "./ui";
 
 /**
@@ -92,11 +92,10 @@ export function TitlePage({ scrolled }: { scrolled: boolean }) {
   const [tab, setTab] = useState<Tab | null>(null);
   const [report, setReport] = useState(false);
   const back = () => (window.history.length > 1 ? navigate(-1) : navigate("/app"));
-  // issue 667: its trailer behind the page — silent while its videos are open below
-  const trailers = useBackgroundTrailers();
-  const kind = detail.data?.kind;
-  const extras = useExtras(id, trailers && (kind === "movie" || kind === "series" || kind === "game")).data;
-  const trailer = useTrailer(id, trailers ? trailersOf(extras?.videos) : [], tab === "videos");
+  // issue 667: its trailer behind the page — paused while its videos are open below
+  const choice = useTrailerChoice(detail.data?.kind);
+  const extras = useExtras(id, choice.on).data;
+  const trailer = useTrailer(id, trailersOf(extras?.videos), choice, tab === "videos");
 
   // the poster that flew here keeps its name only for the flight
   useEffect(() => {

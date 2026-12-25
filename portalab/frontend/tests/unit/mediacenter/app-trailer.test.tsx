@@ -1,5 +1,7 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { api } from "../../../src/api/client";
 import type { ExtraVideo } from "../../../src/features/media/detail/Extras";
 import { TitleBackdrop } from "../../../src/features/mediacenter/app/backdrop";
 import {
@@ -8,14 +10,19 @@ import {
   START_MS,
   trailersOf,
   useTrailer,
+  useTrailerChoice,
 } from "../../../src/features/mediacenter/app/trailer";
 
 const HOST = "https://www.youtube-nocookie.com";
 const A = "aaaaaaaaaaa";
 const B = "bbbbbbbbbbb";
 
-function Page({ videos = [A, B], owner = "m-1", held = false }) {
-  const trailer = useTrailer(owner, videos, held);
+const SETTING = "media.apps.backgroundTrailers";
+let account: Record<string, unknown> = {};
+let client: QueryClient;
+
+function Title({ videos = [A, B], owner = "m-1", held = false, kind = "movie" }) {
+  const trailer = useTrailer(owner, videos, useTrailerChoice(kind), held);
   return (
     <>
       <TitleBackdrop images={["/a", "/b"]} trailer={trailer} />
@@ -23,6 +30,14 @@ function Page({ videos = [A, B], owner = "m-1", held = false }) {
     </>
   );
 }
+function Page(props: Parameters<typeof Title>[0]) {
+  return (
+    <QueryClientProvider client={client}>
+      <Title {...props} />
+    </QueryClientProvider>
+  );
+}
+const toggle = () => screen.getByRole("switch", { name: "Trailer in the background" });
 const frame = () => document.querySelector<HTMLIFrameElement>(".mc-trailer iframe");
 const live = () => document.querySelector(".mc-trailer[data-live]") !== null;
 const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));
@@ -48,8 +63,18 @@ describe("a title's trailer behind its page (issue 667)", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     window.localStorage.clear();
+    account = { [SETTING]: true };
+    client = new QueryClient();
+    client.setQueryData(["me", "preferences", "shell"], account);
+    vi.spyOn(api, "PUT").mockImplementation((async (_: string, init: { body: Record<string, unknown> }) => {
+      Object.assign(account, init.body);
+      return { data: {} };
+    }) as never);
   });
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
 
   it("keeps the trailers and teasers YouTube has, short ones, each once", () => {
     const video = (youtube: string | null, kind: string, duration_s: number | null = null) =>
@@ -103,7 +128,7 @@ describe("a title's trailer behind its page (issue 667)", () => {
     expect(frame()?.src).toContain(B);
     wait(GIVE_UP_MS); // nothing plays: the browser blocks it
     expect(frame()).toBeNull();
-    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull(); // no sound to turn on
     expect(document.querySelector("img[data-active]")).not.toBeNull();
   });
 
@@ -114,24 +139,46 @@ describe("a title's trailer behind its page (issue 667)", () => {
     wait(REVEAL_MS);
     tell({ event: "infoDelivery", info: { currentTime: 119 } });
     expect(frame()).toBeNull();
-    expect(window.localStorage).toHaveLength(0); // the next title's still plays
+    expect(toggle()).toBeChecked(); // the next title's still plays
   });
 
-  it("stays paused on the next titles once the member paused it, and resumes where it was", () => {
+  it("is one switch for every title, kept with the member's account", async () => {
     const { rerender } = render(<Page />);
     wait(START_MS);
     tell(playing);
     wait(REVEAL_MS);
     tell({ event: "infoDelivery", info: { currentTime: 42.7 } });
-    fireEvent.click(screen.getByRole("button", { name: /pause/i }));
+    fireEvent.click(toggle());
+    await act(() => vi.advanceTimersByTimeAsync(0));
     expect(frame()).toBeNull();
+    expect(account[SETTING]).toBe(false);
     rerender(<Page owner="m-2" />);
     wait(START_MS * 2);
     expect(frame()).toBeNull();
-    rerender(<Page owner="m-1" />);
-    fireEvent.click(screen.getByRole("button", { name: /play/i }));
-    expect(frame()).not.toBeNull();
-    expect(window.localStorage).toHaveLength(0);
+    expect(toggle()).not.toBeChecked();
+    fireEvent.click(toggle());
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(frame()).not.toBeNull(); // at once: it was asked for
+    expect(account[SETTING]).toBe(true);
+  });
+
+  it("resumes where it was when turned off then on", async () => {
+    render(<Page />);
+    wait(START_MS);
+    tell(playing);
+    tell({ event: "infoDelivery", info: { currentTime: 42.7 } });
+    fireEvent.click(toggle());
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    fireEvent.click(toggle());
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(new URL(frame()?.src ?? "").searchParams.get("start")).toBe("42");
+  });
+
+  it("offers no switch where YouTube has no trailers", () => {
+    render(<Page kind="book" />);
+    wait(START_MS * 2);
+    expect(screen.queryByRole("switch")).toBeNull();
+    expect(frame()).toBeNull();
   });
 
   it("turns the sound on, and goes on without it when the browser refuses", () => {
@@ -163,16 +210,21 @@ describe("a title's trailer behind its page (issue 667)", () => {
     expect(live()).toBe(true);
   });
 
-  it("waits to be asked for with less motion", () => {
+  it("waits to be asked for with less motion, then keeps to it on this device", () => {
     const original = window.matchMedia;
     window.matchMedia = ((query: string) => ({
       matches: query.includes("reduce"),
     })) as unknown as typeof window.matchMedia;
     try {
-      render(<Page />);
+      const first = render(<Page />);
       wait(START_MS * 2);
       expect(frame()).toBeNull();
-      fireEvent.click(screen.getByRole("button", { name: /play/i }));
+      expect(toggle()).not.toBeChecked();
+      fireEvent.click(toggle());
+      expect(frame()).not.toBeNull();
+      first.unmount();
+      render(<Page owner="m-2" />);
+      wait(START_MS);
       expect(frame()).not.toBeNull();
     } finally {
       window.matchMedia = original;

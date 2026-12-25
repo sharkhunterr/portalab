@@ -1,21 +1,24 @@
-import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "../../../design-system/components/Icon";
 import { useT } from "../../../i18n/hooks/useT";
+import { useShellPreference } from "../../../shell/preferences";
 import type { ExtraVideo } from "../../media/detail/Extras";
 import { connectionHint } from "../../media/player/quality";
-import { mediaAppsQuery } from "../apps";
 
 /**
- * Issue 667: a title's trailer playing behind its page in the phone app, instead of its images taking turns —
- * when the administrator chose it (``media.apps.backgroundTrailers``) and YouTube has one. The images stay until
- * the player tells that it really plays, and come back when it ends, is paused, or cannot play here.
+ * Issue 667: a title's trailer playing behind its page in the phone app, instead of its images taking turns, when
+ * YouTube has one. The administrator's setting (``media.apps.backgroundTrailers``) is the default; the member's
+ * switch, on every title's page, is the same everywhere and wins (kept with their account). The images stay until
+ * the player tells that it really plays, and come back when it ends or cannot play here.
  *
  * YouTube's privacy-enhanced player, in a confined frame: the portal loads no script of YouTube's, it only
  * exchanges messages with the frame (checked: from this frame, of this origin).
  */
 const PLAYER = "https://www.youtube-nocookie.com";
-const PAUSED_KEY = "portalab.mc.trailersPaused";
+const SETTING = "media.apps.backgroundTrailers";
+const ANYWAY_KEY = "portalab.mc.trailersAnyway";
+/** The kinds YouTube has trailers of: their pages carry the switch. */
+const KINDS = new Set(["movie", "series", "game"]);
 /** The page settles first: a title only glanced at asks nothing of YouTube. */
 export const START_MS = 1200;
 /** What YouTube writes over a video as it starts is gone by then. */
@@ -36,28 +39,41 @@ export function trailersOf(videos: readonly ExtraVideo[] | undefined): string[] 
   return [...new Set(found.map((v) => v.youtube as string))].slice(0, MOST);
 }
 
-/** Whether the administrator has the trailers play behind the titles' pages. */
-export function useBackgroundTrailers(): boolean {
-  return useQuery({ ...mediaAppsQuery, select: (apps) => apps.trailers === true }).data === true;
+export interface TrailerChoice {
+  /** Whether this title's page carries the switch. */
+  offered: boolean;
+  on: boolean;
+  set: (on: boolean) => void;
 }
 
-/** By itself unless the member paused one, prefers less motion or saves data (they may still start it). */
-function startsAlone(): boolean {
+/** Less motion or less data asked of this device: only a switch turned on here counts (the administrator's
+ *  default, or another device's choice, does not). */
+function calm(): boolean {
   try {
-    if (window.localStorage.getItem(PAUSED_KEY)) return false;
+    if (window.localStorage.getItem(ANYWAY_KEY)) return false;
   } catch {
-    // no storage: nothing remembered
+    // no storage: nothing remembered here
   }
-  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return false;
-  return !connectionHint().saveData;
+  const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+  return still || connectionHint().saveData === true;
 }
-function remember(paused: boolean) {
-  try {
-    if (paused) window.localStorage.setItem(PAUSED_KEY, "1");
-    else window.localStorage.removeItem(PAUSED_KEY);
-  } catch {
-    // private browsing: it holds for this page only
-  }
+
+/** Trailers or images behind the titles' pages: the member's choice, else the administrator's. */
+export function useTrailerChoice(kind: string | undefined): TrailerChoice {
+  const [chosen, choose, known] = useShellPreference<boolean>(SETTING, false);
+  const [quiet, setQuiet] = useState(calm);
+  const offered = known && KINDS.has(kind ?? "");
+  const set = (on: boolean) => {
+    try {
+      if (on) window.localStorage.setItem(ANYWAY_KEY, "1");
+      else window.localStorage.removeItem(ANYWAY_KEY);
+    } catch {
+      // private browsing: the account's choice still holds
+    }
+    setQuiet(false);
+    if (on !== chosen) choose(on);
+  };
+  return { offered, on: offered && chosen && !quiet, set };
 }
 
 interface Told {
@@ -95,14 +111,19 @@ export interface Trailer {
 }
 
 /** ``owner``: the title (another one starts afresh); ``held``: paused while something else plays or covers it. */
-export function useTrailer(owner: string, videos: readonly string[], held = false): Trailer {
+export function useTrailer(
+  owner: string,
+  videos: readonly string[],
+  choice: TrailerChoice,
+  held = false,
+): Trailer {
   const t = useT();
   const frame = useRef<HTMLIFrameElement>(null);
   const layer = useRef<HTMLDivElement>(null);
   const at = useRef(0);
   const lasts = useRef(0); // told once, apart from the time
   const [of, setOf] = useState(owner);
-  const [wanted, setWanted] = useState(startsAlone);
+  const [ended, setEnded] = useState(false);
   const [settled, setSettled] = useState(false);
   const [tried, setTried] = useState(0);
   const [from, setFrom] = useState(0);
@@ -111,7 +132,7 @@ export function useTrailer(owner: string, videos: readonly string[], held = fals
   const [away, setAway] = useState(false);
   if (of !== owner) {
     setOf(owner);
-    setWanted(startsAlone());
+    setEnded(false);
     setSettled(false);
     setTried(0);
     setFrom(0);
@@ -120,7 +141,8 @@ export function useTrailer(owner: string, videos: readonly string[], held = fals
     setAway(false);
   }
   const video = videos[tried];
-  const mounted = Boolean(video) && wanted && settled;
+  const playable = Boolean(video) && choice.on && !ended;
+  const mounted = playable && settled;
   const still = held || away;
 
   const say = useCallback((func: string, args: unknown[] = []) => {
@@ -135,10 +157,10 @@ export function useTrailer(owner: string, videos: readonly string[], held = fals
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: each title's page settles on its own
   useEffect(() => {
-    if (!video || settled || held) return;
+    if (!playable || settled || held) return;
     const timer = window.setTimeout(() => setSettled(true), START_MS);
     return () => window.clearTimeout(timer);
-  }, [owner, video, settled, held]);
+  }, [owner, playable, settled, held]);
 
   // out of sight (scrolled past, another tab or app in front): paused
   useEffect(() => {
@@ -193,7 +215,7 @@ export function useTrailer(owner: string, videos: readonly string[], held = fals
       setSound(false);
       setFrom(0);
       at.current = 0;
-      setWanted(false);
+      setEnded(true);
     };
     const onMessage = (event: MessageEvent) => {
       const now = heard(event);
@@ -225,12 +247,13 @@ export function useTrailer(owner: string, videos: readonly string[], held = fals
   }, [mounted, still, say]);
 
   const toggle = () => {
-    remember(wanted);
-    setFrom(Math.floor(at.current));
+    setFrom(Math.floor(at.current)); // on again: where it was
     setLive(false);
     setSound(false);
+    setEnded(false);
+    setTried((n) => (n < videos.length ? n : 0)); // all refused: once more
     setSettled(true);
-    setWanted(!wanted);
+    choice.set(!choice.on);
   };
   const toggleSound = () => {
     if (!sound) say("setVolume", [100]);
@@ -238,7 +261,6 @@ export function useTrailer(owner: string, videos: readonly string[], held = fals
     setSound(!sound);
   };
 
-  if (!video) return { layer: null, controls: null, live: false };
   const params = new URLSearchParams({
     autoplay: "1",
     mute: "1",
@@ -254,30 +276,31 @@ export function useTrailer(owner: string, videos: readonly string[], held = fals
   });
   return {
     live,
-    layer: mounted ? (
-      <div ref={layer} className="mc-trailer" data-live={live || undefined} inert>
-        <div className="mc-trailer__picture">
-          <iframe
-            key={video}
-            ref={frame}
-            src={`${PLAYER}/embed/${video}?${params}`}
-            title={t("media:center.title.trailer")}
-            allow="autoplay; encrypted-media"
-            referrerPolicy="strict-origin"
-            sandbox="allow-scripts allow-same-origin allow-presentation"
-            onLoad={() => {
-              frame.current?.contentWindow?.postMessage(
-                JSON.stringify({ event: "listening", id: "mc-trailer", channel: "widget" }),
-                PLAYER,
-              );
-              say("addEventListener", ["onStateChange"]);
-              say("addEventListener", ["onError"]);
-            }}
-          />
+    layer:
+      mounted && video ? (
+        <div ref={layer} className="mc-trailer" data-live={live || undefined} inert>
+          <div className="mc-trailer__picture">
+            <iframe
+              key={video}
+              ref={frame}
+              src={`${PLAYER}/embed/${video}?${params}`}
+              title={t("media:center.title.trailer")}
+              allow="autoplay; encrypted-media"
+              referrerPolicy="strict-origin"
+              sandbox="allow-scripts allow-same-origin allow-presentation"
+              onLoad={() => {
+                frame.current?.contentWindow?.postMessage(
+                  JSON.stringify({ event: "listening", id: "mc-trailer", channel: "widget" }),
+                  PLAYER,
+                );
+                say("addEventListener", ["onStateChange"]);
+                say("addEventListener", ["onError"]);
+              }}
+            />
+          </div>
         </div>
-      </div>
-    ) : null,
-    controls: (
+      ) : null,
+    controls: choice.offered ? (
       <>
         {live ? (
           <button
@@ -291,13 +314,18 @@ export function useTrailer(owner: string, videos: readonly string[], held = fals
         ) : null}
         <button
           type="button"
-          className="mc-icon-button"
-          aria-label={t(wanted ? "media:center.title.trailerPause" : "media:center.title.trailerPlay")}
+          role="switch"
+          aria-checked={choice.on}
+          aria-label={t("media:center.title.trailerSwitch")}
+          title={t("media:center.title.trailerSwitch")}
+          className="mc-trailer-switch"
+          data-busy={(mounted && !live && !still) || undefined}
           onClick={toggle}
         >
-          <Icon name={wanted ? "pause" : "play"} size={19} />
+          <Icon name="image" size={17} />
+          <Icon name="film" size={17} />
         </button>
       </>
-    ),
+    ) : null,
   };
 }

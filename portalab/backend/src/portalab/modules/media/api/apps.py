@@ -12,9 +12,8 @@ router = APIRouter(prefix="/api/v1", tags=["media"])
 
 class MediaAppsOut(BaseModel):
     enabled: bool
-    trailers: bool = False  # issue 667: a title's trailer plays behind its page in the phone app
 
 
 @router.get("/media/apps", response_model=MediaAppsOut)
 async def media_apps(_: Reader, module: Module) -> MediaAppsOut:
-    return MediaAppsOut(enabled=await module.apps_enabled(), trailers=await module.background_trailers())
+    return MediaAppsOut(enabled=await module.apps_enabled())

@@ -1,13 +1,6 @@
-import { queryOptions, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { useMyPermissions } from "../authz/useMyPermissions";
-
-/** What the administrator opened of the apps: the apps themselves, the trailers behind the titles' pages. */
-export const mediaAppsQuery = queryOptions({
-  queryKey: ["media", "apps"],
-  staleTime: 5 * 60_000,
-  queryFn: async () => (await api.GET("/api/v1/media/apps")).data ?? { enabled: false, trailers: false },
-});
 
 /**
  * Issue 548: whether this member may open the Media Center's apps (the phone app ``/app``, the TV app ``/tv``),
@@ -17,8 +10,13 @@ export const mediaAppsQuery = queryOptions({
 export function useMediaAppsOpen(): boolean | undefined {
   const permissions = useMyPermissions();
   const media = permissions.data?.permissions?.includes("media.read") ?? false;
-  const query = useQuery({ ...mediaAppsQuery, enabled: media });
+  const query = useQuery({
+    queryKey: ["media", "apps"],
+    staleTime: 5 * 60_000,
+    enabled: media,
+    queryFn: async () => (await api.GET("/api/v1/media/apps")).data?.enabled === true,
+  });
   if (permissions.isPending) return undefined;
   if (!media) return false;
-  return query.isPending ? undefined : query.data?.enabled === true;
+  return query.isPending ? undefined : query.data === true;
 }

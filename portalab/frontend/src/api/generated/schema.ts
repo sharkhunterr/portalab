@@ -20194,11 +20194,6 @@ export interface components {
         MediaAppsOut: {
             /** Enabled */
             enabled: boolean;
-            /**
-             * Trailers
-             * @default false
-             */
-            trailers: boolean;
         };
         /** MediaCard */
         MediaCard: {

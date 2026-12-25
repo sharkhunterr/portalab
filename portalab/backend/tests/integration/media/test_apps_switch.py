@@ -17,27 +17,14 @@ async def test_closed_by_default_then_open_at_once(
     assert (await client.get("/api/v1/media/apps")).status_code == 401
     await users(app, media, "lea")
     await login(client, "lea")
-    assert (await client.get("/api/v1/media/apps")).json() == {"enabled": False, "trailers": False}
+    assert (await client.get("/api/v1/media/apps")).json() == {"enabled": False}
 
     # the administrator's switch counts at once — the module's cached configuration is not refreshed here
     await media.ev.full.administration.config.apply(
         [Change("media.apps.enabled", True)], Principal(channel="system"), admin_change=True
     )
     assert media.module.config.apps_enabled is False
-    assert (await client.get("/api/v1/media/apps")).json() == {"enabled": True, "trailers": False}
+    assert (await client.get("/api/v1/media/apps")).json() == {"enabled": True}
 
     await media.configure("media.apps.enabled", False)
-    assert (await client.get("/api/v1/media/apps")).json() == {"enabled": False, "trailers": False}
-
-
-async def test_background_trailers_are_the_administrators_choice(
-    app: FastAPI, client: httpx.AsyncClient, media: MediaHarness
-) -> None:
-    """Issue 667: off by default (no browser reaches YouTube by itself), on at once when chosen."""
-    await users(app, media, "lea")
-    await login(client, "lea")
-    assert (await client.get("/api/v1/media/apps")).json()["trailers"] is False
-    await media.ev.full.administration.config.apply(
-        [Change("media.apps.backgroundTrailers", True)], Principal(channel="system"), admin_change=True
-    )
-    assert (await client.get("/api/v1/media/apps")).json()["trailers"] is True
+    assert (await client.get("/api/v1/media/apps")).json() == {"enabled": False}

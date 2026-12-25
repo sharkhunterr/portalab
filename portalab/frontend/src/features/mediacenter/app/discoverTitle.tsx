@@ -15,7 +15,7 @@ import { Facts, Track } from "../shared";
 import { canAsk, RequestSheet } from "./askTitle";
 import { TitleBackdrop } from "./backdrop";
 import { About, Cast, Scores, VideosView } from "./TitlePage";
-import { trailersOf, useBackgroundTrailers, useTrailer } from "./trailer";
+import { trailersOf, useTrailer, useTrailerChoice } from "./trailer";
 
 type Tab = "seasons" | "about" | "cast" | "videos";
 
@@ -33,8 +33,8 @@ export function DiscoverTitleView({ scrolled }: { scrolled: boolean }) {
   const extras = useDiscoverExtras(kind, tmdb).data;
   const [tab, setTab] = useState<Tab | null>(null);
   const [asking, setAsking] = useState(false);
-  const trailers = useBackgroundTrailers();
-  const trailer = useTrailer(`${kind}/${tmdb}`, trailers ? trailersOf(extras?.videos) : [], tab === "videos");
+  const choice = useTrailerChoice(kind);
+  const trailer = useTrailer(`${kind}/${tmdb}`, trailersOf(extras?.videos), choice, tab === "videos");
   const back = () => (window.history.length > 1 ? navigate(-1) : navigate("/app/media"));
   if (title.isError)
     return (

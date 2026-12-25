@@ -1423,7 +1423,7 @@
   "setting.marketplace.quota.kinds.label": "Quotas products may add",
   "setting.marketplace.refundDefaults.hint": "Refund policy per product type, used when a product does not set its own.",
   "setting.marketplace.refundDefaults.label": "Default refund policy",
-  "setting.media.apps.backgroundTrailers.hint": "In the phone app, a title's trailer plays without sound at the top of its page when YouTube has one; otherwise its images keep taking turns. Members' browsers then reach YouTube as soon as a page opens (its no-cookie player). Everyone can pause it.",
+  "setting.media.apps.backgroundTrailers.hint": "The default: each member changes it with the switch on the titles' pages of the phone app. On, a title's trailer plays without sound at the top of its page when YouTube has one; otherwise its images keep taking turns. The browser then reaches YouTube as soon as a page opens (its no-cookie player).",
   "setting.media.apps.backgroundTrailers.label": "Trailers behind the titles' pages",
   "setting.media.apps.enabled.hint": "Members who may watch can open the phone app (/app) and the TV app (/tv) from their avatar menu. Off: the links are gone and the apps are not opened.",
   "setting.media.apps.enabled.label": "Media Center apps (beta)",

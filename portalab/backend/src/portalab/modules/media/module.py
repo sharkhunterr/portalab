@@ -456,10 +456,6 @@ class MediaModule:
         switch counts at once (the cached configuration is refreshed at start-up)."""
         return await self._live_setting("apps_enabled")
 
-    async def background_trailers(self) -> bool:
-        """Issue 667: whether a title's trailer plays behind its page in the phone app."""
-        return await self._live_setting("apps_background_trailers")
-
     async def priorities(self, kind: str) -> dict[str, list[str]]:
         reader = self._config_reader()
         if reader is None:

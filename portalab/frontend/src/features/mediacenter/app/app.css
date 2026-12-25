@@ -809,6 +809,59 @@
   border: 0;
   transform: translate(-50%, -50%);
 }
+/* images or trailer: one switch, the same on every title's page */
+.mc-trailer-switch {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  flex: none;
+  grid-template-columns: 1fr 1fr;
+  place-items: center;
+  inline-size: 4.6rem;
+  block-size: 2.4rem;
+  padding: 0.2rem;
+  border: 1px solid color-mix(in oklab, white 22%, transparent);
+  border-radius: 999px;
+  background: color-mix(in oklab, black 46%, transparent);
+  color: white;
+  cursor: pointer;
+  backdrop-filter: blur(14px) saturate(1.4);
+}
+.mc-trailer-switch::before {
+  position: absolute;
+  z-index: -1;
+  inset-block: 0.2rem;
+  inset-inline-start: 0.2rem;
+  inline-size: calc(50% - 0.2rem);
+  border-radius: 999px;
+  background: color-mix(in oklab, white 26%, transparent);
+  content: "";
+  transition:
+    translate 240ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    background 240ms ease;
+}
+.mc-trailer-switch[aria-checked="true"]::before {
+  background: var(--color-accent);
+  translate: 100% 0;
+}
+.mc-trailer-switch[data-busy]::before {
+  animation: mc-trailer-busy 1100ms ease-in-out infinite alternate;
+}
+.mc-trailer-switch:focus-visible {
+  outline: 2px solid var(--mc-glow);
+  outline-offset: 2px;
+}
+@keyframes mc-trailer-busy {
+  to {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mc-trailer-switch::before {
+    animation: none;
+    transition: none;
+  }
+}
 .mc-title__bar {
   position: sticky;
   top: 0;
