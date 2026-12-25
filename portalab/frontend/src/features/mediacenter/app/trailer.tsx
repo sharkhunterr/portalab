@@ -19,10 +19,13 @@ const SETTING = "media.apps.backgroundTrailers";
 const ANYWAY_KEY = "portalab.mc.trailersAnyway";
 /** The kinds YouTube has trailers of: their pages carry the switch. */
 const KINDS = new Set(["movie", "series", "game"]);
-/** The page settles first: a title only glanced at asks nothing of YouTube. */
-export const START_MS = 1200;
-/** What YouTube writes over a video as it starts is gone by then. */
-export const REVEAL_MS = 2500;
+/** The page settles first: a title passed through asks nothing of YouTube. */
+export const START_MS = 300;
+/** It shows as soon as it plays, out of focus… */
+export const REVEAL_MS = 150;
+/** … until YouTube's pause sign is gone from its middle: it stays about 3.9 s after each start, on every device,
+ *  and no command hides it. */
+export const FOCUS_MS = 4000;
 /** Not playing by then: refused here, or blocked by the browser. */
 export const GIVE_UP_MS = 12_000;
 const LONGEST_S = 6 * 60; // longer than that, it is no trailer
@@ -128,6 +131,7 @@ export function useTrailer(
   const [tried, setTried] = useState(0);
   const [from, setFrom] = useState(0);
   const [live, setLive] = useState(false);
+  const [sharp, setSharp] = useState(false);
   const [sound, setSound] = useState(false);
   const [away, setAway] = useState(false);
   if (of !== owner) {
@@ -204,6 +208,8 @@ export function useTrailer(
     }
     say("playVideo");
     let reveal: number | undefined;
+    let focus: number | undefined;
+    setSharp(false);
     let state: number | undefined;
     const next = () => {
       setLive(false);
@@ -231,6 +237,7 @@ export function useTrailer(
         // no captions over a background (YouTube adds its own to a silent video)
         say("unloadModule", ["captions"]);
         reveal ??= window.setTimeout(() => setLive(true), REVEAL_MS);
+        focus ??= window.setTimeout(() => setSharp(true), FOCUS_MS);
       } else if (state === PAUSED && soundRef.current) {
         // the browser refused the sound: on without it
         setSound(false);
@@ -243,6 +250,7 @@ export function useTrailer(
       window.removeEventListener("message", onMessage);
       window.clearTimeout(giveUp);
       window.clearTimeout(reveal);
+      window.clearTimeout(focus);
     };
   }, [mounted, still, say]);
 
@@ -278,7 +286,13 @@ export function useTrailer(
     live,
     layer:
       mounted && video ? (
-        <div ref={layer} className="mc-trailer" data-live={live || undefined} inert>
+        <div
+          ref={layer}
+          className="mc-trailer"
+          data-live={live || undefined}
+          data-sharp={sharp || undefined}
+          inert
+        >
           <div className="mc-trailer__picture">
             <iframe
               key={video}

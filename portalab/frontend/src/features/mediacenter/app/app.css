@@ -788,7 +788,7 @@
   inset: 0;
   background: var(--mc-stage);
   opacity: 0;
-  transition: opacity 1200ms ease;
+  transition: opacity 600ms ease;
 }
 .mc-trailer[data-live] {
   opacity: 1;
@@ -807,7 +807,13 @@
   inline-size: max(100%, calc(var(--trailer-block) * 1.36 * 16 / 9));
   aspect-ratio: 16 / 9;
   border: 0;
+  /* out of focus while YouTube shows its pause sign in the middle */
+  filter: blur(16px);
   transform: translate(-50%, -50%);
+  transition: filter 900ms ease-in-out;
+}
+.mc-trailer[data-sharp] iframe {
+  filter: none;
 }
 /* images or trailer: one switch, the same on every title's page */
 .mc-trailer-switch {

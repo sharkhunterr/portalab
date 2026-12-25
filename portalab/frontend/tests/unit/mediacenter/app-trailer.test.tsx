@@ -5,6 +5,7 @@ import { api } from "../../../src/api/client";
 import type { ExtraVideo } from "../../../src/features/media/detail/Extras";
 import { TitleBackdrop } from "../../../src/features/mediacenter/app/backdrop";
 import {
+  FOCUS_MS,
   GIVE_UP_MS,
   REVEAL_MS,
   START_MS,
@@ -107,6 +108,10 @@ describe("a title's trailer behind its page (issue 667)", () => {
     tell(playing);
     wait(REVEAL_MS);
     expect(live()).toBe(true);
+    // out of focus while YouTube's pause sign is in its middle
+    expect(document.querySelector("[data-sharp]")).toBeNull();
+    wait(FOCUS_MS - REVEAL_MS);
+    expect(document.querySelector("[data-sharp]")).not.toBeNull();
     // the images no longer take turns under it
     wait(20_000);
     expect(document.querySelectorAll("img")).toHaveLength(1);
@@ -208,6 +213,7 @@ describe("a title's trailer behind its page (issue 667)", () => {
     tell(playing);
     wait(REVEAL_MS);
     expect(live()).toBe(true);
+    expect(document.querySelector("[data-sharp]")).toBeNull(); // the sign comes back with it
   });
 
   it("waits to be asked for with less motion, then keeps to it on this device", () => {
