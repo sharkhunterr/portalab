@@ -55,6 +55,40 @@
 
 ---
 
+# v1.32.0
+
+## Portalab v1.32.0 — Trailers behind the titles, and series that say what is missing
+
+In the phone app, a title's trailer can now play behind its page, and a series tells which episodes are here, which are missing and when the next ones come out.
+
+### Highlights
+- **Trailers in the background** — at the top of a film's, a series' or a game's page, the trailer plays without sound instead of the images taking turns, when there is one. A switch on every page chooses « images » or « trailer »: the choice is the same for every title and follows the member's account. The sound is one tap away.
+- **The administrator sets the default and the source** — off to begin with; trailers come from YouTube, from Plex first and YouTube otherwise, or from Plex only. Plex's files are passed on as they are: nothing is converted, but they use the server's connection (3 Mb/s at most per member).
+- **« Partially available »** — a series with missing or upcoming episodes says so, with how many are here and the date of the next one (« 2/8 episodes · next on Jan 4 »). The episodes missing and to come take their place in the list, with their dates; seasons to come too. The portal's page and the TV app tell them as well.
+- **A lighter Community page** — the news are small cards, and a newsletter's title is written once.
+
+### Closed issues
+
+#### Security
+- `security` The charts' library (es-toolkit) updated to its corrected version (GHSA-mc5p-3gj7-h877)
+
+#### Fixed
+- `bug` App: a newsletter's title was written twice on Community, on its cover and below it
+
+#### New
+- `feat` App: a title's trailer behind its page, with a switch each member sets once for every title
+- `feat` Administration: the default and the source (YouTube, Plex first, Plex only) of the background trailers
+- `feat` Media: series partially available, with the dates of the episodes to come (from Sonarr)
+
+#### Improved
+- `improvement` App: smaller news cards on Community
+
+### Upgrading
+- `docker compose pull && docker compose up -d` (no migration). The background trailers are off until an administrator turns them on (Settings > Media) or a member uses the switch: with YouTube as the source, the browser then reaches YouTube as soon as a page opens.
+- The episodes missing and to come are read from Sonarr: a series it does not follow is shown as before.
+
+---
+
 # v1.31.0
 
 ## Portalab v1.31.0 — The media tab becomes the app's home
