@@ -3,6 +3,23 @@
 All notable changes to Portalab. The release pages (GitLab, GitHub) show the curated notes of
 [GITHUB_RELEASES.md](GITHUB_RELEASES.md); this file is generated from the commits by `npm run release`.
 
+## [1.32.0](https://github.com/sharkhunterr/portalab/compare/v1.31.0...v1.32.0) (2026-12-25)
+
+
+### Features
+
+* **app:** each member chooses trailers or images behind the titles' pages ([95984f9](https://github.com/sharkhunterr/portalab/commit/95984f999212d66d589965b6d38d9c2666706060))
+* **app:** Plex's own trailers behind the titles' pages, the administrator's choice ([684254b](https://github.com/sharkhunterr/portalab/commit/684254bc5016d9ed3cca9b19c2a1263520c38d37))
+* **app:** smaller news cards on « Community », a newsletter's title once ([758674e](https://github.com/sharkhunterr/portalab/commit/758674e3c03d0e4b1fd4397f2a67b6390eca56c3))
+* **app:** the trailer behind a title's page instead of its images, an administrator's option ([01bae80](https://github.com/sharkhunterr/portalab/commit/01bae8057170f7e3a86b8005b3aeb5270e909723))
+* **app:** the trailer shows as soon as it plays, out of focus until YouTube's sign is gone ([9d9eca7](https://github.com/sharkhunterr/portalab/commit/9d9eca70cd0d5ab5671b0ec51a5cc15ee54635bd))
+* **media:** series partially available, with the dates of the episodes to come ([8167c3c](https://github.com/sharkhunterr/portalab/commit/8167c3ca6b887f8c226142f75ae7f1683801b052))
+
+
+### Bug Fixes
+
+* **security:** es-toolkit 1.54.0, GHSA-mc5p-3gj7-h877 corrected ([c667aa5](https://github.com/sharkhunterr/portalab/commit/c667aa5ddb3b1331fb6eac6fb1c6b3616527477b))
+
 ## [1.31.0](https://github.com/sharkhunterr/portalab/compare/v1.30.0...v1.31.0) (2026-12-22)
 
 
