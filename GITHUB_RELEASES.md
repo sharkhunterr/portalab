@@ -55,6 +55,32 @@
 
 ---
 
+# v1.33.0
+
+## Portalab v1.33.0 — A Configuration page where every setting has its place
+
+The administration's Configuration page is reorganised: every setting is filed in an area and a section, with a title and a sentence, and none is out of sight any more.
+
+### Highlights
+- **Areas and sections** — twelve areas, each divided into short sections: the everyday settings first, the advanced ones folded below them, in the same place.
+- **Nothing hidden** — the defaults of the choices members can make for themselves (the trailers behind the titles, for instance) were only shown in the advanced mode: they are now with the others. Settings edited on another administration page are listed too, with a link to it.
+- **Search everywhere** — the search covers every area, and « Changed settings » shows only what differs from the original values.
+- **Fields made for their values** — lists, themes, languages and servers are chosen or added one by one instead of being typed as raw text.
+
+### Closed issues
+
+#### Fixed
+- `bug` Settings: harmless values were shown as `***`, so some switches looked on while they were off. The wheel's and the Advent calendar's editors could save that mask back, and the draw then used the default wheel: what was saved that way works again
+- `bug` Settings: the audit log's copy to a file or to a syslog server could not be set from the administration
+
+#### New
+- `feat` Administration: the Configuration page by areas and sections, with a search over every setting
+
+### Upgrading
+- `docker compose pull && docker compose up -d` (no migration). No setting changes value.
+
+---
+
 # v1.32.0
 
 ## Portalab v1.32.0 — Trailers behind the titles, and series that say what is missing
