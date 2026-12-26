@@ -55,6 +55,37 @@
 
 ---
 
+# v1.34.0
+
+## Portalab v1.34.0 — A dashboard for the administrators
+
+One page tells the administrators who is here, what plays, how the members progress and what waits for an answer, with the actions one takes on each line. It comes with the whole history of the plays.
+
+### Highlights
+- **The dashboard** — first in the administration, on a computer and in the phone app: what plays now, the members (online or last seen, what they play or played last, their streak), the requests, tickets and feedback to handle, the series each one follows, the latest additions, the assistant's figures, the banners showing and the latest news.
+- **An action on every line** — approve or decline a request, take or resolve a ticket, answer a feedback, write to a member or sign them out, stop a play with a word on their screen (on Plex with a Plex Pass, or on Jellyfin), publish, feature or archive a news article, take a banner down.
+- **Every play, in a table** — filtered by member, kind, period or text; a line unfolds on all that is known of the play (start and end, time watched and paused, device, stream, service) and on who else played the title.
+- **Progress since the start** — each member's level or XP since their first XP, the levels reached marked on the way, beside the progression computed in Gamification > Gains: who runs ahead of it, and who behind.
+- **A lighter first visit** — the administration's texts are loaded with its pages: everyone's first visit downloads about 50 KB less.
+
+### Closed issues
+
+#### Fixed
+- `bug` App: the search of the administration's pages showed a frame inside its frame
+- `bug` Gamification: the charts could be reached with the keyboard while hidden from screen readers
+
+#### New
+- `feat` Administration: a dashboard that gathers everything, with quick actions and the complete play history
+- `feat` Administration: every member's progress since their first XP, beside the computed progression
+
+#### Improved
+- `improvement` Privacy: beside the visibility of one's plays, a sentence says that the portal's administrators always see them
+
+### Upgrading
+- `docker compose pull && docker compose up -d` (no migration). The dashboard shows each administrator what their role may read: the plays need « Manage media », the members « Manage users ».
+
+---
+
 # v1.33.0
 
 ## Portalab v1.33.0 — A Configuration page where every setting has its place
