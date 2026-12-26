@@ -79,7 +79,7 @@ for (const width of [1280, 390]) {
     const section = page.getByRole("region", { name: "Metadata cache" });
     await expect(section).toBeVisible({ timeout: 20000 });
     await expect(section.getByRole("radio", { name: "Long term" })).toBeChecked();
-    await expect(section.getByText("Refresh after (hours)")).toBeVisible();
+    await expect(section.getByText("Refresh after")).toBeVisible();
     await expect(section.getByText(/312 answers kept/)).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(0);

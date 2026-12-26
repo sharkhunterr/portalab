@@ -63,8 +63,8 @@ describe("the metadata cache's settings", () => {
     show("long", calls);
     expect(screen.getByRole("radio", { name: /Long term/ })).toBeChecked();
     expect(screen.getByText("Recommended")).toBeInTheDocument();
-    expect(screen.getByText("Refresh after (hours)")).toBeInTheDocument();
-    expect(screen.getByText("Keep unopened answers (days)")).toBeInTheDocument();
+    expect(screen.getByText("Refresh after")).toBeInTheDocument();
+    expect(screen.getByText("Keep unopened answers")).toBeInTheDocument();
     expect(await screen.findByText(/312 answers kept · 1.4 MB in the database/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("radio", { name: /Complete/ }));
     await waitFor(() => expect(calls.some((c) => c.method === "PUT")).toBe(true));
@@ -76,15 +76,15 @@ describe("the metadata cache's settings", () => {
 
   it("in memory only, no days to keep; with no cache, nothing to set", () => {
     show("short", []);
-    expect(screen.getByText("Refresh after (hours)")).toBeInTheDocument();
-    expect(screen.queryByText("Keep unopened answers (days)")).toBeNull();
+    expect(screen.getByText("Refresh after")).toBeInTheDocument();
+    expect(screen.queryByText("Keep unopened answers")).toBeNull();
   });
 
   it("empties the cache once confirmed", async () => {
     const calls: Array<{ method: string; path: string; body?: unknown }> = [];
     vi.spyOn(globalThis, "confirm").mockReturnValue(true);
     show("off", calls);
-    expect(screen.queryByText("Refresh after (hours)")).toBeNull();
+    expect(screen.queryByText("Refresh after")).toBeNull();
     fireEvent.click(await screen.findByRole("button", { name: /Empty the cache/ }));
     await waitFor(() => expect(calls.some((c) => c.method === "DELETE")).toBe(true));
   });

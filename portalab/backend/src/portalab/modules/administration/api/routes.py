@@ -97,16 +97,21 @@ def _kind(declaration: Any) -> dict[str, Any]:
         schema = declaration.adapter.json_schema()
     except Exception:
         return {"kind": "json"}
+    out: dict[str, Any] = {}
     options = schema.get("anyOf") or []
     if options and any(o.get("type") == "null" for o in options):
+        out["nullable"] = True  # it may be left empty (« the browser's », « no limit »)
         schema = next((o for o in options if o.get("type") != "null"), schema)
     kind = schema.get("type", "json")
-    out: dict[str, Any] = {"kind": kind if kind in ("boolean", "integer", "number", "string") else "json"}
+    out["kind"] = kind if kind in ("boolean", "integer", "number", "string") else "json"
     if isinstance(schema.get("enum"), list):
         out["choices"] = schema["enum"]
     items = schema.get("items") if kind == "array" else None
-    if isinstance(items, dict) and isinstance(items.get("enum"), list):  # issue 478: several of a few
-        out.update(kind="multi", choices=items["enum"])
+    if isinstance(items, dict):
+        if isinstance(items.get("enum"), list):  # issue 478: several of a few
+            out.update(kind="multi", choices=items["enum"])
+        elif items.get("type") in ("string", "integer"):  # issue 669: a list, one line each
+            out.update(kind="list", items=items["type"])
     return out
 
 

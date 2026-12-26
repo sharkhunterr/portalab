@@ -1,0 +1,1056 @@
+{
+  "areas": [
+    {
+      "key": "general",
+      "icon": "settings",
+      "sections": [
+        {
+          "key": "region",
+          "icon": "globe",
+          "keys": [
+            "i18n.defaultLanguage",
+            "i18n.enabledLanguages",
+            "i18n.defaultLocale",
+            "i18n.defaultTimeZone"
+          ],
+          "more": [
+            "i18n.unknownLanguagePolicy",
+            "i18n.fallbackChain",
+            "i18n.schedulingDefault",
+            "i18n.ambiguousTimePolicy"
+          ],
+          "pages": [
+            {
+              "to": "/admin/site",
+              "label": "site",
+              "covers": ["i18n.systemLanguage"]
+            }
+          ]
+        },
+        {
+          "key": "signIn",
+          "icon": "image",
+          "block": "signIn",
+          "covers": ["visuals.signInBackground"]
+        },
+        {
+          "key": "themes",
+          "icon": "palette",
+          "keys": ["ui.defaultTheme", "ui.allowedThemes", "ui.forceReducedMotion"],
+          "more": ["ui.textScale.min", "ui.textScale.max"],
+          "pages": [
+            {
+              "to": "/admin/themes",
+              "label": "themes"
+            }
+          ]
+        },
+        {
+          "key": "home",
+          "icon": "home",
+          "keys": [
+            "dashboard.sinceLastLogin.lookbackDays",
+            "dashboard.sinceLastLogin.maxItems",
+            "dashboard.sinceLastLogin.types"
+          ],
+          "more": ["dashboard.sinceLastLogin.inactivityGapMinutes", "dashboard.widgetTimeoutMs"],
+          "pages": [
+            {
+              "to": "/admin/dashboard",
+              "label": "dashboard",
+              "covers": ["dashboard.starterLayout", "dashboard.widgetPolicies"]
+            }
+          ]
+        },
+        {
+          "key": "navigation",
+          "icon": "list",
+          "keys": ["shell.navigation.allowUserOrdering"],
+          "more": ["shell.navigation.layout", "shell.shortcuts.defaults"]
+        },
+        {
+          "key": "search",
+          "icon": "search",
+          "keys": ["search.maxResultsPerGroup", "search.semantic.enabled"],
+          "more": [
+            "search.semantic.embeddingProvider",
+            "search.semantic.topK",
+            "search.maxQueryLength",
+            "search.historyMaxEntries",
+            "search.providerTimeoutMs"
+          ]
+        },
+        {
+          "key": "system",
+          "icon": "shield",
+          "keys": ["admin.updateCheck"],
+          "more": ["admin.firstRunLocked", "admin.overviewPanelTimeoutMs"],
+          "pages": [
+            {
+              "to": "/admin/version",
+              "label": "version"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "defaults",
+      "icon": "sliders",
+      "sections": [
+        {
+          "key": "look",
+          "icon": "palette",
+          "keys": [
+            "ui.theme",
+            "ui.colorMode",
+            "ui.palette",
+            "ui.ambient",
+            "ui.density",
+            "ui.textScale",
+            "ui.contrast"
+          ],
+          "more": ["ui.campaignThemes", "ui.pluginLooks", "ui.layoutPresets"]
+        },
+        {
+          "key": "motion",
+          "icon": "sparkles",
+          "keys": ["ui.animations", "ui.reducedMotion", "ui.celebration", "ui.levelUp"]
+        },
+        {
+          "key": "toasts",
+          "icon": "bell",
+          "keys": [
+            "ui.notificationPosition",
+            "ui.notificationDurationSeconds",
+            "ui.notificationStyle",
+            "ui.notificationAnimation",
+            "ui.soundEnabled"
+          ]
+        },
+        {
+          "key": "format",
+          "icon": "clock",
+          "keys": ["i18n.language", "i18n.locale", "i18n.timeZone", "i18n.hourCycle", "i18n.firstDayOfWeek"]
+        },
+        {
+          "key": "cards",
+          "icon": "image",
+          "keys": ["ui.cardAgeBadge", "ui.cardActorBadge"]
+        },
+        {
+          "key": "weather",
+          "icon": "globe",
+          "keys": ["ui.weather.place", "ui.weather.latitude", "ui.weather.longitude"]
+        },
+        {
+          "key": "habits",
+          "icon": "user",
+          "keys": ["shell.sidebarCollapsed", "media.taste.useHistory", "search.historyEnabled"],
+          "more": ["games.whowatched.share", "shell.shortcuts"]
+        }
+      ]
+    },
+    {
+      "key": "members",
+      "icon": "users",
+      "sections": [
+        {
+          "key": "registration",
+          "icon": "user",
+          "keys": [
+            "identity.registrationMode",
+            "identity.onboarding.enabled",
+            "identity.onboarding.welcomeMessage"
+          ],
+          "more": ["identity.verificationTtlHours"],
+          "pages": [
+            {
+              "to": "/admin/members",
+              "label": "members"
+            }
+          ]
+        },
+        {
+          "key": "household",
+          "icon": "home",
+          "keys": ["household.maxProfiles", "media.ratings.order", "media.ratings.alsoCountries"]
+        },
+        {
+          "key": "community",
+          "icon": "users",
+          "keys": [
+            "community.members.listingDefault",
+            "community.feed.eventTypes",
+            "community.discovery.shelfSize"
+          ]
+        },
+        {
+          "key": "proposals",
+          "icon": "sparkles",
+          "keys": ["community.proposals.moderation", "community.proposals.allowedRoles"]
+        },
+        {
+          "key": "recognition",
+          "icon": "heart",
+          "keys": ["community.recognition.maxPerDay", "community.recognition.pairCooldownDays"]
+        },
+        {
+          "key": "accounts",
+          "icon": "clock",
+          "keys": ["identity.dormancyDays", "identity.deletionGraceDays"],
+          "more": ["identity.exportTtlHours"]
+        }
+      ]
+    },
+    {
+      "key": "authentication",
+      "icon": "key",
+      "sections": [
+        {
+          "key": "sso",
+          "icon": "key",
+          "keys": [
+            "identity.oidc.enabled",
+            "identity.oidc.label",
+            "identity.oidc.issuer",
+            "identity.oidc.clientId",
+            "identity.oidc.clientSecret",
+            "identity.oidc.direct",
+            "identity.oidc.createAccounts"
+          ],
+          "more": ["identity.oidc.trustUnverifiedEmail"],
+          "block": "provider",
+          "covers": []
+        },
+        {
+          "key": "sessions",
+          "icon": "clock",
+          "keys": [
+            "identity.sessionIdleMinutes",
+            "identity.adminSessionIdleMinutes",
+            "identity.sessionAbsoluteHours"
+          ],
+          "more": ["authz.confirmationTtlSeconds"]
+        },
+        {
+          "key": "passwords",
+          "icon": "lock",
+          "keys": [
+            "identity.passwordPolicy",
+            "identity.passwordReset.enabled",
+            "identity.passwordReset.tokenMinutes"
+          ],
+          "more": ["identity.argon2Params"]
+        }
+      ]
+    },
+    {
+      "key": "media",
+      "icon": "film",
+      "sections": [
+        {
+          "key": "player",
+          "icon": "play",
+          "keys": [
+            "media.player.enabled",
+            "media.player.maxQuality",
+            "media.player.autoProfile",
+            "media.player.ownerFallback"
+          ],
+          "more": [
+            "media.player.castBaseUrl",
+            "media.player.autoMobileStartKbps",
+            "media.player.autoRaiseMargin",
+            "media.player.autoLowerMargin",
+            "media.player.autoHoldSeconds"
+          ]
+        },
+        {
+          "key": "apps",
+          "icon": "smartphone",
+          "keys": ["media.apps.enabled", "media.apps.backgroundTrailers", "media.apps.trailerSource"]
+        },
+        {
+          "key": "live",
+          "icon": "tv",
+          "keys": ["media.livetv.enabled"],
+          "block": "live",
+          "covers": ["media.livetv.hiddenChannels"]
+        },
+        {
+          "key": "reading",
+          "icon": "book",
+          "keys": ["media.reading.enabled", "media.listening.enabled", "media.books.ownAccessRequired"]
+        },
+        {
+          "key": "radioGames",
+          "icon": "music",
+          "keys": ["media.radio.freeRequestsPerDay", "retro.ownAccountRequired"]
+        },
+        {
+          "key": "requests",
+          "icon": "download",
+          "keys": ["media.requests.quotaPerPeriod", "media.requests.period"],
+          "pages": [
+            {
+              "to": "/admin/media-quotas",
+              "label": "media_quotas"
+            },
+            {
+              "to": "/admin/media-requests?tab=titleSettings",
+              "label": "requests",
+              "covers": ["requests.config"]
+            }
+          ]
+        },
+        {
+          "key": "discovery",
+          "icon": "sparkles",
+          "keys": ["media.discovery.newDays", "media.discovery.shelfSize"]
+        },
+        {
+          "key": "cache",
+          "icon": "database",
+          "block": "cache",
+          "covers": [
+            "media.metadataCache.mode",
+            "media.metadataCache.refreshHours",
+            "media.metadataCache.keepDays"
+          ]
+        },
+        {
+          "key": "sources",
+          "icon": "list",
+          "more": [
+            "media.fieldPriority.movie.title",
+            "media.fieldPriority.movie.overview",
+            "media.fieldPriority.movie.image",
+            "media.fieldPriority.movie.year",
+            "media.fieldPriority.movie.genres",
+            "media.fieldPriority.series.title",
+            "media.fieldPriority.series.overview",
+            "media.fieldPriority.series.image",
+            "media.fieldPriority.series.year",
+            "media.fieldPriority.series.genres",
+            "media.fieldPriority.season.title",
+            "media.fieldPriority.season.overview",
+            "media.fieldPriority.season.image",
+            "media.fieldPriority.season.year",
+            "media.fieldPriority.season.genres",
+            "media.fieldPriority.episode.title",
+            "media.fieldPriority.episode.overview",
+            "media.fieldPriority.episode.image",
+            "media.fieldPriority.episode.year",
+            "media.fieldPriority.episode.genres",
+            "media.fieldPriority.album.title",
+            "media.fieldPriority.album.overview",
+            "media.fieldPriority.album.image",
+            "media.fieldPriority.album.year",
+            "media.fieldPriority.album.genres",
+            "media.fieldPriority.track.title",
+            "media.fieldPriority.track.overview",
+            "media.fieldPriority.track.image",
+            "media.fieldPriority.track.year",
+            "media.fieldPriority.track.genres",
+            "media.fieldPriority.book.title",
+            "media.fieldPriority.book.overview",
+            "media.fieldPriority.book.image",
+            "media.fieldPriority.book.year",
+            "media.fieldPriority.book.genres",
+            "media.fieldPriority.audiobook.title",
+            "media.fieldPriority.audiobook.overview",
+            "media.fieldPriority.audiobook.image",
+            "media.fieldPriority.audiobook.year",
+            "media.fieldPriority.audiobook.genres",
+            "media.fieldPriority.game.title",
+            "media.fieldPriority.game.overview",
+            "media.fieldPriority.game.image",
+            "media.fieldPriority.game.year",
+            "media.fieldPriority.game.genres",
+            "media.match.autoThreshold"
+          ],
+          "pages": [
+            {
+              "to": "/admin/media",
+              "label": "media"
+            }
+          ]
+        },
+        {
+          "key": "tracking",
+          "icon": "chart",
+          "more": [
+            "media.finishedThreshold.movie",
+            "media.finishedThreshold.episode",
+            "media.finishedThreshold.track",
+            "media.finishedThreshold.book",
+            "media.finishedThreshold.audiobook",
+            "media.playback.pollActiveSeconds",
+            "media.playback.pollIdleSeconds",
+            "media.playback.progressEventSeconds",
+            "media.playback.staleTimeoutSeconds"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "content",
+      "icon": "book",
+      "sections": [
+        {
+          "key": "news",
+          "icon": "newspaper",
+          "keys": ["news.maxFeatured", "news.defaultAudience"],
+          "pages": [
+            {
+              "to": "/admin/news",
+              "label": "news",
+              "covers": ["news.feeds.suggestions"]
+            }
+          ]
+        },
+        {
+          "key": "feed",
+          "icon": "rss",
+          "keys": ["news.feeds.personalEnabled", "news.feeds.personalMax"],
+          "more": ["news.feeds.retentionDays", "news.feeds.allowPrivateHosts"]
+        },
+        {
+          "key": "wiki",
+          "icon": "book",
+          "keys": ["wiki.guide.enabled", "wiki.history.visibility"],
+          "more": ["wiki.maxPageBytes"],
+          "pages": [
+            {
+              "to": "/admin/wiki",
+              "label": "wiki"
+            }
+          ]
+        },
+        {
+          "key": "calendar",
+          "icon": "calendar",
+          "keys": ["calendar.reminderLeadOptions"],
+          "more": ["calendar.maxRangeDays", "calendar.sourceTimeoutMs"]
+        },
+        {
+          "key": "pages",
+          "icon": "image",
+          "keys": ["content.allowExternalImages", "content.mermaid.enabled"]
+        }
+      ]
+    },
+    {
+      "key": "communication",
+      "icon": "mail",
+      "sections": [
+        {
+          "key": "email",
+          "icon": "mail",
+          "more": ["notifications.email.maxAttempts"],
+          "block": "email",
+          "covers": [
+            "notifications.email.enabled",
+            "notifications.email.from",
+            "notifications.email.fromName",
+            "notifications.email.portalUrl",
+            "notifications.email.smtp.host",
+            "notifications.email.smtp.port",
+            "notifications.email.smtp.tls",
+            "notifications.email.smtp.username",
+            "notifications.email.smtp.password"
+          ]
+        },
+        {
+          "key": "notifications",
+          "icon": "bell",
+          "more": ["notifications.coalesceWindowSeconds"],
+          "block": "policy",
+          "covers": [
+            "notifications.categoryPolicy",
+            "notifications.digest.defaultMode",
+            "notifications.email.digest"
+          ]
+        },
+        {
+          "key": "newsletters",
+          "icon": "newspaper",
+          "keys": ["news.newsletter.enabled"],
+          "pages": [
+            {
+              "to": "/admin/newsletters",
+              "label": "newsletters"
+            }
+          ]
+        },
+        {
+          "key": "tickets",
+          "icon": "ticket",
+          "keys": [
+            "support.tickets.enabled",
+            "support.tickets.assigneeShownToRequester",
+            "support.tickets.sharedOnTitles",
+            "support.reopenWindowDays",
+            "support.seerr.sync"
+          ],
+          "more": ["support.draftTtlMinutes"],
+          "pages": [
+            {
+              "to": "/admin/support",
+              "label": "support"
+            }
+          ]
+        },
+        {
+          "key": "attachments",
+          "icon": "scroll",
+          "keys": [
+            "support.attachments.maxPerPost",
+            "support.attachments.maxBytes",
+            "support.attachments.allowedTypes"
+          ]
+        },
+        {
+          "key": "incidents",
+          "icon": "alert",
+          "keys": ["support.incidents.enabled"],
+          "more": ["support.incident.precheckMatchMode"],
+          "pages": [
+            {
+              "to": "/admin/incidents",
+              "label": "incidents"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "engagement",
+      "icon": "trophy",
+      "sections": [
+        {
+          "key": "progression",
+          "icon": "chart",
+          "keys": ["economy.timezone", "economy.contribution.amount", "economy.household.grouped"],
+          "more": [
+            "economy.rewardBonuses",
+            "economy.maxTotalBoost",
+            "economy.levelCurve.active",
+            "economy.manualGrantConfirmThreshold"
+          ],
+          "pages": [
+            {
+              "to": "/admin/gamification",
+              "label": "gamification",
+              "covers": ["economy.pace", "economy.streak", "economy.levelRewards"]
+            }
+          ]
+        },
+        {
+          "key": "games",
+          "icon": "game",
+          "pages": [
+            {
+              "to": "/admin/games",
+              "label": "games",
+              "covers": ["games.config", "economy.wheel", "economy.advent"]
+            }
+          ]
+        },
+        {
+          "key": "leaderboards",
+          "icon": "trophy",
+          "keys": ["economy.leaderboards.metrics", "economy.leaderboards.includeCoins"],
+          "more": ["economy.leaderboards.refreshMinutes"]
+        },
+        {
+          "key": "cards",
+          "icon": "image",
+          "keys": [
+            "cards.contentBoostersPerDay",
+            "cards.videoFrames",
+            "cards.cutouts",
+            "cards.faceCheck",
+            "cards.webSearch"
+          ]
+        },
+        {
+          "key": "shop",
+          "icon": "shop",
+          "keys": ["marketplace.access.allowedPermissions"],
+          "more": [
+            "marketplace.refundDefaults",
+            "marketplace.quota.kinds",
+            "marketplace.activationRetryMinutes"
+          ],
+          "pages": [
+            {
+              "to": "/admin/marketplace",
+              "label": "marketplace"
+            }
+          ]
+        },
+        {
+          "key": "funding",
+          "icon": "coins",
+          "keys": [
+            "marketplace.funding.minAmount",
+            "marketplace.funding.maxPerUser",
+            "marketplace.funding.defaultRules"
+          ],
+          "pages": [
+            {
+              "to": "/admin/projects",
+              "label": "projects"
+            }
+          ]
+        },
+        {
+          "key": "campaigns",
+          "icon": "calendar",
+          "keys": ["campaigns.defaultTimezone", "campaigns.endingSoonHours"],
+          "more": ["campaigns.maxActiveCampaigns", "campaigns.reconcileSeconds"],
+          "pages": [
+            {
+              "to": "/admin/campaigns",
+              "label": "campaigns"
+            }
+          ]
+        },
+        {
+          "key": "abuse",
+          "icon": "shield",
+          "keys": ["economy.anomaly.escalateToIncident"],
+          "more": ["economy.anomaly.maxCoinsPerDay", "economy.anomaly.maxGrantsPerHour"],
+          "pages": [
+            {
+              "to": "/admin/gamification/abuse",
+              "label": "abuse"
+            }
+          ]
+        },
+        {
+          "key": "statistics",
+          "icon": "chart",
+          "keys": ["statistics.wrapped.enabled", "statistics.firstDayOfWeek", "statistics.timezone"],
+          "more": ["statistics.maxBucketsPerRequest", "statistics.staleAfterSeconds"],
+          "pages": [
+            {
+              "to": "/admin/statistics",
+              "label": "statistics"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "ai",
+      "icon": "bot",
+      "sections": [
+        {
+          "key": "provider",
+          "icon": "server",
+          "keys": [
+            "ai.enabled",
+            "ai.provider.endpoint",
+            "ai.provider.apiKey",
+            "ai.provider.model",
+            "ai.provider.reasoning"
+          ],
+          "more": ["ai.provider.kind", "ai.requestTimeoutSeconds"],
+          "pages": [
+            {
+              "to": "/admin/ai/model",
+              "label": "ai_model"
+            }
+          ]
+        },
+        {
+          "key": "persona",
+          "icon": "bot",
+          "keys": [
+            "ai.persona.name",
+            "ai.persona.role",
+            "ai.persona.fallback",
+            "ai.persona.ideas",
+            "ai.answerLanguage",
+            "ai.autoNavigate"
+          ],
+          "pages": [
+            {
+              "to": "/admin/ai/identity",
+              "label": "ai_identity"
+            }
+          ]
+        },
+        {
+          "key": "limits",
+          "icon": "clock",
+          "keys": ["ai.dailyTokenBudgetPerUser", "ai.rateLimitPerMinute"],
+          "more": ["ai.maxContextTokens", "ai.maxToolCallsPerTurn", "ai.pendingActionTtlMinutes"]
+        },
+        {
+          "key": "tools",
+          "icon": "wrench",
+          "keys": ["ai.features.moodCandidates"],
+          "pages": [
+            {
+              "to": "/admin/ai/tools",
+              "label": "ai_tools",
+              "covers": ["ai.tools.disabled", "ai.features.disabled", "ai.mcp.servers", "ai.mcp.tokens"]
+            }
+          ]
+        },
+        {
+          "key": "perks",
+          "icon": "shop",
+          "keys": [
+            "ai.perks.offered",
+            "ai.perks.maxDailyTokensPerUser",
+            "ai.perks.maxRechargeTokens",
+            "ai.perks.premiumModel",
+            "ai.perks.premiumReasoning",
+            "ai.perks.premiumContextTokens",
+            "ai.perks.premiumToolCalls"
+          ],
+          "pages": [
+            {
+              "to": "/admin/ai/shop",
+              "label": "ai_shop",
+              "covers": ["ai.perks.premiumTools"]
+            }
+          ]
+        },
+        {
+          "key": "embeddings",
+          "icon": "search",
+          "keys": ["ai.embeddings.model"],
+          "more": ["ai.embeddings.dimension"]
+        }
+      ]
+    },
+    {
+      "key": "automations",
+      "icon": "zap",
+      "sections": [
+        {
+          "key": "usage",
+          "icon": "zap",
+          "keys": [
+            "automations.enabled",
+            "automations.allowUserAuthoring",
+            "automations.maxSteps",
+            "automations.minScheduleIntervalMinutes"
+          ],
+          "more": [
+            "automations.approvalTtlHours",
+            "automations.defaultRatePerMinute",
+            "automations.globalConcurrency",
+            "automations.maxChainDepth",
+            "automations.actionTimeoutSeconds",
+            "automations.executionTimeoutSeconds",
+            "automations.suspendAfterFailures",
+            "automations.suspendFailureRate"
+          ],
+          "pages": [
+            {
+              "to": "/admin/automations",
+              "label": "automations"
+            }
+          ]
+        },
+        {
+          "key": "plugins",
+          "icon": "plug",
+          "keys": ["plugins.enabled", "plugins.requireReview", "plugins.unconfined"],
+          "more": [
+            "plugins.allowWeakConfinement",
+            "plugins.contributionPriority",
+            "plugins.directory",
+            "plugins.memoryMb",
+            "plugins.storageQuotaMb",
+            "plugins.concurrentCalls",
+            "plugins.hookTimeoutSeconds",
+            "plugins.jobTimeoutSeconds",
+            "plugins.statementTimeoutMs",
+            "plugins.errorThreshold",
+            "plugins.updateProbationMinutes"
+          ],
+          "pages": [
+            {
+              "to": "/admin/plugins",
+              "label": "plugins"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "services",
+      "icon": "server",
+      "sections": [
+        {
+          "key": "alerts",
+          "icon": "bell",
+          "keys": [
+            "observability.alerts.newErrors",
+            "observability.alerts.deadJobs",
+            "observability.alerts.workerSilent",
+            "observability.alerts.maxPerHour"
+          ],
+          "pages": [
+            {
+              "to": "/admin/services/alerts",
+              "label": "alert_rules",
+              "covers": ["health.alertRules"]
+            }
+          ]
+        },
+        {
+          "key": "health",
+          "icon": "activity",
+          "keys": ["health.pulseHidden"],
+          "more": [
+            "health.probeIntervalSeconds",
+            "health.degradedLatencyMs",
+            "health.unavailableAfterFailures",
+            "health.staleAfterSeconds"
+          ],
+          "pages": [
+            {
+              "to": "/admin/services",
+              "label": "services"
+            }
+          ]
+        },
+        {
+          "key": "escalation",
+          "icon": "alert",
+          "keys": ["observability.escalation.requireValidation"],
+          "more": ["observability.escalation.autoSeverity"]
+        },
+        {
+          "key": "connections",
+          "icon": "globe",
+          "more": [
+            "connectors.defaultSyncIntervalSeconds",
+            "connectors.http.timeoutSeconds",
+            "connectors.http.retries",
+            "connectors.http.maxResponseBytes",
+            "connectors.circuit.failureThreshold",
+            "connectors.circuit.openSeconds",
+            "connectors.resync.confirmDeleteRatio"
+          ]
+        },
+        {
+          "key": "detectors",
+          "icon": "search",
+          "more": [
+            "observability.detectors.errorSpike.minCount",
+            "observability.detectors.errorSpike.factor",
+            "observability.detectors.latencySpike.minMs",
+            "observability.detectors.latencySpike.factor",
+            "observability.detectors.longSync.minSeconds",
+            "observability.detectors.longSync.factor",
+            "observability.detectors.repeatedFailure.count",
+            "observability.detectors.repeatedAutomation.threshold",
+            "observability.detectors.stuckConsumer.minutes"
+          ]
+        },
+        {
+          "key": "thresholds",
+          "icon": "chart",
+          "more": [
+            "observability.thresholds.performance.slowMs",
+            "observability.thresholds.db.latencyMs",
+            "observability.thresholds.sync.staleHours",
+            "observability.thresholds.jobs.queuedAgeMinutes",
+            "observability.thresholds.jobs.failedDegraded",
+            "observability.thresholds.events.lagDegraded",
+            "observability.thresholds.events.lagFailing",
+            "observability.thresholds.ai.failureRate"
+          ]
+        },
+        {
+          "key": "events",
+          "icon": "list",
+          "more": [
+            "events.dispatchBatchSize",
+            "events.maxDeliveryAttempts",
+            "events.retryBackoff",
+            "events.deadLetterAlertThreshold",
+            "events.dedupKeyRetention"
+          ],
+          "pages": [
+            {
+              "to": "/admin/events",
+              "label": "events"
+            }
+          ]
+        },
+        {
+          "key": "metrics",
+          "icon": "chart",
+          "more": [
+            "observability.metricsEndpointEnabled",
+            "observability.metricsToken",
+            "observability.logMaxLines"
+          ],
+          "pages": [
+            {
+              "to": "/admin/observability",
+              "label": "observability"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "security",
+      "icon": "shield",
+      "sections": [
+        {
+          "key": "egress",
+          "icon": "globe",
+          "keys": ["security.egress.enabled", "security.egress.hosts"]
+        },
+        {
+          "key": "guard",
+          "icon": "shield",
+          "more": [
+            "security.guard.addressLimit",
+            "security.guard.sessionLimit",
+            "security.guard.windowSeconds",
+            "security.guard.blockSeconds",
+            "security.rateLimit.perIpPerMinute",
+            "security.rateLimit.perUserPerMinute",
+            "search.rateLimitPerMinute",
+            "security.maxBodyBytes"
+          ],
+          "pages": [
+            {
+              "to": "/admin/security-blocks",
+              "label": "securityBlocks"
+            }
+          ]
+        },
+        {
+          "key": "auditCopy",
+          "icon": "scroll",
+          "keys": ["audit.offsite.file", "audit.offsite.syslog"],
+          "more": ["authz.auditContextMaxBytes"],
+          "pages": [
+            {
+              "to": "/admin/audit",
+              "label": "audit"
+            }
+          ]
+        },
+        {
+          "key": "privacy",
+          "icon": "lock",
+          "more": ["privacy.exportTtlDays", "privacy.minAggregateSize", "statistics.defaultMinCohortSize"],
+          "pages": [
+            {
+              "to": "/admin/privacy",
+              "label": "privacy"
+            }
+          ]
+        },
+        {
+          "key": "retentionMembers",
+          "icon": "clock",
+          "keys": [
+            "privacy.retention.personal.days",
+            "privacy.retention.activity.days",
+            "privacy.retention.history.days",
+            "privacy.retention.aggregate.days",
+            "privacy.retention.technical.days",
+            "privacy.retention.audit.days",
+            "privacy.retention.auditMonths",
+            "search.historyRetentionDays",
+            "notifications.retentionDays",
+            "ai.retentionDays",
+            "support.ticketRetentionMonths",
+            "community.feed.retentionDays",
+            "economy.withheldRetentionDays",
+            "statistics.bucketRetentionMonths"
+          ]
+        },
+        {
+          "key": "retentionSystem",
+          "icon": "database",
+          "more": [
+            "admin.configHistoryRetentionDays",
+            "automations.executionRetentionDays",
+            "events.retention.business.months",
+            "events.retention.technical.days",
+            "health.sampleRetentionDays",
+            "health.rollupRetentionMonths",
+            "health.infraRetentionDays",
+            "observability.logRetentionDays",
+            "observability.errorRetentionDays",
+            "observability.sampleRetentionDays",
+            "observability.rollupRetentionMonths"
+          ]
+        }
+      ]
+    }
+  ],
+  "choices": {
+    "community.members.listingDefault": ["public", "community", "private"],
+    "media.requests.period": ["day", "week", "month"],
+    "media.player.maxQuality": [
+      "original",
+      "20m",
+      "12m",
+      "10m",
+      "8m",
+      "4m",
+      "3m",
+      "2m",
+      "1500k",
+      "720k",
+      "320k"
+    ],
+    "plugins.unconfined": ["existing", "allow", "refuse"],
+    "observability.escalation.autoSeverity": ["info", "warning", "critical"],
+    "support.incident.precheckMatchMode": ["service_or_text", "service", "text"],
+    "wiki.history.visibility": ["editors", "readers"],
+    "ai.provider.reasoning": ["", "none", "low", "medium", "high"],
+    "ai.perks.premiumReasoning": ["none", "low", "medium", "high"],
+    "ai.perks.offered": ["daily_tokens", "recharge", "model", "reflection", "context", "tools"],
+    "economy.leaderboards.metrics": ["xp", "level", "contribution", "achievements"],
+    "economy.rewardBonuses": [
+      "daily",
+      "quest",
+      "challenge",
+      "discovery",
+      "achievement",
+      "level_reward",
+      "contribution",
+      "automation"
+    ],
+    "statistics.firstDayOfWeek": [0, 1, 2, 3, 4, 5, 6],
+    "i18n.firstDayOfWeek": [0, 1, 2, 3, 4, 5, 6]
+  },
+  "long": ["ai.persona.role", "ai.persona.fallback", "identity.onboarding.welcomeMessage"],
+  "state": [
+    "admin.setup.progress",
+    "shell.app.mediaFilters",
+    "shell.levelUp.celebrated",
+    "shell.navigation.expanded",
+    "shell.navigation.userOrder",
+    "shell.onboarding.interests",
+    "shell.onboarding.play",
+    "shell.onboarding.stepsHiddenAt",
+    "shell.onboarding.tastes",
+    "shell.onboarding.toursSeen",
+    "shell.onboarding.welcomedAt",
+    "shell.welcome.dismissedAt",
+    "statistics.hiddenSections",
+    "news.newsletter.optOut",
+    "notifications.preferences"
+  ]
+}

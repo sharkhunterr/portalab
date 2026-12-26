@@ -1,0 +1,501 @@
+/* Issue 669: the Configuration page — areas on the side (the open one with its sections), then its sections:
+   a title, one surface with a line per setting, the advanced ones behind a press */
+.settings-explorer {
+  display: grid;
+  grid-template-columns: minmax(13rem, 16rem) minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+.settings-explorer__areas {
+  position: sticky;
+  inset-block-start: var(--space-4);
+  display: grid;
+  gap: var(--space-3);
+  max-block-size: calc(100vh - 8rem);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.settings-explorer__areas ul {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.settings-explorer__areas button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  inline-size: 100%;
+  min-block-size: 2.25rem;
+  padding: 0.35rem 0.65rem;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  text-align: start;
+  cursor: pointer;
+}
+.settings-explorer__areas button:hover {
+  background: color-mix(in srgb, var(--color-text) 6%, transparent);
+}
+.settings-explorer__areas button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--color-accent) 16%, transparent);
+  font-weight: var(--font-weight-semibold);
+}
+.settings-explorer__areas button .ds-icon {
+  flex: none;
+  color: var(--color-accent);
+}
+.settings-explorer__areas ul.settings-explorer__sections {
+  gap: 0;
+  margin-block: 2px var(--space-2);
+  margin-inline-start: 1.1rem;
+  border-inline-start: 1px solid var(--color-border);
+}
+.settings-explorer__sections button {
+  min-block-size: 1.9rem;
+  padding: 0.2rem 0.75rem;
+  color: var(--color-text-muted);
+}
+.settings-explorer__sections button:hover {
+  color: var(--color-text);
+}
+.settings-explorer__changed {
+  margin-block-start: var(--space-2);
+  padding-block-start: var(--space-2);
+  border-block-start: 1px solid var(--color-border);
+}
+.settings-explorer__count {
+  margin-inline-start: auto;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+.settings-explorer__advanced {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding-inline: 0.65rem;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+.settings-explorer__list {
+  display: grid;
+  gap: var(--space-5);
+  min-inline-size: 0;
+  max-inline-size: 60rem;
+  scroll-margin-block-start: 6rem; /* under the header */
+}
+.settings-explorer__head h2 {
+  margin: 0;
+  font-size: var(--font-size-lg);
+}
+.settings-explorer__head p {
+  margin: var(--space-1) 0 0;
+}
+
+.settings-section {
+  display: grid;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  scroll-margin-block-start: 6rem;
+}
+.settings-section__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+.settings-section__head h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--font-size-md);
+}
+.settings-section__head .ds-icon {
+  color: var(--color-accent);
+}
+.settings-section__crumb {
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-medium);
+}
+.settings-section__crumb::after {
+  margin-inline-start: var(--space-2);
+  content: "›";
+}
+.settings-section__links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+}
+.settings-section__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  min-block-size: var(--target-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  text-decoration: none;
+  cursor: pointer;
+}
+.settings-section__link:hover {
+  text-decoration: underline;
+}
+.settings-section .provider-setup {
+  margin: 0;
+}
+.signin-setting > p:first-child {
+  margin: 0 0 var(--space-2);
+}
+.live-channels-settings h4 {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-sm);
+}
+
+/* the settings themselves: one surface, a line each */
+.setting-cards {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  list-style: none;
+}
+.setting-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 18rem);
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
+  padding: var(--space-3) var(--space-4);
+}
+.setting-card + .setting-card {
+  border-block-start: 1px solid color-mix(in srgb, var(--color-border) 60%, transparent);
+}
+.setting-card:has(.setting-switch, .settings-section__link) {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+/* a list, a long text: under its title, over the whole width */
+.setting-card[data-wide] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.setting-card__text {
+  display: grid;
+  gap: 0.15rem;
+  min-inline-size: 0;
+}
+.setting-card__label {
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--font-size-sm);
+}
+/* issue 14: what the setting changes, in a sentence; the default and the way back to it, once changed */
+.setting-card__hint {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+.setting-card[data-changed]::before {
+  position: absolute;
+  inset-block: var(--space-3);
+  inset-inline-start: 0;
+  inline-size: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--color-accent);
+  content: "";
+}
+.setting-card__default {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.1rem var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+.setting-card__default > span {
+  overflow: hidden;
+  min-inline-size: 0;
+  text-overflow: ellipsis;
+}
+.setting-card__reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-block-size: var(--target-min);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  cursor: pointer;
+}
+.setting-card__reset:hover {
+  text-decoration: underline;
+}
+.setting-card__key {
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  text-overflow: ellipsis;
+}
+.setting-card__control {
+  display: grid;
+  justify-items: end;
+  min-inline-size: 0;
+}
+.setting-card[data-wide] .setting-card__control {
+  justify-items: stretch;
+}
+.setting-card__message {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--state-error-fg);
+  font-size: var(--font-size-xs);
+}
+.setting-card__message[data-ok] {
+  color: var(--state-available-fg);
+}
+
+.setting-edit {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  inline-size: 100%;
+}
+.setting-edit__field {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+.setting-edit__field[data-number] .setting-input {
+  flex: 0 1 8rem;
+  text-align: end;
+}
+.setting-edit__unit {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+}
+.setting-input {
+  flex: 1;
+  min-inline-size: 0;
+  inline-size: 100%;
+  min-block-size: 2.25rem;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-sm);
+}
+textarea.setting-input {
+  resize: vertical;
+}
+.setting-input--json {
+  font-family: var(--font-mono, monospace);
+  font-size: var(--font-size-xs);
+}
+.setting-switch input {
+  position: relative;
+  inline-size: 2.75rem;
+  block-size: 1.5rem;
+  margin: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-text) 18%, transparent);
+  appearance: none;
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+.setting-switch input::before {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 3px;
+  inline-size: 1.05rem;
+  block-size: 1.05rem;
+  border-radius: 50%;
+  background: var(--color-text-muted);
+  content: "";
+  transform: translateY(-50%);
+  transition: inset-inline-start 160ms ease;
+}
+.setting-switch input:checked {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+}
+.setting-switch input:checked::before {
+  inset-inline-start: calc(100% - 1.05rem - 3px);
+  background: var(--color-accent-contrast);
+}
+.setting-switch input:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+/* issue 478: a setting of several of a few (the countries whose ratings count too) — one box each */
+.setting-multi {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.setting-multi__choice {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-block-size: var(--target-min);
+  font-size: var(--font-size-sm);
+}
+
+/* a list of values: each with its « remove », then the one to add */
+.setting-list {
+  display: grid;
+  gap: var(--space-2);
+}
+.setting-list__values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  max-block-size: 11rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.setting-list__values li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1rem;
+  padding-inline-start: 0.6rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface-raised);
+  font-size: var(--font-size-xs);
+  overflow-wrap: anywhere;
+}
+.setting-list__values button {
+  display: grid;
+  place-items: center;
+  inline-size: var(--target-min);
+  block-size: var(--target-min);
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+.setting-list__values button:hover {
+  color: var(--color-text);
+}
+.setting-list .setting-edit {
+  max-inline-size: 24rem;
+}
+
+.setting-object {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2) var(--space-3);
+}
+.setting-object__field {
+  display: grid;
+  gap: 0.2rem;
+  min-inline-size: 9rem;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+/* the rarely touched ones: how many, one press away */
+.settings-more__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-block-size: 2.25rem;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+.settings-more__toggle:hover {
+  color: var(--color-text);
+}
+.settings-more__toggle .ds-icon {
+  transition: transform 160ms ease;
+}
+.settings-more__toggle[aria-expanded="true"] .ds-icon {
+  transform: rotate(180deg);
+}
+.settings-more__toggle[aria-expanded="true"] {
+  margin-block-end: var(--space-2);
+}
+@media (prefers-reduced-motion: reduce) {
+  .setting-switch input,
+  .setting-switch input::before,
+  .settings-more__toggle .ds-icon {
+    transition: none;
+  }
+}
+
+@media (max-width: 60rem) {
+  .settings-explorer {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+  .settings-explorer__areas {
+    position: static;
+    max-block-size: none;
+    overflow: visible;
+  }
+  .settings-explorer__areas > ul {
+    display: flex;
+    overflow-x: auto;
+    padding-block-end: var(--scroller-gap); /* the scrollbar keeps its distance */
+  }
+  .settings-explorer__areas button {
+    white-space: nowrap;
+  }
+  .settings-explorer__areas ul.settings-explorer__sections {
+    display: none; /* they are right below */
+  }
+  .settings-explorer__changed {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+}
+@media (max-width: 40rem) {
+  .setting-card {
+    gap: var(--space-2) var(--space-3);
+    padding-inline: var(--space-3);
+  }
+  /* a switch stays beside its title; what is typed or chosen goes under it */
+  .setting-card:not(:has(.setting-switch, .settings-section__link)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .setting-card:not(:has(.setting-switch, .settings-section__link)) .setting-card__control {
+    justify-items: stretch;
+  }
+  .setting-edit,
+  .setting-edit__field {
+    justify-content: flex-start;
+  }
+}

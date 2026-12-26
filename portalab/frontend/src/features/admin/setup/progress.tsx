@@ -4,7 +4,7 @@ import { api } from "../../../api/client";
 import { Icon } from "../../../design-system/components/Icon";
 import { useT } from "../../../i18n/hooks/useT";
 import { useSite } from "../../../shell/site/site";
-import { type SettingItem, useSettings } from "../ConfigEditor";
+import { type SettingItem, useSettings } from "../settings/SettingCard";
 import "./setup.css";
 
 /** Issue 6: the setup assistant's steps, where it is (kept by the server) and what is ready — shared by the

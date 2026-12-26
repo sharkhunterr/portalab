@@ -17,4 +17,4 @@ def test_a_list_of_choices_is_edited_as_several_boxes() -> None:
     free = catalog.declare(scope="global", key="t.names", schema=list[str], default=[], description="x")
     assert _kind(several) == {"kind": "multi", "choices": ["DE", "US"]}
     assert _kind(one) == {"kind": "string", "choices": ["a", "b"]}
-    assert _kind(free) == {"kind": "json"}
+    assert _kind(free) == {"kind": "list", "items": "string"}

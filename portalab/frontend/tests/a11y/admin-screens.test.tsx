@@ -119,9 +119,15 @@ describe("admin screens", () => {
         policies: [],
       });
     };
-    const { container } = render(withClient(<ConfigEditor />));
+    const { container } = render(
+      withClient(
+        <MemoryRouter>
+          <ConfigEditor />
+        </MemoryRouter>,
+      ),
+    );
     // issue 14: a setting without a title of its own is an advanced one — shown with its technical key
-    fireEvent.click(await screen.findByRole("checkbox", { name: /advanced settings/ }));
+    fireEvent.click(await screen.findByRole("checkbox", { name: /Open everything/ }));
     expect(await screen.findByText("Hidden (write-only)")).toBeInTheDocument();
     expect(screen.getByText("demo.pageSize")).toBeInTheDocument();
     expect(screen.getByRole("switch", { name: "Enabled" })).toBeChecked();

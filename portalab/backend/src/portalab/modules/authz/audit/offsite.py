@@ -15,33 +15,14 @@ from typing import Any
 
 from sqlalchemy import select
 
-from portalab.core.config_declaration import SettingCatalog, declare_setting, default_catalog
 from portalab.core.db import Database
 from portalab.core.logging import get_logger
 from portalab.modules.authz.models import AuditEntry
+from portalab.modules.authz.settings import FILE_KEY, SYSLOG_KEY
 
 log = get_logger("portalab.audit.offsite")
-OWNER = "module:authz"
-FILE_KEY = "audit.offsite.file"
-SYSLOG_KEY = "audit.offsite.syslog"
 BATCH = 500
-
-
-def declare_offsite_settings(catalog: SettingCatalog = default_catalog) -> None:
-    declare = declare_setting if catalog is default_catalog else catalog.declare
-    known = {d.key for d in catalog.all()}
-    for key, description in (
-        (
-            FILE_KEY,
-            "A file (on a volume mounted from elsewhere) the audit trail is copied to, as JSON lines.",
-        ),
-        (SYSLOG_KEY, "A syslog server (host:port, TCP) the audit trail is sent to, as it is written."),
-    ):
-        if key not in known:
-            declare(scope="global", key=key, schema=str, default="", owner=OWNER, description=description)
-
-
-declare_offsite_settings()
+__all__ = ["BATCH", "FILE_KEY", "SYSLOG_KEY", "AuditCopier", "record", "syslog_line"]
 
 
 def record(entry: AuditEntry) -> dict[str, Any]:

@@ -15,7 +15,7 @@ vi.mock("../../../src/api/client", async (importOriginal) => {
   return importOriginal();
 });
 
-import { SettingCard } from "../../../src/features/admin/ConfigEditor";
+import { SettingCard } from "../../../src/features/admin/settings/SettingCard";
 import { json } from "../../support/fake-api";
 
 describe("a setting of several choices", () => {

@@ -8,7 +8,7 @@ import { Icon } from "../../../design-system/components/Icon";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
 import { useMeasures } from "../../media/insights/api";
-import { SettingCard, type SettingItem } from "../ConfigEditor";
+import { SettingCard, type SettingItem } from "../settings/SettingCard";
 
 type Stats = components["schemas"]["MetadataCacheOut"];
 type Mode = "off" | "short" | "long" | "complete";
@@ -16,7 +16,6 @@ type Mode = "off" | "short" | "long" | "complete";
 export const MODE_KEY = "media.metadataCache.mode";
 export const REFRESH_KEY = "media.metadataCache.refreshHours";
 export const KEEP_KEY = "media.metadataCache.keepDays";
-export const METADATA_CACHE_KEYS: ReadonlySet<string> = new Set([MODE_KEY, REFRESH_KEY, KEEP_KEY]);
 const MODES: readonly { mode: Mode; icon: string }[] = [
   { mode: "off", icon: "blocked" },
   { mode: "short", icon: "zap" },
@@ -74,7 +73,7 @@ export function MetadataCacheSettings({
   });
   if (!modeItem) return null;
   return (
-    <section className="settings-explorer__section metadata-cache" aria-labelledby={legend}>
+    <section className="metadata-cache" aria-labelledby={legend}>
       <h3 id={legend}>
         <Icon name="database" size={18} /> {t("admin:metadataCache.title")}
       </h3>

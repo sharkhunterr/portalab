@@ -2,7 +2,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import "./live-channels.css";
 import { api } from "../../../api/client";
 import type { components } from "../../../api/generated/schema";
-import { Icon } from "../../../design-system/components/Icon";
 import { useT } from "../../../i18n/hooks/useT";
 
 type Channel = components["schemas"]["LiveChannelAdminOut"];
@@ -41,10 +40,8 @@ export function LiveChannelsSettings() {
     save.mutate(hidden);
   };
   return (
-    <section className="settings-explorer__section live-channels-settings">
-      <h3>
-        <Icon name="tv" size={18} /> {t("admin:liveChannels.title")}
-      </h3>
+    <div className="live-channels-settings">
+      <h4>{t("admin:liveChannels.title")}</h4>
       <p className="admin-muted">{t("admin:liveChannels.hint")}</p>
       {channels.isSuccess && list.length === 0 ? (
         <p className="admin-muted">{t("admin:liveChannels.none")}</p>
@@ -76,6 +73,6 @@ export function LiveChannelsSettings() {
         </ul>
       ) : null}
       {save.isError ? <p role="alert">{t("admin:config.failed")}</p> : null}
-    </section>
+    </div>
   );
 }
