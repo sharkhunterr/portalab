@@ -309,3 +309,11 @@ def declare_economy_settings(catalog: SettingCatalog = default_catalog) -> None:
 
 
 declare_economy_settings()
+
+
+def with_its_key(item: Any, index: int) -> Any:
+    """Issue 670: a segment or a gift saved with « *** » for its key (the settings' page masked it, the games'
+    page saved it back): the draw left it out, without a word. It gets a key of its own again."""
+    if isinstance(item, dict) and item.get("key") == "***":
+        return {**item, "key": f"part-{index}"}
+    return item

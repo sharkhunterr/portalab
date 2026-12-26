@@ -29,7 +29,7 @@ from portalab.core.time import Clock, utc_now
 from portalab.modules.gamification.ledger.writer import Entry, LedgerWriter, lock_user
 from portalab.modules.gamification.models import Balance, WheelSpin
 from portalab.modules.gamification.observability import log
-from portalab.modules.gamification.settings import DEFAULT_SEGMENTS
+from portalab.modules.gamification.settings import DEFAULT_SEGMENTS, with_its_key
 
 SPIN_MS = 5200  # how long the page turns the wheel before Portalab says what it gave
 MAX_SEGMENTS = 16
@@ -70,9 +70,9 @@ def parse_segments(raw: Any) -> list[Segment]:
     fewer than two remain."""
     out: list[Segment] = []
     seen: set[str] = set()
-    for item in (raw if isinstance(raw, list) else [])[:MAX_SEGMENTS]:
+    for index, item in enumerate((raw if isinstance(raw, list) else [])[:MAX_SEGMENTS]):
         try:
-            segment = Segment.model_validate(item)
+            segment = Segment.model_validate(with_its_key(item, index))
         except ValidationError:
             continue
         if segment.key not in seen:

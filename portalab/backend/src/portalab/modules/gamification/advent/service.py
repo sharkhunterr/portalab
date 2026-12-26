@@ -41,6 +41,7 @@ from portalab.modules.gamification.settings import (
     DEFAULT_ADVENT_FIXED,
     DEFAULT_ADVENT_MESSAGES,
     DEFAULT_ADVENT_POOL,
+    with_its_key,
 )
 
 SOURCE = "advent"  # its own source in the histories (issue 524)
@@ -110,9 +111,9 @@ def parse_gifts(raw: Any, fallback: list[dict[str, Any]]) -> list[Gift]:
     """The administrator's gifts (those that do not make sense are left out); the defaults when none
     remains."""
     out: list[Gift] = []
-    for item in (raw if isinstance(raw, list) else [])[:MAX_GIFTS]:
+    for index, item in enumerate((raw if isinstance(raw, list) else [])[:MAX_GIFTS]):
         try:
-            out.append(Gift.model_validate(item))
+            out.append(Gift.model_validate(with_its_key(item, index)))
         except ValidationError:
             continue
     return out or [Gift.model_validate(item) for item in fallback]
@@ -124,7 +125,7 @@ def parse_fixed(raw: Any) -> dict[int, Gift]:
     for day, item in raw.items() if isinstance(raw, Mapping) else []:
         try:
             number = int(day)
-            gift = Gift.model_validate(item)
+            gift = Gift.model_validate(with_its_key(item, number))
         except (TypeError, ValueError, ValidationError):
             continue
         if 1 <= number <= max(DAYS):

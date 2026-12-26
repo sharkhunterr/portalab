@@ -10,6 +10,7 @@
 
 import hashlib
 import json
+import re
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterable, Mapping
 from contextlib import asynccontextmanager
 from contextvars import ContextVar
@@ -29,7 +30,7 @@ from portalab.core.db import Database
 from portalab.core.errors import Conflict, ValidationFailed
 from portalab.core.event_port import EventPublisher
 from portalab.core.ids import new_id
-from portalab.core.logging import MASK, redact
+from portalab.core.logging import MASK, redact_text
 from portalab.core.secrets import SecretBox
 from portalab.core.time import Clock, utc_now
 from portalab.modules.administration.config.registry import (
@@ -101,6 +102,29 @@ def _ref_hash(scope: str, scope_ref: str) -> str:
     return hashlib.sha256(scope_ref.encode()).hexdigest() if scope == "user" else scope_ref
 
 
+# a text under such a name is a secret even where nobody declared it so (a plugin's setting, a server's
+# token in a list); « key » alone is an identifier here (a wheel's segment, a widget)
+_SECRET_NAME = re.compile(
+    r"pass(word|wd)?|secret|token|(api|access|private)[_-]?key|authorization|cookie|credential|"
+    r"database[_-]?url|dsn",
+    re.IGNORECASE,
+)
+
+
+def shown(value: Any, name: str = "") -> Any:
+    """A setting which is not declared sensitive, as an administrator reads it (issue 670): whole — a number
+    or a switch is never a secret, whatever its name (« passwordReset.enabled », « dailyTokenBudget ») — but
+    for the texts named as secrets and the credentials found within others. The logs' own rule (``redact``) is
+    wider: what it masks here came back from the page and was saved in place of the value."""
+    if isinstance(value, Mapping):
+        return {k: shown(v, str(k)) for k, v in value.items()}
+    if isinstance(value, list | tuple | set):
+        return [shown(v, name) for v in value]
+    if isinstance(value, str) and value:
+        return MASK if _SECRET_NAME.search(name) else redact_text(value)
+    return value
+
+
 class ConfigService:
     def __init__(
         self,
@@ -158,7 +182,7 @@ class ConfigService:
     def redacted(self, declaration: SettingDeclaration, value: Any) -> Any:
         if value is MISSING or value is None:
             return None
-        return MASK if declaration.sensitive else redact(value, key=declaration.key)
+        return MASK if declaration.sensitive else shown(value, declaration.key)
 
     # --- reads -------------------------------------------------------------------------------------------
     @asynccontextmanager
