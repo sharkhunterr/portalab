@@ -3,6 +3,13 @@
 All notable changes to Portalab. The release pages (GitLab, GitHub) show the curated notes of
 [GITHUB_RELEASES.md](GITHUB_RELEASES.md); this file is generated from the commits by `npm run release`.
 
+## [1.34.0](https://github.com/sharkhunterr/portalab/compare/v1.33.0...v1.34.0) (2026-12-26)
+
+
+### Features
+
+* **admin:** a dashboard with quick actions, the play history and every member's climb ([e1eadcd](https://github.com/sharkhunterr/portalab/commit/e1eadcd49350cd6807a6cda34fb359fb17ea7731))
+
 ## [1.33.0](https://github.com/sharkhunterr/portalab/compare/v1.32.0...v1.33.0) (2026-12-26)
 
 
