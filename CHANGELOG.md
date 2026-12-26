@@ -3,6 +3,18 @@
 All notable changes to Portalab. The release pages (GitLab, GitHub) show the curated notes of
 [GITHUB_RELEASES.md](GITHUB_RELEASES.md); this file is generated from the commits by `npm run release`.
 
+## [1.33.0](https://github.com/sharkhunterr/portalab/compare/v1.32.0...v1.33.0) (2026-12-26)
+
+
+### Features
+
+* **admin:** the Configuration page by areas and sections, no setting out of sight ([3f9ba1f](https://github.com/sharkhunterr/portalab/commit/3f9ba1fb9d723c3eaeb54196e0ae88ee4da5935d))
+
+
+### Bug Fixes
+
+* **admin:** harmless settings are no longer masked as ***, wheels saved that way recovered ([ccb1d0f](https://github.com/sharkhunterr/portalab/commit/ccb1d0fdda98c1f5a2fee8a3213ae8bcc5f0b62f))
+
 ## [1.32.0](https://github.com/sharkhunterr/portalab/compare/v1.31.0...v1.32.0) (2026-12-25)
 
 
