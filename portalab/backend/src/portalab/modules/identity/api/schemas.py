@@ -189,6 +189,20 @@ class UserListItem(BaseModel):
     email: str | None = None  # administrators only (this list requires ``users.manage``)
 
 
+class PresenceOut(BaseModel):
+    """Issue 671: when an account was last here (administrators only)."""
+
+    id: UUID
+    login: str | None
+    display_name: str | None
+    state: str
+    online: bool
+    sessions: int
+    last_seen_at: datetime | None
+    last_sign_in_at: datetime | None
+    master: UUID | None  # a household profile's master
+
+
 class AdminEditUser(Strict):
     """027: what an administrator may correct on an account (empty e-mail removes it)."""
 

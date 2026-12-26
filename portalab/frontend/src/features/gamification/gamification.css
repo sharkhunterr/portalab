@@ -2729,3 +2729,46 @@
     max-inline-size: 8rem;
   }
 }
+
+/* issue 671: where each member stands against the computed progression — touched, their climb alone */
+.gam-climb__gaps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10.5rem), 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.gam-climb__gap {
+  display: grid;
+  gap: 0.1rem;
+  inline-size: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--color-border) 55%, transparent);
+  border-radius: var(--radius-md);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--font-size-sm);
+  text-align: start;
+  cursor: pointer;
+}
+.gam-climb__gap:hover,
+.gam-climb__gap[aria-pressed="true"] {
+  border-color: var(--color-accent);
+}
+.gam-climb__gap > strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gam-climb__gap > span {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+.gam-climb__gap > [data-gap="ahead"] {
+  color: var(--state-available-fg);
+}
+.gam-climb__gap > [data-gap="behind"] {
+  color: var(--state-partial-fg);
+}

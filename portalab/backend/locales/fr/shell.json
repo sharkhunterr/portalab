@@ -267,5 +267,6 @@
   "beta.backToPortal": "Revenir au portail",
   "crumb.tvGuide": "Programme TV",
   "crumb.mediaOverview": "Vue d'ensemble des médias",
-  "crumb.runtime": "Fonctionnement"
+  "crumb.runtime": "Fonctionnement",
+  "crumb.adminDashboard": "Tableau de bord"
 }

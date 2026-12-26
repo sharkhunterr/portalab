@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { byGains } from "../../../src/features/gamification/admin/Overview";
+import { byGains } from "../../../src/features/gamification/admin/Evolution";
 
 describe("per-member gains chart (issue 608)", () => {
   it("ranks members by what they gained over the period, not by their all-time balance", () => {

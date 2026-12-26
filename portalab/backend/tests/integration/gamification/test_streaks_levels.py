@@ -106,6 +106,25 @@ async def test_pace_multiplies_every_rule(gm: GamHarness, client: AsyncClient) -
     assert population["members"][0]["xp"] == 30 and population["rate_median"] > 0
 
 
+async def test_every_members_climb_beside_the_computed_pace(gm: GamHarness, client: AsyncClient) -> None:
+    """Issue 671: the XP held since the first gain, on days counted from it, with the curve and the paces."""
+    await gm.rule("played", RULE)
+    user, start = gm.people["ursula"], gm.clock.now() + timedelta(hours=1)  # a rule pays what follows it
+    for day in (0, 5, 9):
+        await gm.emit(user, at=start + timedelta(days=day))
+    await login(client, "boss")
+    climb = (await client.get("/api/v1/admin/gamification/climb")).json()
+    [member] = climb["members"]
+    each = member["points"][0]["xp"]
+    assert [p["day"] for p in member["points"]] == [0, 5, 9]
+    assert [p["xp"] for p in member["points"]] == [each, 2 * each, 3 * each] and member["xp"] == 3 * each
+    assert member["days"] == 9 and climb["rate_median"] > 0
+    curve = await gm.module.levels.curve()
+    assert (climb["base"], climb["exponent"]) == (curve.base, curve.exponent)
+    await login(client, "ursula")
+    assert (await client.get("/api/v1/admin/gamification/climb")).status_code == 403
+
+
 async def test_level_rewards_once(gm: GamHarness) -> None:
     gm.module.config = replace(
         gm.module.config,

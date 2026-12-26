@@ -470,8 +470,22 @@ BUILTIN: tuple[dict[str, object], ...] = (
         "route": "/admin",
         "group": "admin",
         "topic": "pilot",
+        "order_hint": 2,
+        "required_permission": "configuration.manage",
+    },
+    {
+        # issue 671: the members, what plays, what waits, the news — with an action on each
+        "key": "administration.board",
+        "owner": "module:administration",
+        "kind": "entry",
+        "label_key": "nav.admin.board",
+        "icon": "gauge",
+        "route": "/admin/board",
+        "group": "admin",
+        "topic": "pilot",
         "order_hint": 1,
         "required_permission": "configuration.manage",
+        "keywords": ("dashboard", "plays", "history", "online", "tableau de bord", "lectures", "connectés"),
     },
     {
         "key": "support.admin",

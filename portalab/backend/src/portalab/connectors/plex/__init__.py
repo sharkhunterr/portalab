@@ -38,6 +38,7 @@ from portalab.capabilities.media import (
     LIBRARY,
     LIVE_TV,
     PLAYBACK,
+    PLAYBACK_CONTROL,
     STREAMING,
     TECHNICAL,
     THEMES,
@@ -52,7 +53,7 @@ from portalab.capabilities.media import (
     SourcePlayback,
     resolution_of,
 )
-from portalab.capabilities.results import InvalidPayload, ProviderNotFound
+from portalab.capabilities.results import InvalidPayload, ProviderAuthError, ProviderNotFound
 from portalab.connectors.http_base import HttpConnector, _Probe, binding, image_key, parse_time, safe_id
 
 PAGE = 200
@@ -122,6 +123,7 @@ class PlexConnector(HttpConnector):
         binding(ACTIVITY_HISTORY, driven=True),
         binding(ITEM_LINKS),
         binding(TECHNICAL),  # #354
+        binding(PLAYBACK_CONTROL),  # #671
         binding(STREAMING),
         binding(VIDEO_FRAMES),
         binding(EXTRA_FILES),
@@ -233,6 +235,8 @@ class PlexConnector(HttpConnector):
             return _Library(self, service)
         if capability == PLAYBACK:
             return _Playback(self, service)
+        if capability == PLAYBACK_CONTROL:
+            return _Control(self, service)
         if capability == HEALTH_PROBE:
             return _Probe(self, service)
         if capability == ACCOUNTS:
@@ -380,6 +384,34 @@ class _Themes:
         except ProviderNotFound:
             return None
         return data or None
+
+
+class _Control:
+    """Issue 671: a session ended by the server, with a word its viewer reads — a Plex Pass feature."""
+
+    def __init__(self, connector: "PlexConnector", service: ServiceHandle) -> None:
+        self.connector, self.service = connector, service
+
+    async def stop(self, session_key: str, reason: str) -> bool:
+        container = _container(await self.connector.get_json(self.service, "/status/sessions"))
+        found = next(
+            (i for i in container.get("Metadata") or [] if str(i.get("sessionKey")) == session_key), None
+        )
+        session = str(((found or {}).get("Session") or {}).get("id") or "")
+        if not session:
+            raise ProviderNotFound("this play is over")
+        try:
+            await self.connector.request(
+                self.service,
+                "GET",
+                "/status/sessions/terminate",
+                params={"sessionId": session, "reason": reason},
+            )
+        except ProviderAuthError:  # the token reads the sessions: ending one is what is refused
+            return False
+        except InvalidPayload:  # an empty page rather than JSON: done
+            return True
+        return True
 
 
 class _Playback:

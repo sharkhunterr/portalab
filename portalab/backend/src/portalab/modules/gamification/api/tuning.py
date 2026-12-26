@@ -564,6 +564,83 @@ async def population(
     )
 
 
+class ClimbPointOut(BaseModel):
+    day: int  # since the member's first XP (0: that day)
+    xp: int
+
+
+class MemberClimbOut(BaseModel):
+    user_id: UUID
+    name: str | None
+    since: str  # the day of their first XP
+    days: int
+    xp: int
+    level: int
+    points: list[ClimbPointOut]  # their XP in all, the days it changed
+
+
+class ClimbOut(BaseModel):
+    members: list[MemberClimbOut]
+    base: float  # the level curve: ``base · (level - 1)^exponent``
+    exponent: float
+    rate_median: float  # XP a day of a typical active member (the computed progression)
+    rate_high: float
+
+
+@router.get("/admin/gamification/climb", response_model=ClimbOut)
+async def climb(principal: Manager, module: Module) -> ClimbOut:
+    """Issue 671: every member's climb since their first XP, on the same scale (days since they began), with
+    what the computed progression needs to be drawn beside it (« Gains » draws the same)."""
+    standing = await population(principal, module, limit=MEMBERS_SHOWN)
+    zone = module.config.timezone or "UTC"
+    day = cast(func.timezone(zone, LedgerTransaction.occurred_at), Date)
+    scope = await chart_scope(module)
+    async with module.database.session() as session:
+        rows = (
+            await session.execute(
+                select(scope.who, day, func.sum(LedgerTransaction.delta))
+                .where(
+                    LedgerTransaction.value == "xp",
+                    scope.keep,
+                    scope.who.in_([m.user_id for m in standing.members]),
+                )
+                .group_by(scope.who, day)
+                .order_by(day)
+            )
+        ).all()
+        curve = await module.levels.curve(session)
+    moves: dict[UUID, list[tuple[Any, int]]] = {}
+    for user, when, delta in rows:
+        moves.setdefault(user, []).append((when, int(delta or 0)))
+    members = []
+    for member in standing.members:
+        mine = moves.get(member.user_id, [])
+        if not mine:
+            continue
+        first, running, points = mine[0][0], 0, []
+        for when, delta in mine:
+            running += delta
+            points.append(ClimbPointOut(day=(when - first).days, xp=running))
+        members.append(
+            MemberClimbOut(
+                user_id=member.user_id,
+                name=member.name,
+                since=first.isoformat(),
+                days=max(member.days, points[-1].day),
+                xp=member.xp,
+                level=member.level,
+                points=points,
+            )
+        )
+    return ClimbOut(
+        members=members,
+        base=curve.base,
+        exponent=curve.exponent,
+        rate_median=standing.rate_median,
+        rate_high=standing.rate_high,
+    )
+
+
 class SourceDayOut(BaseModel):
     day: str
     amounts: dict[str, int]

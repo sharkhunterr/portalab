@@ -406,9 +406,8 @@
 
 /* --- fields: rounded glass -------------------------------------------------------------------------------- */
 .mc-admin__page
-  :is(.ds-field, .admin-search)
-  :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea),
-.mc-admin__page .admin-search input {
+  .ds-field
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea) {
   min-block-size: 2.75rem;
   border: 0;
   border-radius: var(--mc-radius);
@@ -417,12 +416,21 @@
   color: var(--mc-ink);
   font-size: 1rem; /* no zoom on focus (iOS) */
 }
-.mc-admin__page :is(.ds-field, .admin-search) :is(input, select, textarea):focus {
+.mc-admin__page .ds-field :is(input, select, textarea):focus {
   outline: 2px solid var(--mc-glow);
   outline-offset: 1px;
 }
+/* the search is one field: its frame is the label's, the input inside has none */
+.mc-admin__page .admin-search {
+  min-block-size: 2.75rem;
+  padding-block: 0;
+  border: 0;
+  background: var(--mc-glass);
+  box-shadow: inset 0 0 0 1px var(--mc-line);
+  color: var(--mc-ink);
+}
 .mc-admin__page .admin-search input {
-  border-radius: 999px;
+  font-size: 1rem; /* no zoom on focus (iOS) */
 }
 .mc-admin__page .ds-field > :is(label, span:first-child) {
   color: var(--mc-ink);

@@ -82,8 +82,12 @@ export function useQueueCounts(unassigned: boolean) {
   });
 }
 
-export function useQueue(filters: { state?: string; unassigned?: boolean; q?: string; requester?: string }) {
+export function useQueue(
+  filters: { state?: string; unassigned?: boolean; q?: string; requester?: string },
+  enabled = true,
+) {
   return useQuery({
+    enabled,
     queryKey: [...KEY, "queue", filters],
     retry: false,
     queryFn: async () =>

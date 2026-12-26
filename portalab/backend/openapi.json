@@ -5660,6 +5660,60 @@
         "title": "ChartsOut",
         "type": "object"
       },
+      "ClimbOut": {
+        "properties": {
+          "base": {
+            "title": "Base",
+            "type": "number"
+          },
+          "exponent": {
+            "title": "Exponent",
+            "type": "number"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/MemberClimbOut"
+            },
+            "title": "Members",
+            "type": "array"
+          },
+          "rate_high": {
+            "title": "Rate High",
+            "type": "number"
+          },
+          "rate_median": {
+            "title": "Rate Median",
+            "type": "number"
+          }
+        },
+        "required": [
+          "members",
+          "base",
+          "exponent",
+          "rate_median",
+          "rate_high"
+        ],
+        "title": "ClimbOut",
+        "type": "object"
+      },
+      "ClimbPointOut": {
+        "properties": {
+          "day": {
+            "title": "Day",
+            "type": "integer"
+          },
+          "xp": {
+            "title": "Xp",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "day",
+          "xp"
+        ],
+        "title": "ClimbPointOut",
+        "type": "object"
+      },
       "CncDecision": {
         "description": "Issue 478: the CNC's visa for a film \u2014 its decision as it words it, and whether it warns.",
         "properties": {
@@ -16028,6 +16082,60 @@
         "title": "MediaTicketsOut",
         "type": "object"
       },
+      "MemberClimbOut": {
+        "properties": {
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "level": {
+            "title": "Level",
+            "type": "integer"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/ClimbPointOut"
+            },
+            "title": "Points",
+            "type": "array"
+          },
+          "since": {
+            "title": "Since",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          },
+          "xp": {
+            "title": "Xp",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "user_id",
+          "name",
+          "since",
+          "days",
+          "xp",
+          "level",
+          "points"
+        ],
+        "title": "MemberClimbOut",
+        "type": "object"
+      },
       "MemberDetailOut": {
         "properties": {
           "coins": {
@@ -19115,6 +19223,29 @@
         "title": "NewsletterScheduleOut",
         "type": "object"
       },
+      "NoticeIn": {
+        "additionalProperties": false,
+        "description": "Issue 671: an announcement to one member, from the team (one way: there is nothing to reply to).",
+        "properties": {
+          "body": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Body",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 3,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "title": "NoticeIn",
+        "type": "object"
+      },
       "NotificationOut": {
         "properties": {
           "action_url": {
@@ -19366,6 +19497,228 @@
           "amount"
         ],
         "title": "NotificationRewardOut",
+        "type": "object"
+      },
+      "NowPlayingOut": {
+        "properties": {
+          "account": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account"
+          },
+          "channel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channel"
+          },
+          "cover": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cover"
+          },
+          "device": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Device"
+          },
+          "duration_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration S"
+          },
+          "episode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Episode"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "image_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Id"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "member": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Member"
+          },
+          "position_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position S"
+          },
+          "poster_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Poster Ref"
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Progress"
+          },
+          "service": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service"
+          },
+          "source": {
+            "enum": [
+              "server",
+              "portal"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "stoppable": {
+            "default": false,
+            "title": "Stoppable",
+            "type": "boolean"
+          },
+          "subtitle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitle"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          }
+        },
+        "required": [
+          "key",
+          "source",
+          "title",
+          "kind",
+          "state"
+        ],
+        "title": "NowPlayingOut",
         "type": "object"
       },
       "OnboardingStep": {
@@ -20518,6 +20871,306 @@
         "title": "PlaceOut",
         "type": "object"
       },
+      "PlayDetailOut": {
+        "properties": {
+          "account": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account"
+          },
+          "device": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Device"
+          },
+          "duration_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration S"
+          },
+          "episode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Episode"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "image_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Id"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "member": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Member"
+          },
+          "object_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Object Id"
+          },
+          "others": {
+            "items": {
+              "$ref": "#/components/schemas/PlayOut"
+            },
+            "title": "Others",
+            "type": "array"
+          },
+          "parent_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Title"
+          },
+          "platform": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Platform"
+          },
+          "poster_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Poster Ref"
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Progress"
+          },
+          "quality": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quality"
+          },
+          "service": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "stopped_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stopped At"
+          },
+          "stream": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stream"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          },
+          "watched_s": {
+            "title": "Watched S",
+            "type": "number"
+          },
+          "work_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Work Id"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          }
+        },
+        "required": [
+          "id",
+          "object_id",
+          "work_id",
+          "kind",
+          "title",
+          "parent_title",
+          "episode",
+          "year",
+          "user_id",
+          "account",
+          "started_at",
+          "stopped_at",
+          "watched_s",
+          "duration_s",
+          "progress",
+          "device",
+          "platform",
+          "stream",
+          "quality",
+          "service",
+          "others"
+        ],
+        "title": "PlayDetailOut",
+        "type": "object"
+      },
+      "PlayHistoryOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PlayOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
+          "totals": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlayTotalsOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "totals",
+          "next_cursor"
+        ],
+        "title": "PlayHistoryOut",
+        "type": "object"
+      },
       "PlayKindOut": {
         "properties": {
           "coins": {
@@ -20559,6 +21212,264 @@
           "members"
         ],
         "title": "PlayKindOut",
+        "type": "object"
+      },
+      "PlayOut": {
+        "properties": {
+          "account": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account"
+          },
+          "device": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Device"
+          },
+          "duration_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration S"
+          },
+          "episode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Episode"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "member": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Member"
+          },
+          "object_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Object Id"
+          },
+          "parent_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Title"
+          },
+          "platform": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Platform"
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Progress"
+          },
+          "quality": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quality"
+          },
+          "service": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "stopped_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stopped At"
+          },
+          "stream": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stream"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          },
+          "watched_s": {
+            "title": "Watched S",
+            "type": "number"
+          },
+          "work_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Work Id"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          }
+        },
+        "required": [
+          "id",
+          "object_id",
+          "work_id",
+          "kind",
+          "title",
+          "parent_title",
+          "episode",
+          "year",
+          "user_id",
+          "account",
+          "started_at",
+          "stopped_at",
+          "watched_s",
+          "duration_s",
+          "progress",
+          "device",
+          "platform",
+          "stream",
+          "quality",
+          "service"
+        ],
+        "title": "PlayOut",
+        "type": "object"
+      },
+      "PlayTotalsOut": {
+        "properties": {
+          "members": {
+            "title": "Members",
+            "type": "integer"
+          },
+          "plays": {
+            "title": "Plays",
+            "type": "integer"
+          },
+          "seconds": {
+            "title": "Seconds",
+            "type": "number"
+          },
+          "titles": {
+            "title": "Titles",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "plays",
+          "seconds",
+          "titles",
+          "members"
+        ],
+        "title": "PlayTotalsOut",
         "type": "object"
       },
       "PlayableItemOut": {
@@ -21158,6 +22069,99 @@
           "effective_now"
         ],
         "title": "PreferenceOut",
+        "type": "object"
+      },
+      "PresenceOut": {
+        "description": "Issue 671: when an account was last here (administrators only).",
+        "properties": {
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_seen_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen At"
+          },
+          "last_sign_in_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Sign In At"
+          },
+          "login": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Login"
+          },
+          "master": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Master"
+          },
+          "online": {
+            "title": "Online",
+            "type": "boolean"
+          },
+          "sessions": {
+            "title": "Sessions",
+            "type": "integer"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "login",
+          "display_name",
+          "state",
+          "online",
+          "sessions",
+          "last_seen_at",
+          "last_sign_in_at",
+          "master"
+        ],
+        "title": "PresenceOut",
         "type": "object"
       },
       "PresentationIn": {
@@ -26834,6 +27838,28 @@
         "title": "StatisticsTrendOut",
         "type": "object"
       },
+      "StopPlayIn": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Key",
+            "type": "string"
+          },
+          "reason": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "title": "StopPlayIn",
+        "type": "object"
+      },
       "StreakConfig": {
         "additionalProperties": false,
         "properties": {
@@ -29521,6 +30547,124 @@
           "coins"
         ],
         "title": "TopProductOut",
+        "type": "object"
+      },
+      "UnderWayOut": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "episode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Episode"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "image_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Id"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "member": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Member"
+          },
+          "plays": {
+            "title": "Plays",
+            "type": "integer"
+          },
+          "poster_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Poster Ref"
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Progress"
+          },
+          "subtitle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitle"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "user_id",
+          "title",
+          "kind",
+          "subtitle",
+          "episode",
+          "progress",
+          "plays",
+          "at"
+        ],
+        "title": "UnderWayOut",
         "type": "object"
       },
       "UserList": {
@@ -36624,6 +37768,28 @@
         ]
       }
     },
+    "/api/v1/admin/gamification/climb": {
+      "get": {
+        "description": "Issue 671: every member's climb since their first XP, on the same scale (days since they began), with\nwhat the computed progression needs to be drawn beside it (\u00ab Gains \u00bb draws the same).",
+        "operationId": "climb_api_v1_admin_gamification_climb_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClimbOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Climb",
+        "tags": [
+          "gamification-admin"
+        ]
+      }
+    },
     "/api/v1/admin/gamification/event-types": {
       "get": {
         "description": "Every action a rule may reward, with the attributes a rule may test or count; with ``goals`` (#309),\nalso what achievements and quests may count of the progression itself \u2014 never a rule's, which would\nfeed on its own grants.",
@@ -39917,6 +41083,32 @@
         ]
       }
     },
+    "/api/v1/admin/media/last-plays": {
+      "get": {
+        "description": "What each member played last, and when (one play per member).",
+        "operationId": "last_plays_api_v1_admin_media_last_plays_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PlayOut"
+                  },
+                  "title": "Response Last Plays Api V1 Admin Media Last Plays Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Last Plays",
+        "tags": [
+          "media"
+        ]
+      }
+    },
     "/api/v1/admin/media/links/{link_id}/verify": {
       "post": {
         "operationId": "admin_verify_link_api_v1_admin_media_links__link_id__verify_post",
@@ -40240,6 +41432,240 @@
           }
         },
         "summary": "Admin Overview",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/admin/media/playing": {
+      "get": {
+        "description": "What plays now: the media servers' sessions, then what is read, listened to and watched live in the\nportal itself \u2014 with who, on what, and whether it can be stopped from here.",
+        "operationId": "playing_now_api_v1_admin_media_playing_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/NowPlayingOut"
+                  },
+                  "title": "Response Playing Now Api V1 Admin Media Playing Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Playing Now",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/admin/media/playing/stop": {
+      "post": {
+        "description": "Stop a play on its media server, its viewer told why when their player shows it. Audited.",
+        "operationId": "stop_play_api_v1_admin_media_playing_stop_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StopPlayIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Stop Play",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/admin/media/plays": {
+      "get": {
+        "description": "The whole history of the plays, the latest first; ``unknown``: those no member is linked to.",
+        "operationId": "plays_api_v1_admin_media_plays_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "period",
+            "required": false,
+            "schema": {
+              "default": "30d",
+              "pattern": "^(7d|30d|90d|365d|ytd|all|\\d{4})$",
+              "title": "Period",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "pattern": "^(all|movies|series|live|music|books|audiobooks|radio|games)$",
+              "title": "Category",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "user_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "User Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "unknown",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Unknown",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 120,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayHistoryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Plays",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/admin/media/plays/{play_id}": {
+      "get": {
+        "description": "One play in full, and who else played this title.",
+        "operationId": "play_detail_api_v1_admin_media_plays__play_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "play_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Play Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Play Detail",
         "tags": [
           "media"
         ]
@@ -40650,6 +42076,32 @@
           }
         },
         "summary": "Admin Status",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/admin/media/under-way": {
+      "get": {
+        "description": "The series each member follows now, the films and books they have not finished.",
+        "operationId": "under_way_api_v1_admin_media_under_way_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/UnderWayOut"
+                  },
+                  "title": "Response Under Way Api V1 Admin Media Under Way Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Under Way",
         "tags": [
           "media"
         ]
@@ -42825,6 +44277,53 @@
           }
         },
         "summary": "Members Email",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/api/v1/admin/notifications/members/{user_id}/notice": {
+      "post": {
+        "description": "Issue 671: a notification to one member (their own preferences apply, as for any announcement).",
+        "operationId": "notice_to_member_api_v1_admin_notifications_members__user_id__notice_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoticeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Notice To Member",
         "tags": [
           "notifications"
         ]
@@ -45019,6 +46518,32 @@
         "summary": "Remove Policy",
         "tags": [
           "administration"
+        ]
+      }
+    },
+    "/api/v1/admin/presence": {
+      "get": {
+        "description": "Issue 671: who is here now, and when everyone else last was.",
+        "operationId": "presence_api_v1_admin_presence_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PresenceOut"
+                  },
+                  "title": "Response Presence Api V1 Admin Presence Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Presence",
+        "tags": [
+          "identity-admin"
         ]
       }
     },
@@ -72240,6 +73765,53 @@
         "summary": "Revoke Role",
         "tags": [
           "authz"
+        ]
+      }
+    },
+    "/api/v1/users/{user_id}/sign-out": {
+      "post": {
+        "description": "Issue 671: sign a member out everywhere.",
+        "operationId": "sign_out_user_api_v1_users__user_id__sign_out_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPasswordSetOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "admin.sole_admin_protected"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sign Out User",
+        "tags": [
+          "identity-admin"
         ]
       }
     },

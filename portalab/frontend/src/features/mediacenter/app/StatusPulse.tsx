@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState } from "react";
 import { Icon } from "../../../design-system/components/Icon";
+import { adminTexts } from "../../../i18n/bundled";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
 import { announcementTone, isRunning } from "../../../shell/status/portalStatus";
@@ -20,7 +21,9 @@ import { ServerPulse } from "./serverPulse";
 import { BottomSheet } from "./ui";
 
 // a broadcaster's correction of an announcement: loaded when opened
-const AnnouncementSheet = lazy(() => import("./announcementSheet"));
+const AnnouncementSheet = lazy(
+  async () => (await Promise.all([import("./announcementSheet"), adminTexts()]))[0],
+);
 
 /**
  * The portal's heart in the phone app (issue 548): a small pulse in the top bar — a heart beating while all is

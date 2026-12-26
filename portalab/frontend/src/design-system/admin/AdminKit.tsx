@@ -105,6 +105,7 @@ export function AdminTabs({
 }
 
 export function AdminSection({
+  id,
   title,
   description,
   icon,
@@ -113,6 +114,8 @@ export function AdminSection({
   flush = false,
   span,
 }: {
+  /** What a link of the page leads to (« #board-playing »). */
+  id?: string | undefined;
   title: string;
   description?: ReactNode | undefined;
   icon?: string | undefined;
@@ -126,7 +129,7 @@ export function AdminSection({
   const headingId = useId();
   return (
     // a plain block (not a landmark): data regions inside already label themselves
-    <div className="admin-section" data-span={span}>
+    <div id={id} className="admin-section" data-span={span}>
       <header className="admin-section__header">
         <div className="admin-section__titles">
           <h3 id={headingId} className="admin-section__title">

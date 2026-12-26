@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { lazy, Suspense, useId, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Navigate, type RouteObject, useLocation, useNavigate, useRoutes } from "react-router";
 import { api } from "../../../api/client";
 import { Icon } from "../../../design-system/components/Icon";
+import { adminTexts } from "../../../i18n/bundled";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
 import { useAttention } from "../../../shell/nav/attention";
@@ -93,6 +94,10 @@ function pageOf(hubs: NavTopic[], path: string): Page | null {
 
 export function AdminScreen({ scrolled }: { scrolled: boolean }) {
   const location = useLocation();
+  const [, setTexts] = useState(false); // issue 671: the administration's English base, then drawn again
+  useEffect(() => {
+    void adminTexts().then(() => setTexts(true));
+  }, []);
   const rest = location.pathname.replace(/^\/app\/admin\/?/, "").replace(/\/$/, "");
   if (!rest) return <AdminHome scrolled={scrolled} />;
   // a ticket of the queue: the app's ticket screen, the team's way (its own title, its composer)

@@ -37,6 +37,9 @@ const OWNER_ICONS: Record<string, string> = {
 const ownerOf = (item: Datum) => item.owner.replace(/^module:/, "");
 
 /** One datum: what it is, how long it is kept, and who sees it — chosen here when the member may. */
+// issue 671: what the portal's administrators read whatever the choice — said beside it, never a surprise
+const SEEN_BY_ADMINISTRATORS = new Set(["now_playing", "media_history"]);
+
 function DatumRow({ item }: { item: Datum }) {
   const t = usePrivacyStrings();
   const translate = useT();
@@ -73,6 +76,9 @@ function DatumRow({ item }: { item: Datum }) {
             {item.retention_days ? t.retentionDays(item.retention_days) : t.retentionNone}
           </span>
         </span>
+        {SEEN_BY_ADMINISTRATORS.has(item.datum_class) ? (
+          <span className="privacy-datum__lock">{translate("account:privacy.administrators")}</span>
+        ) : null}
         {item.locked_by_policy ? <span className="privacy-datum__lock">{t.locked}</span> : null}
         {message ? (
           <span role="status" className="privacy-datum__saved">

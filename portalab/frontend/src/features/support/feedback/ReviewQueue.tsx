@@ -62,7 +62,7 @@ function useQueue(userId?: string) {
   });
 }
 
-function useForms() {
+export function useForms() {
   return useQuery({
     queryKey: ["support", "admin", "forms"],
     retry: false,
@@ -601,7 +601,7 @@ async function setFeedbackStatus(item: Item, action: "review" | "dismiss") {
 }
 
 /** One feedback opened from the compact list: its conversation and actions, in a dialog. */
-function OpenFeedback({ item, fields }: { item: Item; fields: FieldDef[] }) {
+export function OpenFeedback({ item, fields }: { item: Item; fields: FieldDef[] }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const name = item.submitter_name ?? t("support:review.someone");

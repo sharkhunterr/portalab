@@ -1,12 +1,19 @@
-import { lazy } from "react";
+import { type ComponentType, lazy as page } from "react";
 import type { RouteObject } from "react-router";
+import { adminTexts } from "../../i18n/bundled";
 import type { RouteHandle } from "./handle";
+
+/** An administration page, with the administration's texts. */
+// biome-ignore lint/suspicious/noExplicitAny: as ``lazy`` itself, whatever the page's props
+const lazy = <T extends ComponentType<any>>(load: () => Promise<{ default: T }>) =>
+  page(async () => (await Promise.all([load(), adminTexts()]))[0]);
 
 /**
  * The administration's pages (issue 640): one table for the portal's /admin and the phone app's /app/admin, so a
  * page added here shows in both. Paths are relative to « admin ».
  */
 const ControlCenter = lazy(() => import("../../pages/admin/ControlCenterRoute"));
+const Board = lazy(() => import("../../features/admin/board/BoardPage")); // issue 671
 const Configuration = lazy(() => import("../../pages/admin/ConfigurationRoute"));
 const ServicesAdmin = lazy(() => import("../../pages/admin/ServicesAdminRoute"));
 const Roles = lazy(() => import("../../pages/admin/RolesRoute"));
@@ -60,6 +67,7 @@ const h = (handle: RouteHandle) => handle;
 
 export const ADMIN_PAGES: RouteObject[] = [
   { index: true, element: <ControlCenter /> },
+  { path: "board", element: <Board />, handle: h({ crumb: "Admin dashboard" }) }, // issue 671
   { path: "setup", element: <SetupAssistant />, handle: h({ crumb: "Setup assistant" }) }, // issue 6
   { path: "backups", element: <BackupsAdmin />, handle: h({ crumb: "Backups" }) }, // issue 247
   { path: "version", element: <SystemVersion />, handle: h({ crumb: "Version" }) }, // issue 247

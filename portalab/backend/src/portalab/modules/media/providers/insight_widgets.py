@@ -853,7 +853,7 @@ class ServerPlayingWidget(_Base):
         self.livetv = livetv
         self.radio = radio
 
-    async def _portal(self, me: UUID | None, mine: bool) -> list[tuple[UUID, dict[str, Any]]]:
+    async def portal(self, me: UUID | None, mine: bool) -> list[tuple[UUID, dict[str, Any]]]:
         """Issue 558: what is read or played in the portal now, which no media server reports — a book or an
         audiobook in a sitting under way, the radio relayed to a member, a live channel watched with the
         portal's player. Each with the member it is (for « mine » and the viewer's name)."""
@@ -1025,7 +1025,7 @@ class ServerPlayingWidget(_Base):
             return parent
 
         named = config.get("viewers") == "named" and config.get("scope") != "me"
-        portal = await self._portal(me, config.get("scope") == "me")
+        portal = await self.portal(me, config.get("scope") == "me")
         others = {r.user_id for r, _ in rows if r.user_id is not None and r.user_id != me}
         others |= {user for user, _ in portal if user != me}
         names = await self.viewers(principal, others) if named and others else {}

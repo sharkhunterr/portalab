@@ -86,6 +86,7 @@ from portalab.modules.media import settings as _settings  # noqa: F401 — decla
 from portalab.modules.media.attention import FeedAttention, RequestsAttention
 from portalab.modules.media.availability.service import AvailabilityService
 from portalab.modules.media.backup import CATCH_UP_JOB, MediaLeftOut
+from portalab.modules.media.board import PlaysBoard
 from portalab.modules.media.books.access import LibraryAccessService
 from portalab.modules.media.books.service import BookService
 from portalab.modules.media.cards import MediaCardSources
@@ -418,6 +419,17 @@ class MediaModule:
         # issue 586: each member's own access to the libraries (their tokens kept encrypted)
         self.access = LibraryAccessService(database, capabilities, self.links, secret_box, clock=clock)
         self.books.access = self.access
+        self.server_playing = ServerPlayingWidget(
+            database,
+            clock,
+            self.enricher,
+            visibility=visibility,  # issue 547: who watches, as each member allows
+            capabilities=capabilities,
+            live=self.live_sittings,  # issue 558: and what plays in the portal itself
+            livetv=self.livetv,
+            radio=self.radio,
+        )
+        self.board = PlaysBoard(database, capabilities, clock=clock)  # issue 671
 
     # --- configuration ---------------------------------------------------------------------------------
     def _config_reader(self) -> Any | None:
@@ -704,16 +716,7 @@ class MediaModule:
             (LIVING_WALL, LivingWallWidget(self.database, self.clock)),
             (
                 SERVER_PLAYING,
-                ServerPlayingWidget(
-                    self.database,
-                    self.clock,
-                    self.enricher,
-                    visibility=self.widget_visibility,  # issue 547: who watches, as each member allows
-                    capabilities=self.capabilities,
-                    live=self.live_sittings,  # issue 558: and what plays in the portal itself
-                    livetv=self.livetv,
-                    radio=self.radio,
-                ),
+                self.server_playing,
             ),
             (ON_THIS_DAY, OnThisDayWidget(self.database, self.clock, self.enricher)),
             (FOR_YOU, ForYouWidget(self.database, self.taste, self.clock)),  # issue 190

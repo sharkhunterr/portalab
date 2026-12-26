@@ -10,6 +10,7 @@ import { FunctionalState } from "../../../design-system/state/FunctionalState";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
 import { useLevelCurve } from "../api";
+import { FALLBACK_RATE, levelAt, xpFor } from "./levelMath";
 import { VALUES } from "./tuning";
 
 type Pace = Required<components["schemas"]["PaceConfig"]>;
@@ -19,17 +20,7 @@ const W = 640;
 const H = 300;
 const PAD = { left: 40, right: 16, top: 16, bottom: 32 };
 const DAYS = 365;
-const FALLBACK_RATE = 50; // XP a day, when nobody earned anything yet
 const MARKS = [30, 90, 180, 365];
-
-/** Continuous level for an XP total (inverse of ``base · (n - 1)^exponent``). */
-function levelAt(xp: number, base: number, exponent: number): number {
-  return xp <= 0 ? 1 : 1 + (xp / base) ** (1 / exponent);
-}
-
-function xpFor(level: number, base: number, exponent: number): number {
-  return level <= 1 ? 0 : base * (level - 1) ** exponent;
-}
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 

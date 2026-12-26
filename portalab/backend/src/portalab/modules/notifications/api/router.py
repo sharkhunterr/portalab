@@ -15,13 +15,14 @@ from sqlalchemy import ColumnElement, and_, delete, func, select, update
 from portalab.capabilities.administration import CONFIG_WRITER_CAPABILITY
 from portalab.capabilities.config import CAPABILITY as CONFIG
 from portalab.capabilities.identity_directory import CONTACT
-from portalab.capabilities.notifications import AllAuthenticated, CommunicationRequest, EmailMessage
+from portalab.capabilities.notifications import AllAuthenticated, CommunicationRequest, EmailMessage, Users
 from portalab.capabilities.notifications.layout import dress, paragraphs
 from portalab.capabilities.search.fts import decode_cursor, encode_cursor
 from portalab.core.audit_port import AuditRecord
 from portalab.core.authorization import require
 from portalab.core.authz_port import Principal, ResourceRef
 from portalab.core.errors import NotFound, Unavailable, ValidationFailed
+from portalab.core.ids import new_id
 from portalab.core.time import utc_now
 from portalab.modules.notifications.channels.look import brand, words
 from portalab.modules.notifications.fanout.merge import rewards_of
@@ -714,6 +715,34 @@ async def broadcast(principal: Broadcaster, body: BroadcastIn, module: Module) -
         "created": created,
         "recipients": recipients,
     }
+
+
+class NoticeIn(BaseModel):
+    """Issue 671: an announcement to one member, from the team (one way: there is nothing to reply to)."""
+
+    model_config = ConfigDict(extra="forbid")
+    title: str = Field(min_length=3, max_length=200)
+    body: str = Field(default="", max_length=2000)
+
+
+@router.post("/admin/notifications/members/{user_id}/notice", status_code=status.HTTP_204_NO_CONTENT)
+async def notice_to_member(principal: Broadcaster, user_id: UUID, body: NoticeIn, module: Module) -> Response:
+    """Issue 671: a notification to one member (their own preferences apply, as for any announcement)."""
+    sent = await module.send(
+        CommunicationRequest(
+            category="communications.broadcast",
+            template_key="notifications:broadcast.message",
+            audience=Users((user_id,)),
+            dedup_key=f"notice:{new_id()}",
+            params={"title": body.title, "body": body.body},
+            source="admin_rule",
+        ),
+        caller=principal,
+    )
+    if not sent.recipients:
+        raise NotFound("This member cannot be told.", code="notifications.no_recipient")
+    await _audit(module, principal, "notifications.member_notice", str(sent.id), {"member": str(user_id)})
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/admin/announcements", response_model=list[AnnouncementOut])

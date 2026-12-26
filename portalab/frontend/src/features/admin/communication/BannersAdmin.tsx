@@ -24,16 +24,9 @@ interface AnnouncementBanner {
 
 const ICONS = { info: "megaphone", success: "sparkles", warning: "alert", critical: "alert" } as const;
 
-/**
- * ``/admin/banners`` (admin reorganisation, trial): every banner across the portal right now, whatever put
- * it there — an announcement (or an automation's), an incident, a maintenance — drawn as members see it,
- * with where it comes from, until when, and the way to take it down or to its origin.
- */
-export default function BannersAdmin() {
-  const t = useT();
-  const format = useFormat();
+/** Every banner across the portal right now, whatever put it there. */
+export function useActiveBanners() {
   const now = useNow();
-  const client = useQueryClient();
   const announcements = useQuery({
     queryKey: ["announcements", "banners"],
     retry: false,
@@ -42,6 +35,28 @@ export default function BannersAdmin() {
   });
   const incidents = useOpenIncidents();
   const maintenances = useMaintenances();
+  const shownIncidents = (Array.isArray(incidents.data) ? incidents.data : []).filter(
+    (i) => i.banner && i.state !== "resolved",
+  );
+  const shownMaintenances = (maintenances.data ?? []).filter(
+    (m) => m.banner && m.status !== "cancelled" && Date.parse(m.ends_at) > now,
+  );
+  const rows = announcements.data ?? [];
+  return {
+    now,
+    rows,
+    shownIncidents,
+    shownMaintenances,
+    count: rows.length + shownIncidents.length + shownMaintenances.length,
+  };
+}
+
+/** The banners drawn as members see them, each with where it comes from and the way to take it down. */
+export function ActiveBanners() {
+  const t = useT();
+  const format = useFormat();
+  const client = useQueryClient();
+  const { now, rows, shownIncidents, shownMaintenances, count } = useActiveBanners();
   const end = useMutation({
     mutationFn: async (id: string) =>
       api.POST("/api/v1/admin/announcements/{announcement_id}/end", {
@@ -52,113 +67,119 @@ export default function BannersAdmin() {
       void client.invalidateQueries({ queryKey: ["admin", "notifications", "announcements"] });
     },
   });
-  const shownIncidents = (Array.isArray(incidents.data) ? incidents.data : []).filter(
-    (i) => i.banner && i.state !== "resolved",
-  );
-  const shownMaintenances = (maintenances.data ?? []).filter(
-    (m) => m.banner && m.status !== "cancelled" && Date.parse(m.ends_at) > now,
-  );
-  const rows = announcements.data ?? [];
-  const none = !rows.length && !shownIncidents.length && !shownMaintenances.length;
   return (
-    <AdminPage icon="megaphone" title={t("admin:banners.title")} description={t("admin:banners.subtitle")}>
-      <AdminSection title={t("admin:banners.now")} icon="megaphone" span="full">
-        {none ? (
-          <AdminEmpty
-            icon="megaphone"
-            title={t("admin:banners.none")}
-            action={
-              <Button asChild variant="secondary">
-                <Link to="/admin/announcements">{t("admin:banners.announce")}</Link>
+    <>
+      {count === 0 ? (
+        <AdminEmpty
+          icon="megaphone"
+          title={t("admin:banners.none")}
+          action={
+            <Button asChild variant="secondary">
+              <Link to="/admin/announcements">{t("admin:banners.announce")}</Link>
+            </Button>
+          }
+        />
+      ) : null}
+      <ul className="banners-admin">
+        {rows.map((row) => (
+          <li key={`a-${row.id}`} className="banners-admin__item">
+            <StatusBanner
+              tone={row.tone}
+              icon={ICONS[row.tone] ?? "megaphone"}
+              eyebrow={[t("notifications:banner.announcement")]}
+              title={row.title}
+              text={row.body ? row.body.split("\n")[0] : null}
+              details={row.link}
+              detailsLabel={t("notifications:banner.more")}
+            />
+            <div className="banners-admin__meta">
+              <StatusBadge tone="info">{t("admin:banners.source.announcement")}</StatusBadge>
+              <span className="admin-muted">
+                {row.banner_until
+                  ? t("admin:announce.bannerLiveUntil", { date: format.dateTime(row.banner_until) })
+                  : t("admin:announce.bannerLive")}
+                {" · "}
+                {row.dismissible ? t("admin:banners.closable") : t("admin:announce.kept")}
+              </span>
+              <Button variant="secondary" disabled={end.isPending} onClick={() => end.mutate(row.id)}>
+                <Icon name="close" size={14} />
+                {t("admin:announce.endBanner")}
               </Button>
-            }
-          />
-        ) : null}
-        <ul className="banners-admin">
-          {rows.map((row) => (
-            <li key={`a-${row.id}`} className="banners-admin__item">
+            </div>
+          </li>
+        ))}
+        {shownIncidents.map((incident) => (
+          <li key={`i-${incident.id}`} className="banners-admin__item">
+            <StatusBanner
+              tone="incident"
+              icon="alert"
+              eyebrow={[t("support:banner.incident"), t(`support:severity.${incident.severity}`)]}
+              title={incident.title}
+              text={incident.updates.at(-1)?.message ?? incident.summary}
+              starts={incident.created_at}
+            />
+            <div className="banners-admin__meta">
+              <StatusBadge tone="bad">{t("admin:banners.source.incident")}</StatusBadge>
+              <span className="admin-muted">{t("admin:banners.untilResolved")}</span>
+              <Button asChild variant="secondary">
+                <Link to="/admin/incidents">
+                  <Icon name="chevron-right" size={14} />
+                  {t("admin:banners.manage")}
+                </Link>
+              </Button>
+            </div>
+          </li>
+        ))}
+        {shownMaintenances.map((window) => {
+          const running = isRunning(window, now);
+          return (
+            <li key={`m-${window.id}`} className="banners-admin__item">
               <StatusBanner
-                tone={row.tone}
-                icon={ICONS[row.tone] ?? "megaphone"}
-                eyebrow={[t("notifications:banner.announcement")]}
-                title={row.title}
-                text={row.body ? row.body.split("\n")[0] : null}
-                details={row.link}
-                detailsLabel={t("notifications:banner.more")}
+                tone={running ? "running" : "planned"}
+                icon="wrench"
+                eyebrow={[t(running ? "support:maintenance.running" : "support:maintenance.planned")]}
+                title={window.title}
+                text={window.description}
+                starts={window.starts_at}
+                ends={window.ends_at}
               />
               <div className="banners-admin__meta">
-                <StatusBadge tone="info">{t("admin:banners.source.announcement")}</StatusBadge>
+                <StatusBadge tone="warn">{t("admin:banners.source.maintenance")}</StatusBadge>
                 <span className="admin-muted">
-                  {row.banner_until
-                    ? t("admin:announce.bannerLiveUntil", { date: format.dateTime(row.banner_until) })
-                    : t("admin:announce.bannerLive")}
-                  {" · "}
-                  {row.dismissible ? t("admin:banners.closable") : t("admin:announce.kept")}
+                  {running
+                    ? t("admin:banners.untilEnd")
+                    : t("admin:banners.fromDayBefore", {
+                        date: format.dateTime(
+                          new Date(Date.parse(window.starts_at) - 86_400_000).toISOString(),
+                        ),
+                      })}
                 </span>
-                <Button variant="secondary" disabled={end.isPending} onClick={() => end.mutate(row.id)}>
-                  <Icon name="close" size={14} />
-                  {t("admin:announce.endBanner")}
-                </Button>
-              </div>
-            </li>
-          ))}
-          {shownIncidents.map((incident) => (
-            <li key={`i-${incident.id}`} className="banners-admin__item">
-              <StatusBanner
-                tone="incident"
-                icon="alert"
-                eyebrow={[t("support:banner.incident"), t(`support:severity.${incident.severity}`)]}
-                title={incident.title}
-                text={incident.updates.at(-1)?.message ?? incident.summary}
-                starts={incident.created_at}
-              />
-              <div className="banners-admin__meta">
-                <StatusBadge tone="bad">{t("admin:banners.source.incident")}</StatusBadge>
-                <span className="admin-muted">{t("admin:banners.untilResolved")}</span>
                 <Button asChild variant="secondary">
-                  <Link to="/admin/incidents">
+                  <Link to="/admin/maintenance">
                     <Icon name="chevron-right" size={14} />
                     {t("admin:banners.manage")}
                   </Link>
                 </Button>
               </div>
             </li>
-          ))}
-          {shownMaintenances.map((window) => {
-            const running = isRunning(window, now);
-            return (
-              <li key={`m-${window.id}`} className="banners-admin__item">
-                <StatusBanner
-                  tone={running ? "running" : "planned"}
-                  icon="wrench"
-                  eyebrow={[t(running ? "support:maintenance.running" : "support:maintenance.planned")]}
-                  title={window.title}
-                  text={window.description}
-                  starts={window.starts_at}
-                  ends={window.ends_at}
-                />
-                <div className="banners-admin__meta">
-                  <StatusBadge tone="warn">{t("admin:banners.source.maintenance")}</StatusBadge>
-                  <span className="admin-muted">
-                    {running
-                      ? t("admin:banners.untilEnd")
-                      : t("admin:banners.fromDayBefore", {
-                          date: format.dateTime(
-                            new Date(Date.parse(window.starts_at) - 86_400_000).toISOString(),
-                          ),
-                        })}
-                  </span>
-                  <Button asChild variant="secondary">
-                    <Link to="/admin/maintenance">
-                      <Icon name="chevron-right" size={14} />
-                      {t("admin:banners.manage")}
-                    </Link>
-                  </Button>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+          );
+        })}
+      </ul>
+    </>
+  );
+}
+
+/**
+ * ``/admin/banners`` (admin reorganisation, trial): every banner across the portal right now, whatever put
+ * it there — an announcement (or an automation's), an incident, a maintenance — drawn as members see it,
+ * with where it comes from, until when, and the way to take it down or to its origin.
+ */
+export default function BannersAdmin() {
+  const t = useT();
+  return (
+    <AdminPage icon="megaphone" title={t("admin:banners.title")} description={t("admin:banners.subtitle")}>
+      <AdminSection title={t("admin:banners.now")} icon="megaphone" span="full">
+        <ActiveBanners />
       </AdminSection>
     </AdminPage>
   );

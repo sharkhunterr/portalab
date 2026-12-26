@@ -128,6 +128,24 @@ class FakePlayback:
 
 
 @dataclass
+class FakeControl:
+    """#671: stops the sessions of a ``FakePlayback``; ``allowed`` False: the server refuses."""
+
+    playback: FakePlayback
+    allowed: bool = True
+    reasons: list[str] = field(default_factory=list)
+
+    async def stop(self, session_key: str, reason: str) -> bool:
+        if session_key not in self.playback.sessions:
+            raise ProviderNotFound("this play is over")
+        if not self.allowed:
+            return False
+        self.reasons.append(reason)
+        self.playback.stop(session_key)
+        return True
+
+
+@dataclass
 class FakeRequests:
     submitted: list[dict[str, Any]] = field(default_factory=list)
     states: dict[str, str] = field(default_factory=dict)

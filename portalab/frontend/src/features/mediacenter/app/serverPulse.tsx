@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { lazy, Suspense, useId, useState } from "react";
 import { api } from "../../../api/client";
 import { Icon } from "../../../design-system/components/Icon";
+import { adminTexts } from "../../../i18n/bundled";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
 
@@ -38,7 +39,7 @@ export const PULSE_EVERY_MS = 15_000;
 export const PULSE_KEY = ["infrastructure", "pulse"] as const;
 
 // the administrator's choice of servers: loaded when opened
-const ServerChooser = lazy(() => import("./serverChooser"));
+const ServerChooser = lazy(async () => (await Promise.all([import("./serverChooser"), adminTexts()]))[0]);
 
 export function useServerPulse(enabled: boolean) {
   return useQuery({

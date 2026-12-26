@@ -71,7 +71,7 @@ async def test_sections_for_users_and_admins(sh: ShellHarness) -> None:
     assert "news.newsletters" in topics["communication"]
     assert "plugins.modules" in topics["extensions"]  # 028: what extends Portalab, one hub
     hubs = {t["key"]: t for t in by_key["admin"]["topics"]}
-    assert hubs["pilot"]["route"] == "/admin" and hubs["pilot"]["icon"] == "gauge"
+    assert hubs["pilot"]["route"] == "/admin/board" and hubs["pilot"]["icon"] == "gauge"
     assert not by_key["admin"]["entries"]  # every built-in admin entry has a topic
 
     personal = {e["key"] for e in view["personal"]}

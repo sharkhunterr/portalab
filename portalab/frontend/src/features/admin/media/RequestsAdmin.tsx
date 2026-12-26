@@ -29,7 +29,7 @@ import { Poster } from "../../media/MediaGrid";
 import { TitleRequestKinds, useTitleRequestsOn } from "../../requests/AdminRequests";
 import "../admin.css";
 
-interface QueueItem {
+export interface QueueItem {
   id: string;
   object_id: string | null;
   title: string;
@@ -52,7 +52,7 @@ interface QueueItem {
 }
 
 const TABS = ["pending", "open", "all"] as const;
-const TONES: Record<string, Tone> = {
+export const REQUEST_TONES: Record<string, Tone> = {
   pending: "warn",
   approved: "info",
   processing: "info",
@@ -62,7 +62,7 @@ const TONES: Record<string, Tone> = {
   cancelled: "neutral",
 };
 
-function Decline({
+export function Decline({
   item,
   onDecline,
   compact = false,
@@ -160,10 +160,10 @@ export default function RequestsAdmin() {
   );
 }
 
-const REQUESTS_KEY = ["admin", "media", "requests"] as const;
+export const REQUESTS_KEY = ["admin", "media", "requests"] as const;
 
 /** One request's decision, through its own route (its rights, its audit line). */
-async function decideRequest(id: string, approve: boolean, reason?: string) {
+export async function decideRequest(id: string, approve: boolean, reason?: string) {
   const path = approve
     ? "/api/v1/admin/media/requests/{request_id}/approve"
     : "/api/v1/admin/media/requests/{request_id}/decline";
@@ -175,13 +175,13 @@ async function decideRequest(id: string, approve: boolean, reason?: string) {
 }
 
 /** The poster, a book's or a game's cover. */
-const posterOf = (item: QueueItem) =>
+export const posterOf = (item: QueueItem) =>
   item.image_id
     ? `/api/v1/media/images/${item.image_id}`
     : (item.cover ?? metadataImage(item.poster_ref, "w185"));
 
 /** The title, linked to its sheet when there is one (issue 378: a book, a game the library lacks). */
-function RequestTitle({ item }: { item: QueueItem }) {
+export function RequestTitle({ item }: { item: QueueItem }) {
   return item.object_id || item.sheet ? (
     <Link to={item.object_id ? `/media/${item.object_id}` : (item.sheet as string)}>
       <strong>{item.title}</strong>
@@ -248,7 +248,7 @@ export function MediaRequestsList({ tab, userId }: { tab: (typeof TABS)[number];
               <div className="moderation-item__body">
                 <div className="moderation-item__head">
                   <RequestTitle item={item} />
-                  <StatusBadge tone={TONES[item.state] ?? "neutral"}>
+                  <StatusBadge tone={REQUEST_TONES[item.state] ?? "neutral"}>
                     {t(`media:requests.state.${item.state}`)}
                   </StatusBadge>
                 </div>
@@ -389,7 +389,7 @@ function RequestsTable({
             header: t("media:moderation.column.state"),
             meta: true,
             render: (item) => (
-              <StatusBadge tone={TONES[item.state] ?? "neutral"}>
+              <StatusBadge tone={REQUEST_TONES[item.state] ?? "neutral"}>
                 {t(`media:requests.state.${item.state}`)}
               </StatusBadge>
             ),

@@ -139,8 +139,9 @@ export function useEventTypes(goals = false) {
 export type MemberStreak = components["schemas"]["MemberStreakOut"];
 
 /** Every member's play streak, the longest now first. */
-export function useMemberStreaks() {
+export function useMemberStreaks(enabled = true) {
   return useQuery({
+    enabled,
     queryKey: [...KEY, "member-streaks"],
     queryFn: async () => (await api.GET("/api/v1/admin/gamification/streaks")).data as MemberStreak[],
     staleTime: 60_000,

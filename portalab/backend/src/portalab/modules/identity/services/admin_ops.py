@@ -6,10 +6,10 @@ suspension (OQ-10 default).
 """
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from uuid import UUID
 
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 
 from portalab.capabilities.admin_authority import AdminAuthorityError
@@ -18,7 +18,7 @@ from portalab.core.errors import BadRequest, Conflict
 from portalab.modules.identity.context import IdentityContext
 from portalab.modules.identity.domain.display_name import clean_display_name, display_name_key
 from portalab.modules.identity.domain.state_machine import AccountState
-from portalab.modules.identity.models import User
+from portalab.modules.identity.models import User, UserSession
 from portalab.modules.identity.observability import metrics
 from portalab.modules.identity.services.account_service import AccountService, is_unique_violation
 from portalab.modules.identity.services.common import (
@@ -29,9 +29,13 @@ from portalab.modules.identity.services.common import (
     publish,
     user_ref,
 )
+from portalab.modules.identity.services.households import household
 from portalab.modules.identity.services.sessions import SessionService
 
 MAX_PAGE = 100
+# issue 671: an open tab asks something every minute, a session is dated to the minute: signed in and heard
+# of less than this ago is « online »
+ONLINE = timedelta(minutes=5)
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,6 +47,21 @@ class UserRow:
     created_at: datetime
     last_sign_in_at: datetime | None
     email: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Presence:
+    """Issue 671: when an account was last here; ``master``: whose household profile it is."""
+
+    id: UUID
+    login: str | None
+    display_name: str | None
+    state: str
+    online: bool
+    sessions: int  # signed in now, on that many devices (a profile rides on its master's)
+    last_seen_at: datetime | None
+    last_sign_in_at: datetime | None
+    master: UUID | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -75,6 +94,85 @@ class AdminOperations:
             await self.accounts.transition(
                 uow.session, user, AccountState.ACTIVE, admin_actor(principal), reason=reason
             )
+
+    async def presence(self) -> list[Presence]:
+        """Issue 671: every live account and when it was last here — those online first, then the latest seen.
+        A session acting as a household profile is that profile's presence, not its master's."""
+        now = self.ctx.now()
+        owner = func.coalesce(UserSession.acting_user_id, UserSession.user_id)
+        live = (UserSession.revoked_at.is_(None)) & (UserSession.expires_at > now)
+        async with self.ctx.database.session() as session:
+            seen = {
+                user: (at, heard, int(count))
+                for user, at, heard, count in (
+                    await session.execute(
+                        select(
+                            owner,
+                            func.max(UserSession.last_seen_at),
+                            func.max(UserSession.last_seen_at).filter(live),
+                            func.count().filter(live),
+                        ).group_by(owner)
+                    )
+                ).all()
+            }
+            users = list(
+                (
+                    await session.scalars(
+                        select(User).where(
+                            User.state.not_in(
+                                (AccountState.DELETED.value, AccountState.PENDING_VERIFICATION.value)
+                            )
+                        )
+                    )
+                ).all()
+            )
+        found = household(self.ctx)
+        out = []
+        for user in users:
+            at, heard, count = seen.get(user.id, (None, None, 0))
+            dates = [d for d in (at, user.last_sign_in_at) if d is not None]
+            master = await found.owner_of(user.id) if found is not None and user.login is None else None
+            out.append(
+                Presence(
+                    user.id,
+                    user.login_display,
+                    user.display_name,
+                    user.state,
+                    heard is not None and now - heard <= ONLINE,
+                    count,
+                    max(dates) if dates else None,
+                    user.last_sign_in_at,
+                    master,
+                )
+            )
+        never = datetime.min.replace(tzinfo=now.tzinfo)
+        out.sort(key=lambda p: (p.online, p.last_seen_at or never), reverse=True)
+        return out
+
+    async def sign_out(self, principal: Principal, user_id: UUID) -> int:
+        """Issue 671: a member signed out everywhere (they may sign in again) — an administrator's own
+        session stays, and the Admin is signed out by nobody else."""
+        now = self.ctx.now()
+        authority = self.ctx.admin_authority()
+        async with self.ctx.database.unit_of_work() as uow:
+            if user_id != principal.user_id and await authority.is_admin(uow.session, user_id):
+                raise SoleAdminProtected("The Admin cannot be signed out by someone else.")
+            await self.accounts.get_for_update(uow.session, user_id)
+            count = await self.sessions.revoke_all(
+                uow.session, user_id, now, "admin", except_id=principal.session_id
+            )
+            await audit(
+                self.ctx,
+                uow.session,
+                "user.signed_out_by_admin",
+                principal,
+                resource=user_ref(user_id),
+                decision="allow",
+                context={"sessions": count},
+                sensitive=True,
+            )
+        metrics.increment("identity.sessions.revoked", count)
+        return count
 
     async def list_users(
         self, *, limit: int, cursor: str | None, state: str | None, query: str | None = None

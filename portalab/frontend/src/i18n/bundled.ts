@@ -1,5 +1,4 @@
 import account from "../../../backend/locales/en/account.json";
-import admin from "../../../backend/locales/en/admin.json";
 import ai from "../../../backend/locales/en/ai.json";
 import automations from "../../../backend/locales/en/automations.json";
 import calendar from "../../../backend/locales/en/calendar.json";
@@ -28,10 +27,12 @@ import wiki from "../../../backend/locales/en/wiki.json";
 /**
  * English base bundles shipped with the SPA (spec 026): the last-resort fallback when a catalog cannot be
  * loaded, and the strings used before the user's catalogs arrive. Same files as the backend's base bundles.
+ *
+ * Issue 671: the administration's (the longest of them) is not part of what every visitor downloads first:
+ * ``adminTexts`` brings it with the administration's pages.
  */
 export const BUNDLED: Record<string, Record<string, string>> = {
   account,
-  admin,
   ai,
   automations,
   calendar,
@@ -57,7 +58,7 @@ export const BUNDLED: Record<string, Record<string, string>> = {
   support,
   wiki,
 };
-export const DEFAULT_NAMESPACES = Object.keys(BUNDLED);
+export const DEFAULT_NAMESPACES = [...Object.keys(BUNDLED), "admin"].sort();
 
 export function flatten(namespace: string, messages: Record<string, string>): Record<string, string> {
   return Object.fromEntries(Object.entries(messages).map(([key, value]) => [`${namespace}:${key}`, value]));
@@ -67,3 +68,21 @@ export const BUNDLED_MESSAGES: Record<string, string> = Object.assign(
   {},
   ...Object.entries(BUNDLED).map(([namespace, messages]) => flatten(namespace, messages)),
 );
+
+/** A namespace's English base, added to those the entry carries. */
+export function addBundle(namespace: string, messages: Record<string, string>): void {
+  BUNDLED[namespace] = messages;
+  Object.assign(BUNDLED_MESSAGES, flatten(namespace, messages));
+}
+
+let admin: Promise<void> | undefined;
+/** The administration's English base, once: awaited by its lazy pages, so they never show a bare key. */
+export function adminTexts(): Promise<void> {
+  admin ??= import("../../../backend/locales/en/admin.json").then(
+    (file) => addBundle("admin", file.default),
+    () => {
+      admin = undefined; // asked again with the next page; the user's own catalog has the same texts
+    },
+  );
+  return admin;
+}

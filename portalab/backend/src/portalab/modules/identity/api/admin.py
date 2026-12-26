@@ -19,6 +19,7 @@ from portalab.modules.identity.api.schemas import (
     CreatedUserOut,
     DeletionStatus,
     PasswordProof,
+    PresenceOut,
     UserList,
     UserListItem,
     VerificationTokenOut,
@@ -138,6 +139,33 @@ async def set_user_password(
         principal, user_id, body.password, body.new_password, client_ip=client_ip(request)
     )
     return AdminPasswordSetOut(sessions_signed_out=signed_out)
+
+
+@router.get("/admin/presence", response_model=list[PresenceOut])
+async def presence(module: Module, _: Principal = require("users.manage")) -> list[PresenceOut]:
+    """Issue 671: who is here now, and when everyone else last was."""
+    return [
+        PresenceOut(
+            id=p.id,
+            login=p.login,
+            display_name=p.display_name,
+            state=p.state,
+            online=p.online,
+            sessions=p.sessions,
+            last_seen_at=p.last_seen_at,
+            last_sign_in_at=p.last_sign_in_at,
+            master=p.master,
+        )
+        for p in await module.admin.presence()
+    ]
+
+
+@router.post("/users/{user_id}/sign-out", response_model=AdminPasswordSetOut, responses=SOLE_ADMIN)
+async def sign_out_user(
+    user_id: UUID, module: Module, principal: Principal = require("users.manage")
+) -> AdminPasswordSetOut:
+    """Issue 671: sign a member out everywhere."""
+    return AdminPasswordSetOut(sessions_signed_out=await module.admin.sign_out(principal, user_id))
 
 
 @router.post("/users/{user_id}/suspend", status_code=status.HTTP_204_NO_CONTENT, responses=SOLE_ADMIN)

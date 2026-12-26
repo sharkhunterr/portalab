@@ -3,6 +3,7 @@
 from fastapi import APIRouter
 
 from portalab.modules.media.api.apps import router as apps_router
+from portalab.modules.media.api.board import router as board_router
 from portalab.modules.media.api.books import router as books_router
 from portalab.modules.media.api.charts import router as charts_router
 from portalab.modules.media.api.collections import router as collections_router
@@ -35,5 +36,6 @@ def routers() -> list[APIRouter]:
         watchparty_router,  # spec 033
         reviews_router,
         feed_router,
+        board_router,  # issue 671
         router,
     ]

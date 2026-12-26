@@ -176,7 +176,7 @@ export function PlaysByKind({
           {chart ? (
             <figure className="plays__chart">
               <figcaption>{t("gamification:plays.daily")}</figcaption>
-              <div aria-hidden="true">
+              <div>
                 <BarsChart
                   data={bars}
                   x="day"

@@ -1,31 +1,17 @@
-import { useId, useState } from "react";
 import { Link } from "react-router";
-import { AdminSection, AdminStats, AdminTabs, AdminToolbar } from "../../../design-system/admin/AdminKit";
-import { BarsChart, LinesChart, paletteColor } from "../../../design-system/charts/Charts";
+import { AdminSection, AdminStats } from "../../../design-system/admin/AdminKit";
 import { Button } from "../../../design-system/components/Button";
-import { SelectField } from "../../../design-system/components/Field";
 import { Icon } from "../../../design-system/components/Icon";
-import { FunctionalState } from "../../../design-system/state/FunctionalState";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
-import { type LedgerValue, useRules, useVerify } from "../api";
+import { useRules, useVerify } from "../api";
 import { SOURCES } from "../progression/GainSources";
 import { PlaysByKind } from "../progression/PlaysByKind";
+import { Evolution, nameOf, useEvolution, useEvolutionData } from "./Evolution";
 import { MemberDetails } from "./MemberDetails";
 import { MemberStreaks } from "./MemberStreaks";
 import { Operations } from "./Operations";
-import { LEDGER_VALUES, useLevelRewards, useMembersProgress, useProgress, useStreak } from "./tuning";
-
-const PERIODS = [7, 30, 90, 365];
-
-function shortDay(day: string): string {
-  return day.slice(5);
-}
-
-/** Members who gained over the period, the most first (issue 608: not their all-time balance's order). */
-export function byGains<T extends { gained: number }>(members: readonly T[]): T[] {
-  return members.filter((m) => m.gained > 0).sort((a, b) => b.gained - a.gained);
-}
+import { useLevelRewards, useProgress, useStreak } from "./tuning";
 
 /**
  * Overview (027): how members progress — with the key figures of the economy (rules in force, streak,
@@ -36,60 +22,17 @@ export function byGains<T extends { gained: number }>(members: readonly T[]): T[
 export function Overview() {
   const t = useT();
   const format = useFormat();
-  const tableId = useId();
-  const [value, setValue] = useState<LedgerValue>("xp");
-  const [days, setDays] = useState(30);
-  const [member, setMember] = useState(""); // issue 104: every member, or one of them
-  const [table, setTable] = useState(false);
+  const choice = useEvolution();
+  const { value, days, member, setMember } = choice;
+  const evolution = useEvolutionData(choice);
+  const { all, shown, label, sources, total, unit } = evolution;
   const progress = useProgress(value, days);
-  const everyone = useMembersProgress(value, days);
   const rules = useRules();
   const streak = useStreak().query;
   const levels = useLevelRewards().query;
   const verify = useVerify();
   const data = progress.data;
-  const all = everyone.data?.members ?? [];
-  const shown = member ? all.filter((m) => m.user_id === member) : all;
-  const nameOf = (m: { name?: string | null; user_id: string }) => m.name ?? m.user_id.slice(0, 8);
-  const label = (source: string) => t(`gamification:sources.${source}`);
-  // what made them gain, by kind (the members' own « where my XP comes from »), in all and day by day
-  const bySource = new Map<string, number>();
-  const byDay = new Map<string, Record<string, number>>();
-  for (const m of shown) {
-    for (const s of m.sources) bySource.set(s.source, (bySource.get(s.source) ?? 0) + s.amount);
-    for (const d of m.days) {
-      const row = byDay.get(d.day) ?? {};
-      for (const [source, amount] of Object.entries(d.amounts)) row[source] = (row[source] ?? 0) + amount;
-      byDay.set(d.day, row);
-    }
-  }
-  const sources = [...bySource.entries()]
-    .filter(([, amount]) => amount > 0)
-    .sort((a, b) => b[1] - a[1])
-    .map(([source, amount]) => ({ source, amount }));
-  const keys = sources.map((s) => s.source);
-  const total = sources.reduce((sum, s) => sum + s.amount, 0);
-  const days_ = [...byDay.keys()].sort();
-  const daily = days_.map((day) => ({ day: shortDay(day), ...byDay.get(day) }));
-  // one row per day, one column per member shown (their running balance)
-  const allDays = [...new Set(shown.flatMap((m) => m.points.map((p) => p.day)))].sort();
-  const running = allDays.map((day) => {
-    const row: Record<string, string | number> = { day: shortDay(day) };
-    for (const m of shown) {
-      const last = m.points.filter((p) => p.day <= day).at(-1);
-      if (last) row[m.user_id] = last.total;
-    }
-    return row;
-  });
-  // every member side by side, their gains stacked by kind — ranked by what they gained over the period (the
-  // list comes ranked by all-time balance, which would put a long-time member above a better month)
-  const perMember = byGains(all).map((m) => ({
-    name: nameOf(m),
-    ...Object.fromEntries(m.sources.map((s) => [s.source, s.amount])),
-  }));
-  const memberKeys = [...new Set(all.flatMap((m) => m.sources.map((s) => s.source)))];
   const active = (rules.data ?? []).filter((r) => r.status === "active").length;
-  const unit = t(`gamification:value.${value}`);
   const leaders = [...shown].sort((a, b) => b.gained - a.gained).slice(0, 10);
   return (
     <>
@@ -134,152 +77,7 @@ export function Overview() {
           },
         ]}
       />
-      <AdminSection
-        span="full"
-        icon="chart"
-        title={t("gamification:admin.overview.title")}
-        description={t("gamification:admin.overview.hint")}
-        actions={
-          <Button
-            variant="ghost"
-            onClick={() => setTable(!table)}
-            aria-expanded={table}
-            aria-controls={tableId}
-          >
-            <Icon name="list" size={16} />
-            {table ? t("gamification:admin.overview.hideTable") : t("gamification:admin.overview.showTable")}
-          </Button>
-        }
-      >
-        <AdminToolbar>
-          <AdminTabs
-            label={t("gamification:admin.grant.value")}
-            current={value}
-            onChange={(next) => setValue(next as LedgerValue)}
-            tabs={LEDGER_VALUES.map((v) => ({ key: v, label: t(`gamification:value.${v}`) }))}
-          />
-          <AdminTabs
-            label={t("gamification:admin.overview.period")}
-            current={String(days)}
-            onChange={(next) => setDays(Number(next))}
-            tabs={PERIODS.map((p) => ({
-              key: String(p),
-              label: t("gamification:admin.overview.days", { days: p }),
-            }))}
-          />
-          <SelectField
-            label={t("gamification:admin.overview.member")}
-            value={member}
-            onChange={(e) => setMember(e.target.value)}
-          >
-            <option value="">{t("gamification:admin.overview.everyone", { count: all.length })}</option>
-            {all.map((m) => (
-              <option key={m.user_id} value={m.user_id}>
-                {nameOf(m)}
-              </option>
-            ))}
-          </SelectField>
-        </AdminToolbar>
-        {everyone.isPending ? <FunctionalState state="loading" /> : null}
-        {everyone.isError ? <FunctionalState state="unavailable" onRetry={() => everyone.refetch()} /> : null}
-        {everyone.data && !daily.length ? (
-          <p className="admin-muted">{t("gamification:admin.overview.empty")}</p>
-        ) : null}
-        {daily.length ? (
-          <div className="gam-charts">
-            <figure className="gam-chart">
-              <figcaption>{t("gamification:admin.overview.daily", { unit })}</figcaption>
-              <div aria-hidden="true">
-                <BarsChart
-                  data={daily}
-                  x="day"
-                  stacked
-                  height={260}
-                  legend
-                  format={format.number}
-                  series={keys.map((key) => ({ key, label: label(key), color: SOURCES[key]?.color }))}
-                />
-              </div>
-            </figure>
-            <figure className="gam-chart">
-              <figcaption>
-                {member
-                  ? t("gamification:admin.overview.runningOne", {
-                      unit,
-                      name: nameOf(shown[0] ?? { user_id: member }),
-                    })
-                  : t("gamification:admin.overview.runningAll", { unit })}
-              </figcaption>
-              <div aria-hidden="true">
-                <LinesChart
-                  data={running}
-                  x="day"
-                  height={260}
-                  legend
-                  format={format.number}
-                  series={shown.map((m) => ({
-                    key: m.user_id,
-                    label: nameOf(m),
-                    color: paletteColor(all.indexOf(m)), // issue 125: one hue (then shade) per member
-                  }))}
-                />
-              </div>
-            </figure>
-            {!member && perMember.length ? (
-              <figure className="gam-chart gam-chart--wide">
-                <figcaption>{t("gamification:admin.overview.perMember", { unit })}</figcaption>
-                <div aria-hidden="true">
-                  <BarsChart
-                    data={perMember}
-                    x="name"
-                    stacked
-                    horizontal
-                    legend
-                    height={Math.max(160, perMember.length * 36 + 60)}
-                    format={format.number}
-                    series={memberKeys.map((key) => ({ key, label: label(key), color: SOURCES[key]?.color }))}
-                  />
-                </div>
-              </figure>
-            ) : null}
-          </div>
-        ) : null}
-        {everyone.data && table ? (
-          <table id={tableId} className="admin-table" aria-label={t("gamification:admin.overview.title")}>
-            <thead>
-              <tr>
-                <th scope="col">{t("gamification:admin.overview.day")}</th>
-                {keys.map((key) => (
-                  <th key={key} scope="col" data-align="end">
-                    {label(key)}
-                  </th>
-                ))}
-                <th scope="col" data-align="end">
-                  {unit}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {days_.map((day) => {
-                const row = byDay.get(day) ?? {};
-                return (
-                  <tr key={day}>
-                    <td>{format.date(`${day}T12:00:00Z`, "medium")}</td>
-                    {keys.map((key) => (
-                      <td key={key} data-align="end">
-                        {format.number(row[key] ?? 0)}
-                      </td>
-                    ))}
-                    <td data-align="end">
-                      {format.number(Object.values(row).reduce((sum, n) => sum + n, 0))}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        ) : null}
-      </AdminSection>
+      <Evolution choice={choice} data={evolution} />
       <MemberStreaks onMember={setMember} />
       <PlaysByKind admin days={days} member={member} />
       <Operations

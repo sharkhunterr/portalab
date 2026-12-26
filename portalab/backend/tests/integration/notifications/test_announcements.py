@@ -122,3 +122,21 @@ async def test_announcement_corrected(
     [shown] = (await client.get("/api/v1/announcements/banners")).json()
     assert shown["title"] == "Portal moving" and shown["tone"] == "warning" and shown["link"] == "/news"
     assert (await client.patch(path, json={"title": "Hijacked"})).status_code == 403
+
+
+async def test_a_word_to_one_member(app: FastAPI, client: httpx.AsyncClient, notify: NotifyHarness) -> None:
+    """Issue 671: from the administrators' dashboard, to this member only."""
+    boss = await create_user(module_of(app), "boss")
+    await make_admin(notify.ev.full, boss)
+    alex = await create_user(module_of(app), "alex")
+    await create_user(module_of(app), "sam")
+    url = f"/api/v1/admin/notifications/members/{alex}/notice"
+    await login(client, "alex")
+    assert (await client.post(url, json={"title": "Hello"})).status_code == 403
+    await login(client, "boss")
+    for _ in range(2):  # the same words twice are two notices
+        sent = await client.post(url, json={"title": "Hello", "body": "Your film is here."})
+        assert sent.status_code == 204, sent.text
+    async with notify.database.session() as session:
+        told = (await session.execute(text("SELECT user_id FROM notify.notifications"))).scalars().all()
+    assert told == [alex, alex]

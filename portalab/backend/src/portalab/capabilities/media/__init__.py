@@ -42,6 +42,7 @@ from portalab.capabilities.results import CapabilityResult, ProviderNotFound
 
 LIBRARY = "media.library"
 PLAYBACK = "media.playback"
+PLAYBACK_CONTROL = "media.playback_control"  # issue 671: an administrator stops a play on its media server
 REQUESTS = "request.service"
 ACCOUNTS = "service.accounts"
 ACTIVITY_HISTORY = "media.activity_history"
@@ -271,6 +272,16 @@ class MediaPlayback(Protocol):
     async def now_playing(self) -> Sequence[SourcePlayback]: ...
 
     async def recent_history(self, since: datetime) -> Sequence[SourceHistoryItem]: ...
+
+
+@runtime_checkable
+class PlaybackControl(Protocol):
+    """Issue 671: stop what plays on a media server (its live sessions, as ``now_playing`` tells them)."""
+
+    async def stop(self, session_key: str, reason: str) -> bool:
+        """The session ends, its viewer reading ``reason`` when their player shows it; ``False`` when the
+        server does not let it (Plex: without a Plex Pass). ``ProviderNotFound``: it is over already."""
+        ...
 
 
 @runtime_checkable
@@ -1923,6 +1934,7 @@ SPECS: tuple[CapabilitySpec, ...] = (
     _spec(ACQUISITION, Acquisition, "Where a download manager stands on one title, and its search (027)"),
     _spec(DOWNLOAD_CLIENTS, DownloadClient, "Transfers of a torrent client, by hash (027)"),
     _spec(ITEM_LINKS, ItemLinks, "Where a title opens in its service (027)"),
+    _spec(PLAYBACK_CONTROL, PlaybackControl, "Stopping a play on its media server (#671)"),
     _spec(TECHNICAL, MediaTechnical, "A title's files and streams in its media server (#354)"),
     _spec(STREAMING, MediaStreaming, "Play a title in the portal, transcoded by its service (027)"),
     _spec(AUDIO, MediaAudio, "Listen to an audiobook in the portal, relayed with byte ranges (#20)"),

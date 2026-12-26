@@ -173,7 +173,7 @@ export function GainSources() {
           </figure>
           <figure className="gain-sources__bars">
             <figcaption>{t("gamification:sources.daily", { unit })}</figcaption>
-            <div aria-hidden="true">
+            <div>
               <BarsChart
                 data={bars}
                 x="day"

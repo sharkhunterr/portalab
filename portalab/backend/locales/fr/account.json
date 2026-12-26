@@ -456,6 +456,7 @@
   "presence.publicHint": "Les membres du portail, et eux seuls, voient ton nom et ton avatar dans les classements, l'activité et l'annuaire.",
   "presence.saved": "Ta présence dans la communauté est enregistrée.",
   "presence.title": "Ma présence dans la communauté",
+  "privacy.administrators": "Ce choix vaut pour les autres membres : les administrateurs du portail voient toujours les lectures.",
   "privacy.activePolicies": "Visibilités en vigueur",
   "privacy.alreadyActive": "Une visibilité est déjà imposée pour cette donnée. Retirez-la d'abord.",
   "privacy.apply": "Appliquer",

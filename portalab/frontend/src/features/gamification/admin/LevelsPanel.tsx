@@ -108,7 +108,7 @@ export function LevelsPanel({ detailed = true }: { detailed?: boolean }) {
             </div>
             <figure className="gam-chart">
               <figcaption>{t("gamification:admin.curve.chart")}</figcaption>
-              <div aria-hidden="true">
+              <div>
                 <LinesChart
                   data={points}
                   x="level"

@@ -688,6 +688,9 @@ export function NewsAdmin() {
   const [status, setStatus] = useState<string>("");
   const [layout, setLayout] = useLayoutPreference("news.admin");
   const articles = editorial.data ?? [];
+  // issue 671: « /admin/news?edit=<id> » (or « new ») opens the editor, from the administrators' dashboard
+  const asked = params.get("edit");
+  const opened = editing ?? (asked === "new" ? "new" : (articles.find((a) => a.id === asked) ?? null));
   const shown = articles.filter((a) => !status || a.status === status);
   const count = (s: string) => articles.filter((a) => a.status === s).length;
   if (params.get("tab") === "newsletters") return <Navigate to={inApp("/admin/newsletters")} replace />;
@@ -717,11 +720,14 @@ export function NewsAdmin() {
       {tab === "sources" ? <SourcesPanel /> : null}
       {tab === "articles" ? (
         <>
-          {editing ? (
+          {opened ? (
             <Editor
-              key={editing === "new" ? "new" : editing.id}
-              article={editing === "new" ? null : editing}
-              onDone={() => setEditing(null)}
+              key={opened === "new" ? "new" : opened.id}
+              article={opened === "new" ? null : opened}
+              onDone={() => {
+                setEditing(null);
+                if (asked) setParams({}, { replace: true });
+              }}
             />
           ) : null}
           {editorial.isPending ? <FunctionalState state="loading" /> : null}

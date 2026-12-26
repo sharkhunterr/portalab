@@ -75,6 +75,8 @@ EXPECTED_PERMISSIONS = {
     ("POST", "/api/v1/users/{user_id}/reactivate"): "users.manage",
     ("POST", "/api/v1/users/{user_id}/deletion"): "users.manage",
     ("DELETE", "/api/v1/users/{user_id}/deletion"): "users.manage",
+    ("GET", "/api/v1/admin/presence"): "users.manage",  # issue 671: the administrators' dashboard
+    ("POST", "/api/v1/users/{user_id}/sign-out"): "users.manage",
     ("POST", "/api/v1/admin/transfer"): "users.admin.transfer",
 }
 

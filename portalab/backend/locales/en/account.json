@@ -456,6 +456,7 @@
   "presence.publicHint": "The portal's members, and only them, see your name and avatar in the leaderboards, the activity and the directory.",
   "presence.saved": "Your presence in the community is saved.",
   "presence.title": "My presence in the community",
+  "privacy.administrators": "This choice is about the other members: the portal's administrators always see the plays.",
   "privacy.activePolicies": "Active overrides",
   "privacy.alreadyActive": "An override is already active for this data. Remove it first.",
   "privacy.apply": "Apply",

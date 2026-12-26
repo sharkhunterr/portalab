@@ -1,4 +1,4 @@
-export { BUNDLED_MESSAGES } from "./bundled";
+export { adminTexts, BUNDLED_MESSAGES } from "./bundled";
 export { DirectionBridge } from "./direction/DirectionBridge";
 export { useFormat } from "./format/useFormat";
 export { type Translate, useT } from "./hooks/useT";

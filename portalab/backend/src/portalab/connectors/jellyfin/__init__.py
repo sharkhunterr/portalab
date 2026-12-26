@@ -10,6 +10,7 @@ Authentication uses an API key created in *Dashboard → API Keys*, sent as
 """
 
 from collections.abc import AsyncIterator, Mapping, Sequence
+from contextlib import suppress
 from datetime import datetime
 from typing import Any
 from urllib.parse import quote
@@ -28,6 +29,7 @@ from portalab.capabilities.media import (
     LIBRARY,
     PEOPLE,
     PLAYBACK,
+    PLAYBACK_CONTROL,
     TECHNICAL,
     PersonRecord,
     ServiceAccount,
@@ -35,7 +37,7 @@ from portalab.capabilities.media import (
     SourcePlayback,
     resolution_of,
 )
-from portalab.capabilities.results import InvalidPayload
+from portalab.capabilities.results import InvalidPayload, ProviderAuthError
 from portalab.connectors.http_base import HttpConnector, _Probe, binding, image_key, parse_time, safe_id
 
 PAGE = 200
@@ -85,6 +87,7 @@ class JellyfinConnector(HttpConnector):
         binding(ACCOUNTS),
         binding(ITEM_LINKS),
         binding(TECHNICAL),  # #354
+        binding(PLAYBACK_CONTROL),  # #671
         binding(PEOPLE),
     )
     status_path = "/System/Info"
@@ -164,6 +167,8 @@ class JellyfinConnector(HttpConnector):
             return _Library(self, service)
         if capability == PLAYBACK:
             return _Playback(self, service)
+        if capability == PLAYBACK_CONTROL:
+            return _Control(self, service)
         if capability == HEALTH_PROBE:
             return _Probe(self, service)
         if capability == ACCOUNTS:
@@ -242,6 +247,29 @@ class _People:
         return await self.connector.get_bytes(
             self.service, f"/Items/{safe_id(ref)}/Images/Primary", maxWidth=width, quality=85
         )
+
+
+class _Control:
+    """Issue 671: a session stopped by the server, a message shown on its player first (when it can)."""
+
+    def __init__(self, connector: "JellyfinConnector", service: ServiceHandle) -> None:
+        self.connector, self.service = connector, service
+
+    async def stop(self, session_key: str, reason: str) -> bool:
+        session = safe_id(session_key)
+        if reason:
+            with suppress(Exception):  # a player that shows no message is stopped all the same
+                await self.connector.request(
+                    self.service,
+                    "POST",
+                    f"/Sessions/{session}/Message",
+                    json_body={"Text": reason, "TimeoutMs": 8000},
+                )
+        try:
+            await self.connector.request(self.service, "POST", f"/Sessions/{session}/Playing/Stop")
+        except ProviderAuthError:
+            return False
+        return True
 
 
 class _Playback:

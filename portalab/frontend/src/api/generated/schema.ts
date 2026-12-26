@@ -1425,6 +1425,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/gamification/climb": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Climb
+         * @description Issue 671: every member's climb since their first XP, on the same scale (days since they began), with
+         *     what the computed progression needs to be drawn beside it (« Gains » draws the same).
+         */
+        get: operations["climb_api_v1_admin_gamification_climb_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/gamification/event-types": {
         parameters: {
             query?: never;
@@ -2538,6 +2559,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/media/last-plays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Last Plays
+         * @description What each member played last, and when (one play per member).
+         */
+        get: operations["last_plays_api_v1_admin_media_last_plays_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/media/links/{link_id}/verify": {
         parameters: {
             query?: never;
@@ -2691,6 +2732,87 @@ export interface paths {
          * @description Issue 579: the media at a glance — titles per kind, ids coverage, services, enrichment, covers.
          */
         get: operations["admin_overview_api_v1_admin_media_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/media/playing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Playing Now
+         * @description What plays now: the media servers' sessions, then what is read, listened to and watched live in the
+         *     portal itself — with who, on what, and whether it can be stopped from here.
+         */
+        get: operations["playing_now_api_v1_admin_media_playing_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/media/playing/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop Play
+         * @description Stop a play on its media server, its viewer told why when their player shows it. Audited.
+         */
+        post: operations["stop_play_api_v1_admin_media_playing_stop_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/media/plays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Plays
+         * @description The whole history of the plays, the latest first; ``unknown``: those no member is linked to.
+         */
+        get: operations["plays_api_v1_admin_media_plays_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/media/plays/{play_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Play Detail
+         * @description One play in full, and who else played this title.
+         */
+        get: operations["play_detail_api_v1_admin_media_plays__play_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2868,6 +2990,26 @@ export interface paths {
         };
         /** Admin Status */
         get: operations["admin_status_api_v1_admin_media_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/media/under-way": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Under Way
+         * @description The series each member follows now, the films and books they have not finished.
+         */
+        get: operations["under_way_api_v1_admin_media_under_way_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3650,6 +3792,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/notifications/members/{user_id}/notice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Notice To Member
+         * @description Issue 671: a notification to one member (their own preferences apply, as for any announcement).
+         */
+        post: operations["notice_to_member_api_v1_admin_notifications_members__user_id__notice_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/notifications/policy": {
         parameters: {
             query?: never;
@@ -4349,6 +4511,26 @@ export interface paths {
         post?: never;
         /** Remove Policy */
         delete: operations["remove_policy_api_v1_admin_policies__policy_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/presence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Presence
+         * @description Issue 671: who is here now, and when everyone else last was.
+         */
+        get: operations["presence_api_v1_admin_presence_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -14430,6 +14612,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/users/{user_id}/sign-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign Out User
+         * @description Issue 671: sign a member out everywhere.
+         */
+        post: operations["sign_out_user_api_v1_users__user_id__sign_out_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users/{user_id}/suspend": {
         parameters: {
             query?: never;
@@ -16936,6 +17138,26 @@ export interface components {
             platforms: string[];
             /** Season */
             season: string | null;
+        };
+        /** ClimbOut */
+        ClimbOut: {
+            /** Base */
+            base: number;
+            /** Exponent */
+            exponent: number;
+            /** Members */
+            members: components["schemas"]["MemberClimbOut"][];
+            /** Rate High */
+            rate_high: number;
+            /** Rate Median */
+            rate_median: number;
+        };
+        /** ClimbPointOut */
+        ClimbPointOut: {
+            /** Day */
+            day: number;
+            /** Xp */
+            xp: number;
         };
         /**
          * CncDecision
@@ -20691,6 +20913,26 @@ export interface components {
             /** Staff */
             staff: boolean;
         };
+        /** MemberClimbOut */
+        MemberClimbOut: {
+            /** Days */
+            days: number;
+            /** Level */
+            level: number;
+            /** Name */
+            name: string | null;
+            /** Points */
+            points: components["schemas"]["ClimbPointOut"][];
+            /** Since */
+            since: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Xp */
+            xp: number;
+        };
         /** MemberDetailOut */
         MemberDetailOut: {
             coins: components["schemas"]["ValueDetailOut"];
@@ -21873,6 +22115,19 @@ export interface components {
              */
             weekday: number;
         };
+        /**
+         * NoticeIn
+         * @description Issue 671: an announcement to one member, from the team (one way: there is nothing to reply to).
+         */
+        NoticeIn: {
+            /**
+             * Body
+             * @default
+             */
+            body: string;
+            /** Title */
+            title: string;
+        };
         /** NotificationOut */
         NotificationOut: {
             /** Action Url */
@@ -21960,6 +22215,59 @@ export interface components {
             amount: number;
             /** Value */
             value: string;
+        };
+        /** NowPlayingOut */
+        NowPlayingOut: {
+            /** Account */
+            account?: string | null;
+            /** Channel */
+            channel?: string | null;
+            /** Cover */
+            cover?: string | null;
+            /** Device */
+            device?: string | null;
+            /** Duration S */
+            duration_s?: number | null;
+            /** Episode */
+            episode?: string | null;
+            /** Id */
+            id?: string | null;
+            /** Image Id */
+            image_id?: string | null;
+            /** Key */
+            key: string;
+            /** Kind */
+            kind: string;
+            /** Member */
+            member?: string | null;
+            /** Position S */
+            position_s?: number | null;
+            /** Poster Ref */
+            poster_ref?: string | null;
+            /** Progress */
+            progress?: number | null;
+            /** Service */
+            service?: string | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "server" | "portal";
+            /** Started At */
+            started_at?: string | null;
+            /** State */
+            state: string;
+            /**
+             * Stoppable
+             * @default false
+             */
+            stoppable: boolean;
+            /** Subtitle */
+            subtitle?: string | null;
+            /** Title */
+            title: string;
+            /** User Id */
+            user_id?: string | null;
         };
         /** OnboardingStep */
         OnboardingStep: {
@@ -22334,6 +22642,71 @@ export interface components {
              */
             own: boolean;
         };
+        /** PlayDetailOut */
+        PlayDetailOut: {
+            /** Account */
+            account: string | null;
+            /** Device */
+            device: string | null;
+            /** Duration S */
+            duration_s: number | null;
+            /** Episode */
+            episode: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Image Id */
+            image_id?: string | null;
+            /** Kind */
+            kind: string;
+            /** Member */
+            member?: string | null;
+            /** Object Id */
+            object_id: string | null;
+            /** Others */
+            others: components["schemas"]["PlayOut"][];
+            /** Parent Title */
+            parent_title: string | null;
+            /** Platform */
+            platform: string | null;
+            /** Poster Ref */
+            poster_ref?: string | null;
+            /** Progress */
+            progress: number | null;
+            /** Quality */
+            quality: string | null;
+            /** Service */
+            service: string | null;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Stopped At */
+            stopped_at: string | null;
+            /** Stream */
+            stream: string | null;
+            /** Title */
+            title: string;
+            /** User Id */
+            user_id: string | null;
+            /** Watched S */
+            watched_s: number;
+            /** Work Id */
+            work_id: string | null;
+            /** Year */
+            year: number | null;
+        };
+        /** PlayHistoryOut */
+        PlayHistoryOut: {
+            /** Items */
+            items: components["schemas"]["PlayOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            totals: components["schemas"]["PlayTotalsOut"] | null;
+        };
         /** PlayKindOut */
         PlayKindOut: {
             /** Coins */
@@ -22350,6 +22723,68 @@ export interface components {
             watched_s: number;
             /** Xp */
             xp: number;
+        };
+        /** PlayOut */
+        PlayOut: {
+            /** Account */
+            account: string | null;
+            /** Device */
+            device: string | null;
+            /** Duration S */
+            duration_s: number | null;
+            /** Episode */
+            episode: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Member */
+            member?: string | null;
+            /** Object Id */
+            object_id: string | null;
+            /** Parent Title */
+            parent_title: string | null;
+            /** Platform */
+            platform: string | null;
+            /** Progress */
+            progress: number | null;
+            /** Quality */
+            quality: string | null;
+            /** Service */
+            service: string | null;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Stopped At */
+            stopped_at: string | null;
+            /** Stream */
+            stream: string | null;
+            /** Title */
+            title: string;
+            /** User Id */
+            user_id: string | null;
+            /** Watched S */
+            watched_s: number;
+            /** Work Id */
+            work_id: string | null;
+            /** Year */
+            year: number | null;
+        };
+        /** PlayTotalsOut */
+        PlayTotalsOut: {
+            /** Members */
+            members: number;
+            /** Plays */
+            plays: number;
+            /** Seconds */
+            seconds: number;
+            /** Titles */
+            titles: number;
         };
         /** PlayableItemOut */
         PlayableItemOut: {
@@ -22557,6 +22992,33 @@ export interface components {
              * @default true
              */
             stored: boolean;
+        };
+        /**
+         * PresenceOut
+         * @description Issue 671: when an account was last here (administrators only).
+         */
+        PresenceOut: {
+            /** Display Name */
+            display_name: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Seen At */
+            last_seen_at: string | null;
+            /** Last Sign In At */
+            last_sign_in_at: string | null;
+            /** Login */
+            login: string | null;
+            /** Master */
+            master: string | null;
+            /** Online */
+            online: boolean;
+            /** Sessions */
+            sessions: number;
+            /** State */
+            state: string;
         };
         /**
          * PresentationIn
@@ -24479,6 +24941,16 @@ export interface components {
             /** Previous Value */
             previous_value: number;
         };
+        /** StopPlayIn */
+        StopPlayIn: {
+            /** Key */
+            key: string;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+        };
         /** StreakConfig */
         StreakConfig: {
             /**
@@ -25470,6 +25942,39 @@ export interface components {
             };
             /** Type */
             type: string;
+        };
+        /** UnderWayOut */
+        UnderWayOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Episode */
+            episode: string | null;
+            /** Id */
+            id: string | null;
+            /** Image Id */
+            image_id?: string | null;
+            /** Kind */
+            kind: string;
+            /** Member */
+            member?: string | null;
+            /** Plays */
+            plays: number;
+            /** Poster Ref */
+            poster_ref?: string | null;
+            /** Progress */
+            progress: number | null;
+            /** Subtitle */
+            subtitle: string | null;
+            /** Title */
+            title: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
         };
         /** UserList */
         UserList: {
@@ -29394,6 +29899,26 @@ export interface operations {
             };
         };
     };
+    climb_api_v1_admin_gamification_climb_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClimbOut"];
+                };
+            };
+        };
+    };
     event_types_api_v1_admin_gamification_event_types_get: {
         parameters: {
             query?: {
@@ -31556,6 +32081,26 @@ export interface operations {
             };
         };
     };
+    last_plays_api_v1_admin_media_last_plays_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayOut"][];
+                };
+            };
+        };
+    };
     admin_verify_link_api_v1_admin_media_links__link_id__verify_post: {
         parameters: {
             query?: never;
@@ -31815,6 +32360,125 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    playing_now_api_v1_admin_media_playing_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NowPlayingOut"][];
+                };
+            };
+        };
+    };
+    stop_play_api_v1_admin_media_playing_stop_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StopPlayIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plays_api_v1_admin_media_plays_get: {
+        parameters: {
+            query?: {
+                period?: string;
+                category?: string;
+                user_id?: string | null;
+                unknown?: boolean;
+                q?: string | null;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayHistoryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    play_detail_api_v1_admin_media_plays__play_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                play_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -32109,6 +32773,26 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    under_way_api_v1_admin_media_under_way_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnderWayOut"][];
                 };
             };
         };
@@ -33705,6 +34389,39 @@ export interface operations {
             };
         };
     };
+    notice_to_member_api_v1_admin_notifications_members__user_id__notice_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoticeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     communication_policy_api_v1_admin_notifications_policy_get: {
         parameters: {
             query?: never;
@@ -34982,6 +35699,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    presence_api_v1_admin_presence_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PresenceOut"][];
                 };
             };
         };
@@ -53384,6 +54121,44 @@ export interface operations {
                 content?: never;
             };
             /** @description authz.sole_admin_protected */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sign_out_user_api_v1_users__user_id__sign_out_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPasswordSetOut"];
+                };
+            };
+            /** @description admin.sole_admin_protected */
             409: {
                 headers: {
                     [name: string]: unknown;

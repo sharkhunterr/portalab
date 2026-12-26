@@ -267,5 +267,6 @@
   "beta.backToPortal": "Back to the portal",
   "crumb.tvGuide": "TV guide",
   "crumb.mediaOverview": "Media overview",
-  "crumb.runtime": "Runtime"
+  "crumb.runtime": "Runtime",
+  "crumb.adminDashboard": "Dashboard"
 }
