@@ -1,5 +1,5 @@
 import { useCallback, useEffect } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { Icon } from "../../../design-system/components/Icon";
 import { useT } from "../../../i18n/hooks/useT";
 import { ApiError } from "../../../state/regions";
@@ -19,6 +19,8 @@ export function PlayerPage() {
   const [search, setSearch] = useSearchParams();
   const item = search.get("item");
   const fromStart = search.get("start") === "0"; // « Start over » from the title's page
+  const resume = search.get("start") === "resume"; // « Resume », already chosen on the TV's page (issue 672)
+  const tv = useLocation().pathname.startsWith("/tv/");
   const info = usePlayerInfo(objectId, item);
   // issue 548: from the phone app or the TV, back where the film was started (its page, the TV's home)
   const exit = useCallback(() => {
@@ -86,6 +88,8 @@ export function PlayerPage() {
         objectId={objectId}
         info={info.data}
         fromStart={fromStart}
+        resume={resume}
+        tv={tv}
         onExit={exit}
         onEpisode={episode}
       />

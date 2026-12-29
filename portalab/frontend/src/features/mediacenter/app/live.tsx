@@ -25,7 +25,14 @@ import "../../media/live/live.css";
  * ``/tv/live/<key>``). Nothing when live TV is not open to the member. Issue 663: small cards on the phone,
  * and the way to the TV guide where the other rows have « See all ».
  */
-export function LiveRow({ variant }: { variant: "app" | "tv" }) {
+export function LiveRow({
+  variant,
+  onFocus,
+}: {
+  variant: "app" | "tv";
+  /** issue 672: the channel in focus and what it shows, for the TV's banner */
+  onFocus?: (channel: LiveChannel, airing: LiveAiring | undefined) => void;
+}) {
   const t = useT();
   const navigate = useNavigate();
   const guide = useLiveGuide().data;
@@ -47,6 +54,7 @@ export function LiveRow({ variant }: { variant: "app" | "tv" }) {
             channel={channel}
             now={now}
             onOpen={() => navigate(`/${variant}/live/${encodeURIComponent(channel.key)}`)}
+            onFocus={onFocus ? () => onFocus(channel, onAir(channel, now).current) : undefined}
           />
         ))}
       </Track>

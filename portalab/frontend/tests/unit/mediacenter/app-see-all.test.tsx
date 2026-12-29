@@ -90,13 +90,21 @@ describe("issue 620 — a kind's rows and their « See all »", () => {
     expect(screen.getByTestId("where").textContent).toBe("/app/library?seen=started&kind=movie");
   });
 
-  it("offers none where the library has no such view, nor on the TV", async () => {
+  it("offers none where the library has no such view", async () => {
     show({ key: "recommended", shelf: "recommended" });
     expect(await screen.findByText("Alien")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /See all/ })).toBeNull();
-    cleanup();
+  });
+
+  // issue 672: a remote finds it at the end of the row, as one more card
+  it("puts it at the row's end on the TV, opening the TV's own library", async () => {
     show({ key: "new", shelf: "new", kind: "movie" }, "tv");
-    expect(await screen.findByText("Alien")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /See all/ })).toBeNull();
+    const cards = (await screen.findByText("Alien"))
+      .closest(".mc-row__track")
+      ?.querySelectorAll("[data-nav]");
+    const all = screen.getByRole("button", { name: /See all/ });
+    expect(cards?.[cards.length - 1]).toBe(all);
+    fireEvent.click(all);
+    expect(screen.getByTestId("where").textContent).toBe("/tv/library?kind=movie");
   });
 });

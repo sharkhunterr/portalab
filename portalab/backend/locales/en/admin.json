@@ -2003,6 +2003,8 @@
   "setting.security.rateLimit.perUserPerMinute.label": "Requests per minute per session",
   "setting.shell.app.mediaFilters.hint": "In the app, the media kinds shown as filters, those ticked by default, and the « All » button.",
   "setting.shell.app.mediaFilters.label": "Media filters (app)",
+  "setting.shell.tv.hiddenKinds.hint": "The media kinds a member leaves out of the TV app. Books are left out until they ask for them.",
+  "setting.shell.tv.hiddenKinds.label": "Hidden kinds (TV)",
   "setting.shell.levelUp.celebrated.hint": "The last level whose celebration you saw: a level reached while you were away is celebrated when you come back.",
   "setting.shell.levelUp.celebrated.label": "Last level-up celebrated",
   "setting.shell.navigation.allowUserOrdering.hint": "Members may change the order of their navigation menu.",

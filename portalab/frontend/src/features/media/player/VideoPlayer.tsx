@@ -47,6 +47,7 @@ import {
   trackById,
   tuningOf,
 } from "./quality";
+import { useRemote } from "./remote";
 import { chapterAt, SettingsMenu } from "./SettingsMenu";
 import "./player.css";
 
@@ -60,6 +61,8 @@ export interface VideoPlayerProps {
   objectId: string;
   info: PlayerInfo;
   fromStart?: boolean; // « Start over »: no resume question, from 0
+  resume?: boolean; // « Resume » already chosen: from where I stopped, unasked
+  tv?: boolean; // in the TV app: a remote drives it (``useRemote``)
   onExit: () => void;
   onEpisode: (item: string) => void;
 }
@@ -80,7 +83,15 @@ function mergeCues(previous: Cue[], incoming: Cue[]): Cue[] {
   return [...all.values()].sort((a, b) => a.start_s - b.start_s).slice(-4000);
 }
 
-export function VideoPlayer({ objectId, info, fromStart = false, onExit, onEpisode }: VideoPlayerProps) {
+export function VideoPlayer({
+  objectId,
+  info,
+  fromStart = false,
+  resume = false,
+  tv = false,
+  onExit,
+  onEpisode,
+}: VideoPlayerProps) {
   const t = useT();
   const item = info.item;
   const duration = item.duration_s ?? null;
@@ -121,7 +132,9 @@ export function VideoPlayer({ objectId, info, fromStart = false, onExit, onEpiso
       ? prefs.quality
       : (qualities[0] ?? "original");
   const resumable = item.resume_s > 30 && (!duration || item.resume_s < duration * 0.95);
-  const [startAt, setStartAt] = useState<number | null>(resumable && !fromStart ? null : 0); // null: asking
+  const [startAt, setStartAt] = useState<number | null>(
+    resumable && !fromStart ? (resume ? item.resume_s : null) : 0,
+  ); // null: asking
 
   // --- the stream ---------------------------------------------------------------------------------------
   const frameRef = useRef<HTMLElement>(null);
@@ -699,7 +712,29 @@ export function VideoPlayer({ objectId, info, fromStart = false, onExit, onEpiso
   }, [offerNext, prefs.autoplayNext, countdown, item.next_id, onEpisode]);
 
   // --- keyboard -----------------------------------------------------------------------------------------
+  useRemote(frameRef, {
+    enabled: tv,
+    visible,
+    asks: [
+      startAt === null,
+      failure,
+      offerNext,
+      ended,
+      menuOpen,
+      Boolean(intro || (credits && !finalCredits)),
+    ].join(),
+    actions: {
+      toggle,
+      move: (seconds) => seek((videoRef.current?.currentTime ?? time) + seconds),
+      show: poke,
+      exit: onExit,
+      closeMenu: () => setMenuOpen(false),
+      next: item.next_id ? () => item.next_id && onEpisode(item.next_id) : null,
+      previous: item.previous_id ? () => item.previous_id && onEpisode(item.previous_id) : null,
+    },
+  });
   const onKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
+    if (tv && (event.key.startsWith("Arrow") || event.key === "Escape")) return; // the remote's (useRemote)
     const target = event.target as HTMLElement;
     const inControl = target.closest("button, input, [role='dialog']") !== null;
     const video = videoRef.current;
@@ -750,6 +785,7 @@ export function VideoPlayer({ objectId, info, fromStart = false, onExit, onEpiso
       ref={frameRef}
       className="player"
       data-visible={visible}
+      data-tv={tv || undefined}
       data-waiting={waiting && !paused}
       onPointerMove={poke}
       onKeyDown={onKeyDown}
@@ -1170,6 +1206,7 @@ export function VideoPlayer({ objectId, info, fromStart = false, onExit, onEpiso
             <button
               type="button"
               className="player-icon"
+              data-off-tv
               data-on={casting}
               data-idle={!casting && !cast.state.available}
               aria-pressed={casting}
@@ -1190,6 +1227,7 @@ export function VideoPlayer({ objectId, info, fromStart = false, onExit, onEpiso
             <button
               type="button"
               className="player-icon"
+              data-off-tv
               data-on={airplay.wireless}
               onClick={airplay.pick}
               aria-label={t("media:player.airplay")}
@@ -1201,6 +1239,7 @@ export function VideoPlayer({ objectId, info, fromStart = false, onExit, onEpiso
             <button
               type="button"
               className="player-icon"
+              data-off-tv
               onClick={togglePip}
               aria-label={t("media:player.pip")}
             >
@@ -1210,6 +1249,7 @@ export function VideoPlayer({ objectId, info, fromStart = false, onExit, onEpiso
           <button
             type="button"
             className="player-icon"
+            data-off-tv
             onClick={toggleFullscreen}
             aria-label={fullscreen ? t("media:player.exitFullscreen") : t("media:player.fullscreen")}
           >

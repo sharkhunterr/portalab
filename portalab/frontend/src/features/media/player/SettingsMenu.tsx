@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Icon } from "../../../design-system/components/Icon";
 import { useT } from "../../../i18n/hooks/useT";
+import { isBack } from "../../mediacenter/spatial";
 import { type PlayerInfo, type PlayerTrack, playerImage, type StreamStarted } from "./api";
 import type { PlayerPrefs } from "./prefs";
 import { type AutoMode, bitrateLabel, clock, isAuto, QUALITY_INFO, trackById } from "./quality";
@@ -198,7 +199,9 @@ export function SettingsMenu(props: SettingsMenuProps) {
       role="dialog"
       aria-label={t("media:player.settings")}
       onKeyDown={(event) => {
-        if (event.key === "Escape") {
+        // issue 672: a remote's « back » too — one step back, not out of the film
+        if (isBack(event.nativeEvent)) {
+          event.preventDefault();
           event.stopPropagation();
           if (panel === "main") props.onClose();
           else setPanel("main");

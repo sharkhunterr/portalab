@@ -1,0 +1,977 @@
+/* Issue 672 — the TV app. Read from the sofa: large words, one thing in focus at a time, and room around it for its
+   ring — a card in focus grows by a twentieth, never over its neighbour nor out of its row. */
+.mc[data-variant="tv"] {
+  --tv-grow: 1.06;
+  --tv-ring: 0.22rem;
+  /* every card of a row is as tall as the others, whatever its shape: posters, sleeves, stills */
+  --tv-art: clamp(9.5rem, 27vh, 19rem);
+  --tv-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --mc-gap: clamp(1rem, 1.5vw, 1.75rem);
+}
+
+/* --- cards and rows ------------------------------------------------------------------------------------ */
+.mc[data-variant="tv"] .mc-row__track {
+  /* the ring and the growth fit in the track's own padding: a scrolling box cuts what leaves it */
+  padding-block: calc(var(--tv-art) * 0.05 + 0.5rem) 0.6rem;
+  overflow-x: auto;
+}
+.mc[data-variant="tv"] .mc-row__title {
+  margin-block-end: 0;
+  transition: color 200ms ease;
+}
+.mc[data-variant="tv"] .mc-row:not(:focus-within) > .mc-row__title,
+.mc[data-variant="tv"] .tv-block:not(:focus-within) > .mc-row__title {
+  color: var(--mc-muted);
+}
+.mc[data-variant="tv"] .mc-card,
+.mc[data-variant="tv"] .mc-card[data-kind] {
+  --mc-w: auto;
+  gap: 0.7rem;
+  align-content: start;
+  inline-size: min-content;
+  scroll-snap-align: none;
+}
+.mc[data-variant="tv"] .mc-card__art {
+  block-size: var(--tv-art);
+  inline-size: auto;
+  overflow: visible;
+  transition: transform 240ms var(--tv-ease);
+}
+.mc[data-variant="tv"] .mc-card__art > img,
+.mc[data-variant="tv"] .mc-card__placeholder {
+  border-radius: inherit;
+}
+/* the ring, drawn over the picture and just outside of it */
+.mc[data-variant="tv"] .mc-card__art::after {
+  position: absolute;
+  inset: calc(var(--tv-ring) * -1);
+  border: var(--tv-ring) solid var(--mc-glow);
+  border-radius: calc(clamp(0.5rem, 0.8vw, 0.9rem) + var(--tv-ring));
+  opacity: 0;
+  transition: opacity 160ms ease;
+  content: "";
+  pointer-events: none;
+}
+.mc[data-variant="tv"] .mc-card:hover .mc-card__art,
+.mc[data-variant="tv"] .mc-card:focus .mc-card__art {
+  transform: scale(var(--tv-grow));
+  box-shadow: 0 12px 26px color-mix(in oklab, black 55%, transparent);
+}
+.mc[data-variant="tv"] .mc-card:focus {
+  z-index: 1;
+}
+.mc[data-variant="tv"] .mc-card:focus .mc-card__art::after {
+  opacity: 1;
+}
+.mc[data-variant="tv"] .mc-card__title {
+  transform: translateY(-0.3rem);
+  transition:
+    opacity 200ms ease,
+    transform 240ms var(--tv-ease);
+}
+.mc[data-variant="tv"] .mc-card:focus .mc-card__title,
+.mc[data-variant="tv"] .mc-card:hover .mc-card__title {
+  opacity: 1;
+  transform: none;
+}
+.mc[data-variant="tv"] .mc-card--ghost {
+  inline-size: calc(var(--tv-art) * 2 / 3);
+  block-size: var(--tv-art);
+}
+/* a television's browser pays dearly for a blur: the badges do without */
+.mc[data-variant="tv"] :is(.mc-card__rate--badge, .mc-card__place, .mc-card__flag, .mc-button) {
+  backdrop-filter: none;
+}
+.mc[data-variant="tv"] :is(.mc-card__rate--badge, .mc-card__place, .mc-card__flag) {
+  font-size: 0.85rem;
+}
+/* how far I got: along the poster's foot, the rating above it */
+.mc[data-variant="tv"] .mc-card__progress {
+  inset: auto 0.6rem 0.6rem;
+  block-size: 0.35rem;
+}
+.mc[data-variant="tv"] .mc-card__rate--badge[data-under] {
+  inset-block-end: 1.3rem;
+}
+/* « See all », at the row's end */
+.mc-card--all .mc-card__art {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.6rem;
+  aspect-ratio: 2 / 3;
+  color: var(--mc-ink);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* --- the home --------------------------------------------------------------------------------------------- */
+.mc.tv-home {
+  grid-template-rows: auto minmax(0, 1fr) minmax(0, calc(var(--tv-art) * 1.1 + 9rem));
+}
+.tv-home .mc-rows {
+  overflow-y: auto;
+  gap: 0.8rem;
+  scrollbar-width: none;
+}
+.tv-home .mc-rows::-webkit-scrollbar,
+.mc[data-variant="tv"] [data-track]::-webkit-scrollbar {
+  display: none;
+}
+.tv-home .mc-hero {
+  gap: 0.7rem;
+  max-inline-size: min(60rem, 62vw);
+  padding-block-end: 1.2rem;
+}
+.tv-home .mc-hero > * {
+  animation: mc-rise 420ms var(--tv-ease) both;
+}
+.tv-home .mc-hero > :nth-child(2) {
+  animation-delay: 50ms;
+}
+.tv-home .mc-hero > :nth-child(n + 3) {
+  animation-delay: 100ms;
+}
+.tv-home .mc-hero__title {
+  display: -webkit-box;
+  overflow: hidden;
+  padding-block-end: 0.08em;
+  font-size: clamp(1.9rem, min(4vw, 7.5vh), 4.4rem);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.mc-listening[aria-pressed="true"] {
+  border-color: var(--mc-glow);
+}
+
+/* --- figures and words --------------------------------------------------------------------------------------- */
+.tv-scores {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.4rem;
+  margin: 0;
+  padding: 0;
+  font-size: clamp(1rem, 1.15vw, 1.35rem);
+  list-style: none;
+}
+.tv-score {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-variant-numeric: tabular-nums;
+}
+.tv-score svg {
+  color: var(--mc-glow);
+}
+.tv-score[data-key="vote"] svg {
+  color: var(--rarity-legendary);
+  fill: currentColor;
+}
+.tv-score small {
+  margin-inline-start: -0.2rem;
+  color: var(--mc-muted);
+  font-size: 0.82em;
+}
+.tv-age {
+  padding: 0.1rem 0.6rem;
+  border: 2px solid var(--mc-line);
+  border-radius: 0.4rem;
+  font-size: 0.9em;
+  font-weight: var(--font-weight-bold);
+}
+.tv-leaving {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  color: color-mix(in oklab, var(--state-error-fg) 70%, white);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* --- a title's page -------------------------------------------------------------------------------------------- */
+.mc.tv-title {
+  display: block;
+  overflow: hidden auto;
+  padding-block-end: 12vh;
+}
+.tv-title__stage {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  transition:
+    opacity 500ms ease,
+    transform 700ms var(--tv-ease);
+}
+.tv-title[data-past] .tv-title__stage {
+  transform: scale(1.04);
+  opacity: 0.28;
+}
+.tv-title__stage .mc-title__backdrop {
+  block-size: 100%;
+  mask-image: none;
+}
+.tv-title__stage .mc-title__backdrop img {
+  object-position: center 18%;
+}
+.tv-title__stage .mc-trailer {
+  --trailer-block: 100vh;
+}
+.tv-title__stage .mc-trailer__picture {
+  mask-image: none;
+}
+.tv-title__veil {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      to right,
+      color-mix(in oklab, var(--mc-stage) 94%, transparent) 0%,
+      color-mix(in oklab, var(--mc-stage) 76%, transparent) 42%,
+      transparent 82%
+    ),
+    linear-gradient(to top, var(--mc-stage) 4%, transparent 62%);
+}
+.tv-title__head {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: end;
+  gap: clamp(1.5rem, 3vw, 3.5rem);
+  /* the next row shows its name under the head: there is more below */
+  min-block-size: calc(100vh - 5.5rem);
+  padding: 3rem var(--mc-pad) 2rem;
+}
+.tv-title__head > .tv-title__text:first-child {
+  grid-column: 1 / -1;
+}
+.tv-title__poster {
+  inline-size: clamp(9rem, min(16vw, 36vh), 20rem);
+  aspect-ratio: 2 / 3;
+  border-radius: 1rem;
+  object-fit: cover;
+  box-shadow: 0 24px 60px color-mix(in oklab, black 60%, transparent);
+  view-transition-name: mc-poster;
+}
+.tv-title__poster[data-kind="audiobook"] {
+  aspect-ratio: 1;
+}
+.tv-title__poster[data-kind="game"] {
+  aspect-ratio: 3 / 4;
+}
+.tv-title__poster[data-kind="episode"] {
+  inline-size: clamp(14rem, 24vw, 28rem);
+  aspect-ratio: 16 / 9;
+}
+.tv-title__text {
+  display: grid;
+  justify-items: start;
+  gap: clamp(0.6rem, 1.5vh, 1rem);
+  max-inline-size: 68rem;
+}
+.tv-title__text > * {
+  animation: mc-rise 460ms var(--tv-ease) both;
+}
+.tv-title__text > :nth-child(2) {
+  animation-delay: 50ms;
+}
+.tv-title__text > :nth-child(3) {
+  animation-delay: 90ms;
+}
+.tv-title__text > :nth-child(4) {
+  animation-delay: 130ms;
+}
+.tv-title__text > :nth-child(n + 5) {
+  animation-delay: 170ms;
+}
+.tv-title__text h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, min(4.2vw, 8vh), 4.6rem);
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.tv-title__tagline {
+  margin: 0;
+  color: var(--mc-glow);
+  font-size: clamp(1rem, 1.2vw, 1.4rem);
+  font-style: italic;
+}
+.tv-title__state {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.4rem;
+  margin: 0;
+  font-size: clamp(0.95rem, 1.05vw, 1.2rem);
+}
+.tv-title__state > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.tv-title__overview {
+  max-inline-size: 60rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0.6rem;
+  background: none;
+  color: color-mix(in oklab, white 86%, transparent);
+  font: inherit;
+  font-size: clamp(1rem, 1.15vw, 1.35rem);
+  line-height: 1.5;
+  text-align: start;
+}
+.tv-title__overview > span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+button.tv-title__overview {
+  cursor: pointer;
+  transition: box-shadow 160ms ease;
+}
+button.tv-title__overview:focus {
+  outline: none;
+  background: var(--mc-glass);
+  box-shadow:
+    0 0 0 0.6rem var(--mc-glass),
+    0 0 0 calc(0.6rem + var(--tv-ring)) var(--mc-glow);
+}
+.tv-title__credits {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  font-size: clamp(0.95rem, 1.05vw, 1.2rem);
+}
+.tv-title__credits > div {
+  display: flex;
+  gap: 0.6rem;
+}
+.tv-title__credits dt {
+  flex: none;
+  color: var(--mc-muted);
+}
+.tv-title__credits dd {
+  margin: 0;
+}
+.tv-title__actions {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+  max-inline-size: 100%;
+  margin-inline: -0.6rem;
+  padding: 0.6rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tv-title__actions > * {
+  flex: none;
+}
+.tv-title__resume {
+  display: grid;
+  gap: 0.6rem;
+}
+.tv-title__resume small {
+  opacity: 0.7;
+  font-weight: var(--font-weight-regular);
+}
+/* a small action: its icon, its words once the remote is on it */
+.tv-act {
+  display: inline-flex;
+  align-items: center;
+  block-size: 3.4rem;
+  min-inline-size: 3.4rem;
+  padding: 0 0.95rem;
+  border: 1px solid var(--mc-line);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--mc-stage) 60%, transparent);
+  color: var(--mc-ink);
+  font: inherit;
+  font-size: clamp(0.95rem, 1.05vw, 1.2rem);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  transition:
+    background 200ms ease,
+    color 200ms ease;
+}
+.tv-act > span {
+  max-inline-size: 0;
+  overflow: hidden;
+  opacity: 0;
+  white-space: nowrap;
+  transition:
+    max-inline-size 280ms var(--tv-ease),
+    margin 280ms var(--tv-ease),
+    opacity 200ms ease;
+}
+.tv-act:is(:focus, :hover) > span {
+  max-inline-size: 22rem;
+  margin-inline-start: 0.6rem;
+  opacity: 1;
+}
+.tv-act[aria-pressed="true"] {
+  border-color: transparent;
+  background: color-mix(in oklab, var(--color-accent) 55%, var(--mc-stage));
+}
+.tv-act[aria-pressed="true"] svg {
+  fill: currentColor;
+}
+.tv-act:focus {
+  outline: var(--tv-ring) solid var(--mc-glow);
+  outline-offset: 2px;
+  background: var(--mc-ink);
+  color: var(--mc-stage);
+}
+.mc[data-variant="tv"] .mc-button {
+  block-size: 3.4rem;
+  padding-block: 0;
+}
+.mc[data-variant="tv"] .mc-button:focus {
+  transform: none;
+  outline: var(--tv-ring) solid var(--mc-glow);
+  outline-offset: 2px;
+}
+.mc[data-variant="tv"] .mc-button[aria-disabled="true"] {
+  opacity: 0.75;
+}
+
+/* --- the page's rows --------------------------------------------------------------------------------------- */
+.tv-block {
+  position: relative;
+  margin-block-start: 2.4rem;
+}
+.tv-title > .mc-row,
+.tv-who > .mc-row {
+  position: relative;
+  margin-block-start: 2.4rem;
+}
+.tv-block__text {
+  padding-inline: var(--mc-pad);
+}
+.tv-chips {
+  display: flex;
+  gap: 0.7rem;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0.9rem var(--mc-pad) 0.3rem;
+  overflow-x: auto;
+  border: 0;
+  scrollbar-width: none;
+}
+.mc[data-variant="tv"] .mc-chip {
+  flex: none;
+  padding: 0.6rem 1.2rem;
+  font-size: clamp(0.95rem, 1.05vw, 1.2rem);
+}
+.mc[data-variant="tv"] .mc-chip:focus {
+  outline: var(--tv-ring) solid var(--mc-glow);
+  outline-offset: 2px;
+}
+.tv-episodes__row,
+.tv-people,
+.tv-reviews {
+  display: flex;
+  gap: var(--mc-gap);
+  margin: 0;
+  padding: 1.2rem var(--mc-pad) 0.8rem;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+.tv-episodes ol {
+  animation: mc-rise 360ms var(--tv-ease) both;
+}
+.mc[data-variant="tv"] .mc-tv-episode {
+  flex: none;
+  align-content: start;
+  inline-size: clamp(16rem, 21vw, 25rem);
+}
+.mc[data-variant="tv"] .mc-tv-episode__still {
+  overflow: visible;
+}
+.mc[data-variant="tv"] .mc-tv-episode__still > img {
+  border-radius: inherit;
+}
+.mc[data-variant="tv"] .mc-tv-episode:focus .mc-tv-episode__still {
+  transform: scale(1.03);
+  box-shadow: 0 0 0 var(--tv-ring) var(--mc-glow);
+}
+.mc[data-variant="tv"] .mc-tv-episode strong {
+  margin-block-start: 0.45rem;
+  font-size: clamp(1rem, 1.1vw, 1.3rem);
+}
+.mc[data-variant="tv"] .mc-tv-episode small {
+  font-size: clamp(0.9rem, 0.95vw, 1.1rem);
+}
+.mc[data-variant="tv"] .mc-tv-episode[aria-disabled="true"] .mc-tv-episode__still {
+  opacity: 0.55;
+}
+.tv-episode__overview {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: clamp(0.9rem, 0.95vw, 1.1rem);
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.tv-person {
+  display: grid;
+  flex: none;
+  align-content: start;
+  justify-items: center;
+  gap: 0.35rem;
+  inline-size: clamp(8.5rem, 10vw, 12rem);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mc-muted);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+.tv-person__face {
+  display: grid;
+  place-items: center;
+  inline-size: 78%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--mc-glass);
+  transition:
+    transform 240ms var(--tv-ease),
+    box-shadow 160ms ease;
+}
+.tv-person__face img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.tv-person strong {
+  color: var(--mc-ink);
+  font-size: clamp(0.95rem, 1vw, 1.15rem);
+}
+.tv-person small {
+  font-size: clamp(0.85rem, 0.9vw, 1.05rem);
+}
+.tv-person:focus {
+  outline: none;
+}
+.tv-person:focus .tv-person__face {
+  transform: scale(var(--tv-grow));
+  box-shadow: 0 0 0 var(--tv-ring) var(--mc-glow);
+}
+
+/* --- the members' reviews --------------------------------------------------------------------------------- */
+.tv-review {
+  display: grid;
+  flex: none;
+  align-content: start;
+  gap: 0.6rem;
+  inline-size: clamp(18rem, 24vw, 28rem);
+  padding: 1.3rem 1.5rem;
+  border: 1px solid var(--mc-line);
+  border-radius: 1rem;
+  background: var(--mc-glass);
+  color: var(--mc-ink);
+  font: inherit;
+  font-size: clamp(0.95rem, 1.05vw, 1.2rem);
+  text-align: start;
+}
+.tv-review:focus,
+.tv-facts:focus,
+.tv-text:focus {
+  outline: var(--tv-ring) solid var(--mc-glow);
+  outline-offset: 2px;
+}
+.tv-review header {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+.tv-review header small {
+  margin-inline-start: auto;
+}
+.tv-review small {
+  color: var(--mc-muted);
+}
+.tv-review p {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+}
+.tv-review--sum {
+  inline-size: clamp(15rem, 18vw, 20rem);
+}
+.tv-review__average {
+  font-family: var(--font-display);
+  font-size: 2.6rem;
+  line-height: 1;
+}
+.tv-review__average small {
+  font-size: 1.1rem;
+}
+.tv-review__act {
+  color: var(--mc-glow);
+  font-weight: var(--font-weight-semibold);
+}
+.tv-stars {
+  display: inline-flex;
+  gap: 0.15rem;
+  color: var(--mc-line);
+}
+.tv-stars .is-on {
+  color: var(--rarity-legendary);
+  fill: currentColor;
+}
+
+/* --- every other fact ---------------------------------------------------------------------------------------- */
+.tv-facts {
+  display: grid;
+  gap: 1.4rem;
+  margin: 1.1rem var(--mc-pad) 0;
+  padding: 1.6rem 1.8rem;
+  border-radius: 1.2rem;
+  background: var(--mc-glass);
+  font-size: clamp(1rem, 1.1vw, 1.25rem);
+}
+.tv-facts dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  gap: 1.2rem 2rem;
+  margin: 0;
+}
+.tv-facts dt {
+  color: var(--mc-muted);
+  font-size: 0.85em;
+}
+.tv-facts dd {
+  margin: 0.15rem 0 0;
+  font-weight: var(--font-weight-semibold);
+}
+.tv-facts p {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+}
+.tv-facts__words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tv-facts__words li {
+  padding: 0.25rem 0.8rem;
+  border: 1px solid var(--mc-line);
+  border-radius: 999px;
+  color: var(--mc-muted);
+  font-size: 0.85em;
+}
+
+/* --- over the page ------------------------------------------------------------------------------------------ */
+.tv-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  animation: mc-fade 180ms ease both;
+}
+.tv-dialog__scrim {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: color-mix(in oklab, black 78%, transparent);
+}
+.tv-dialog__panel {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 1.2rem;
+  inline-size: min(62rem, 80vw);
+  max-block-size: 86vh;
+  padding: 2.4rem;
+  border: 1px solid var(--mc-line);
+  border-radius: 1.6rem;
+  background: var(--mc-stage);
+  animation: mc-rise 280ms var(--tv-ease) both;
+}
+.tv-dialog__panel[data-wide] {
+  inline-size: min(86vw, calc(76vh * 16 / 9));
+  max-block-size: 96vh;
+  padding: 1rem;
+}
+.tv-dialog__panel[data-wide] .youtube-player {
+  inline-size: 100%;
+}
+.tv-dialog__panel h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 2.2vw, 2.4rem);
+}
+.tv-dialog__panel p {
+  margin: 0;
+}
+.tv-text {
+  max-block-size: 60vh;
+  padding: 0.4rem 0.8rem;
+  overflow-y: auto;
+  border: 0;
+  border-radius: 0.8rem;
+  background: none;
+  color: var(--mc-ink);
+  font: inherit;
+  font-size: clamp(1.1rem, 1.3vw, 1.6rem);
+  line-height: 1.6;
+  text-align: start;
+  white-space: pre-line;
+}
+.tv-rate {
+  display: flex;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.tv-rate button {
+  padding: 0.5rem;
+  border: 0;
+  border-radius: 1rem;
+  background: none;
+  color: var(--mc-line);
+  cursor: pointer;
+  transition:
+    transform 200ms var(--tv-ease),
+    color 160ms ease;
+}
+.tv-rate button[data-on] {
+  color: var(--rarity-legendary);
+}
+.tv-rate button[data-on] svg {
+  fill: currentColor;
+}
+.tv-rate button:focus {
+  outline: var(--tv-ring) solid var(--mc-glow);
+  transform: scale(1.12);
+}
+
+/* --- the other pages: the library, a person, the settings ----------------------------------------------------- */
+.mc.tv-page {
+  display: block;
+  overflow: hidden auto;
+  padding-block: 3rem 10vh;
+}
+.tv-page > :not(.tv-dialog, .mc-backdrop) {
+  position: relative;
+}
+.tv-page__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 3vw, 3.4rem);
+  letter-spacing: -0.02em;
+}
+.tv-page > :is(.tv-page__title, .mc-muted) {
+  padding-inline: var(--mc-pad);
+}
+.tv-page > .mc-button {
+  margin: 1rem var(--mc-pad);
+}
+.tv-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.4rem var(--mc-gap);
+  padding: 1.6rem var(--mc-pad);
+}
+.tv-who__head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(1.5rem, 3vw, 3.5rem);
+  padding: 1rem var(--mc-pad) 0;
+}
+.tv-who__head > div {
+  display: grid;
+  gap: 0.7rem;
+  max-inline-size: 62rem;
+}
+.tv-who__head p {
+  margin: 0;
+  font-size: clamp(1rem, 1.1vw, 1.25rem);
+}
+.tv-who__portrait {
+  display: grid;
+  place-items: center;
+  inline-size: clamp(11rem, 17vw, 20rem);
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: 1.2rem;
+  background: var(--mc-glass);
+  box-shadow: 0 24px 60px color-mix(in oklab, black 60%, transparent);
+}
+.tv-who__portrait img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.tv-who__bio {
+  display: -webkit-box;
+  overflow: hidden;
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+}
+.tv-set {
+  padding-inline: max(var(--mc-pad), calc(50vw - 28rem));
+}
+.tv-set > .tv-page__title {
+  padding-inline: 0;
+}
+.tv-set__group {
+  display: grid;
+  gap: 0.7rem;
+  margin-block-start: 2rem;
+}
+.tv-set__group h2 {
+  margin: 0;
+  font-size: clamp(1.1rem, 1.4vw, 1.6rem);
+}
+.tv-set__group p {
+  margin: 0;
+  font-size: clamp(0.95rem, 1vw, 1.15rem);
+}
+.tv-set__item {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.4rem;
+  border: 0;
+  border-radius: 1rem;
+  background: var(--mc-glass);
+  color: var(--mc-ink);
+  font: inherit;
+  font-size: clamp(1rem, 1.15vw, 1.35rem);
+  text-align: start;
+  cursor: pointer;
+}
+.tv-set__item > span:not(.tv-set__switch) {
+  display: grid;
+  flex: 1;
+}
+.tv-set__item small {
+  color: var(--mc-muted);
+  font-size: 0.85em;
+}
+.tv-set__item:focus {
+  outline: var(--tv-ring) solid var(--mc-glow);
+  outline-offset: 2px;
+}
+.tv-set__item[aria-disabled="true"] {
+  opacity: 0.6;
+}
+.tv-set__switch {
+  position: relative;
+  flex: none;
+  inline-size: 3.4rem;
+  block-size: 1.9rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, white 22%, transparent);
+  transition: background 200ms ease;
+}
+.tv-set__switch::after {
+  position: absolute;
+  inset-block-start: 0.2rem;
+  inset-inline-start: 0.2rem;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  border-radius: 50%;
+  background: white;
+  content: "";
+  transition: translate 220ms var(--tv-ease);
+}
+[aria-checked="true"] > .tv-set__switch {
+  background: var(--color-accent);
+}
+[aria-checked="true"] > .tv-set__switch::after {
+  translate: 1.5rem 0;
+}
+
+/* --- the search: a keyboard on the left, what it finds on the right -------------------------------------------- */
+.mc.tv-search {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: clamp(19rem, 27vw, 30rem) minmax(0, 1fr);
+}
+.tv-search__type {
+  display: grid;
+  align-content: start;
+  gap: 1.4rem;
+  padding: 3rem 0 2rem var(--mc-pad);
+}
+.tv-search__type .mc-tv-search__field {
+  margin: 0;
+}
+.tv-search__type .mc-tv-search__field input {
+  font-size: 1.25rem;
+}
+.tv-keys {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.tv-keys button {
+  display: grid;
+  place-items: center;
+  block-size: clamp(2.4rem, 6vh, 3.6rem);
+  padding: 0;
+  border: 0;
+  border-radius: 0.7rem;
+  background: var(--mc-glass);
+  color: var(--mc-ink);
+  font: inherit;
+  font-size: clamp(1rem, 1.2vw, 1.4rem);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+.tv-keys button[data-wide] {
+  grid-column: span 2;
+}
+.tv-keys button:focus {
+  outline: none;
+  background: var(--mc-ink);
+  color: var(--mc-stage);
+}
+.tv-search__found {
+  padding-block: 3rem 8vh;
+  overflow: hidden auto;
+  scrollbar-width: none;
+}
+.tv-search__found > p {
+  padding-inline: var(--mc-pad);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mc[data-variant="tv"]
+    :is(.mc-hero > *, .tv-title__text > *, .tv-dialog, .tv-dialog__panel, .tv-episodes ol) {
+    animation: none;
+  }
+  .mc[data-variant="tv"]
+    :is(
+      .mc-card__art,
+      .mc-card__title,
+      .tv-act,
+      .tv-act > span,
+      .tv-person__face,
+      .tv-title__stage,
+      .tv-rate button,
+      .tv-set__switch::after
+    ) {
+    transition: none;
+  }
+}

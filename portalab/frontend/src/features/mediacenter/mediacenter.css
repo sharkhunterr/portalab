@@ -266,19 +266,6 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
 }
-.mc-hero__hint {
-  margin: 0;
-  color: var(--mc-muted);
-  font-size: var(--font-size-sm);
-}
-.mc-hero__hint kbd {
-  padding: 0.1rem 0.5rem;
-  border: 1px solid var(--mc-line);
-  border-radius: 0.4rem;
-  font-family: inherit;
-  font-weight: var(--font-weight-bold);
-}
-
 /* --- the rows ------------------------------------------------------------------------------------------ */
 .mc-rows {
   position: relative;
@@ -642,19 +629,6 @@
   gap: 0.75rem;
   margin-block-start: 0.4rem;
 }
-/* on a TV, the sheet is the whole screen */
-.mc-sheet[data-variant="tv"] {
-  align-items: stretch;
-}
-.mc-sheet[data-variant="tv"] .mc-sheet__panel {
-  display: grid;
-  align-items: end;
-  min-block-size: 100%;
-}
-.mc-sheet[data-variant="tv"] .mc-sheet__body {
-  padding-block-end: 12vh;
-}
-
 /* --- the phone app ---------------------------------------------------------------------------------------- */
 .mc[data-variant="app"] {
   --mc-pad: 1.1rem;
@@ -1317,27 +1291,7 @@
   }
 }
 
-/* --- the TV: a series' episodes in its sheet, searching from the sofa (issue 548) ------------------------------ */
-.mc-tv-episodes {
-  display: grid;
-  gap: 1rem;
-  margin-block-start: 1.6rem;
-}
-.mc-tv-episodes__seasons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-}
-.mc-tv-episodes__row {
-  display: flex;
-  gap: 1.1rem;
-  margin: 0;
-  padding: 0.6rem 0.4rem 1rem;
-  overflow-x: auto;
-  list-style: none;
-  scroll-padding-inline: 1rem;
-  scrollbar-width: none;
-}
+/* --- the TV: a series' episodes, searching from the sofa (issue 548) ------------------------------ */
 .mc-tv-episode {
   display: grid;
   gap: 0.35rem;
@@ -1390,11 +1344,6 @@
     0 0 0 3px var(--mc-glow),
     0 18px 40px color-mix(in oklab, var(--color-accent) 40%, transparent);
 }
-.mc-tv-search {
-  display: grid;
-  gap: 1.2rem;
-  padding-block-start: 1rem;
-}
 .mc-tv-search__field {
   display: flex;
   align-items: center;
@@ -1420,24 +1369,11 @@
   font-size: 1.5rem;
   outline: none;
 }
-.mc-tv-search > p {
-  padding-inline: var(--mc-pad);
-}
 @media (prefers-reduced-motion: reduce) {
   .mc-tv-episode__still {
     transition: none;
   }
 }
-.mc-tv-episodes__seasons {
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-/* the episodes run under the whole sheet, not only under its text */
-.mc-sheet[data-variant="tv"] .mc-tv-episodes {
-  inline-size: min(calc(100vw - 30rem), 110rem);
-}
-
 /* issue 548: the apps closed by the administrator — said, and the way back to the portal */
 .mc-closed {
   display: grid;

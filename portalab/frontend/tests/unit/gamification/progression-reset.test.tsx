@@ -74,7 +74,7 @@ describe("progression reset", () => {
     expect(stats.textContent).toContain("Members concerned");
     expect(stats.textContent).toContain("3");
     expect(stats.textContent).toContain("XP held");
-    expect(stats.textContent).toMatch(/1[,  ]?250/);
+    expect(stats.textContent).toMatch(/1[, {2}]?250/);
     expect(stats.textContent).toContain("Items owned");
     expect(stats.textContent).toContain("Cards owned");
 

@@ -1,9 +1,20 @@
-import { type FormEvent, lazy, type ReactNode, Suspense, useEffect, useId, useRef, useState } from "react";
+import {
+  type FormEvent,
+  lazy,
+  type ReactNode,
+  Suspense,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { Button } from "../../design-system/components/Button";
 import { Icon } from "../../design-system/components/Icon";
 import { Dialog, DialogActions } from "../../design-system/components/Overlays";
 import { useT } from "../../i18n/hooks/useT";
 import { ApiError } from "../../state/regions";
+import { useSpatialNav } from "../mediacenter/spatial";
 import {
   CHOOSE_PROFILE_EVENT,
   type HouseholdSession,
@@ -16,6 +27,12 @@ import "./household.css";
 // issue 620: inside the phone app, who is watching is chosen the app's way
 const AppProfileGate = lazy(() => import("../mediacenter/app/profiles"));
 const inApp = () => (globalThis.location?.pathname ?? "").startsWith("/app");
+// issue 672: in the TV app, a remote chooses, and the TV comes back (never the portal's home)
+const onTv = () => /^\/tv(\/|$)/.test(globalThis.location?.pathname ?? "");
+/** Where the remote is: the code's keys when one is asked, else the faces. */
+const remoteScope = () =>
+  document.querySelector<HTMLElement>(".household-pin") ??
+  document.querySelector<HTMLElement>(".household-picker");
 
 /**
  * « Who's there? » (spec 032): after signing in, an account with profiles chooses who uses the portal; the
@@ -93,8 +110,23 @@ export function ProfilePicker({
     preset ? { member: preset } : null,
   );
   const owner = session.members.find((m) => m.id === session.owner_id);
-  const go = (member: MemberTile, next?: string) => {
-    if (member.id === session.active_id && !session.must_choose && !next) {
+  const [tv] = useState(onTv);
+  const back = useCallback(() => {
+    if (asking) {
+      switcher.reset();
+      setAsking(null);
+    } else onCancel?.();
+  }, [asking, onCancel, switcher.reset]);
+  useSpatialNav(remoteScope, { enabled: tv, onBack: back, selector: "button:not([disabled]), input" });
+  useEffect(() => {
+    if (tv && !asking)
+      document
+        .querySelector<HTMLElement>(".household-tile[data-active], .household-tile")
+        ?.focus({ preventScroll: true });
+  }, [tv, asking]);
+  const go = (member: MemberTile, to?: string) => {
+    const next = to ?? (tv ? "/tv" : undefined);
+    if (member.id === session.active_id && !session.must_choose && !to) {
       onCancel?.();
       return;
     }

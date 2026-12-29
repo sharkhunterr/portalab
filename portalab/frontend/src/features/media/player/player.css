@@ -170,6 +170,34 @@ html[data-playing="true"] body {
   filter: brightness(1.1);
 }
 
+/* issue 672: in the TV app — read from the sofa, no control a remote or a television has no use for */
+.player[data-tv] {
+  font-size: 1.25rem;
+}
+.player[data-tv] .player-icon {
+  inline-size: 3.6rem;
+  block-size: 3.6rem;
+}
+.player[data-tv] .player-icon svg {
+  scale: 1.25;
+}
+.player[data-tv] :is(.player-volume, [data-off-tv]) {
+  display: none;
+}
+.player[data-tv] :is(.player-icon, .player-pill, .player-row, .player-choice, .player-menu-back):focus {
+  outline: none;
+  background: var(--player-ink);
+  color: var(--player-stage);
+}
+.player[data-tv] .player-bar input[type="range"]:focus {
+  block-size: 0.7rem;
+  outline: 3px solid var(--player-ink);
+  outline-offset: 4px;
+}
+.player[data-tv] :is(.player-title strong, .player-pill, .player-row, .player-choice, .player-time) {
+  font-size: 1.2rem;
+}
+
 /* --- the seek bar ------------------------------------------------------------------------------------- */
 .player-bar {
   position: relative;

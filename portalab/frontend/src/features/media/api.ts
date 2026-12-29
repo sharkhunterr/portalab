@@ -190,9 +190,10 @@ export function useSection(id: string, name: string) {
 }
 
 /** A discovery shelf — issue 435: « new » and « released » of one kind of media (``kind``) too. */
-export function useShelf(shelf: ShelfName, kind?: string) {
+export function useShelf(shelf: ShelfName, kind?: string, enabled = true) {
   return useQuery({
     queryKey: [...KEY, "shelf", shelf, kind ?? ""],
+    enabled,
     queryFn: async () => {
       const { data, error, response } = await api.GET("/api/v1/media/discovery/{shelf}", {
         params: { path: { shelf }, query: kind ? { kind } : {} },

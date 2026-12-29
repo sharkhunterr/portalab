@@ -312,7 +312,7 @@ export function AppShell() {
           </Routes>
           <NowPlaying />
           <Dock />
-          {peek ? <Sheet card={peek} variant="app" onClose={() => setPeek(null)} /> : null}
+          {peek ? <Sheet card={peek} onClose={() => setPeek(null)} /> : null}
           <ProfileSheetHost />
         </div>
       </KindPicking>

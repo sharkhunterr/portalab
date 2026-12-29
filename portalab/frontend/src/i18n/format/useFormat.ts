@@ -37,6 +37,11 @@ export function useFormat() {
       new Intl.DateTimeFormat(ctx.locale, { weekday: style, timeZone: ctx.time_zone }).format(
         new Date(value),
       ),
+    /** issue 672: a country by its name (« GB » → « Royaume-Uni »); one told by its name is left as it is */
+    country: (code: string) => {
+      if (!/^[A-Z]{2}$/.test(code)) return code;
+      return new Intl.DisplayNames(ctx.locale, { type: "region" }).of(code) ?? code;
+    },
     time: (value: Date | string) =>
       new Intl.DateTimeFormat(ctx.locale, {
         hour: "numeric",

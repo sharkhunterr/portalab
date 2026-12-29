@@ -12,10 +12,8 @@ import { api } from "../../api/client";
 import { Icon } from "../../design-system/components/Icon";
 import { useFormat } from "../../i18n/format/useFormat";
 import { useT } from "../../i18n/hooks/useT";
-import { imageUrl, type MediaCard, type ShelfName, useCatalogPage, useSection, useShelf } from "../media/api";
+import { imageUrl, type MediaCard, type ShelfName, useCatalogPage, useShelf } from "../media/api";
 import { type Metadata, metadataImage, normalize } from "../media/detail/Enrichment";
-import { episodesOf, useEpisodeWords } from "../media/detail/episodes";
-import { useJourney } from "../media/detail/Journey";
 import { useLeavingFlag } from "../media/detail/Leaving";
 import { coverOf, openBook, toggle, useListen, useListenValue } from "../media/listen/store";
 import { useInterests } from "../onboarding/interests";
@@ -133,7 +131,7 @@ export function useResumeLine() {
 
 /** Issue 620: the app's library showing a row's whole content (its kind, its order, what I started) — or none
  *  when the library has no such view (what is recommended to me). */
-export function libraryOf(row: Row): string | null {
+export function libraryOf(row: Row, variant: Variant = "app"): string | null {
   const query = new URLSearchParams();
   if (row.catalog) query.set("kind", row.catalog);
   else {
@@ -143,7 +141,7 @@ export function libraryOf(row: Row): string | null {
     if (row.kind && !row.kind.includes(",")) query.set("kind", row.kind); // several: the whole library
   }
   const search = query.toString();
-  return `/app/library${search ? `?${search}` : ""}`;
+  return `/${variant}/library${search ? `?${search}` : ""}`;
 }
 
 export function RowView(props: RowProps) {
@@ -193,7 +191,7 @@ function RowBody({
       ? t("media:widget.leaving.on", { when: format.relative((Date.parse(card.at) - Date.now()) / 1000) })
       : t("media:widget.leaving.someday");
   const playing = useListenValue((state) => state.objectId);
-  const all = variant === "app" ? libraryOf(row) : null; // the phone's « See all »: the library, filtered
+  const all = libraryOf(row, variant); // « See all »: the library, filtered
   const size =
     row.key === "new" && (!row.kind || row.kind.includes(","))
       ? "large"
@@ -216,9 +214,25 @@ function RowBody({
       title={t(`media:center.row.${row.key}`)}
       size={size}
       more={
-        all
+        all && variant === "app"
           ? { label: t("media:center.today.all"), onMore: () => navigate(all, { viewTransition: true }) }
           : undefined
+      }
+      end={
+        all && variant === "tv" && row.key !== "continue" ? (
+          <button
+            type="button"
+            data-nav
+            data-id="all"
+            className="mc-card mc-card--all"
+            onClick={() => navigate(all)}
+          >
+            <span className="mc-card__art">
+              <Icon name="library" size={34} />
+              <span>{t("media:center.today.all")}</span>
+            </span>
+          </button>
+        ) : undefined
       }
     >
       {shown.map((card) =>
@@ -254,12 +268,15 @@ export function Track({
   title,
   size,
   more,
+  end,
   children,
 }: {
   title: string | null;
   size?: "large" | "resume" | undefined;
   /** issue 620: « See all » at the row's top right — the whole of what the row samples */
   more?: { label: string; onMore: () => void } | undefined;
+  /** issue 672: the TV's « See all », a remote finds it at the row's end */
+  end?: ReactNode;
   children: ReactNode;
 }) {
   const heading = <h2 className="mc-row__title">{title ?? "\u00a0"}</h2>;
@@ -267,6 +284,7 @@ export function Track({
     <section
       className="mc-row"
       data-size={size}
+      data-row={title ?? undefined}
       aria-label={title ?? undefined}
       aria-busy={title === null || undefined}
     >
@@ -281,7 +299,10 @@ export function Track({
       ) : (
         heading
       )}
-      <div className="mc-row__track">{children}</div>
+      <div className="mc-row__track">
+        {children}
+        {end}
+      </div>
     </section>
   );
 }
@@ -342,6 +363,7 @@ export function CardView({
       data-nav
       className="mc-card"
       data-kind={card.kind}
+      data-id={card.id}
       onFocus={() => onFocus(card)}
       onMouseEnter={variant === "tv" ? () => onFocus(card) : undefined}
       onClick={(event) => {
@@ -490,44 +512,24 @@ export function Facts({ card, genres }: { card: MediaCard; genres?: string[] | n
 }
 
 // --- a title's sheet: what it is, and the button that plays it ------------------------------------------
-export function Sheet({
-  card,
-  variant,
-  onClose,
-}: {
-  card: MediaCard;
-  variant: Variant;
-  onClose: () => void;
-}) {
+/** The phone app's quick look at a title (the TV has a page for it: ``tv/TvTitle``). */
+export function Sheet({ card, onClose }: { card: MediaCard; onClose: () => void }) {
   const t = useT();
   const navigate = useNavigate();
-  const primaryOf = usePrimary(variant === "tv" ? "tv" : true);
+  const primaryOf = usePrimary(true);
   const panel = useRef<HTMLDivElement>(null);
   const { detail, metadata, backdrop } = useArtwork(card);
   const poster = imageUrl(card.image_id);
   useSpatialNav(panel, { enabled: true, onBack: onClose });
-  useEffect(() => {
-    // a remote needs a button in focus; a finger does not (no ring around « Watch » on a phone)
-    if (variant !== "tv") return;
-    panel.current?.querySelector<HTMLElement>("[data-nav]")?.focus({ preventScroll: true });
-  }, [variant]);
   const available = detail?.available !== false;
   const kind = card.kind;
-  const tvSeries = variant === "tv" && (card.kind === "series" || card.kind === "season");
-  // a series on the TV: its episodes in the sheet itself — « Episodes » goes down to them
-  const primary = tvSeries
-    ? {
-        label: t("media:center.episodes"),
-        icon: "tv",
-        run: () => panel.current?.querySelector<HTMLElement>("[data-episode]")?.focus(),
-      }
-    : primaryOf(card, onClose);
+  const primary = primaryOf(card, onClose);
   const drag = useDragDown(panel, onClose);
   const overview = metadata?.overview ?? detail?.overview ?? "";
   return (
     <div
       className="mc-sheet"
-      data-variant={variant}
+      data-variant="app"
       data-kind={kind}
       role="dialog"
       aria-modal="true"
@@ -540,8 +542,8 @@ export function Sheet({
         onClick={onClose}
       />
       <div ref={panel} className="mc-sheet__panel">
-        {variant === "app" ? <span className="mc-sheet__grabber" aria-hidden="true" {...drag} /> : null}
-        <div className="mc-sheet__art" aria-hidden="true" {...(variant === "app" ? drag : {})}>
+        <span className="mc-sheet__grabber" aria-hidden="true" {...drag} />
+        <div className="mc-sheet__art" aria-hidden="true" {...drag}>
           {backdrop || poster ? (
             <img
               src={backdrop ?? poster ?? ""}
@@ -569,136 +571,23 @@ export function Sheet({
                   {available ? primary.label : t("media:center.unavailable")}
                 </button>
               ) : null}
-              {variant === "app" ? (
-                <button
-                  type="button"
-                  data-nav
-                  className="mc-button"
-                  onClick={() => navigate(`/app/title/${card.id}`)}
-                >
-                  <Icon name="info" size={20} />
-                  {t("media:center.details")}
-                </button>
-              ) : null}
+              <button
+                type="button"
+                data-nav
+                className="mc-button"
+                onClick={() => navigate(`/app/title/${card.id}`)}
+              >
+                <Icon name="info" size={20} />
+                {t("media:center.details")}
+              </button>
               <button type="button" data-nav className="mc-button mc-button--ghost" onClick={onClose}>
                 <Icon name="back" size={20} />
                 {t("media:center.back")}
               </button>
             </div>
-            {tvSeries ? <TvEpisodes id={card.id} kind={card.kind} /> : null}
           </div>
         </div>
       </div>
-    </div>
-  );
-}
-
-interface Child {
-  id: string;
-  kind: string;
-  title: string;
-  position?: number | null;
-  available?: boolean | null;
-  image_id?: string | null;
-  duration_s?: number | null;
-}
-
-/** A series' seasons and episodes on the TV, within reach of the remote: a season, then its episodes in a row. */
-function TvEpisodes({ id, kind }: { id: string; kind: string }) {
-  const t = useT();
-  const navigate = useNavigate();
-  const own = (useSection(id, "info").data?.data ?? {}) as { children?: Child[] };
-  const told = useJourney(id).data?.episodes; // issue 666: what is missing, what is to come
-  const words = useEpisodeWords();
-  const seasons = kind === "series" ? (own.children ?? []).filter((c) => c.kind === "season") : [];
-  const [season, setSeason] = useState<string | null>(null);
-  const first = seasons.find((s) => (s.position ?? 0) > 0) ?? seasons[0];
-  const chosen = kind === "season" ? id : (season ?? first?.id ?? null);
-  const section = useSection(chosen ?? "", "info");
-  const episodes = episodesOf(
-    (kind === "season" ? own.children : ((section.data?.data ?? {}) as { children?: Child[] }).children) ??
-      [],
-    told,
-    kind === "season"
-      ? (told?.coming[0] ?? told?.missing[0])?.season // a season's journey tells its own episodes only
-      : seasons.find((s) => s.id === chosen)?.position,
-  );
-  return (
-    <div className="mc-tv-episodes">
-      {seasons.length > 1 ? (
-        <fieldset className="mc-tv-episodes__seasons">
-          <legend className="mc-sr">{t("media:center.title.seasons")}</legend>
-          {seasons.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              data-nav
-              className="mc-chip"
-              aria-pressed={s.id === chosen}
-              onClick={() => setSeason(s.id)}
-              onFocus={() => setSeason(s.id)}
-            >
-              {s.position === 0
-                ? t("media:center.title.specials")
-                : s.position
-                  ? t("media:center.title.season", { n: s.position })
-                  : s.title}
-            </button>
-          ))}
-        </fieldset>
-      ) : null}
-      <ol className="mc-tv-episodes__row">
-        {episodes.map(({ key, child: episode, due }) => {
-          if (!episode)
-            return due ? (
-              <li key={key}>
-                {/* nothing to play yet, but the remote goes through it: the row scrolls to the last one */}
-                <button type="button" data-nav className="mc-tv-episode" aria-disabled="true">
-                  <span className="mc-tv-episode__still" aria-hidden="true">
-                    <Icon name="calendar" size={28} />
-                  </span>
-                  <strong>{words.name(due)}</strong>
-                  <small>{words.when(due)}</small>
-                </button>
-              </li>
-            ) : null;
-          const still = imageUrl(episode.image_id);
-          const available = episode.available !== false;
-          return (
-            <li key={key}>
-              <button
-                type="button"
-                data-nav
-                data-episode
-                className="mc-tv-episode"
-                disabled={!available}
-                onClick={() => navigate(`/tv/watch/${episode.id}`)}
-              >
-                <span className="mc-tv-episode__still">
-                  {still ? <img src={still} alt="" loading="lazy" /> : <Icon name="tv" size={28} />}
-                  {available ? (
-                    <span className="mc-card__play" aria-hidden="true">
-                      <Icon name="play" size={18} />
-                    </span>
-                  ) : null}
-                </span>
-                <strong>
-                  {episode.position ? `${episode.position}. ` : ""}
-                  {episode.title}
-                </strong>
-                <small>
-                  {[
-                    episode.duration_s ? `${Math.round(episode.duration_s / 60)} min` : null,
-                    available ? null : due ? words.when(due) : t("media:center.unavailable"),
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </small>
-              </button>
-            </li>
-          );
-        })}
-      </ol>
     </div>
   );
 }
@@ -749,7 +638,7 @@ export function usePrimary(app: boolean | "tv" = false) {
         return {
           label: t("media:center.episodes"),
           icon: "tv",
-          run: () => navigate(base === "/app" ? `/app/title/${card.id}` : `/media/${card.id}`),
+          run: () => navigate(base ? `${base}/title/${card.id}` : `/media/${card.id}`),
         };
       return null;
     },

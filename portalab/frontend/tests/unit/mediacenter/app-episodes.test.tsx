@@ -20,7 +20,7 @@ import { episodesOf, type SeriesEpisodes, seasonsOf } from "../../../src/feature
 import { RequestJourney } from "../../../src/features/media/detail/Journey";
 import { TitleJourney } from "../../../src/features/mediacenter/app/journey";
 import { TitlePage } from "../../../src/features/mediacenter/app/TitlePage";
-import { Sheet } from "../../../src/features/mediacenter/shared";
+import { TvTitle } from "../../../src/features/mediacenter/tv/TvTitle";
 import { ShellSlotsProvider } from "../../../src/shell/slots/providers";
 import { json } from "../../support/fake-api";
 
@@ -158,8 +158,7 @@ describe("a series partially available", () => {
 
 describe("the TV", () => {
   it("shows the episodes to come after those here, within reach of the remote, nothing to play", async () => {
-    const card = { id: "s-1", kind: "series", title: "Hogwarts", available: true };
-    show(<Sheet card={card as never} variant="tv" onClose={vi.fn()} />, PARTIAL);
+    show(<TvTitle />, PARTIAL);
     const next = (await screen.findByText("4. Diagon Alley")).closest("button");
     expect(next?.getAttribute("aria-disabled")).toBe("true");
     expect(next?.hasAttribute("data-nav")).toBe(true);

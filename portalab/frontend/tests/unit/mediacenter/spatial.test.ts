@@ -30,4 +30,11 @@ describe("the remote's arrows", () => {
     expect(nextOf(b3, all, "up")).toBe(a3);
     expect(nextOf(a1, all, "up")).toBeNull();
   });
+
+  it("does not jump over a short row for a longer one below it", () => {
+    const far = at("far", 1500, 0);
+    const short = at("short", 0, 200);
+    const below = at("below", 1500, 400);
+    expect(nextOf(far, [far, short, below], "down")).toBe(short);
+  });
 });

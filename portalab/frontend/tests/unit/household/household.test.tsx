@@ -128,6 +128,30 @@ describe("who's there", () => {
     expect(sent).toEqual([{ user_id: OWNER }]);
   });
 
+  it("in the TV app, puts the remote on a face and comes back to the TV (issue 672)", async () => {
+    vi.stubGlobal("location", { assign, search: "", pathname: "/tv", href: "http://portal.test/tv" });
+    const sent: unknown[] = [];
+    fake.handler = async (request) => {
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/household/session") return json(200, SESSION);
+      if (path === "/api/v1/household/switch") {
+        sent.push(await request.json());
+        return json(200, { active_id: OWNER });
+      }
+      return json(404, {});
+    };
+    show(
+      <ProfileGate>
+        <p>The portal</p>
+      </ProfileGate>,
+    );
+    expect(await screen.findByRole("heading", { name: "Who's there?" })).toBeTruthy();
+    expect(document.activeElement?.className).toBe("household-tile");
+    fireEvent.click(screen.getByRole("button", { name: /Alice/ }));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/tv"));
+    expect(sent).toEqual([{ user_id: OWNER }]);
+  });
+
   it("asks a protected profile's PIN and says a wrong one", async () => {
     let tries = 0;
     fake.handler = async (request) => {

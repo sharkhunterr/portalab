@@ -64,6 +64,26 @@ function job(t: ReturnType<typeof useT>, role: string): string {
   return key ? t(`media:enriched.job.${key}`) : role;
 }
 
+/** What the provider says of a title's making, in English (« Returning Series »), in the member's words. */
+const STATUS: Record<string, string> = {
+  "Returning Series": "returning",
+  Ended: "ended",
+  Canceled: "canceled",
+  "In Production": "inProduction",
+  "Post Production": "postProduction",
+  Planned: "planned",
+  Pilot: "pilot",
+  Rumored: "rumored",
+  Released: "released",
+};
+export function useStatus(): (status: string | null | undefined) => string | null {
+  const t = useT();
+  return (status) => {
+    const key = status ? STATUS[status] : undefined;
+    return key ? t(`media:enriched.statusOf.${key}`) : (status ?? null);
+  };
+}
+
 export function metadataImage(ref: string | null | undefined, size = "w500"): string | null {
   return ref ? `/api/v1/media/metadata-images?ref=${encodeURIComponent(ref)}&size=${size}` : null;
 }
@@ -144,6 +164,7 @@ export function EnrichedView({
 }) {
   const t = useT();
   const format = useFormat();
+  const statusOf = useStatus();
   const measures = useMeasures();
   const followed = useFollowed(); // issue 299: the people I follow, marked
   const cast = data.people.filter((p) => p.department === "cast");
@@ -170,7 +191,9 @@ export function EnrichedView({
       ? { key: "episodes", icon: "film", value: t("media:enriched.episodes", { count: data.episodes }) }
       : null,
     data.networks.length ? { key: "networks", icon: "globe", value: data.networks.join(", ") } : null,
-    data.countries.length ? { key: "countries", icon: "compass", value: data.countries.join(", ") } : null,
+    data.countries.length
+      ? { key: "countries", icon: "compass", value: data.countries.map(format.country).join(", ") }
+      : null,
   ].filter((f) => f !== null);
   const profit = data.budget && data.revenue ? data.revenue / data.budget : null;
   return (
@@ -288,7 +311,7 @@ export function EnrichedView({
               {data.status ? (
                 <div>
                   <dt>{t("media:enriched.status")}</dt>
-                  <dd>{data.status}</dd>
+                  <dd>{statusOf(data.status)}</dd>
                 </div>
               ) : null}
             </dl>

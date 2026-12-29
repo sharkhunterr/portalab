@@ -17,7 +17,7 @@ import {
   useTitleCollection,
 } from "../../media/api";
 import { usePlaceLabel, wordOf } from "../../media/collections/CollectionRow";
-import { metadataImage, useMetadata } from "../../media/detail/Enrichment";
+import { metadataImage, useMetadata, useStatus } from "../../media/detail/Enrichment";
 import { useExtras } from "../../media/detail/Extras";
 import { episodesOf, type SeriesEpisodes, seasonsOf, useEpisodeWords } from "../../media/detail/episodes";
 import { STAGE_BADGE_TONE, STAGE_ICONS, stageOf, useJourney } from "../../media/detail/Journey";
@@ -664,6 +664,7 @@ export function About({
   const t = useT();
   const format = useFormat();
   const [more, setMore] = useState(false);
+  const statusOf = useStatus();
   const placeLabel = usePlaceLabel();
   const collection = useNumberedCollection(id);
   const word = collection ? wordOf(collection) : "series";
@@ -710,12 +711,12 @@ export function About({
   if (info.pages) add("pages", format.number(info.pages));
   add("studios", (meta?.studios ?? []).slice(0, 3).join(", "));
   add("networks", (meta?.networks ?? []).slice(0, 3).join(", "));
-  add("countries", (meta?.countries ?? []).join(", "));
+  add("countries", (meta?.countries ?? []).map(format.country).join(", "));
   add("languages", (meta?.languages ?? []).join(", "));
   if (meta?.seasons) add("seasons", format.number(meta.seasons));
   if (meta?.episodes) add("episodes", format.number(meta.episodes));
   if (meta?.budget) add("budget", format.number(meta.budget));
-  add("status", meta?.status);
+  add("status", statusOf(meta?.status));
   return (
     <div className="mc-about">
       {overview ? (

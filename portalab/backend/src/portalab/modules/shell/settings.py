@@ -27,9 +27,11 @@ SETTINGS: tuple[tuple[str, Any, Any, bool, str], ...] = (
     ("shell.onboarding.tastes", list[str] | None, None, True, "What you want on your home."),
     ("shell.onboarding.stepsHiddenAt", str | None, None, True, "When you put the first steps away."),
     ("shell.onboarding.toursSeen", list[str], [], True, "The guided tours you saw to the end."),
-    # issue 248: the last level-up you saw celebrated ({level, at}) — one reached while away waits for you
     # issue 659: the app's media filters — the kinds shown as chips, those ticked by default, « All » or not
     ("shell.app.mediaFilters", dict[str, Any] | None, None, True, "Your media filters in the app."),
+    # issue 672: the kinds the TV app leaves out — books, until the member asks for them
+    ("shell.tv.hiddenKinds", list[str], ["book"], True, "The media kinds hidden in your TV app."),
+    # issue 248: the last level-up you saw celebrated ({level, at}) — one reached while away waits for you
     ("shell.levelUp.celebrated", dict[str, Any] | None, None, True, "The last level-up you saw celebrated."),
 )
 

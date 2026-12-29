@@ -31,10 +31,12 @@ export function LivePicture({ image }: { image: string | null }) {
 export function LiveCard({
   channel,
   onOpen,
+  onFocus,
   now,
 }: {
   channel: LiveChannel;
   onOpen: () => void;
+  onFocus?: (() => void) | undefined;
   now: number;
 }) {
   const t = useT();
@@ -42,7 +44,15 @@ export function LiveCard({
   const { current, next } = onAir(channel, now);
   const name = current ? airingName(current) : null;
   return (
-    <button type="button" className="live-card" onClick={onOpen} data-nav>
+    <button
+      type="button"
+      className="live-card"
+      onClick={onOpen}
+      onFocus={onFocus}
+      onMouseEnter={onFocus}
+      data-nav
+      data-id={channel.key}
+    >
       <span className="live-card__picture">
         <LivePicture image={current?.image ?? null} />
         <span className="live-card__logo">
