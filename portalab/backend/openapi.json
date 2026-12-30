@@ -28056,6 +28056,7 @@
                 "hevc10",
                 "av1",
                 "av110",
+                "to_hevc",
                 "ac3",
                 "eac3",
                 "opus",
@@ -28063,7 +28064,7 @@
               ],
               "type": "string"
             },
-            "maxItems": 8,
+            "maxItems": 9,
             "title": "Decodes",
             "type": "array"
           },

@@ -41,7 +41,11 @@ function accepts(type: string, native: boolean): boolean {
 }
 
 /** Whether a picture of this size and bitrate plays without dropping frames, as far as the browser can tell. */
-async function smooth(type: string, version: PlayerVersion, native: boolean): Promise<boolean> {
+async function smooth(
+  type: string,
+  version: Pick<PlayerVersion, "width" | "height" | "bitrate_kbps">,
+  native: boolean,
+): Promise<boolean> {
   try {
     const asked = navigator.mediaCapabilities.decodingInfo({
       type: native ? "file" : "media-source",
@@ -83,6 +87,27 @@ export function playsAsIs(version: PlayerVersion | undefined, decodes: readonly 
   return codec !== null && decodes.includes(codec);
 }
 
+/** Whether a converted picture may be HEVC: better than H.264 at the same bitrate. Up to 1080p, 8 or 10 bits. */
+async function takesHevc(native: boolean): Promise<boolean> {
+  const picture = { width: 1920, height: 1080, bitrate_kbps: 10_000 };
+  for (const codec of ["hevc", "hevc10"] as const) {
+    const type = videoTypes(codec, picture.width).find((name) => accepts(name, native));
+    if (!type || !(await smooth(type, picture, native))) return false;
+  }
+  return true;
+}
+
+/** What to tell the server of a stream: HEVC conversions only for a picture it converts — of a file this device
+ * cannot play in HEVC as it is (in 4K), nothing is said, or it would be sent. */
+export function told(
+  decodes: readonly Codec[],
+  version: PlayerVersion | undefined,
+  encoded: boolean,
+): Codec[] {
+  const converts = encoded || (!playsAsIs(version, decodes) && family(version?.video_codec) !== "hevc");
+  return decodes.filter((codec) => codec !== "to_hevc" || converts);
+}
+
 /** What the device decodes among what this file holds (its picture, any of its sound tracks). */
 export async function decodable(version: PlayerVersion, native: boolean): Promise<Codec[]> {
   const out: Codec[] = [];
@@ -91,6 +116,7 @@ export async function decodable(version: PlayerVersion, native: boolean): Promis
     const type = videoTypes(picture, version.width ?? 0).find((name) => accepts(name, native));
     if (type && (await smooth(type, version, native))) out.push(picture);
   }
+  if (await takesHevc(native)) out.push("to_hevc");
   const sounds = new Set(version.audio.map((track) => (track.codec ?? "").toLowerCase()));
   for (const [codec, type] of Object.entries(AUDIO_TYPES) as [Codec, string][]) {
     if (sounds.has(codec) && accepts(type, native)) out.push(codec);
@@ -142,7 +168,8 @@ export function demanding(
   version: PlayerVersion | undefined,
   decodes: readonly Codec[],
 ): Codec[] {
-  const picture = stream.video === "copy" ? pictureCodec(version) : null;
+  const converted = family(stream.video_codec) === "hevc" ? "to_hevc" : null;
+  const picture = stream.video === "copy" ? pictureCodec(version) : converted;
   const sound = stream.audio === "copy" ? (stream.audio_codec ?? "").toLowerCase() : "";
   return decodes.filter((codec) => codec === picture || codec === sound);
 }

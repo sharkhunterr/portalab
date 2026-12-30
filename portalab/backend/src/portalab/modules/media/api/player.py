@@ -123,8 +123,8 @@ class StreamStartIn(BaseModel):
     duration_s: float | None = Field(default=None, ge=0)
     remote: bool = False  # 027 (#11): for a Chromecast or AirPlay — also a playlist fetched without session
     # issue 673: what this device decodes beyond H.264 and AAC, for this file (sent as it is)
-    decodes: list[Literal["hevc", "hevc10", "av1", "av110", "ac3", "eac3", "opus", "flac"]] = Field(
-        default_factory=list, max_length=8
+    decodes: list[Literal["hevc", "hevc10", "av1", "av110", "to_hevc", "ac3", "eac3", "opus", "flac"]] = (
+        Field(default_factory=list, max_length=9)
     )
 
 

@@ -124,7 +124,7 @@ _DESCRIPTIONS = {
     "player_enabled": "Members may watch films and series in the portal's own player (transcoded by Plex).",
     "player_owner_fallback": "Members with no linked account on the media server watch through the "
     "server's own account (their plays are then not theirs on the server).",
-    "player_max_quality": "Best quality members may pick in the player: original, 20m, 12m, 10m, 8m, 4m, "
+    "player_max_quality": "Best quality members may pick in the player: original, 20m, 12m, 10m, 8m, 6m, 4m, "
     "3m, 2m, 1500k, 720k or 320k.",
     "player_cast_base_url": "Address Chromecasts and Apple TVs fetch the stream from, when it differs "
     "from the portal's (empty: the portal's own). They refuse self-signed certificates: give an address "

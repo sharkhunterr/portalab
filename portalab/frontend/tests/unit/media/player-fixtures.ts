@@ -48,7 +48,7 @@ export const INFO = {
   service_id: "0190f0a0-0000-7000-8000-000000000009",
   service_name: "Plex",
   linked: true,
-  qualities: ["original", "20m", "12m", "10m", "8m", "4m", "3m", "2m", "1500k", "720k", "320k"],
+  qualities: ["original", "20m", "12m", "10m", "8m", "6m", "4m", "3m", "2m", "1500k", "720k", "320k"],
   item: {
     external_id: "100",
     kind: "movie",

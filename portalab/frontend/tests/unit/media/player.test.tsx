@@ -56,15 +56,22 @@ vi.mock("hls.js", () => {
 import { PlayerPage } from "../../../src/features/media/player/PlayerPage";
 import { loadPrefs } from "../../../src/features/media/player/prefs";
 import {
+  arrivesIn,
   arriving,
   autoLadder,
   autoStart,
   CAREFUL,
   clock,
+  gather,
+  holdFor,
   modeStart,
   originalKbps,
   QUALITY_FIRST,
   qualitiesFor,
+  qualityHeight,
+  recentSpeed,
+  rememberSpeed,
+  runningDry,
   SMOOTH,
   stepDown,
   stepUp,
@@ -122,6 +129,7 @@ describe("player helpers", () => {
     // an H.264 file at 7.5 Mb/s: a heavier conversion is never better than the file itself
     expect(autoLadder(INFO.qualities, VERSION)).toEqual([
       "original",
+      "6m",
       "4m",
       "3m",
       "2m",
@@ -198,18 +206,85 @@ describe("player helpers", () => {
       "original",
     );
     // smooth first lowers sooner and raises later than balanced
-    expect(stepDown(INFO.qualities, "original", 20_400, 12_000_000, SMOOTH.lower_margin)).toBe("4m");
-    expect(stepUp(ladder, "4m", 15_000_000, 20_000, null, SMOOTH.raise_margin)).toBeNull();
+    expect(stepDown(INFO.qualities, "original", 20_400, 12_000_000, SMOOTH.lower_margin)).toBe("6m"); // 6.6 Mb/s
+    expect(stepUp(ladder, "4m", 11_000_000, 20_000, null, SMOOTH.raise_margin)).toBeNull();
+    expect(stepUp(ladder, "4m", 11_000_000, 20_000, null, CAREFUL.raise_margin)).toBe("6m");
   });
 
   it("tells how fast the segment on its way arrives, never a default", () => {
     const stats = (loaded: number, first: number, end = 0) => ({ loaded, loading: { first, end } });
     expect(arriving(null, 5000)).toBeNull();
-    expect(arriving(stats(5000, 1000), 5000)).toBeNull(); // too little to tell
+    expect(arriving(stats(5000, 1000), 2000)).toBeNull(); // too early to tell
+    expect(arriving(stats(5000, 1000), 5000)).toBe(10_000); // next to nothing after 4 s: it has collapsed
     expect(arriving(stats(1_000_000, 1000), 5000)).toBe(2_000_000);
     expect(arriving(stats(1_000_000, 1000, 2000), 5000)).toBe(8_000_000); // all there
     expect(throughput([3e6], 1)).toBe(3e6);
     expect(throughput([], 1)).toBeNull();
+  });
+
+  it("adds small segments up: a low quality's are measured too", () => {
+    const second = { loaded: 90_000, loading: { first: 1000, end: 1100 } };
+    let so = { bytes: 0, ms: 0 };
+    const told: Array<number | null> = [];
+    for (let i = 0; i < 3; i += 1) {
+      const { bps, rest } = gather(so, second);
+      told.push(bps);
+      so = rest;
+    }
+    expect(told).toEqual([null, null, 7_200_000]); // 270 kB in 0.3 s
+    expect(so).toEqual({ bytes: 0, ms: 0 });
+    expect(gather(so, { loaded: 3e6, loading: { first: 0, end: 1 } }).bps).toBeGreaterThan(1e9); // a home's network
+  });
+
+  it("starts at what the connection carried lately, on the same kind of network", () => {
+    const all = INFO.qualities;
+    rememberSpeed(9_000_000, { type: "wifi" }, 1_000);
+    expect(recentSpeed({ type: "wifi" }, 60_000)).toBe(9_000_000);
+    expect(recentSpeed({ type: "cellular" }, 60_000)).toBeNull();
+    expect(recentSpeed({ type: "wifi" }, 3_600_000)).toBeNull(); // too long ago
+    const version = { ...VERSION, bitrate_kbps: 12_000 };
+    expect(modeStart("auto", all, {}, CAREFUL, version, [], 9_000_000)).toBe("6m"); // 70 % of it
+    expect(modeStart("auto", all, {}, QUALITY_FIRST, version, [], 100_000_000)).toBe("original");
+    expect(modeStart("auto", all, { type: "cellular" }, CAREFUL, version, [], 40_000_000)).toBe("original");
+    expect(modeStart("auto", all, { saveData: true }, CAREFUL, version, [], 40_000_000)).toBe("1500k");
+  });
+
+  it("lowers before the film runs dry, and waits longer to raise after each fall", () => {
+    expect(runningDry(5, 3000, 3e6, 4000)).toBe(true);
+    expect(runningDry(5, 3000, 6e6, 4000)).toBe(false); // it fills again
+    expect(runningDry(30, 3000, 3e6, 4000)).toBe(false); // not yet
+    expect(runningDry(5, 9, 3e6, 4000)).toBe(false); // the end of the film
+    expect(runningDry(5, 3000, null, 4000)).toBe(false);
+    // the segment on its way comes too late
+    expect(runningDry(15, 3000, 5e5, 2500, 50)).toBe(true);
+    expect(runningDry(45, 3000, 5e5, 2500, 50)).toBe(false); // it may come back
+    expect(runningDry(60, 3000, 5e5, 2500, 50)).toBe(false);
+    const slow = { loaded: 500_000, total: 3_000_000, loading: { first: 1000, end: 0 } };
+    expect(arrivesIn(slow, 9000)).toBe(40); // 0.5 Mb/s, 20 Mb to come
+    expect(arrivesIn({ ...slow, loaded: 0 }, 9000)).toBe(Number.POSITIVE_INFINITY); // nothing comes any more
+    expect(arrivesIn({ ...slow, loading: { first: 1000, end: 2000 } }, 9000)).toBeNull();
+    expect(holdFor(CAREFUL, 0, true)).toBe(20); // room to spare: soon
+    expect([0, 1, 2, 5].map((n) => holdFor(CAREFUL, n, false))).toEqual([60, 120, 240, 240]);
+    expect(holdFor(CAREFUL, 1, true)).toBe(40); // the connection came back
+  });
+
+  it("raises for a real gain only, and to the file itself with less room", () => {
+    const all = INFO.qualities;
+    expect(stepUp(all, "10m", 20_500_000, 30_000)).toBeNull(); // 12 Mb/s for 10: not worth a restart
+    expect(stepUp(all, "4m", 10_000_000, 7_000)).toBe("6m");
+    expect(stepUp(all, "4m", 10_000_000, 7_000, null, 60, true)).toBe("original");
+  });
+
+  it("names the picture a quality really gives", () => {
+    const film = { ...VERSION, width: 1920 };
+    expect(["8m", "4m", "2m", "720k"].map((key) => qualityHeight(key, film, false))).toEqual([
+      1080, 720, 576, 270,
+    ]);
+    expect(["8m", "4m", "2m", "720k"].map((key) => qualityHeight(key, film, true))).toEqual([
+      1080, 1080, 720, 404,
+    ]);
+    expect(qualityHeight("4m", { ...VERSION, width: 1280 }, true)).toBe(720); // never above the file
+    expect(qualityHeight("original", film, true)).toBeNull();
   });
 
   it("reads the throughput as the median of the last segments", () => {
@@ -398,8 +473,8 @@ describe("player", () => {
       video.dispatchEvent(new Event("waiting")); // …and another within the minute
     });
     await waitFor(() => expect(starts).toHaveLength(2));
-    expect(starts[1]).toMatchObject({ quality: "4m" }); // half of 20 Mb/s, within what this file offers
-    expect(await screen.findByText("Slow connection: quality lowered to 4 Mb/s")).toBeInTheDocument();
+    expect(starts[1]).toMatchObject({ quality: "6m" }); // half of 20 Mb/s, within what this file offers
+    expect(await screen.findByText("Slow connection: quality lowered to 6 Mb/s")).toBeInTheDocument();
     // the choice stays « Auto »: the next film starts from the connection again
     expect(JSON.parse(localStorage.getItem("portalab.player") ?? "{}").quality).toBeUndefined();
   });

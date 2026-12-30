@@ -25033,7 +25033,7 @@ export interface components {
              */
             burn: boolean;
             /** Decodes */
-            decodes?: ("hevc" | "hevc10" | "av1" | "av110" | "ac3" | "eac3" | "opus" | "flac")[];
+            decodes?: ("hevc" | "hevc10" | "av1" | "av110" | "to_hevc" | "ac3" | "eac3" | "opus" | "flac")[];
             /** Duration S */
             duration_s?: number | null;
             /** Item */

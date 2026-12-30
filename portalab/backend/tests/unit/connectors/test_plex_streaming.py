@@ -247,10 +247,25 @@ async def test_plex_is_told_what_the_device_decodes(server: _Server) -> None:
     assert start.url.params["X-Plex-Client-Profile-Extra"] == eight
 
 
-async def test_a_conversion_stays_h264(server: _Server) -> None:
-    decodes = ("hevc10", "eac3")
+async def test_a_conversion_is_hevc_where_the_device_takes_it(server: _Server) -> None:
+    decodes = ("hevc10", "to_hevc", "eac3")
     lower = await _asked(server, StreamOptions(quality="4m", decodes=decodes))
-    assert "X-Plex-Client-Profile-Extra" not in lower
+    # a little over its name, where Plex keeps 1080p; H.264 allowed, for a server that cannot encode HEVC
+    assert (lower["maxVideoBitrate"], lower["videoResolution"]) == ("4500", "1920x1080")
+    assert "videoCodec=h264,hevc&audioCodec=aac&" in lower["X-Plex-Client-Profile-Extra"]  # no room for 5.1
+    higher = await _asked(server, StreamOptions(quality="8m", decodes=decodes))
+    assert "audioCodec=aac,eac3&" in higher["X-Plex-Client-Profile-Extra"]
+    burnt = (await _asked(server, StreamOptions(subtitle="4", decodes=decodes)))[
+        "X-Plex-Client-Profile-Extra"
+    ]
+    assert "videoCodec=h264,hevc&audioCodec=aac,eac3" in burnt
+
+
+async def test_a_conversion_stays_h264_elsewhere(server: _Server) -> None:
+    decodes = ("hevc10", "eac3")  # plays this file, not said to take a conversion
+    lower = await _asked(server, StreamOptions(quality="4m", decodes=decodes))
+    assert "X-Plex-Client-Profile-Extra" not in lower and lower["maxVideoBitrate"] == "4000"
+    assert (await _asked(server, StreamOptions(quality="3m")))["maxVideoBitrate"] == "3100"  # 720p, not 404p
     burnt = (await _asked(server, StreamOptions(subtitle="4", decodes=decodes)))[
         "X-Plex-Client-Profile-Extra"
     ]

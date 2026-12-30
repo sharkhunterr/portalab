@@ -4,7 +4,15 @@ import { useT } from "../../../i18n/hooks/useT";
 import { isBack } from "../../mediacenter/spatial";
 import { type PlayerInfo, type PlayerTrack, playerImage, type StreamStarted } from "./api";
 import type { PlayerPrefs } from "./prefs";
-import { type AutoMode, bitrateLabel, clock, isAuto, QUALITY_INFO, trackById } from "./quality";
+import {
+  type AutoMode,
+  bitrateLabel,
+  clock,
+  isAuto,
+  QUALITY_INFO,
+  qualityHeight,
+  trackById,
+} from "./quality";
 
 /**
  * The player's settings (027, #2), as Plex's player offers them: quality, version, audio track, subtitles
@@ -32,6 +40,8 @@ export interface SettingsMenuProps {
   stream: StreamStarted | null;
   /** why the picture is converted though the file itself is asked for; ``null``: it is not, or for no known reason */
   converted?: "codec" | "subtitle" | null;
+  /** a converted picture may be HEVC on this device: larger at the same bitrate */
+  toHevc?: boolean;
   versionIndex: number;
   quality: string;
   qualities: string[];
@@ -116,7 +126,7 @@ export function SettingsMenu(props: SettingsMenuProps) {
       const source = version?.bitrate_kbps ? ` · ${bitrateLabel(version.bitrate_kbps)}` : "";
       return `${t("media:player.quality.original")}${source}`;
     }
-    return `${bitrateLabel(cap.kbps)} · ${cap.height}p`;
+    return `${bitrateLabel(cap.kbps)} · ${qualityHeight(key, version, props.toHevc ?? false)}p`;
   };
   const trackLabel = (track: PlayerTrack | undefined) => track?.label ?? t("media:player.none");
   const subtitleLabel = (id: string | null) => {

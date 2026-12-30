@@ -68,6 +68,22 @@ CODEC_LABELS = {
     "mpeg4": "MPEG-4",
     "vc1": "VC-1",
 }
+# issue 673: measured on Plex 1.43 (kb/s, width, height) — the largest picture it gives under each quality's
+# name; HEVC keeps 1080p from 4.5 Mb/s where H.264 needs 6.7
+ASKED_H264 = {
+    "6m": (6_700, 1920, 1080),
+    "3m": (3_100, 1280, 720),
+    "2m": (2_000, 1024, 576),
+    "1500k": (1_900, 854, 480),
+}
+ASKED_HEVC = {
+    "6m": (6_500, 1920, 1080),
+    "4m": (4_500, 1920, 1080),
+    "3m": (3_200, 1280, 720),
+    "2m": (2_150, 1280, 720),
+    "1500k": (1_500, 1024, 576),
+    "720k": (720, 1024, 576),
+}
 CONTENT_TYPES = {"m3u8": "application/vnd.apple.mpegurl", "ts": "video/mp2t"}  # else fragmented MP4
 _TOKENS: dict[str, tuple[float, dict[str, str]]] = {}  # service id → (fetched at, {account id: token})
 _MACHINES: dict[str, str] = {}
@@ -77,31 +93,47 @@ def _profile(options: StreamOptions, *, burn: bool) -> str | None:
     """Issue 673: what the device plays, in Plex's own words (``X-Plex-Client-Profile-Extra``, what its web
     player sends): fragmented MP4 with these codecs. ``None`` keeps Plex's profile for a browser (H.264).
 
-    ``None`` for a lower quality too: all of it is converted, to a bitrate a copied sound could exceed. With
-    a subtitle to ``burn``, only the sound may be copied: the picture is encoded anyway, to H.264."""
-    decodes = options.decodes
-    if not decodes or QUALITIES.get(options.quality) is not None:
+    A picture encoded anyway (a lower quality, a subtitle to ``burn``) is HEVC where the device takes it:
+    better at the same bitrate, and Plex keeps it larger. H.264 stays allowed: Plex falls back to it when the
+    server cannot encode HEVC at that moment. A sound is copied only where the quality leaves it room."""
+    decodes, cap = options.decodes, QUALITIES.get(options.quality)
+    encoded = burn or cap is not None
+    depths = {
+        codec: 10 if f"{codec}10" in decodes else 8
+        for codec in ("hevc", "av1")
+        if not encoded and (codec in decodes or f"{codec}10" in decodes)
+    }
+    if "to_hevc" in decodes:
+        depths.setdefault("hevc", 10)
+    sounds = [c for c in ("ac3", "eac3", "opus", "flac") if c in decodes and (cap is None or cap[0] >= 8_000)]
+    if not depths and not sounds:
         return None
-    video, limits = ["h264"], []
-    for codec in ("hevc", "av1"):
-        depth = 10 if f"{codec}10" in decodes else 8 if codec in decodes else 0
-        if depth and not burn:
-            video.append(codec)
-            limits.append(
-                f"add-limitation(scope=videoCodec&scopeName={codec}&type=upperBound"
-                f"&name=video.bitDepth&value={depth}&replace=true)"
-            )
+    limits = [
+        f"add-limitation(scope=videoCodec&scopeName={codec}&type=upperBound"
+        f"&name=video.bitDepth&value={depth}&replace=true)"
+        for codec, depth in depths.items()
+    ]
     # a 7.1 sound is copied too: Plex makes it stereo past six channels otherwise
     limits.append(
         "add-limitation(scope=videoAudioCodec&scopeName=*&type=upperBound"
         "&name=audio.channels&value=8&replace=true)"
     )
-    audio = ["aac", *(c for c in ("ac3", "eac3", "opus", "flac") if c in decodes)]
     target = (
         "add-transcode-target(type=videoProfile&context=streaming&protocol=hls&container=mp4"
-        f"&videoCodec={','.join(video)}&audioCodec={','.join(audio)}&replace=true)"
+        f"&videoCodec={','.join(['h264', *depths])}&audioCodec={','.join(['aac', *sounds])}&replace=true)"
     )
     return "+".join([target, *limits])
+
+
+def _asked(options: StreamOptions) -> tuple[int, int, int] | None:
+    """The cap asked of Plex for a quality: (kb/s, width, height). Plex shrinks the picture by steps of its
+    own as the bitrate falls, and delivers some 10 % under what it is asked: a little more than the quality's
+    name, where that keeps the next size up, still arrives under it."""
+    cap = QUALITIES.get(options.quality)
+    if cap is None:
+        return None
+    better = ASKED_HEVC if "to_hevc" in options.decodes else ASKED_H264
+    return better.get(options.quality, cap)
 
 
 def _container(document: Any) -> Mapping[str, Any]:
@@ -525,7 +557,7 @@ class PlexChannel:
             "mediaBufferSize": 102400,
             "X-Plex-Session-Identifier": session,
         }
-        cap = QUALITIES.get(options.quality)
+        cap = _asked(options)
         if cap is None:
             params.update(videoQuality=100, maxVideoBitrate=200_000, videoResolution="3840x2160")
         else:

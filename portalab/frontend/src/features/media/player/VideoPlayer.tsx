@@ -24,18 +24,32 @@ import {
   streamUrl,
 } from "./api";
 import { airPlayCapable, useAirPlay, useCast } from "./cast";
-import { type Codec, demanding, framesOf, loadRefused, playsAsIs, saveRefused, useDecodable } from "./codecs";
+import {
+  type Codec,
+  demanding,
+  framesOf,
+  loadRefused,
+  playsAsIs,
+  saveRefused,
+  told,
+  useDecodable,
+} from "./codecs";
 import { loadPrefs, type PlayerPrefs, savePrefs } from "./prefs";
 import {
+  type Arriving,
   AUTO,
   AUTO_MODES,
   type AutoMode,
+  arrivesIn,
   arriving,
   autoLadder,
   bitrateLabel,
   CAREFUL,
   clock,
   connectionHint,
+  type Gathered,
+  gather,
+  holdFor,
   initialAudio,
   initialSubtitle,
   isAuto,
@@ -43,6 +57,9 @@ import {
   originalKbps,
   QUALITY_INFO,
   qualitiesFor,
+  recentSpeed,
+  rememberSpeed,
+  runningDry,
   stepDown,
   stepUp,
   throughput,
@@ -78,7 +95,8 @@ const CUES_EVERY_MS = 2500;
 const NEXT_COUNTDOWN_S = 10;
 const WATCH_FRAMES_MS = 5_000;
 const NO_CODEC: Codec[] = [];
-const FIRST_PICTURE_MS = 10_000; // « Auto »: no picture by then on too slow a connection, a lower quality
+const FIRST_PICTURE_MS = 4_000; // « Auto »: no picture by then on too slow a connection, a lower quality
+const CEILING_MS = 10 * 60_000; // « Auto »: a level that failed is tried again after this long
 const FIRST_PTS_S = 10; // Plex's streams count from 10 s, not 0
 
 /** Issue 673: a file sent as it is can only be cut where it has a whole picture, up to some seconds off its
@@ -137,7 +155,8 @@ function Player({
   // issue 673: the codecs this device plays, but those that failed; a cast's stream asks for none (the portal
   // cannot know what the TV decodes)
   const [refused, setRefused] = useState<Codec[]>(loadRefused);
-  const allowed = (codecs[versionIndex] ?? NO_CODEC).filter((codec) => !refused.includes(codec)).join();
+  const device = (codecs[versionIndex] ?? NO_CODEC).filter((codec) => !refused.includes(codec));
+  const allowed = device.join();
   // by value: the title read again in the background must not restart the stream
   const decodes = useMemo(() => (allowed ? (allowed.split(",") as Codec[]) : NO_CODEC), [allowed]);
   const versionRef = useRef(version);
@@ -154,17 +173,26 @@ function Player({
   // balanced: the administrator's profile (issue 655: careful, quality or their own values); issue 659: quality
   // first or smooth first, the member's pick
   const tuning = useMemo(() => tuningOf(mode, info.auto ?? CAREFUL), [mode, info.auto]);
-  const [autoQuality, setAutoQuality] = useState<string>(() =>
-    modeStart(mode, ladder, connectionHint(), tuning, version, picture),
+  const startOf = useCallback(
+    (key: AutoMode) => {
+      const hint = connectionHint();
+      const moves = tuningOf(key, info.auto ?? CAREFUL);
+      return modeStart(key, ladder, hint, moves, version, picture, recentSpeed(hint));
+    },
+    [info.auto, ladder, version, picture],
   );
-  const autoKey = ladder.includes(autoQuality)
-    ? autoQuality
-    : modeStart(mode, ladder, connectionHint(), tuning, version, picture);
+  const [autoQuality, setAutoQuality] = useState<string>(() => startOf(mode));
+  // the level picked is not in this file's ladder (any more): chosen anew, once
+  const freshStart = useMemo(() => startOf(mode), [startOf, mode]);
+  const autoKey = ladder.includes(autoQuality) ? autoQuality : freshStart;
   const quality = auto
     ? autoKey
     : qualities.includes(prefs.quality)
       ? prefs.quality
       : (qualities[0] ?? "original");
+  // issue 673: what the server is told for this stream, by value like the rest
+  const tell = told(decodes, version, quality !== "original" || drawnIn).join();
+  const sent = useMemo(() => (tell ? (tell.split(",") as Codec[]) : NO_CODEC), [tell]);
   const resumable = item.resume_s > 30 && (!duration || item.resume_s < duration * 0.95);
   const [startAt, setStartAt] = useState<number | null>(
     resumable && !fromStart ? (resume ? item.resume_s : null) : 0,
@@ -176,7 +204,8 @@ function Player({
   const hlsRef = useRef<Hls | null>(null);
   // « Auto »: each segment's throughput (b/s, the transfer itself — not the wait for the media server)
   const samplesRef = useRef<number[]>([]);
-  const segmentRef = useRef<Parameters<typeof arriving>[0]>(null); // the one on its way
+  const gatheredRef = useRef<Gathered>({ bytes: 0, ms: 0 });
+  const segmentRef = useRef<Arriving | null>(null); // the one on its way
   const positionRef = useRef(0);
   const driftRef = useRef(0);
   /** Where the film itself is, whatever the stream's clock says. */
@@ -220,7 +249,7 @@ function Player({
     let watch = 0;
     /** The formats this stream sends as they are are too much for this device: without them, from here. */
     const without = (started: StreamStarted): boolean => {
-      const failed = demanding(started, versionRef.current, decodes);
+      const failed = demanding(started, versionRef.current, sent);
       if (cancelled || !failed.length) return false;
       setRefused((current) => {
         const next = [...new Set([...current, ...failed])];
@@ -231,7 +260,7 @@ function Player({
     };
     /** No picture at all, or a good part of its frames lost: the device does not follow. */
     const watchFrames = (started: StreamStarted) => {
-      if (!demanding(started, versionRef.current, decodes).length) return;
+      if (!demanding(started, versionRef.current, sent).length) return;
       let last = framesOf(video);
       let at = video.currentTime;
       watch = window.setInterval(() => {
@@ -264,7 +293,7 @@ function Player({
       burn,
       subtitle_size: burntSize,
       boost: prefs.boost,
-      decodes,
+      decodes: sent,
       duration_s: duration,
       remote: nativeHls, // Safari: the playlist an Apple TV can fetch too (AirPlay)
     })
@@ -317,15 +346,18 @@ function Player({
             driftRef.current = driftOf(data.initPTS, data.timescale);
           });
           samplesRef.current = [];
+          gatheredRef.current = { bytes: 0, ms: 0 };
           segmentRef.current = null;
           hls.on(Hls.Events.FRAG_LOADING, (_event, data) => {
             segmentRef.current = data.frag.stats;
           });
           hls.on(Hls.Events.FRAG_LOADED, (_event, data) => {
-            const stats = data.frag.stats;
-            const ms = stats.loading.end - stats.loading.first;
-            if (stats.loaded < 200_000 || ms < 20) return; // too small to tell
-            samplesRef.current = [...samplesRef.current.slice(-5), (stats.loaded * 8 * 1000) / ms];
+            const { bps, rest } = gather(gatheredRef.current, data.frag.stats);
+            gatheredRef.current = rest;
+            if (bps === null) return;
+            samplesRef.current = [...samplesRef.current.slice(-5), bps];
+            const steady = throughput(samplesRef.current);
+            if (steady) rememberSpeed(steady, connectionHint());
           });
           hls.loadSource(url);
           hls.attachMedia(video);
@@ -385,7 +417,7 @@ function Player({
     burn,
     burntSize,
     prefs.boost,
-    decodes,
+    sent,
     duration,
     nativeHls,
   ]);
@@ -558,14 +590,20 @@ function Player({
     };
   }, [report, filmTime, prefs.rate]);
 
-  // « Auto »: the picture stopping twice within a minute, or for more than a few seconds, lowers the quality
-  // to what the measured throughput carries; a steady throughput well above what plays raises it again (every
-  // few seconds checked, at most once a minute — each change restarts the stream where it was). A level that
-  // stopped soon after being reached is not tried again this session.
+  // « Auto »: the quality is lowered to what the measured throughput carries when the first picture does not
+  // come, when the film is about to run dry, or when it stops (twice within a minute, or for more than a few
+  // seconds); a steady throughput well above what plays raises it again. Each change restarts the stream where it
+  // was: a higher level waits longer after each fall, and one that failed soon after being reached waits ten
+  // minutes.
   const [notice, setNotice] = useState<string | null>(null);
   const qualityRef = useRef(quality);
   qualityRef.current = quality;
-  const switchedRef = useRef({ at: 0, up: false, ceiling: null as number | null });
+  const switchedRef = useRef({
+    at: 0,
+    up: false,
+    lowered: 0,
+    ceiling: null as { kbps: number; at: number } | null,
+  });
   const original = originalKbps(version, picture);
   useEffect(() => {
     const video = videoRef.current;
@@ -580,9 +618,22 @@ function Player({
       const cap = QUALITY_INFO[key];
       return cap ? bitrateLabel(cap.kbps) : tRef.current("media:player.quality.original");
     };
-    // measured only: hls.js, asked too early, answers its default of 0.5 Mb/s
-    const estimate = () =>
-      throughput(samplesRef.current, 1) ?? arriving(segmentRef.current, performance.now());
+    // the connection as it is now — the segment on its way, else the last one —, not as it was: a collapse
+    // must not hide behind the fast segments before it (and hls.js, asked too early, answers 0.5 Mb/s)
+    const estimate = () => {
+      const segment = segmentRef.current;
+      const coming = segment?.loading.end ? null : arriving(segment, performance.now());
+      return coming ?? samplesRef.current.at(-1) ?? arriving(segment, performance.now());
+    };
+    const neededKbps = () => kbpsOf(qualityRef.current);
+    const ahead = () => {
+      const ranges = video.buffered;
+      for (let i = 0; i < ranges.length; i += 1) {
+        if (ranges.start(i) <= video.currentTime + 0.5 && ranges.end(i) >= video.currentTime)
+          return ranges.end(i) - video.currentTime;
+      }
+      return 0;
+    };
     const lower = () => {
       window.clearTimeout(timer);
       const from = qualityRef.current;
@@ -596,40 +647,51 @@ function Player({
       if (!next || next === from) return;
       const switched = switchedRef.current;
       // reached by a raise not three minutes ago: that level is too much for this connection
-      const ceiling = switched.up && Date.now() - switched.at < 180_000 ? kbpsOf(from) : switched.ceiling;
-      switchedRef.current = { at: Date.now(), up: false, ceiling };
+      const now = Date.now();
+      const failed = switched.up && now - switched.at < 180_000;
+      const ceiling = failed ? { kbps: kbpsOf(from), at: now } : switched.ceiling;
+      switchedRef.current = { at: now, up: false, lowered: switched.lowered + 1, ceiling };
       setAutoQuality(next);
       setNotice(tRef.current("media:player.quality.lowered", { quality: label(next) }));
+    };
+    /** The picture stopped though the file itself arrives well faster than it plays: not the connection. */
+    const elsewhere = () => {
+      const speed = estimate();
+      return streamRef.current?.video === "copy" && speed !== null && speed > neededKbps() * 1500;
     };
     const raise = () => {
       const now = Date.now();
       const switched = switchedRef.current;
-      if (!played || video.paused || video.seeking) return;
-      if (now - Math.max(startedAt, switched.at) < tuning.hold_s * 1000) return; // a while on each quality
+      if (!played || video.paused || video.seeking || connectionHint().saveData) return;
       if (stalls.some((at) => now - at < 60_000)) return;
-      const ahead = video.buffered.length
-        ? video.buffered.end(video.buffered.length - 1) - video.currentTime
-        : 0;
-      if (ahead < 12) return; // not while the buffer is thin
-      const next = stepUp(
-        ladder,
-        qualityRef.current,
-        throughput(samplesRef.current),
-        original,
-        switched.ceiling,
-        tuning.raise_margin,
-      );
+      if (ahead() < 12) return; // not while the buffer is thin
+      const ceiling =
+        switched.ceiling && now - switched.ceiling.at < CEILING_MS ? switched.ceiling.kbps : null;
+      const speed = throughput(samplesRef.current);
+      const direct = playsAsIs(version, picture);
+      const next = stepUp(ladder, qualityRef.current, speed, original, ceiling, tuning.raise_margin, direct);
+      const spare = next !== null && speed !== null && speed > kbpsOf(next) * 3000;
+      const held = now - Math.max(startedAt, switched.at);
+      if (held < holdFor(tuning, switched.lowered, spare) * 1000) return; // a while on each quality
       if (!next) return;
-      switchedRef.current = { at: now, up: true, ceiling: switched.ceiling };
+      switchedRef.current = { ...switched, at: now, up: true };
       setAutoQuality(next);
       setNotice(tRef.current("media:player.quality.raised", { quality: label(next) }));
     };
-    const check = window.setInterval(raise, 10_000);
-    const first = window.setTimeout(() => {
-      const speed = estimate();
-      const needed = QUALITY_INFO[qualityRef.current]?.kbps ?? original;
-      if (!played && !video.paused && speed !== null && speed < needed * 1100) lower();
-    }, FIRST_PICTURE_MS);
+    const check = window.setInterval(() => {
+      const left = (video.duration || Number.POSITIVE_INFINITY) - video.currentTime;
+      const eta = arrivesIn(segmentRef.current, performance.now());
+      const dry = runningDry(ahead(), left, estimate(), neededKbps(), eta);
+      if (played && !video.paused && !video.seeking && dry) lower();
+      else raise();
+    }, 2_000);
+    const first = window.setInterval(() => {
+      if (played) window.clearInterval(first);
+      else if (!video.paused && Date.now() - startedAt >= FIRST_PICTURE_MS) {
+        const speed = estimate();
+        if (speed !== null && speed < neededKbps() * 1000) lower();
+      }
+    }, 1_000);
     const onPlaying = () => {
       played = true;
       window.clearTimeout(timer);
@@ -643,12 +705,12 @@ function Player({
       stalls.push(now);
       while (stalls.length && now - (stalls[0] ?? now) > 60_000) stalls.shift();
       if (stalls.length >= 2) {
-        lower();
+        if (!elsewhere()) lower();
         return;
       }
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
-        if (!video.paused && video.readyState < 3) lower();
+        if (!video.paused && video.readyState < 3 && !elsewhere()) lower();
       }, 6_000);
     };
     video.addEventListener("playing", onPlaying);
@@ -657,12 +719,12 @@ function Player({
     return () => {
       window.clearTimeout(timer);
       window.clearInterval(check);
-      window.clearTimeout(first);
+      window.clearInterval(first);
       video.removeEventListener("playing", onPlaying);
       video.removeEventListener("seeking", onSeeking);
       video.removeEventListener("waiting", onWaiting);
     };
-  }, [auto, casting, stream, ladder, original, tuning]);
+  }, [auto, casting, stream, ladder, original, tuning, version, picture]);
   useEffect(() => {
     if (!notice) return;
     const timer = window.setTimeout(() => setNotice(null), 6_000);
@@ -1278,6 +1340,7 @@ function Player({
                 position={time}
                 info={info}
                 stream={stream}
+                toHevc={decodes.includes("to_hevc")}
                 converted={
                   stream?.video !== "transcode" || quality !== "original"
                     ? null
@@ -1301,17 +1364,7 @@ function Player({
                 }}
                 onQuality={(key) => {
                   // a mode picked starts where it would have started
-                  if (isAuto(key) && key !== mode)
-                    setAutoQuality(
-                      modeStart(
-                        key,
-                        ladder,
-                        connectionHint(),
-                        tuningOf(key, info.auto ?? CAREFUL),
-                        version,
-                        picture,
-                      ),
-                    );
+                  if (isAuto(key) && key !== mode) setAutoQuality(startOf(key));
                   updatePrefs({ quality: key });
                 }}
                 onAudio={setAudio}

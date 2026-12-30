@@ -43,7 +43,7 @@ vi.mock("hls.js", () => {
 });
 
 import type { PlayerVersion } from "../../../src/features/media/player/api";
-import { decodable, playsAsIs } from "../../../src/features/media/player/codecs";
+import { type Codec, decodable, playsAsIs, told } from "../../../src/features/media/player/codecs";
 import { PlayerPage } from "../../../src/features/media/player/PlayerPage";
 import { autoLadder, autoStart, originalKbps } from "../../../src/features/media/player/quality";
 import { json } from "../../support/fake-api";
@@ -94,7 +94,7 @@ describe("what the device decodes", () => {
     expect(await decodable({ ...HEVC, bit_depth: 8 }, false)).toEqual(["eac3"]); // 8 bits: another profile
     expect(await decodable(VERSION as PlayerVersion, false)).toEqual(["eac3"]); // H.264 is never asked
     browser(/hev1/);
-    expect(await decodable({ ...HEVC, width: 3840 }, false)).toEqual(["hevc10"]);
+    expect(await decodable({ ...HEVC, width: 3840 }, false)).toEqual(["hevc10", "to_hevc"]);
     browser(/av01/);
     expect(await decodable({ ...HEVC, video_codec: "av1" }, false)).toEqual(["av110"]);
     browser(/^$/);
@@ -105,7 +105,16 @@ describe("what the device decodes", () => {
     browser(/hvc1/, false);
     expect(await decodable(HEVC, false)).toEqual([]);
     browser(/hvc1/, true);
-    expect(await decodable(HEVC, false)).toEqual(["hevc10"]);
+    expect(await decodable(HEVC, false)).toEqual(["hevc10", "to_hevc"]);
+  });
+
+  it("asks for HEVC conversions only where one is made", () => {
+    const all: Codec[] = ["hevc10", "to_hevc", "eac3"];
+    expect(told(all, HEVC, false)).toEqual(["hevc10", "eac3"]); // sent as it is
+    expect(told(all, HEVC, true)).toEqual(all); // a lower quality, a subtitle in the picture
+    expect(told(["to_hevc"], HEVC, false)).toEqual([]); // not decoded at this size: never sent as it is
+    expect(told(["to_hevc"], { ...HEVC, video_codec: "mpeg4" }, false)).toEqual(["to_hevc"]);
+    expect(told(["to_hevc"], VERSION as PlayerVersion, false)).toEqual([]); // H.264 plays everywhere
   });
 
   it("makes « Auto » count the file's own weight, and keep it on a connection that carries it", () => {

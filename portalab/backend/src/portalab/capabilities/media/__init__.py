@@ -1344,6 +1344,7 @@ QUALITIES: dict[str, tuple[int, int, int] | None] = {  # key → (max kbps, widt
     "12m": (12_000, 1920, 1080),
     "10m": (10_000, 1920, 1080),
     "8m": (8_000, 1920, 1080),
+    "6m": (6_000, 1920, 1080),
     "4m": (4_000, 1280, 720),
     "3m": (3_000, 1280, 720),
     "2m": (2_000, 1280, 720),
@@ -1353,8 +1354,9 @@ QUALITIES: dict[str, tuple[int, int, int] | None] = {  # key → (max kbps, widt
 }
 
 
-# what a device may decode beyond H.264 and AAC (``…10``: 10-bit pictures, HDR included)
-DECODABLE = ("hevc", "hevc10", "av1", "av110", "ac3", "eac3", "opus", "flac")
+# what a device may decode beyond H.264 and AAC (``…10``: 10-bit pictures, HDR included); ``to_hevc``: a
+# picture the service has to convert may be HEVC, up to 1080p
+DECODABLE = ("hevc", "hevc10", "av1", "av110", "to_hevc", "ac3", "eac3", "opus", "flac")
 
 
 @dataclass(frozen=True, slots=True)

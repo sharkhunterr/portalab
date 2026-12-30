@@ -1,20 +1,40 @@
 import type { PlayerTrack, PlayerVersion } from "./api";
 import { type Codec, playsAsIs } from "./codecs";
 
-/** Plex's qualities (027, #2): the cap in kbps and the size they convert to. */
-export const QUALITY_INFO: Record<string, { kbps: number; width: number; height: number } | null> = {
+/**
+ * Plex's qualities (027, #2): the cap in kb/s and the picture it gives, measured (issue 673) — Plex shrinks it as
+ * the bitrate falls. ``hevc``: its height when converted to HEVC, which needs fewer bits for the same picture.
+ */
+export const QUALITY_INFO: Record<
+  string,
+  { kbps: number; width: number; height: number; hevc?: number } | null
+> = {
   original: null,
   "20m": { kbps: 20_000, width: 1920, height: 1080 },
   "12m": { kbps: 12_000, width: 1920, height: 1080 },
   "10m": { kbps: 10_000, width: 1920, height: 1080 },
   "8m": { kbps: 8_000, width: 1920, height: 1080 },
-  "4m": { kbps: 4_000, width: 1280, height: 720 },
+  "6m": { kbps: 6_000, width: 1920, height: 1080 },
+  "4m": { kbps: 4_000, width: 1280, height: 720, hevc: 1080 },
   "3m": { kbps: 3_000, width: 1280, height: 720 },
-  "2m": { kbps: 2_000, width: 1280, height: 720 },
-  "1500k": { kbps: 1_500, width: 854, height: 480 },
-  "720k": { kbps: 720, width: 640, height: 360 },
-  "320k": { kbps: 320, width: 426, height: 240 },
+  "2m": { kbps: 2_000, width: 1024, height: 576, hevc: 720 },
+  "1500k": { kbps: 1_500, width: 854, height: 480, hevc: 576 },
+  "720k": { kbps: 720, width: 480, height: 270, hevc: 404 },
+  "320k": { kbps: 320, width: 320, height: 180 },
 };
+
+/** The height a conversion shows (its usual name: 1080p…), never above the file's own. */
+export function qualityHeight(
+  key: string,
+  version: PlayerVersion | undefined,
+  toHevc: boolean,
+): number | null {
+  const info = QUALITY_INFO[key];
+  if (!info) return null;
+  const width = version?.width ?? 1920;
+  const own = width > 1300 ? 1080 : width > 1100 ? 720 : 576;
+  return Math.min((toHevc ? info.hevc : undefined) ?? info.height, own);
+}
 
 /**
  * The qualities offered for a file: « original », then every conversion up to its own size — whatever its
@@ -30,8 +50,8 @@ export function qualitiesFor(allowed: string[], version: PlayerVersion | undefin
   });
 }
 
-/** The steps « Auto » moves on: « original » and the conversions lighter than it (a heavier one is never
- * better than the file itself). */
+/** The steps « Auto » moves on: « original » and the conversions clearly lighter than it (another is never better
+ * than the file itself). */
 export function autoLadder(
   qualities: string[],
   version: PlayerVersion | undefined,
@@ -40,7 +60,7 @@ export function autoLadder(
   const top = originalKbps(version, decodes);
   return qualities.filter((key) => {
     const info = QUALITY_INFO[key];
-    return info === null || (info !== undefined && info.kbps < top);
+    return info === null || (info !== undefined && info.kbps < top * 0.85);
   });
 }
 
@@ -121,6 +141,9 @@ export const SMOOTH: AutoTuning = {
 /** Smooth first: a file the server converts starts at most there (kb/s), not at its full ~20 Mb/s. */
 export const SMOOTH_CONVERTED_START = 8_000;
 
+/** The phone's « data saver »: never more than this, whatever the connection carries. */
+export const SAVE_DATA_KBPS = 1_500;
+
 /** How the mode picked moves: balanced is the administrator's profile (``server``). */
 export function tuningOf(mode: AutoMode, server: AutoTuning): AutoTuning {
   return mode === "auto:quality" ? QUALITY_FIRST : mode === "auto:smooth" ? SMOOTH : server;
@@ -134,8 +157,11 @@ export function modeStart(
   tuning: AutoTuning,
   version: PlayerVersion | undefined,
   decodes: readonly Codec[] = [],
+  measuredBps: number | null = null,
 ): string {
-  const start = autoStart(qualities, hint, tuning.mobile_start_kbps, originalKbps(version, decodes));
+  const measured = measuredBps === null ? null : (measuredBps / 1000) * (tuning.lower_margin / 100);
+  const weight = originalKbps(version, decodes);
+  const start = autoStart(qualities, hint, tuning.mobile_start_kbps, weight, measured);
   if (mode !== "auto:smooth" || playsAsIs(version, decodes)) return start;
   const capped = within(qualities, SMOOTH_CONVERTED_START);
   const kbps = (key: string) => QUALITY_INFO[key]?.kbps ?? Infinity;
@@ -143,8 +169,9 @@ export function modeStart(
 }
 
 /**
- * Where « Auto » starts: the file as it is, or a converted quality on a phone's network (never above the
- * administrator's ``mobileStartKbps``) unless the file is light enough (``original``, kb/s) for it.
+ * Where « Auto » starts: what the connection carried a moment ago (``measured``, kb/s, its margin taken), else the
+ * file as it is — or, on a phone's network, a converted quality within ``mobileStartKbps`` unless the file is light
+ * enough (``original``, kb/s) for it.
  *
  * Issue 673: the browser's own estimate (``downlink``) is not used: Chrome says 1.4 Mb/s on a home's network, and
  * films started there at 720 kb/s. The first segments tell the truth, and lower the quality at once if needed.
@@ -154,16 +181,18 @@ export function autoStart(
   hint: ConnectionHint,
   mobileStartKbps = 4_000,
   original = Number.POSITIVE_INFINITY,
+  measured: number | null = null,
 ): string {
   const fallback = qualities[0] ?? "original";
-  let budget: number | null = null; // kb/s
-  if (hint.saveData) budget = 1_500;
-  else if (hint.type === "cellular") {
+  let budget: number | null = measured; // kb/s
+  if (hint.saveData) budget = Math.min(SAVE_DATA_KBPS, measured ?? SAVE_DATA_KBPS);
+  else if (budget === null && hint.type === "cellular") {
     const slow = hint.effectiveType === "slow-2g" || hint.effectiveType === "2g";
     budget = slow ? 320 : hint.effectiveType === "3g" ? 1_500 : mobileStartKbps;
   }
-  if (budget === null || (fallback === "original" && original <= budget)) return fallback;
-  return within(qualities, budget) ?? fallback;
+  if (budget === null) return fallback;
+  const weight = QUALITY_INFO[fallback]?.kbps ?? original;
+  return weight <= budget ? fallback : (within(qualities, budget) ?? fallback);
 }
 
 /**
@@ -188,7 +217,8 @@ export function stepDown(
 /**
  * The quality above ``current`` the measured throughput carries with a wide margin (``margin`` %: a stream
  * restarted for nothing costs a few seconds), the best of them — under ``ceiling`` (kb/s), the level that
- * already failed in this session; ``null`` when none.
+ * failed lately; ``null`` when none is worth it (a third more, or the file). ``direct``: « original » is the file
+ * itself — nothing lost, nothing to convert —, so a little less room is asked for it.
  */
 export function stepUp(
   qualities: string[],
@@ -197,15 +227,70 @@ export function stepUp(
   original: number,
   ceiling: number | null = null,
   margin = 60,
+  direct = false,
 ): string | null {
   if (!estimateBps || estimateBps <= 0) return null;
   const kbps = (key: string) => QUALITY_INFO[key]?.kbps ?? original;
   const now = kbps(current);
-  const budget = (estimateBps / 1000) * (margin / 100);
+  const budget = (key: string) => {
+    const share = direct && !QUALITY_INFO[key] ? Math.min(90, margin + 15) : margin;
+    return (estimateBps / 1000) * (share / 100);
+  };
+  const worth = (key: string) => (QUALITY_INFO[key] ? kbps(key) >= now * 1.3 : kbps(key) > now);
   const fits = qualities
-    .filter((key) => kbps(key) > now && kbps(key) <= budget && (ceiling === null || kbps(key) < ceiling))
+    .filter((key) => worth(key) && kbps(key) <= budget(key) && (ceiling === null || kbps(key) < ceiling))
     .sort((a, b) => kbps(b) - kbps(a));
   return fits[0] ?? null;
+}
+
+/** Seconds on a quality before a higher one: a third of it when there is room to spare (a connection that came
+ * back), twice as long after each time the quality had to be lowered (each change restarts the stream). */
+export function holdFor(tuning: AutoTuning, lowered: number, spare: boolean): number {
+  const hold = spare ? Math.max(15, tuning.hold_s / 3) : tuning.hold_s;
+  return hold * Math.min(4, 2 ** lowered);
+}
+
+/** The picture is about to stop: the segment on its way (``eta``, seconds) comes after what is left ahead, or
+ * very little is left and it arrives slower than it plays. With more ahead, a short dip passes unseen. */
+export function runningDry(
+  ahead: number,
+  left: number,
+  speedBps: number | null,
+  neededKbps: number,
+  eta: number | null = null,
+): boolean {
+  if (speedBps === null || left <= ahead + 10) return false;
+  const speed = speedBps / 1000;
+  if (eta !== null && eta > ahead && ahead < 20) return speed < neededKbps * 1.5; // a busy scene weighs more than the film
+  return ahead < 8 && speed < neededKbps;
+}
+
+// --- what the connection carried lately (this browser, this address of the portal) ---------------------------
+const SPEED = "portalab.player.speed";
+const SPEED_LASTS_MS = 30 * 60_000;
+
+export function rememberSpeed(bps: number, hint: ConnectionHint, now = Date.now()): void {
+  try {
+    const seen = { bps: Math.round(bps), at: now, type: hint.type ?? null };
+    globalThis.localStorage?.setItem(SPEED, JSON.stringify(seen));
+  } catch {
+    // storage refused: the next film measures again
+  }
+}
+
+/** The throughput measured in the last half hour on the same kind of network (b/s). */
+export function recentSpeed(hint: ConnectionHint, now = Date.now()): number | null {
+  try {
+    const seen = JSON.parse(globalThis.localStorage?.getItem(SPEED) ?? "null") as Record<
+      string,
+      unknown
+    > | null;
+    if (!seen || typeof seen.bps !== "number" || typeof seen.at !== "number") return null;
+    const fresh = now - seen.at < SPEED_LASTS_MS && now >= seen.at && seen.type === (hint.type ?? null);
+    return fresh && seen.bps > 0 ? seen.bps : null;
+  } catch {
+    return null;
+  }
 }
 
 /** A steady figure from the last segments' throughput (b/s): their median, ``null`` under ``least``. */
@@ -219,14 +304,45 @@ export function bitrateLabel(kbps: number): string {
   return kbps >= 1000 ? `${Number((kbps / 1000).toFixed(1))} Mb/s` : `${kbps} kb/s`;
 }
 
-/** How fast a segment is arriving (b/s), before it is all there; ``null``: too early to tell. */
-export function arriving(
-  stats: { loaded: number; loading: { first: number; end: number } } | null | undefined,
-  now: number,
-): number | null {
-  if (!stats?.loading.first || stats.loaded < 100_000) return null;
+/** Small segments (a low quality's hold a second of film) add up until they tell something: on their own they were
+ * never counted, and « Auto » stayed at the bottom for good. */
+export interface Gathered {
+  bytes: number;
+  ms: number;
+}
+const TELLING_BYTES = 200_000;
+
+/** Adds a segment's transfer: the throughput (b/s) once there is enough of it, and what is still to be told. */
+export function gather(
+  so: Gathered,
+  stats: { loaded: number; loading: { first: number; end: number } },
+): { bps: number | null; rest: Gathered } {
+  const bytes = so.bytes + stats.loaded;
+  const ms = so.ms + Math.max(0, stats.loading.end - stats.loading.first);
+  if (bytes < TELLING_BYTES) return { bps: null, rest: { bytes, ms } };
+  return { bps: (bytes * 8 * 1000) / Math.max(ms, 5), rest: { bytes: 0, ms: 0 } };
+}
+
+export interface Arriving {
+  loaded: number;
+  total?: number;
+  loading: { first: number; end: number };
+}
+
+/** How fast a segment is arriving (b/s), before it is all there; ``null``: too early to tell, or the server has
+ * not begun to send it. Next to nothing after a while tells too: the connection has collapsed. */
+export function arriving(stats: Arriving | null | undefined, now: number): number | null {
+  if (!stats?.loading.first) return null;
   const ms = (stats.loading.end || now) - stats.loading.first;
+  if (stats.loaded < 100_000 && ms < 3_000) return null;
   return ms < 20 ? null : (stats.loaded * 8 * 1000) / ms;
+}
+
+/** Seconds until the segment on its way is all there, at the speed it comes; ``null``: unknown, or done. */
+export function arrivesIn(stats: Arriving | null | undefined, now: number): number | null {
+  const speed = stats?.loading.end ? null : arriving(stats, now);
+  if (speed === null || !stats?.total) return null;
+  return speed > 0 ? ((stats.total - stats.loaded) * 8) / speed : Number.POSITIVE_INFINITY;
 }
 
 /** The subtitle to start with: the one the member chose on the service, else their last language's. */
