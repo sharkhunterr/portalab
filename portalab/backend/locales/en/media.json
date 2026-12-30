@@ -1855,6 +1855,8 @@
   "player.info.title": "Playback info",
   "player.info.transcode": "Converted",
   "player.info.video": "Video",
+  "player.info.why.codec": "This device or browser does not play {codec}: the server converts the picture to H.264, at full quality.",
+  "player.info.why.subtitle": "The subtitle is drawn into the picture: the server has to convert it.",
   "player.label": "Video player: {title}",
   "player.loading": "Loading…",
   "player.mute": "Mute",

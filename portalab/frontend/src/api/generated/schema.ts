@@ -25032,6 +25032,8 @@ export interface components {
              * @default false
              */
             burn: boolean;
+            /** Decodes */
+            decodes?: ("hevc" | "hevc10" | "av1" | "av110" | "ac3" | "eac3" | "opus" | "flac")[];
             /** Duration S */
             duration_s?: number | null;
             /** Item */
@@ -25115,6 +25117,8 @@ export interface components {
             audio: components["schemas"]["StreamTrackOut"][];
             /** Audio Codec */
             audio_codec: string | null;
+            /** Bit Depth */
+            bit_depth?: number | null;
             /** Bitrate Kbps */
             bitrate_kbps: number | null;
             /** Container */

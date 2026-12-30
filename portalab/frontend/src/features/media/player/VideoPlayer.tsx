@@ -24,11 +24,13 @@ import {
   streamUrl,
 } from "./api";
 import { airPlayCapable, useAirPlay, useCast } from "./cast";
+import { type Codec, demanding, framesOf, loadRefused, playsAsIs, saveRefused, useDecodable } from "./codecs";
 import { loadPrefs, type PlayerPrefs, savePrefs } from "./prefs";
 import {
   AUTO,
   AUTO_MODES,
   type AutoMode,
+  arriving,
   autoLadder,
   bitrateLabel,
   CAREFUL,
@@ -56,6 +58,9 @@ import "./player.css";
  * decides) played with hls.js, with Plex's settings — quality, version, audio, subtitles (drawn here, or
  * burnt in), subtitle size, audio boost — plus speed, chapters, « skip intro », next episode, resume,
  * picture-in-picture and keyboard shortcuts. Its look follows the theme's tokens.
+ *
+ * Issue 673: the server is told what this device decodes, so a file it can play is never converted. One that
+ * fails all the same (a black picture, frames lost, a refused format) starts again in H.264 where it was.
  */
 export interface VideoPlayerProps {
   objectId: string;
@@ -71,6 +76,17 @@ const HIDE_AFTER_MS = 3000;
 const REPORT_EVERY_MS = 10_000;
 const CUES_EVERY_MS = 2500;
 const NEXT_COUNTDOWN_S = 10;
+const WATCH_FRAMES_MS = 5_000;
+const NO_CODEC: Codec[] = [];
+const FIRST_PICTURE_MS = 10_000; // « Auto »: no picture by then on too slow a connection, a lower quality
+const FIRST_PTS_S = 10; // Plex's streams count from 10 s, not 0
+
+/** Issue 673: a file sent as it is can only be cut where it has a whole picture, up to some seconds off its
+ * playlist, which hls.js follows: what to add to the video's time for the film's own (subtitles, chapters). */
+function driftOf(initPts: number, timescale: number): number {
+  const drift = initPts / timescale - FIRST_PTS_S;
+  return Number.isFinite(drift) && Math.abs(drift) < 30 ? drift : 0;
+}
 
 function cueKey(cue: Cue): string {
   return `${cue.start_s}|${cue.end_s}|${cue.text}`;
@@ -83,15 +99,21 @@ function mergeCues(previous: Cue[], incoming: Cue[]): Cue[] {
   return [...all.values()].sort((a, b) => a.start_s - b.start_s).slice(-4000);
 }
 
-export function VideoPlayer({
+export function VideoPlayer(props: VideoPlayerProps) {
+  const codecs = useDecodable(props.info.item.versions, airPlayCapable());
+  return codecs ? <Player {...props} codecs={codecs} /> : null; // an instant: the browser's own answer
+}
+
+function Player({
   objectId,
   info,
+  codecs,
   fromStart = false,
   resume = false,
   tv = false,
   onExit,
   onEpisode,
-}: VideoPlayerProps) {
+}: VideoPlayerProps & { codecs: Codec[][] }) {
   const t = useT();
   const item = info.item;
   const duration = item.duration_s ?? null;
@@ -112,20 +134,32 @@ export function VideoPlayer({
     initialSubtitle(item.versions[0], prefs.subtitleLanguage),
   );
   const qualities = useMemo(() => qualitiesFor(info.qualities, version), [info.qualities, version]);
+  // issue 673: the codecs this device plays, but those that failed; a cast's stream asks for none (the portal
+  // cannot know what the TV decodes)
+  const [refused, setRefused] = useState<Codec[]>(loadRefused);
+  const allowed = (codecs[versionIndex] ?? NO_CODEC).filter((codec) => !refused.includes(codec)).join();
+  // by value: the title read again in the background must not restart the stream
+  const decodes = useMemo(() => (allowed ? (allowed.split(",") as Codec[]) : NO_CODEC), [allowed]);
+  const versionRef = useRef(version);
+  versionRef.current = version;
+  // a subtitle in the picture: it is encoded whatever the device plays
+  const track = trackById(version?.subtitles, subtitle);
+  const drawnIn = Boolean(track && (!track.text || prefs.burn));
+  const picture = drawnIn ? NO_CODEC : decodes;
   // « Auto »: chosen once from the connection (not at each of its estimates: the stream would restart),
   // lowered when the picture keeps stopping
   const auto = isAuto(prefs.quality);
   const mode: AutoMode = isAuto(prefs.quality) ? prefs.quality : AUTO;
-  const ladder = useMemo(() => autoLadder(qualities, version), [qualities, version]);
+  const ladder = useMemo(() => autoLadder(qualities, version, picture), [qualities, version, picture]);
   // balanced: the administrator's profile (issue 655: careful, quality or their own values); issue 659: quality
   // first or smooth first, the member's pick
   const tuning = useMemo(() => tuningOf(mode, info.auto ?? CAREFUL), [mode, info.auto]);
   const [autoQuality, setAutoQuality] = useState<string>(() =>
-    modeStart(mode, ladder, connectionHint(), tuning, version),
+    modeStart(mode, ladder, connectionHint(), tuning, version, picture),
   );
   const autoKey = ladder.includes(autoQuality)
     ? autoQuality
-    : modeStart(mode, ladder, connectionHint(), tuning, version);
+    : modeStart(mode, ladder, connectionHint(), tuning, version, picture);
   const quality = auto
     ? autoKey
     : qualities.includes(prefs.quality)
@@ -142,7 +176,14 @@ export function VideoPlayer({
   const hlsRef = useRef<Hls | null>(null);
   // « Auto »: each segment's throughput (b/s, the transfer itself — not the wait for the media server)
   const samplesRef = useRef<number[]>([]);
+  const segmentRef = useRef<Parameters<typeof arriving>[0]>(null); // the one on its way
   const positionRef = useRef(0);
+  const driftRef = useRef(0);
+  /** Where the film itself is, whatever the stream's clock says. */
+  const filmTime = useCallback(
+    () => Math.max(0, (videoRef.current?.currentTime ?? 0) + driftRef.current),
+    [],
+  );
   const firstRef = useRef(true);
   const streamRef = useRef<StreamStarted | null>(null);
   const tRef = useRef(t);
@@ -172,7 +213,48 @@ export function VideoPlayer({
     let ticket: string | null = null;
     const from = firstRef.current ? startAt : positionRef.current;
     firstRef.current = false;
+    positionRef.current = from; // kept should it fail before the first picture
+    driftRef.current = 0;
     setFailure(null);
+    let recovered = false;
+    let watch = 0;
+    /** The formats this stream sends as they are are too much for this device: without them, from here. */
+    const without = (started: StreamStarted): boolean => {
+      const failed = demanding(started, versionRef.current, decodes);
+      if (cancelled || !failed.length) return false;
+      setRefused((current) => {
+        const next = [...new Set([...current, ...failed])];
+        saveRefused(next);
+        return next;
+      });
+      return true;
+    };
+    /** No picture at all, or a good part of its frames lost: the device does not follow. */
+    const watchFrames = (started: StreamStarted) => {
+      if (!demanding(started, versionRef.current, decodes).length) return;
+      let last = framesOf(video);
+      let at = video.currentTime;
+      watch = window.setInterval(() => {
+        const now = framesOf(video);
+        const played = video.currentTime - at;
+        const seen = last;
+        last = now;
+        at = video.currentTime;
+        // a hidden page draws nothing, a faster speed or a seek skips frames
+        if (!now || !seen || document.hidden || video.paused || video.seeking) return;
+        if (video.playbackRate > 1 || played < 3 || played > (2 * WATCH_FRAMES_MS) / 1000) return;
+        const shown = now.total - seen.total;
+        const lost = now.dropped - seen.dropped;
+        if (shown === 0 || lost > shown * 0.4) without(started);
+      }, WATCH_FRAMES_MS);
+    };
+    // Safari plays the stream itself: its errors come from the element
+    const onNativeError = () => {
+      const started = streamRef.current;
+      if (cancelled || hls || !started) return;
+      if (!without(started)) setFailure(tRef.current("media:player.error.stream"));
+    };
+    video.addEventListener("error", onNativeError);
     startStream(objectId, {
       item: item.external_id,
       version: versionIndex,
@@ -182,6 +264,7 @@ export function VideoPlayer({
       burn,
       subtitle_size: burntSize,
       boost: prefs.boost,
+      decodes,
       duration_s: duration,
       remote: nativeHls, // Safari: the playlist an Apple TV can fetch too (AirPlay)
     })
@@ -194,6 +277,7 @@ export function VideoPlayer({
         streamRef.current = started;
         setStream(started);
         const url = streamUrl(started);
+        watchFrames(started);
         if (nativeHls && started.remote_playlist && video.canPlayType("application/vnd.apple.mpegurl")) {
           video.src = started.remote_playlist; // Safari plays HLS itself, and hands it to AirPlay
           video.addEventListener(
@@ -208,14 +292,19 @@ export function VideoPlayer({
           hls = new Hls({
             enableWorker: false,
             startPosition: from,
-            // a short buffer first: the picture shows sooner (Plex's segments are 10 s, several MB each)
-            maxBufferLength: 30,
-            maxMaxBufferLength: 90,
+            // a short buffer first: the picture shows sooner (Plex's segments are 10 s, several MB each); a
+            // file sent as it is comes faster than it plays: more ahead, for a connection that wavers
+            maxBufferLength: started.video === "copy" ? 60 : 30,
+            maxMaxBufferLength: started.video === "copy" ? 180 : 90,
             backBufferLength: 60,
           });
           hls.on(Hls.Events.ERROR, (_event, data) => {
+            // the browser refuses a format it said it plays
+            if (data.details === Hls.ErrorDetails.BUFFER_ADD_CODEC_ERROR && without(started)) return;
             if (!data.fatal) return;
             if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+              if (recovered && without(started)) return;
+              recovered = true;
               hls?.recoverMediaError();
               return;
             }
@@ -224,7 +313,14 @@ export function VideoPlayer({
           hls.on(Hls.Events.MANIFEST_PARSED, () => {
             video.play().catch(() => undefined);
           });
+          hls.on(Hls.Events.INIT_PTS_FOUND, (_event, data) => {
+            driftRef.current = driftOf(data.initPTS, data.timescale);
+          });
           samplesRef.current = [];
+          segmentRef.current = null;
+          hls.on(Hls.Events.FRAG_LOADING, (_event, data) => {
+            segmentRef.current = data.frag.stats;
+          });
           hls.on(Hls.Events.FRAG_LOADED, (_event, data) => {
             const stats = data.frag.stats;
             const ms = stats.loading.end - stats.loading.first;
@@ -263,6 +359,8 @@ export function VideoPlayer({
       });
     return () => {
       cancelled = true;
+      window.clearInterval(watch);
+      video.removeEventListener("error", onNativeError);
       hlsRef.current = null;
       hls?.destroy();
       video.removeAttribute("src");
@@ -287,6 +385,7 @@ export function VideoPlayer({
     burn,
     burntSize,
     prefs.boost,
+    decodes,
     duration,
     nativeHls,
   ]);
@@ -393,9 +492,10 @@ export function VideoPlayer({
       const current = streamRef.current;
       if (!video || !current) return;
       const now: PlaybackState = state ?? (video.paused ? "paused" : "playing");
-      void reportTimeline(current.ticket, now, video.currentTime, duration).catch(() => undefined);
+      const at = filmTime();
+      void reportTimeline(current.ticket, now, at, duration).catch(() => undefined);
     },
-    [duration],
+    [duration, filmTime],
   );
 
   useEffect(() => {
@@ -410,12 +510,13 @@ export function VideoPlayer({
     const video = videoRef.current;
     if (!video) return;
     const onTime = () => {
-      positionRef.current = video.currentTime;
-      setTime(video.currentTime);
+      if (!streamRef.current) return; // the element emptied between two streams: not where the member is
+      positionRef.current = filmTime();
+      setTime(positionRef.current);
       const ranges = video.buffered;
       for (let i = 0; i < ranges.length; i += 1) {
         if (ranges.start(i) <= video.currentTime + 0.5 && ranges.end(i) >= video.currentTime) {
-          setBuffered(ranges.end(i));
+          setBuffered(ranges.end(i) + driftRef.current);
         }
       }
     };
@@ -455,7 +556,7 @@ export function VideoPlayer({
       video.removeEventListener("ended", onEnded);
       video.removeEventListener("loadedmetadata", onRate);
     };
-  }, [report, prefs.rate]);
+  }, [report, filmTime, prefs.rate]);
 
   // « Auto »: the picture stopping twice within a minute, or for more than a few seconds, lowers the quality
   // to what the measured throughput carries; a steady throughput well above what plays raises it again (every
@@ -465,7 +566,7 @@ export function VideoPlayer({
   const qualityRef = useRef(quality);
   qualityRef.current = quality;
   const switchedRef = useRef({ at: 0, up: false, ceiling: null as number | null });
-  const original = originalKbps(version);
+  const original = originalKbps(version, picture);
   useEffect(() => {
     const video = videoRef.current;
     if (!auto || !video || casting || !stream) return;
@@ -479,7 +580,9 @@ export function VideoPlayer({
       const cap = QUALITY_INFO[key];
       return cap ? bitrateLabel(cap.kbps) : tRef.current("media:player.quality.original");
     };
-    const estimate = () => throughput(samplesRef.current) ?? hlsRef.current?.bandwidthEstimate ?? null;
+    // measured only: hls.js, asked too early, answers its default of 0.5 Mb/s
+    const estimate = () =>
+      throughput(samplesRef.current, 1) ?? arriving(segmentRef.current, performance.now());
     const lower = () => {
       window.clearTimeout(timer);
       const from = qualityRef.current;
@@ -522,6 +625,11 @@ export function VideoPlayer({
       setNotice(tRef.current("media:player.quality.raised", { quality: label(next) }));
     };
     const check = window.setInterval(raise, 10_000);
+    const first = window.setTimeout(() => {
+      const speed = estimate();
+      const needed = QUALITY_INFO[qualityRef.current]?.kbps ?? original;
+      if (!played && !video.paused && speed !== null && speed < needed * 1100) lower();
+    }, FIRST_PICTURE_MS);
     const onPlaying = () => {
       played = true;
       window.clearTimeout(timer);
@@ -549,6 +657,7 @@ export function VideoPlayer({
     return () => {
       window.clearTimeout(timer);
       window.clearInterval(check);
+      window.clearTimeout(first);
       video.removeEventListener("playing", onPlaying);
       video.removeEventListener("seeking", onSeeking);
       video.removeEventListener("waiting", onWaiting);
@@ -584,7 +693,7 @@ export function VideoPlayer({
     if (!stream || !textSubtitles || !video) return;
     let alive = true;
     const load = (seek: boolean) => {
-      fetchCues(stream.ticket, video.currentTime, seek)
+      fetchCues(stream.ticket, filmTime(), seek)
         .then((list) => {
           if (alive) setCues((previous) => mergeCues(previous, list));
         })
@@ -599,7 +708,7 @@ export function VideoPlayer({
       window.clearInterval(timer);
       video.removeEventListener("seeked", onSeeked);
     };
-  }, [stream, textSubtitles]);
+  }, [stream, textSubtitles, filmTime]);
   const showing = cues.filter((c) => c.start_s <= time && time < c.end_s);
 
   // --- controls -----------------------------------------------------------------------------------------
@@ -646,7 +755,8 @@ export function VideoPlayer({
       const video = videoRef.current;
       if (!video) return;
       const limit = duration ?? video.duration;
-      video.currentTime = Math.max(0, Number.isFinite(limit) ? Math.min(to, limit - 1) : to);
+      const at = Math.max(0, Number.isFinite(limit) ? Math.min(to, limit - 1) : to);
+      video.currentTime = Math.max(0, at - driftRef.current);
       poke();
     },
     [duration, poke, casting, castSeek, cast.state.duration],
@@ -725,7 +835,7 @@ export function VideoPlayer({
     ].join(),
     actions: {
       toggle,
-      move: (seconds) => seek((videoRef.current?.currentTime ?? time) + seconds),
+      move: (seconds) => seek(filmTime() + seconds),
       show: poke,
       exit: onExit,
       closeMenu: () => setMenuOpen(false),
@@ -742,9 +852,9 @@ export function VideoPlayer({
     const key = event.key;
     if ((key === " " || key === "k") && !inControl) toggle();
     else if ((key === "ArrowLeft" || key === "j") && !(inControl && target.tagName === "INPUT"))
-      seek(video.currentTime - 10);
+      seek(filmTime() - 10);
     else if ((key === "ArrowRight" || key === "l") && !(inControl && target.tagName === "INPUT"))
-      seek(video.currentTime + 10);
+      seek(filmTime() + 10);
     else if (key === "ArrowUp" && !inControl)
       updatePrefs({ volume: Math.min(1, prefs.volume + 0.1), muted: false });
     else if (key === "ArrowDown" && !inControl) updatePrefs({ volume: Math.max(0, prefs.volume - 0.1) });
@@ -1168,6 +1278,15 @@ export function VideoPlayer({
                 position={time}
                 info={info}
                 stream={stream}
+                converted={
+                  stream?.video !== "transcode" || quality !== "original"
+                    ? null
+                    : drawnIn
+                      ? "subtitle"
+                      : playsAsIs(version, decodes)
+                        ? null
+                        : "codec"
+                }
                 versionIndex={versionIndex}
                 quality={auto ? mode : quality}
                 qualities={[...AUTO_MODES, ...qualities]}
@@ -1184,7 +1303,14 @@ export function VideoPlayer({
                   // a mode picked starts where it would have started
                   if (isAuto(key) && key !== mode)
                     setAutoQuality(
-                      modeStart(key, ladder, connectionHint(), tuningOf(key, info.auto ?? CAREFUL), version),
+                      modeStart(
+                        key,
+                        ladder,
+                        connectionHint(),
+                        tuningOf(key, info.auto ?? CAREFUL),
+                        version,
+                        picture,
+                      ),
                     );
                   updatePrefs({ quality: key });
                 }}

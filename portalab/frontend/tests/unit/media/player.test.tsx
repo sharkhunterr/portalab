@@ -19,7 +19,11 @@ vi.mock("../../../src/api/client", async (importOriginal) => {
 });
 
 const hls = vi.hoisted(() => ({
-  instances: [] as Array<{ config: Record<string, unknown>; source?: string }>,
+  instances: [] as Array<{
+    config: Record<string, unknown>;
+    source?: string;
+    handlers: Record<string, (event: string, data: unknown) => void>;
+  }>,
 }));
 vi.mock("hls.js", () => {
   class FakeHls {
@@ -28,13 +32,17 @@ vi.mock("hls.js", () => {
     }
     static Events = { ERROR: "hlsError", MANIFEST_PARSED: "hlsManifestParsed" };
     static ErrorTypes = { MEDIA_ERROR: "mediaError" };
+    static ErrorDetails = { BUFFER_ADD_CODEC_ERROR: "bufferAddCodecError" };
     config: Record<string, unknown>;
     source?: string;
     constructor(config: Record<string, unknown>) {
       this.config = config;
       hls.instances.push(this);
     }
-    on() {}
+    handlers: Record<string, (event: string, data: unknown) => void> = {};
+    on(event: string, handler: (event: string, data: unknown) => void) {
+      this.handlers[event] = handler;
+    }
     loadSource(url: string) {
       this.source = url;
     }
@@ -48,6 +56,7 @@ vi.mock("hls.js", () => {
 import { PlayerPage } from "../../../src/features/media/player/PlayerPage";
 import { loadPrefs } from "../../../src/features/media/player/prefs";
 import {
+  arriving,
   autoLadder,
   autoStart,
   CAREFUL,
@@ -131,12 +140,12 @@ describe("player helpers", () => {
   it("« Auto » starts with the file on a good connection, converted on a phone's network", () => {
     const all = INFO.qualities;
     expect(autoStart(all, {})).toBe("original"); // nothing known (Safari, Firefox): the file as it is
-    expect(autoStart(all, { type: "wifi", downlink: 10 })).toBe("original");
-    expect(autoStart(all, { type: "cellular", downlink: 10 })).toBe("4m"); // 4G: a home's upload is the limit
-    expect(autoStart(all, { type: "cellular", downlink: 2.5 })).toBe("1500k");
-    expect(autoStart(all, { effectiveType: "3g" })).toBe("1500k");
+    expect(autoStart(all, { type: "wifi" })).toBe("original");
+    expect(autoStart(all, { type: "cellular", effectiveType: "4g" })).toBe("4m"); // a home's upload is the limit
+    expect(autoStart(all, { type: "cellular", effectiveType: "3g" })).toBe("1500k");
+    expect(autoStart(all, { type: "cellular", effectiveType: "2g" })).toBe("320k");
+    expect(autoStart(all, { effectiveType: "3g" })).toBe("original"); // a computer's guess: not to be trusted
     expect(autoStart(all, { saveData: true })).toBe("1500k");
-    expect(autoStart(all, { downlink: 5 })).toBe("3m"); // a slow Wi-Fi: 60 % of it
     expect(autoStart(["original"], { type: "cellular" })).toBe("original"); // nothing lower offered
   });
 
@@ -169,7 +178,6 @@ describe("player helpers", () => {
     expect(stepDown(all, "original", 20_400, 12_000_000, 85)).toBe("10m");
     expect(stepDown(all, "original", 20_400, 12_000_000)).toBe("8m"); // « Prudent »: 8.4 Mb/s
     expect(autoStart(all, { type: "cellular" }, 8_000)).toBe("8m");
-    expect(autoStart(all, { type: "cellular", downlink: 10 }, 8_000)).toBe("4m"); // what the phone reports wins
     expect(autoStart(all, { type: "cellular" }, CAREFUL.mobile_start_kbps)).toBe("4m");
   });
 
@@ -192,6 +200,16 @@ describe("player helpers", () => {
     // smooth first lowers sooner and raises later than balanced
     expect(stepDown(INFO.qualities, "original", 20_400, 12_000_000, SMOOTH.lower_margin)).toBe("4m");
     expect(stepUp(ladder, "4m", 15_000_000, 20_000, null, SMOOTH.raise_margin)).toBeNull();
+  });
+
+  it("tells how fast the segment on its way arrives, never a default", () => {
+    const stats = (loaded: number, first: number, end = 0) => ({ loaded, loading: { first, end } });
+    expect(arriving(null, 5000)).toBeNull();
+    expect(arriving(stats(5000, 1000), 5000)).toBeNull(); // too little to tell
+    expect(arriving(stats(1_000_000, 1000), 5000)).toBe(2_000_000);
+    expect(arriving(stats(1_000_000, 1000, 2000), 5000)).toBe(8_000_000); // all there
+    expect(throughput([3e6], 1)).toBe(3e6);
+    expect(throughput([], 1)).toBeNull();
   });
 
   it("reads the throughput as the median of the last segments", () => {

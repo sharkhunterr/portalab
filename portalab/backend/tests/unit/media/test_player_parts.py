@@ -25,7 +25,7 @@ def _ticket(**changes: object) -> Ticket:
         "account": "7",
         "item": "m1",
         "session": "abc",
-        "options": StreamOptions(quality="8m", subtitle="s1"),
+        "options": StreamOptions(quality="8m", subtitle="s1", decodes=("hevc10", "ac3")),
         "duration_s": 100.0,
         "expires": int(NOW.timestamp()) + 60,
     }

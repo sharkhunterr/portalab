@@ -8,6 +8,8 @@
 * **Plex decides.** ``/video/:/transcode/universal/decision`` then ``start.m3u8`` (HLS): Plex streams the
   video as it is when the browser can play it (only the audio converted, typically), and transcodes
   otherwise — or when the member picks a lower quality, or a subtitle to burn in.
+* **What the browser can play** (issue 673) is what it said for this file (``StreamOptions.decodes``): HEVC,
+  AV1, 10 bits and HDR, AC-3… are then copied into fragmented MP4 instead of being converted to H.264.
 * **Subtitles.** Text subtitles are read from the transcoder's subtitle feed (``…/subtitles``, ASS) and
   drawn by the player; image formats (PGS, VobSub) are burnt into the picture, as Plex Web does.
 * **Activity.** ``/:/timeline`` reports where the member is: resume point, « watched », and the session the
@@ -51,7 +53,9 @@ TOKEN_TTL = 1800.0
 OWNER = "1"  # the server owner's account id on the server (``/accounts``)
 TRANSCODER = "/video/:/transcode/universal"
 LIVE = "live:"  # issue 553: a live channel's stream (``live:<channel>``), started by ``media.livetv``
-SEGMENT = re.compile(r"^session/([A-Za-z0-9_-]{1,80})/base/(index\.m3u8|\d{1,6}\.ts)$")
+SEGMENT = re.compile(
+    r"^session/([A-Za-z0-9_-]{1,80})/base/(index\.m3u8|\d{1,6}\.(?:ts|m4s|mp4)|header(?:\.(?:m4s|mp4))?)$"
+)
 CHAPTER_IMAGE = re.compile(r"^/library/media/(\d{1,12})/chapterImages/(\d{1,4})$")
 IMAGE_REF = re.compile(r"^(chapter|preview):(\d{1,12})(?::(\d{1,4}))?$")
 IMAGE_SUBTITLES = frozenset({"pgs", "hdmv_pgs_subtitle", "vobsub", "dvd_subtitle", "dvdsub", "dvb_subtitle"})
@@ -64,8 +68,40 @@ CODEC_LABELS = {
     "mpeg4": "MPEG-4",
     "vc1": "VC-1",
 }
+CONTENT_TYPES = {"m3u8": "application/vnd.apple.mpegurl", "ts": "video/mp2t"}  # else fragmented MP4
 _TOKENS: dict[str, tuple[float, dict[str, str]]] = {}  # service id → (fetched at, {account id: token})
 _MACHINES: dict[str, str] = {}
+
+
+def _profile(options: StreamOptions, *, burn: bool) -> str | None:
+    """Issue 673: what the device plays, in Plex's own words (``X-Plex-Client-Profile-Extra``, what its web
+    player sends): fragmented MP4 with these codecs. ``None`` keeps Plex's profile for a browser (H.264).
+
+    ``None`` for a lower quality too: all of it is converted, to a bitrate a copied sound could exceed. With
+    a subtitle to ``burn``, only the sound may be copied: the picture is encoded anyway, to H.264."""
+    decodes = options.decodes
+    if not decodes or QUALITIES.get(options.quality) is not None:
+        return None
+    video, limits = ["h264"], []
+    for codec in ("hevc", "av1"):
+        depth = 10 if f"{codec}10" in decodes else 8 if codec in decodes else 0
+        if depth and not burn:
+            video.append(codec)
+            limits.append(
+                f"add-limitation(scope=videoCodec&scopeName={codec}&type=upperBound"
+                f"&name=video.bitDepth&value={depth}&replace=true)"
+            )
+    # a 7.1 sound is copied too: Plex makes it stereo past six channels otherwise
+    limits.append(
+        "add-limitation(scope=videoAudioCodec&scopeName=*&type=upperBound"
+        "&name=audio.channels&value=8&replace=true)"
+    )
+    audio = ["aac", *(c for c in ("ac3", "eac3", "opus", "flac") if c in decodes)]
+    target = (
+        "add-transcode-target(type=videoProfile&context=streaming&protocol=hls&container=mp4"
+        f"&videoCodec={','.join(video)}&audioCodec={','.join(audio)}&replace=true)"
+    )
+    return "+".join([target, *limits])
 
 
 def _container(document: Any) -> Mapping[str, Any]:
@@ -142,6 +178,7 @@ def _version(index: int, media: Mapping[str, Any]) -> StreamVersion:
         video_codec=media.get("videoCodec"),
         audio_codec=media.get("audioCodec"),
         hdr=hdr,
+        bit_depth=_int(video.get("bitDepth")),
         size=_int(parts[0].get("size")),
         audio=tuple(_track(s) for s in streams if s.get("streamType") == 2),
         subtitles=tuple(_track(s) for s in streams if s.get("streamType") == 3),
@@ -476,10 +513,13 @@ class PlexChannel:
             "copyts": 1,
             "directPlay": 0,
             "directStream": 1,
-            "directStreamAudio": 1,
+            "directStreamAudio": 0 if options.boost > 100 else 1,  # a copied sound cannot be boosted
             "location": "lan",
             "session": session,
             "subtitles": "burn" if burn else "auto",
+            # issue 673: the player draws an ASS subtitle like any text — else Plex burns it, converting the
+            # whole picture
+            "advancedSubtitles": "burn" if burn else "text",
             "subtitleSize": min(max(options.subtitle_size, 50), 300),
             "audioBoost": min(max(options.boost, 100), 300),
             "mediaBufferSize": 102400,
@@ -495,6 +535,9 @@ class PlexChannel:
             params.update(
                 videoQuality=100, maxVideoBitrate=kbps, videoResolution=f"{width}x{height}", directStream=0
             )
+        profile = _profile(options, burn=burn)
+        if profile:
+            params["X-Plex-Client-Profile-Extra"] = profile
         return params
 
     async def _select(self, item: Mapping[str, Any], options: StreamOptions) -> StreamTrack | None:
@@ -568,7 +611,7 @@ class PlexChannel:
             yield StreamBody(
                 status=response.status_code,
                 content_type=response.headers.get("content-type")
-                or ("application/vnd.apple.mpegurl" if path.endswith(".m3u8") else "video/mp2t"),
+                or CONTENT_TYPES.get(path.rpartition(".")[2], "video/mp4"),
                 length=int(length) if length and length.isdigit() else None,
                 chunks=response.chunks,
             )

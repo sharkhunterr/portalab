@@ -28049,6 +28049,24 @@
             "title": "Burn",
             "type": "boolean"
           },
+          "decodes": {
+            "items": {
+              "enum": [
+                "hevc",
+                "hevc10",
+                "av1",
+                "av110",
+                "ac3",
+                "eac3",
+                "opus",
+                "flac"
+              ],
+              "type": "string"
+            },
+            "maxItems": 8,
+            "title": "Decodes",
+            "type": "array"
+          },
           "duration_s": {
             "anyOf": [
               {
@@ -28318,6 +28336,17 @@
               }
             ],
             "title": "Audio Codec"
+          },
+          "bit_depth": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bit Depth"
           },
           "bitrate_kbps": {
             "anyOf": [

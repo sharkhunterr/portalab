@@ -1353,6 +1353,10 @@ QUALITIES: dict[str, tuple[int, int, int] | None] = {  # key → (max kbps, widt
 }
 
 
+# what a device may decode beyond H.264 and AAC (``…10``: 10-bit pictures, HDR included)
+DECODABLE = ("hevc", "hevc10", "av1", "av110", "ac3", "eac3", "opus", "flac")
+
+
 @dataclass(frozen=True, slots=True)
 class StreamTrack:
     """An audio or subtitle track of one version of a title."""
@@ -1384,6 +1388,7 @@ class StreamVersion:
     video_codec: str | None = None
     audio_codec: str | None = None
     hdr: bool = False
+    bit_depth: int | None = None  # of the picture: 8, or 10 (HDR, most HEVC releases)
     size: int | None = None
     audio: tuple[StreamTrack, ...] = ()
     subtitles: tuple[StreamTrack, ...] = ()
@@ -1451,6 +1456,12 @@ class StreamOptions:
     burn: bool = False  # burn the subtitle into the picture (always so for image formats)
     subtitle_size: int = 100  # percent, for burnt subtitles
     boost: int = 100  # audio boost, percent (Plex: 100 to 300)
+    # what the device decodes beyond H.264 and AAC, for this file (keys of DECODABLE): sent as it is
+    decodes: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        # read back from a ticket (JSON: a list); in one order, unknown names dropped
+        object.__setattr__(self, "decodes", tuple(c for c in DECODABLE if c in self.decodes))
 
 
 @dataclass(frozen=True, slots=True)

@@ -186,6 +186,7 @@ async def test_a_shared_member_plays_as_themself(server: _Server) -> None:
     assert selection.method == "PUT" and selection.url.params["subtitleStreamID"] == "3"
     decision = next(r for r in server.requests if r.url.path.endswith("/decision"))
     assert decision.url.params["maxVideoBitrate"] == "4000" and decision.url.params["subtitles"] == "auto"
+    assert decision.url.params["advancedSubtitles"] == "text"  # an ASS subtitle is drawn by the player too
     assert decision.url.params["directStream"] == "0"  # a quality picked by hand is a conversion
 
     async with channel.open("sess1", "session/sess1/base/index.m3u8") as body:
@@ -221,6 +222,54 @@ async def test_an_image_subtitle_is_burnt_and_unknown_accounts_refused(server: _
         await _streaming(server).channel("99").playable("100")
     with pytest.raises(ProviderNotFound):
         await owner.playable("404")
+
+
+async def _asked(server: _Server, options: StreamOptions) -> httpx.QueryParams:
+    await _streaming(server).channel(None).start("100", options, "sess3")
+    return [r for r in server.requests if r.url.path.endswith("/decision")][-1].url.params
+
+
+async def test_plex_is_told_what_the_device_decodes(server: _Server) -> None:
+    """Issue 673: a file the browser plays is sent as it is, in fragmented MP4, not converted to H.264."""
+    plain = await _asked(server, StreamOptions())
+    assert "X-Plex-Client-Profile-Extra" not in plain  # nothing said: Plex's own browser profile
+    asked = await _asked(server, StreamOptions(decodes=("eac3", "hevc10", "nonsense")))
+    profile = asked["X-Plex-Client-Profile-Extra"]
+    assert "container=mp4&videoCodec=h264,hevc&audioCodec=aac,eac3&" in profile
+    assert "scopeName=hevc&type=upperBound&name=video.bitDepth&value=10" in profile
+    assert "scopeName=*&type=upperBound&name=audio.channels&value=8" in profile  # 7.1 as it is
+    assert "av1" not in profile and "nonsense" not in profile
+    eight = (await _asked(server, StreamOptions(decodes=("hevc", "av110"))))["X-Plex-Client-Profile-Extra"]
+    assert "scopeName=hevc&type=upperBound&name=video.bitDepth&value=8" in eight
+    assert "scopeName=av1&type=upperBound&name=video.bitDepth&value=10" in eight
+    # both calls carry it: what is decided is what is started
+    start = [r for r in server.requests if r.url.path.endswith("/start.m3u8")][-1]
+    assert start.url.params["X-Plex-Client-Profile-Extra"] == eight
+
+
+async def test_a_conversion_stays_h264(server: _Server) -> None:
+    decodes = ("hevc10", "eac3")
+    lower = await _asked(server, StreamOptions(quality="4m", decodes=decodes))
+    assert "X-Plex-Client-Profile-Extra" not in lower
+    burnt = (await _asked(server, StreamOptions(subtitle="4", decodes=decodes)))[
+        "X-Plex-Client-Profile-Extra"
+    ]
+    assert "videoCodec=h264&audioCodec=aac,eac3" in burnt  # the picture is encoded, the sound is not
+    assert (await _asked(server, StreamOptions()))["directStreamAudio"] == "1"
+    assert (await _asked(server, StreamOptions(boost=200)))["directStreamAudio"] == "0"
+
+
+@pytest.mark.parametrize("part", ["header", "header.mp4", "00000.m4s", "00012.ts", "3.mp4"])
+async def test_the_parts_of_both_containers_are_relayed(server: _Server, part: str) -> None:
+    async with _streaming(server).channel(None).open("sess1", f"session/sess1/base/{part}") as body:
+        assert body.status == 200
+
+
+@pytest.mark.parametrize("part", ["header.txt", "../header", "00000.m4s/x", "0.mkv", "index.html", ""])
+async def test_nothing_else_is(server: _Server, part: str) -> None:
+    with pytest.raises(ProviderNotFound):
+        async with _streaming(server).channel(None).open("sess1", f"session/sess1/base/{part}"):
+            pass
 
 
 async def test_continue_watching_is_plexs_own(server: _Server) -> None:

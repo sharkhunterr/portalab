@@ -30,6 +30,8 @@ const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 export interface SettingsMenuProps {
   info: PlayerInfo;
   stream: StreamStarted | null;
+  /** why the picture is converted though the file itself is asked for; ``null``: it is not, or for no known reason */
+  converted?: "codec" | "subtitle" | null;
   versionIndex: number;
   quality: string;
   qualities: string[];
@@ -433,6 +435,13 @@ export function SettingsMenu(props: SettingsMenuProps) {
             <dt>{t("media:player.info.file")}</dt>
             <dd>{version?.label ?? "—"}</dd>
           </dl>
+          {props.converted ? (
+            <p className="player-menu-note">
+              {t(`media:player.info.why.${props.converted}`, {
+                codec: (version?.video_codec ?? "").toUpperCase(),
+              })}
+            </p>
+          ) : null}
         </>
       ) : null}
     </div>

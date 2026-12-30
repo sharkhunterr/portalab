@@ -1855,6 +1855,8 @@
   "player.info.title": "Infos de lecture",
   "player.info.transcode": "Conversion",
   "player.info.video": "Vidéo",
+  "player.info.why.codec": "Cet appareil ou ce navigateur ne lit pas le {codec} : le serveur convertit l’image en H.264, en pleine qualité.",
+  "player.info.why.subtitle": "Le sous-titre est incrusté dans l’image : le serveur doit la convertir.",
   "player.label": "Lecteur vidéo : {title}",
   "player.loading": "Chargement…",
   "player.mute": "Couper le son",

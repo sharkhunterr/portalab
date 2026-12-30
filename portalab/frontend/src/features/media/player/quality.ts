@@ -1,4 +1,5 @@
 import type { PlayerTrack, PlayerVersion } from "./api";
+import { type Codec, playsAsIs } from "./codecs";
 
 /** Plex's qualities (027, #2): the cap in kbps and the size they convert to. */
 export const QUALITY_INFO: Record<string, { kbps: number; width: number; height: number } | null> = {
@@ -14,13 +15,6 @@ export const QUALITY_INFO: Record<string, { kbps: number; width: number; height:
   "720k": { kbps: 720, width: 640, height: 360 },
   "320k": { kbps: 320, width: 426, height: 240 },
 };
-
-/** H.264 plays in every browser: such a file streams as it is — anything else (HEVC, AV1, MPEG-2…) is
- * converted to H.264 by the media server, as Plex's own web player does. */
-export function browserFriendly(version: PlayerVersion | undefined): boolean {
-  const codec = (version?.video_codec ?? "h264").toLowerCase();
-  return codec === "h264" || codec === "avc" || codec === "avc1";
-}
 
 /**
  * The qualities offered for a file: « original », then every conversion up to its own size — whatever its
@@ -38,18 +32,23 @@ export function qualitiesFor(allowed: string[], version: PlayerVersion | undefin
 
 /** The steps « Auto » moves on: « original » and the conversions lighter than it (a heavier one is never
  * better than the file itself). */
-export function autoLadder(qualities: string[], version: PlayerVersion | undefined): string[] {
-  const top = originalKbps(version);
+export function autoLadder(
+  qualities: string[],
+  version: PlayerVersion | undefined,
+  decodes: readonly Codec[] = [],
+): string[] {
+  const top = originalKbps(version, decodes);
   return qualities.filter((key) => {
     const info = QUALITY_INFO[key];
     return info === null || (info !== undefined && info.kbps < top);
   });
 }
 
-/** What « original » weighs: the file itself, or its conversion at full quality (~20 Mb/s in 1080p). */
-export function originalKbps(version: PlayerVersion | undefined): number {
+/** What « original » weighs: the file itself where this device plays it (issue 673: HEVC and AV1 too, when it
+ * ``decodes`` them), or its conversion to H.264 at full quality (~20 Mb/s in 1080p). */
+export function originalKbps(version: PlayerVersion | undefined, decodes: readonly Codec[] = []): number {
   const source = version?.bitrate_kbps ?? null;
-  if (browserFriendly(version)) return source ?? 20_000;
+  if (playsAsIs(version, decodes)) return source ?? 20_000;
   return Math.max(20_000, Math.round((source ?? 0) * 1.5));
 }
 
@@ -72,7 +71,6 @@ export const isAuto = (key: string): key is AutoMode => (AUTO_MODES as readonly 
 export interface ConnectionHint {
   type?: string | undefined;
   effectiveType?: string | undefined;
-  downlink?: number | undefined; // Mb/s, as the browser estimates it (Chrome caps it at 10)
   saveData?: boolean | undefined;
 }
 
@@ -135,25 +133,36 @@ export function modeStart(
   hint: ConnectionHint,
   tuning: AutoTuning,
   version: PlayerVersion | undefined,
+  decodes: readonly Codec[] = [],
 ): string {
-  const start = autoStart(qualities, hint, tuning.mobile_start_kbps);
-  if (mode !== "auto:smooth" || browserFriendly(version)) return start;
+  const start = autoStart(qualities, hint, tuning.mobile_start_kbps, originalKbps(version, decodes));
+  if (mode !== "auto:smooth" || playsAsIs(version, decodes)) return start;
   const capped = within(qualities, SMOOTH_CONVERTED_START);
   const kbps = (key: string) => QUALITY_INFO[key]?.kbps ?? Infinity;
   return capped && kbps(capped) < kbps(start) ? capped : start;
 }
 
-/** Where « Auto » starts: the file as it is on a good connection, a converted quality on a phone's network. */
-export function autoStart(qualities: string[], hint: ConnectionHint, mobileStartKbps = 4_000): string {
+/**
+ * Where « Auto » starts: the file as it is, or a converted quality on a phone's network (never above the
+ * administrator's ``mobileStartKbps``) unless the file is light enough (``original``, kb/s) for it.
+ *
+ * Issue 673: the browser's own estimate (``downlink``) is not used: Chrome says 1.4 Mb/s on a home's network, and
+ * films started there at 720 kb/s. The first segments tell the truth, and lower the quality at once if needed.
+ */
+export function autoStart(
+  qualities: string[],
+  hint: ConnectionHint,
+  mobileStartKbps = 4_000,
+  original = Number.POSITIVE_INFINITY,
+): string {
   const fallback = qualities[0] ?? "original";
   let budget: number | null = null; // kb/s
   if (hint.saveData) budget = 1_500;
-  else if (hint.effectiveType === "slow-2g" || hint.effectiveType === "2g") budget = 320;
-  else if (hint.effectiveType === "3g") budget = 1_500;
-  else if (hint.type === "cellular")
-    budget = Math.min(hint.downlink ? hint.downlink * 600 : mobileStartKbps, mobileStartKbps);
-  else if (hint.downlink && hint.downlink < 8) budget = hint.downlink * 600;
-  if (budget === null) return fallback;
+  else if (hint.type === "cellular") {
+    const slow = hint.effectiveType === "slow-2g" || hint.effectiveType === "2g";
+    budget = slow ? 320 : hint.effectiveType === "3g" ? 1_500 : mobileStartKbps;
+  }
+  if (budget === null || (fallback === "original" && original <= budget)) return fallback;
   return within(qualities, budget) ?? fallback;
 }
 
@@ -199,15 +208,25 @@ export function stepUp(
   return fits[0] ?? null;
 }
 
-/** A steady figure from the last segments' throughput (b/s): their median, ``null`` under three. */
-export function throughput(samples: readonly number[]): number | null {
-  if (samples.length < 3) return null;
+/** A steady figure from the last segments' throughput (b/s): their median, ``null`` under ``least``. */
+export function throughput(samples: readonly number[], least = 3): number | null {
+  if (samples.length < Math.max(1, least)) return null;
   const sorted = [...samples].sort((a, b) => a - b);
   return sorted[Math.floor(sorted.length / 2)] ?? null;
 }
 
 export function bitrateLabel(kbps: number): string {
   return kbps >= 1000 ? `${Number((kbps / 1000).toFixed(1))} Mb/s` : `${kbps} kb/s`;
+}
+
+/** How fast a segment is arriving (b/s), before it is all there; ``null``: too early to tell. */
+export function arriving(
+  stats: { loaded: number; loading: { first: number; end: number } } | null | undefined,
+  now: number,
+): number | null {
+  if (!stats?.loading.first || stats.loaded < 100_000) return null;
+  const ms = (stats.loading.end || now) - stats.loading.first;
+  return ms < 20 ? null : (stats.loaded * 8 * 1000) / ms;
 }
 
 /** The subtitle to start with: the one the member chose on the service, else their last language's. */

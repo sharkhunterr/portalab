@@ -8,7 +8,7 @@ subtitle cues around the current time, and reports where it is (resume point, ac
 
 from collections.abc import AsyncIterator
 from contextlib import AsyncExitStack
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Path, Query, Response, status
@@ -59,6 +59,7 @@ class StreamVersionOut(BaseModel):
     video_codec: str | None
     audio_codec: str | None
     hdr: bool
+    bit_depth: int | None = None
     size: int | None
     audio: list[StreamTrackOut]
     subtitles: list[StreamTrackOut]
@@ -121,6 +122,10 @@ class StreamStartIn(BaseModel):
     boost: int = Field(default=100, ge=100, le=300)
     duration_s: float | None = Field(default=None, ge=0)
     remote: bool = False  # 027 (#11): for a Chromecast or AirPlay — also a playlist fetched without session
+    # issue 673: what this device decodes beyond H.264 and AAC, for this file (sent as it is)
+    decodes: list[Literal["hevc", "hevc10", "av1", "av110", "ac3", "eac3", "opus", "flac"]] = Field(
+        default_factory=list, max_length=8
+    )
 
 
 class StreamStartOut(BaseModel):
@@ -181,6 +186,7 @@ def _version(version: StreamVersion) -> StreamVersionOut:
         video_codec=version.video_codec,
         audio_codec=version.audio_codec,
         hdr=version.hdr,
+        bit_depth=version.bit_depth,
         size=version.size,
         audio=[_track(t) for t in version.audio],
         subtitles=[_track(t) for t in version.subtitles],
@@ -254,6 +260,7 @@ async def player_start(
         burn=body.burn,
         subtitle_size=body.subtitle_size,
         boost=body.boost,
+        decodes=tuple(body.decodes),
     )
     ticket, remote, started = await module.player.start(
         _me(principal), object_id, body.item, options, body.duration_s, remote=body.remote
