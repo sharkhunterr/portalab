@@ -1,0 +1,35 @@
+/* issue 186: what a notification brought, as badges — the bell's panel, the toasts, the phone app */
+.notif-rewards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-block-start: 0.2rem;
+}
+.notif-reward {
+  --reward: var(--color-accent);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--reward) 40%, transparent);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--reward) 14%, transparent);
+  /* mixed with the text around it (the phone app's own, always light): readable on light and dark */
+  color: color-mix(in srgb, var(--reward) 45%, var(--mc-ink, var(--color-text)));
+  font-size: 0.72rem;
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.notif-reward[data-value="coins"] {
+  --reward: var(--rarity-legendary);
+}
+.notif-reward[data-value="contribution"] {
+  --reward: var(--playback-playing);
+}
+.notif-reward[data-value="streak"] {
+  --reward: var(--rarity-rare);
+}
+.notif-reward[data-value="boost"] {
+  --reward: var(--rarity-epic);
+}

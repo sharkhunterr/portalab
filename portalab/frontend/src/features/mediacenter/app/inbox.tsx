@@ -10,6 +10,7 @@ import {
   useUnreadCount,
 } from "../../notifications/api";
 import { lookOf } from "../../notifications/presentation";
+import { Rewards } from "../../notifications/Rewards";
 import { Empty, Ghosts, Screen, useAgo, useGo } from "./kit";
 import { BottomSheet, Chips, Sentinel } from "./ui";
 
@@ -298,7 +299,11 @@ function Notice({
             {item.title}
             {item.count > 1 ? <span className="mc-notice__count"> ×{item.count}</span> : null}
           </span>
-          {item.body ? <span className="mc-item__sub">{item.body}</span> : null}
+          {item.subtitle ? <span className="mc-item__sub">{item.subtitle}</span> : null}
+          {item.body && item.body !== item.subtitle ? (
+            <span className="mc-item__sub">{item.body}</span>
+          ) : null}
+          <Rewards item={item} />
           <span className="mc-notice__when">{ago(item.created_at)}</span>
         </span>
         {item.read ? null : <span className="mc-item__dot" aria-hidden="true" />}

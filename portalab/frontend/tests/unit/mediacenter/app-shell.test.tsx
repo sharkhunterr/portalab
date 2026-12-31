@@ -184,6 +184,28 @@ describe("my notifications", () => {
     updated_at: new Date().toISOString(),
   };
 
+  it("says how much a notification brought (issue 680)", async () => {
+    const gains = {
+      ...NOTE,
+      title: "XP earned",
+      body: "Harry Potter (2026)",
+      category: "gamification.rewards",
+      rewards: [
+        { value: "xp", amount: 1250 },
+        { value: "coins", amount: 30 },
+        { value: "contribution", amount: 5 },
+      ],
+      streak: 1.5,
+    };
+    serve({
+      "/api/v1/me/notifications": { items: [gains], next_cursor: null, unread: 1 },
+      "/api/v1/me/notifications/unread-count": { unread: 1 },
+    });
+    mount(<NotificationsView scrolled={false} />, "/app/notifications");
+    const row = await screen.findByRole("button", { name: /^XP earned/ });
+    for (const amount of [/\+1,250/, /\+30/, /\+5/, /×1\.5/]) expect(row).toHaveTextContent(amount);
+  });
+
   it("opens what a notification is about in the app, and marks it read", async () => {
     const { bodies, asked } = serve({
       "/api/v1/me/notifications": { items: [NOTE], next_cursor: null, unread: 1 },
