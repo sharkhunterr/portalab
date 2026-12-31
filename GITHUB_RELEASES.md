@@ -55,6 +55,34 @@
 
 ---
 
+# v1.37.0
+
+## Portalab v1.37.0 — How every play is streamed
+
+The administrators' dashboard now says how each film or episode is streamed, live and in the history: converted or not, from what to what, at what rate and from where.
+
+### Highlights
+- **Playing now, in full** — each play wears a badge (direct play, direct stream or transcoding) with its quality and bitrate. One touch unfolds the rest: the picture, the sound and the subtitles before and after conversion, graphics card or processor, bandwidth, connection, IP address and place, application.
+- **The past plays too** — with Tautulli, the history says the same of every play, old ones included, on lines laid out anew for a phone.
+- **Addresses stay where they are** — read when an administrator looks, for media managers only, and never stored in Portalab.
+
+### Closed issues
+
+#### Fixed
+- `bug` Phone app: the notifications of XP, coins or contribution earned did not say how much
+- `bug` Phone app: a tall notification was cut off at the top
+
+#### New
+- `feat` Dashboard: how each play under way is streamed (Plex, Jellyfin), and how past plays were (Tautulli)
+
+#### Improved
+- `improvement` Dashboard: the play history's lines are tidier on a phone
+
+### Upgrading
+- `docker compose pull && docker compose up -d` (no migration). The past plays' details need Tautulli: Plex does not keep them. Where an address is comes from plex.tv, which knows it already; a Jellyfin address is never sent anywhere.
+
+---
+
 # v1.36.0
 
 ## Portalab v1.36.0 — Why a title is leaving, and a phone app that fits every screen
