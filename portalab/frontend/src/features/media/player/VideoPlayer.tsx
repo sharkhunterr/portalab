@@ -34,6 +34,7 @@ import {
   told,
   useDecodable,
 } from "./codecs";
+import { pipOffered, usePip } from "./pip";
 import { loadPrefs, type PlayerPrefs, savePrefs } from "./prefs";
 import {
   type Arriving,
@@ -727,7 +728,7 @@ function Player({
   }, [auto, casting, stream, ladder, original, tuning, version, picture]);
   useEffect(() => {
     if (!notice) return;
-    const timer = window.setTimeout(() => setNotice(null), 6_000);
+    const timer = window.setTimeout(() => setNotice(null), Math.max(6_000, notice.length * 80));
     return () => window.clearTimeout(timer);
   }, [notice]);
 
@@ -846,13 +847,7 @@ function Player({
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
     else void frameRef.current?.requestFullscreen?.().catch(() => undefined);
   }, []);
-  const pipSupported = typeof document !== "undefined" && "pictureInPictureEnabled" in document;
-  const togglePip = () => {
-    const video = videoRef.current;
-    if (!video) return;
-    if (document.pictureInPictureElement) void document.exitPictureInPicture().catch(() => undefined);
-    else void video.requestPictureInPicture?.().catch(() => undefined);
-  };
+  const pip = usePip(videoRef, (problem) => setNotice(t(`media:player.pipProblem.${problem}`)));
   const textTracks = version?.subtitles ?? [];
   const toggleSubtitles = useCallback(() => {
     if (subtitle) {
@@ -1414,13 +1409,14 @@ function Player({
               <Icon name="airplay" size={22} />
             </button>
           ) : null}
-          {pipSupported && !casting ? (
+          {pipOffered() && !casting ? (
             <button
               type="button"
               className="player-icon"
               data-off-tv
-              onClick={togglePip}
-              aria-label={t("media:player.pip")}
+              data-on={pip.active}
+              onClick={pip.toggle}
+              aria-label={pip.active ? t("media:player.pipExit") : t("media:player.pip")}
             >
               <Icon name="pip" size={22} />
             </button>

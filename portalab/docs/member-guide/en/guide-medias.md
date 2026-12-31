@@ -87,6 +87,9 @@ In the player, the **« Playback settings »** button lets you choose:
 
 You can also **« Skip intro »** and **« Skip credits »**. At the end of an episode, **« Up next »** starts the next one, unless you choose **« Watch the credits »**. Depending on your device, the player offers **« Picture in picture »**, **« Cast to a device »** or **« AirPlay »**.
 
+> [!NOTE]
+> On an Android phone, **« Picture in picture »** opens only if the phone allows it for your browser: search for “Picture-in-picture” in the phone's settings.
+
 > [!TIP]
 > Player keyboard shortcuts: **Space** or **K** to play and pause, **←** and **→** to go back or forward 10 seconds, **↑** and **↓** for the volume, **M** to mute, **F** for full screen, **C** for subtitles, **Esc** to leave.
 

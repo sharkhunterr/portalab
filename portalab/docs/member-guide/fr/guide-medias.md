@@ -87,6 +87,9 @@ Dans le lecteur, le bouton **« Réglages de lecture »** permet de choisir :
 
 Vous pouvez aussi **« Passer l'intro »** et **« Passer le générique »**. À la fin d'un épisode, **« À suivre »** lance le suivant, sauf si vous choisissez **« Voir le générique »**. Selon votre appareil, le lecteur propose **« Image dans l'image »**, **« Diffuser sur un appareil »** ou **« AirPlay »**.
 
+> [!NOTE]
+> Sur un téléphone Android, **« Image dans l'image »** ne s'ouvre que si le téléphone l'autorise pour votre navigateur : dans les paramètres du téléphone, cherchez « Picture-in-picture ».
+
 > [!TIP]
 > Raccourcis clavier du lecteur : **Espace** ou **K** pour lecture et pause, **←** et **→** pour reculer ou avancer de 10 secondes, **↑** et **↓** pour le volume, **M** pour couper le son, **F** pour le plein écran, **C** pour les sous-titres, **Échap** pour quitter.
 
