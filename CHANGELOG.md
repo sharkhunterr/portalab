@@ -3,6 +3,20 @@
 All notable changes to Portalab. The release pages (GitLab, GitHub) show the curated notes of
 [GITHUB_RELEASES.md](GITHUB_RELEASES.md); this file is generated from the commits by `npm run release`.
 
+## [1.36.0](https://github.com/sharkhunterr/portalab/compare/v1.35.0...v1.36.0) (2026-12-31)
+
+
+### Features
+
+* **app:** a profile wears its banner, name style, title and badges, and is customised right there ([6787a06](https://github.com/sharkhunterr/portalab/commit/6787a06bc2cc4c2c28f877ac26bce58823f00291))
+* **media:** « leaving soon » says why, by the cleanup rule's own conditions, and what really keeps the title ([a5b8fcc](https://github.com/sharkhunterr/portalab/commit/a5b8fcca5566a440c22bf2765f69aa83b49586f6))
+
+
+### Bug Fixes
+
+* **app:** the shop a page at a time, within every screen, « See all » on its rows ([c8ba077](https://github.com/sharkhunterr/portalab/commit/c8ba077434d5fa2a9e6a736189c3e4332d9f4779))
+* **player:** picture in picture says why it did not open, and when it is on ([bcc74fa](https://github.com/sharkhunterr/portalab/commit/bcc74fae5b038a225fc18a4443195bbaff59930c))
+
 ## [1.35.0](https://github.com/sharkhunterr/portalab/compare/v1.34.0...v1.35.0) (2026-12-31)
 
 
