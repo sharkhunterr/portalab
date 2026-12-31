@@ -55,6 +55,37 @@
 
 ---
 
+# v1.36.0
+
+## Portalab v1.36.0 — Why a title is leaving, and a phone app that fits every screen
+
+A title about to be deleted now says which rule chose it, on what conditions, and what really keeps it. The phone app's shop is light again, a profile wears what its member chose, and nothing runs off the screen any more.
+
+### Highlights
+- **« Leaving soon » explains itself** — the box reads the Maintainerr rule itself and tells its conditions in plain words (« Nobody has watched it », « In the library for more than 90 days »), never with a member's name. What keeps the title follows that rule: watching it when that is enough, a watchlist, or a rescue — and it says plainly when watching is not enough. The assistant answers with the same facts.
+- **A light shop in the phone app** — products come a page at a time instead of an endless list of moving previews, the previews out of sight stop, and the filters can hold them all still. Each row of the front has its « See all ».
+- **Profiles as their members made them** — in the phone app too, a profile wears its banner or film backdrop, name style, level badge, title and badges; « Customise » opens right there.
+
+### Closed issues
+
+#### Fixed
+- `bug` Phone app: the shop lagged after a few screens, and its products, search and filters ran off the right of the screen
+- `bug` Phone app: a profile only showed the avatar's frame, not the banner, the name's style, the title and the badges
+- `bug` Phone app: « Buy a rescue » and the links to one kind of product opened the shop's front instead of those products
+- `bug` Player: the picture-in-picture button did nothing on a phone that refuses it — it now says what to allow, and shows when the small window is open
+
+#### New
+- `feat` « Leaving soon »: the cleanup rule's conditions for the title, and what takes it off the list
+- `feat` Phone app: « See all » on the shop's rows, and the profile's looks changed from the app
+
+#### Documentation and tooling
+- `doc` The automatic check of page widths now sees what the phone app's frame cuts off, and tests the shop and the profile on every size of screen
+
+### Upgrading
+- `docker compose pull && docker compose up -d` (no migration). With Maintainerr, a rule that Maintainerr cannot check for a title (Seerr unreachable, for example) is told as such: its list may be out of date.
+
+---
+
 # v1.35.0
 
 ## Portalab v1.35.0 — Films as they are, and a real TV app
