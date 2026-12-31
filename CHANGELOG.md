@@ -3,6 +3,18 @@
 All notable changes to Portalab. The release pages (GitLab, GitHub) show the curated notes of
 [GITHUB_RELEASES.md](GITHUB_RELEASES.md); this file is generated from the commits by `npm run release`.
 
+## [1.37.0](https://github.com/sharkhunterr/portalab/compare/v1.36.0...v1.37.0) (2026-12-31)
+
+
+### Features
+
+* **admin:** how each play is streamed, live and in the history — codecs, quality, rate, GPU, address ([b23840f](https://github.com/sharkhunterr/portalab/commit/b23840fbe3aa79a785442dbc4288b66029b72375))
+
+
+### Bug Fixes
+
+* **app:** the notifications say how much was earned, and a tall one is shown whole ([f0b2150](https://github.com/sharkhunterr/portalab/commit/f0b2150d684903209926c2f9dfa9231da30e7279))
+
 ## [1.36.0](https://github.com/sharkhunterr/portalab/compare/v1.35.0...v1.36.0) (2026-12-31)
 
 
