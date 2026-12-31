@@ -36,6 +36,7 @@ test("personalize with the keyboard, persisted across devices", async ({ page, b
   await expect(placed.getByRole("listitem").filter({ hasText: "Notes" })).toContainText("Added");
   await expect(drawer.getByRole("button", { name: "Add Notes" })).toHaveCount(0);
   await page.keyboard.press("Escape");
+  await expect(drawer).toHaveCount(0); // gone, and the focus given back: it must not take the keys that follow
   await expect.poll(() => titles(page)).toEqual(["Welcome", "Services status", "Notes"]);
 
   // Notes (first free row) takes Services' place: grab, right to its column, up to the top row, drop
