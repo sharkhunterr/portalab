@@ -3,6 +3,15 @@
 All notable changes to Portalab. The release pages (GitLab, GitHub) show the curated notes of
 [GITHUB_RELEASES.md](GITHUB_RELEASES.md); this file is generated from the commits by `npm run release`.
 
+## [1.35.0](https://github.com/sharkhunterr/portalab/compare/v1.34.0...v1.35.0) (2026-12-31)
+
+
+### Features
+
+* **player:** better conversions and an « Auto » that follows the connection as it is ([c2237cb](https://github.com/sharkhunterr/portalab/commit/c2237cb330717d420b8469f746048550335a6aac))
+* **player:** files play as they are — HEVC, AV1, HDR, 5.1 — as app.plex.tv or better ([90d50aa](https://github.com/sharkhunterr/portalab/commit/90d50aa2776bf9a54ddb0db78a2d5f9476dbb5c6))
+* **tv:** full title pages, a remote-friendly player and per-member settings ([f6ed587](https://github.com/sharkhunterr/portalab/commit/f6ed587376bacc41c6d37a562cb48ab75b86b8a2))
+
 ## [1.34.0](https://github.com/sharkhunterr/portalab/compare/v1.33.0...v1.34.0) (2026-12-26)
 
 
