@@ -281,8 +281,11 @@ export async function expectNoOverflow(page: Page, where: string) {
       for (let up: Element | null = el; up && up !== document.body; up = up.parentElement) {
         if (up.hasAttribute("data-leaving")) return true; // a toast sliding out, on its way to opacity 0
         const style = getComputedStyle(up);
+        if (style.clipPath === "inset(50%)") return true; // for screen readers only
         if (style.opacity === "0" || style.visibility === "hidden") return true;
-        if (up !== el && style.overflowX !== "visible") return true;
+        // the phone app's frame clips what is too wide: cut off there is lost, not contained (issue 676)
+        if (up !== el && style.overflowX !== "visible" && !up.matches(".mc")) return true;
+        if (up.getAttribute("aria-hidden") === "true") return true;
       }
       return false;
     };

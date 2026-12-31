@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { type CSSProperties, useEffect, useId, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { useCollectsCards } from "../../cards/collects";
@@ -12,6 +12,8 @@ import {
   withPluginShelves,
 } from "../../marketplace/catalog/departments";
 import { LazyArt } from "../../marketplace/catalog/LazyArt";
+import { Pager } from "../../marketplace/catalog/Pager";
+import { setStillPreviews, useStillPreviews } from "../../marketplace/catalog/stillPreviews";
 import { ProductSheet, TryOn } from "../../marketplace/product/ProductSheet";
 import "../../marketplace/marketplace.css";
 import { api } from "../../../api/client";
@@ -36,7 +38,7 @@ import {
 import { TYPE_ICONS } from "../../marketplace/catalog/ProductPoster";
 import { productTypeLabel } from "../../marketplace/typeLabel";
 import { Empty, Ghosts, Group, Item, Pill, Screen, Section, Tile, Tiles, useAgo, useGo } from "./kit";
-import { BottomSheet, Chips, Progress, Sentinel } from "./ui";
+import { BottomSheet, Chips, Progress } from "./ui";
 import "./play.css";
 import { requestKey as newRequestKey } from "../../../api/requestKey";
 
@@ -147,6 +149,7 @@ const RAIL = 12;
 const SORTS = ["recommended", "priceAsc", "priceDesc", "rarity", "name"] as const;
 const RARITIES = ["common", "rare", "epic", "legendary"] as const;
 const ONLY = ["afford", "unowned", "deal"] as const;
+const PICKS = ["afford", "deal", "soon", "boosters", "mediacards", "free"] as const;
 
 /** A shelf's kinds as the server reads them: a kind within (``@``) or without (``!``) a collection. */
 function typesOf(shelves: Shelf[]): string {
@@ -163,27 +166,25 @@ function typesOf(shelves: Shelf[]): string {
     .join(",");
 }
 
-/** Pages of the shop for a query — the member's coins (what is within reach) and whether they collect cards. */
-export function useShopPages(query: ShopQuery, limit = PAGE, enabled = true) {
+/** A page of the shop for a query — the member's coins (what is within reach) and whether they collect cards. */
+export function useShopPage(query: ShopQuery, limit = PAGE, enabled = true, page = 1) {
   const coins = useProgression().data?.coins ?? 0;
   const cards = useCollectsCards();
-  return useInfiniteQuery({
-    queryKey: ["marketplace", "page", query, limit, coins, cards],
+  const list = JSON.stringify([query, limit, coins, cards]);
+  return useQuery({
+    queryKey: ["marketplace", "page", list, page],
     enabled,
     staleTime: 60_000,
-    initialPageParam: 0,
-    getNextPageParam: (last: { items: Product[]; total: number }, pages) => {
-      const loaded = pages.reduce((sum, page) => sum + page.items.length, 0);
-      return loaded < last.total && last.items.length ? loaded : undefined;
-    },
-    queryFn: async ({ pageParam }) => {
+    // turning the pages of a same list: the page left stays until the next one is there
+    placeholderData: (previous, last) => (last?.queryKey[2] === list ? previous : undefined),
+    queryFn: async () => {
       const params = Object.fromEntries(Object.entries(query).filter(([, value]) => value));
-      const page = (
+      const answer = (
         await api.GET("/api/v1/marketplace/products/page", {
-          params: { query: { ...params, coins, cards, offset: pageParam, limit } as never },
+          params: { query: { ...params, coins, cards, offset: (page - 1) * limit, limit } as never },
         })
       ).data as { items?: Product[]; total?: number } | undefined;
-      return { items: Array.isArray(page?.items) ? page.items : [], total: page?.total ?? 0 };
+      return { items: Array.isArray(answer?.items) ? answer.items : [], total: answer?.total ?? 0 };
     },
   });
 }
@@ -220,8 +221,9 @@ function useDebounced<T>(value: T, ms = 300): T {
 /**
  * The shop as the portal's showcase (issue 548): its departments as chips, a search, and — on its front — the
  * spotlight, the picks made for me and the departments as tiles with their counts; a department (or a search)
- * its shelves, the filters of the showcase (sort, rarity, « only… ») in a sheet, and a grid growing as one
- * scrolls. Every list is a page asked of the server: the catalogue is never loaded whole.
+ * its shelves, the filters of the showcase (sort, rarity, « only… ») in a sheet, and a grid turned page by page
+ * (issue 676: an endless list of animated previews made a phone lag). Every page is asked of the server: the
+ * catalogue is never loaded whole. « See all » on a row of the front opens that pick as a list.
  */
 export function ShopView({ scrolled }: { scrolled: boolean }) {
   const t = useT();
@@ -239,26 +241,33 @@ export function ShopView({ scrolled }: { scrolled: boolean }) {
     : "recommended";
   const rarity = params.get("r") ?? "";
   const only = (params.get("only") ?? "").split(",").filter((f) => (ONLY as readonly string[]).includes(f));
+  const pick = (PICKS as readonly string[]).includes(params.get("pick") ?? "") ? params.get("pick") : null;
+  const page = Math.max(1, Number.parseInt(params.get("p") ?? "1", 10) || 1);
+  const still = useStillPreviews();
   const [filtering, setFiltering] = useState(false);
-  const set = (changes: Record<string, string | null>) =>
+  // any other choice starts its list at the first page
+  const set = (changes: Record<string, string | null>, push = false) =>
     setParams(
       (current) => {
         const next = new URLSearchParams(current);
-        for (const [name, value] of Object.entries(changes)) {
+        for (const [name, value] of Object.entries({ p: null, ...changes })) {
           if (value) next.set(name, value);
           else next.delete(name);
         }
         return next;
       },
-      { replace: true },
+      { replace: !push },
     );
   // biome-ignore lint/correctness/useExhaustiveDependencies: the search in the address, for « back »
-  useEffect(() => set({ q: q || null }), [q]);
-  const home = !department && !q;
+  useEffect(() => {
+    if ((params.get("q") ?? "") !== q) set({ q: q || null });
+  }, [q]);
+  const home = !department && !q && !pick;
   const shelves = shelf ? [shelf] : (department?.shelves ?? []);
   const query: ShopQuery = {
     types: shelves.length ? typesOf(shelves) : undefined,
     q: q || undefined,
+    pick: pick ?? undefined,
     rarity: rarity || undefined,
     only: only.join(",") || undefined,
     sort,
@@ -286,7 +295,7 @@ export function ShopView({ scrolled }: { scrolled: boolean }) {
           <Chips
             label={t("marketplace:vitrine.departments")}
             value={department?.key ?? ""}
-            onChange={(key) => set({ d: key || null, s: null })}
+            onChange={(key) => set({ d: key || null, s: null, pick: null })}
             options={[
               { value: "", label: t("marketplace:vitrine.home"), icon: "sparkles" },
               ...departments
@@ -313,7 +322,8 @@ export function ShopView({ scrolled }: { scrolled: boolean }) {
         <ShopFront
           departments={departments}
           counts={counts}
-          onDepartment={(key) => set({ d: key, s: null })}
+          onDepartment={(key) => set({ d: key, s: null }, true)}
+          onPick={(key) => set({ pick: key }, true)}
         />
       ) : (
         <>
@@ -335,7 +345,14 @@ export function ShopView({ scrolled }: { scrolled: boolean }) {
               />
             </div>
           ) : null}
-          <ShopGrid query={query} filters={filters} onFilters={() => setFiltering(true)} />
+          <ShopGrid
+            query={query}
+            title={pick ? t(`marketplace:vitrine.pick.${pick}`) : null}
+            page={page}
+            onPage={(to) => set({ p: to > 1 ? String(to) : null })}
+            filters={filters}
+            onFilters={() => setFiltering(true)}
+          />
         </>
       )}
       {filtering ? (
@@ -386,6 +403,17 @@ export function ShopView({ scrolled }: { scrolled: boolean }) {
                 </button>
               ))}
             </fieldset>
+            <h3>{t("marketplace:vitrine.animated")}</h3>
+            <Chips
+              label={t("marketplace:vitrine.animated")}
+              wrap
+              value={still ? "off" : "on"}
+              onChange={(value) => setStillPreviews(value === "off")}
+              options={[
+                { value: "on", label: t("media:center.shop.animatedOn") },
+                { value: "off", label: t("media:center.shop.animatedOff") },
+              ]}
+            />
             {filters ? (
               <button
                 type="button"
@@ -403,53 +431,78 @@ export function ShopView({ scrolled }: { scrolled: boolean }) {
   );
 }
 
-/** A department's (or a search's) products: their number, the filters' button, a grid growing as one scrolls. */
+/** The products of a department, a search or a pick: their number, the filters' button, a page of them. */
 function ShopGrid({
   query,
+  title,
+  page,
+  onPage,
   filters,
   onFilters,
 }: {
   query: ShopQuery;
+  title: string | null;
+  page: number;
+  onPage: (page: number) => void;
   filters: number;
   onFilters: () => void;
 }) {
   const t = useT();
-  const pages = useShopPages(query);
-  const items = (pages.data?.pages ?? []).flatMap((page) => page.items);
-  const total = pages.data?.pages[0]?.total ?? 0;
+  const head = useRef<HTMLDivElement>(null);
+  const shown = useShopPage(query, PAGE, true, page);
+  const items = shown.data?.items ?? [];
+  const total = shown.data?.total ?? 0;
+  const pages = Math.max(1, Math.ceil(total / PAGE));
+  const beyond = Boolean(shown.data) && !shown.isPlaceholderData && page > pages;
+  // an address kept from a longer list: its last page
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once, when the page asked for is past the end
+  useEffect(() => {
+    if (beyond) onPage(pages);
+  }, [beyond]);
   return (
     <>
-      <div className="mc-shop__count mc-pad">
-        <p className="mc-muted">
-          {pages.isPending ? "\u00a0" : t("media:center.shop.count", { count: total })}
-        </p>
-        <button type="button" className="mc-chip" aria-pressed={filters > 0} onClick={onFilters}>
-          <Icon name="sliders" size={15} />
-          {t("marketplace:vitrine.filters")}
-          {filters ? ` · ${filters}` : ""}
-        </button>
+      <div ref={head} className="mc-shop__head mc-pad">
+        {title ? <h2 className="mc-row__title">{title}</h2> : null}
+        <div className="mc-shop__count">
+          <p className="mc-muted" aria-live="polite">
+            {shown.isPending ? "\u00a0" : t("media:center.shop.count", { count: total })}
+          </p>
+          <button type="button" className="mc-chip" aria-pressed={filters > 0} onClick={onFilters}>
+            <Icon name="sliders" size={15} />
+            {t("marketplace:vitrine.filters")}
+            {filters ? ` · ${filters}` : ""}
+          </button>
+        </div>
       </div>
-      {pages.isPending ? (
+      {shown.isPending || beyond ? (
         <Ghosts count={4} />
       ) : !items.length ? (
         <Empty icon="shop" title={t("media:center.shop.nothing")} />
       ) : (
         <>
-          <div className="mc-shop__grid">
+          <div className="mc-shop__grid" aria-busy={shown.isPlaceholderData}>
             {items.map((product, i) => (
               <span
                 key={product.key}
                 className="mc-shop__cell"
-                style={{ "--i": Math.min(i % PAGE, 12) } as CSSProperties}
+                style={{ "--i": Math.min(i, 12) } as CSSProperties}
               >
                 <ShopCard product={product} />
               </span>
             ))}
           </div>
-          <Sentinel
-            enabled={Boolean(pages.hasNextPage) && !pages.isFetchingNextPage}
-            onVisible={() => void pages.fetchNextPage()}
-          />
+          {pages > 1 ? (
+            <div className="mc-shop__pager mc-pad">
+              <Pager
+                page={page}
+                pages={pages}
+                onPage={(to) => {
+                  onPage(to);
+                  head.current?.scrollIntoView?.({ block: "start" });
+                }}
+              />
+            </div>
+          ) : null}
         </>
       )}
     </>
@@ -461,20 +514,22 @@ function ShopFront({
   departments,
   counts,
   onDepartment,
+  onPick,
 }: {
   departments: Department[];
   counts: Array<{ type: string; category: string | null; count: number }>;
   onDepartment: (key: string) => void;
+  onPick: (key: string) => void;
 }) {
   const t = useT();
   const cards = useCollectsCards();
-  const featured = useShopPages({ pick: "featured" }, 8).data?.pages[0]?.items ?? [];
-  const picks = ["afford", "deal", "soon", "boosters", ...(cards ? ["mediacards"] : []), "free"];
+  const featured = useShopPage({ pick: "featured" }, 8).data?.items ?? [];
+  const picks = PICKS.filter((pick) => pick !== "mediacards" || cards);
   return (
     <div className="mc-shop__shelves">
       {featured.length ? <Spotlight items={featured} /> : null}
       {picks.map((pick) => (
-        <PickShelf key={pick} pick={pick} />
+        <PickShelf key={pick} pick={pick} onAll={() => onPick(pick)} />
       ))}
       <Section title={t("marketplace:vitrine.browse")}>
         <Tiles label={t("marketplace:vitrine.browse")}>
@@ -498,11 +553,10 @@ function ShopFront({
   );
 }
 
-/** One of the showcase's picks (within reach, on sale…), a dozen of its products. */
-function PickShelf({ pick }: { pick: string }) {
+/** One of the showcase's picks (within reach, on sale…), a dozen of its products, « see all » for the others. */
+function PickShelf({ pick, onAll }: { pick: string; onAll: () => void }) {
   const t = useT();
-  const page = useShopPages({ pick }, RAIL);
-  const first = page.data?.pages[0];
+  const first = useShopPage({ pick }, RAIL).data;
   if (!first?.items.length) return null;
   return (
     <ProductRail
@@ -512,6 +566,8 @@ function PickShelf({ pick }: { pick: string }) {
           : t(`marketplace:vitrine.pick.${pick}`)
       }
       items={first.items}
+      more={t("marketplace:vitrine.seeAll")}
+      onMore={onAll}
     />
   );
 }

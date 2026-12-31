@@ -17,6 +17,10 @@
 .mc-section > .mc-settings {
   margin: 0;
 }
+/* a row wider than the screen (chips) scrolls on its own: it never widens the page */
+:where(.mc-screen) {
+  grid-template-columns: minmax(0, 1fr);
+}
 .mc-section {
   display: grid;
   gap: 0;

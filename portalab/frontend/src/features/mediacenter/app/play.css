@@ -549,7 +549,7 @@
 }
 .mc-shop__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(9.5rem, 46%), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(clamp(9.5rem, 7rem + 7vw, 14rem), 46%), 1fr));
   gap: 0.7rem;
   padding-inline: var(--mc-pad);
 }
@@ -890,6 +890,17 @@ button.mc-project:focus-visible {
 /* --- the shop's previews: the portal's own art of each product (issue 548) ---------------------------------- */
 .mc-shop-card__art {
   overflow: hidden;
+  content-visibility: auto; /* a preview out of sight is neither drawn nor animated */
+}
+/* the kind is written under the name: on so small a picture its tag only hid the product */
+.mc-shop-card__art .product-art__type {
+  display: none;
+}
+.mc-shop-card__art .product-art__stage {
+  padding: 0.3rem;
+}
+.mc-shop-card__art .product-art__quota {
+  text-align: center;
 }
 .mc-shop-card__art > .lazy-art {
   position: absolute;
@@ -990,7 +1001,33 @@ button.mc-project:focus-visible {
     animation: none;
   }
 }
-/* a department's products: their number, the filters' button */
+/* a department's products: their number, the filters' button, a page of them */
+.mc-shop__head {
+  display: grid;
+  gap: 0.5rem;
+  scroll-margin-block-start: 9.5rem; /* under the sticky top once a page is turned */
+}
+.mc-shop__head .mc-row__title {
+  margin: 0;
+  padding-inline: 0; /* the head has the screen's own */
+}
+.mc-shop__grid[aria-busy="true"] {
+  opacity: 0.5;
+}
+.mc-shop__pager .vitrine-pager button {
+  min-inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border-color: var(--mc-line);
+  background: var(--mc-glass);
+  color: var(--mc-ink);
+}
+.mc-shop__pager .vitrine-pager button[aria-current="page"] {
+  background: var(--mc-ink);
+  color: var(--mc-stage);
+}
+.mc-shop__pager .vitrine-pager__gap {
+  color: var(--mc-muted);
+}
 .mc-shop__count {
   display: flex;
   align-items: center;

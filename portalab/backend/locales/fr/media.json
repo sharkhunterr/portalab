@@ -671,6 +671,8 @@
   "center.settings.play": "Jouer",
   "center.shop.after": "Il te restera {amount} Coins après cet achat",
   "center.shop.all": "{count, plural, one {Voir # produit} other {Voir les #}}",
+  "center.shop.animatedOff": "Fixes, plus légers pour le téléphone",
+  "center.shop.animatedOn": "Animés",
   "center.shop.bought": "{name} est à toi !",
   "center.shop.cannotFund": "Ce compte ne peut pas financer de projet.",
   "center.shop.clearFilters": "Effacer les filtres",

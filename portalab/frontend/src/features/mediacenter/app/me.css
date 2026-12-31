@@ -550,6 +550,7 @@ button.mc-status__card:focus-visible {
 /* --- « me » -------------------------------------------------------------------------------------------------- */
 .mc-me {
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* what is wide shrinks: it never widens the page */
   gap: 1.2rem;
   padding-block: 0.4rem 7rem;
 }

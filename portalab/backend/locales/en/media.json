@@ -671,6 +671,8 @@
   "center.settings.play": "Play",
   "center.shop.after": "{amount} Coins left after this purchase",
   "center.shop.all": "{count, plural, one {See # product} other {See all #}}",
+  "center.shop.animatedOff": "Still, lighter for the phone",
+  "center.shop.animatedOn": "Animated",
   "center.shop.bought": "{name} is yours!",
   "center.shop.cannotFund": "This account cannot fund projects.",
   "center.shop.clearFilters": "Clear the filters",
