@@ -116,7 +116,7 @@ Every call to a service goes through one HTTP client with timeouts, a response-s
 
 Your Plex Media Server: films, series, music and what is playing.
 
-- **For members**: the whole library in the unified catalog, what is playing now, links to open a title in Plex, **watching in the browser** (transcoded by Plex) and series' theme music. Their full watch history feeds the statistics.
+- **For members**: the whole library in the unified catalog, what is playing now, links to open a title in Plex, **watching in the browser** (the file as it is where the member's device plays it, converted by Plex otherwise) and series' theme music. Their full watch history feeds the statistics.
 - **For admins**: Plex user accounts to link to members; still images taken from a film's own file for the trading cards (the image includes `ffmpeg` for this).
 - **Credentials**: the server's `X-Plex-Token`. In Plex Web, open any film → ⋯ → *Get Info* → *View XML*, and copy the value after `X-Plex-Token=` in the address bar.
 - When Tautulli watches the same server, its richer history wins over Plex's own.

@@ -55,6 +55,42 @@
 
 ---
 
+# v1.35.0
+
+## Portalab v1.35.0 — Films as they are, and a real TV app
+
+The portal's player now sends a film as it is to every device that can play it, at the quality of Plex's own web app, and follows the connection for good. The TV app is rebuilt around full title pages and the remote.
+
+### Highlights
+- **The file itself, not a conversion** — HEVC and AV1 films play untouched where the device decodes them, 4K and HDR included, with their AC-3 or E-AC-3 sound up to 7.1 when it plays there. They were all converted before, several times heavier. A format that fails after all gives way to H.264 by itself, where the film was; « Playback info » says why a film is converted.
+- **« Auto » that follows the connection** — it starts with the file itself, lowers the quality before the picture stops, leaves short dips to the buffer and comes back within seconds. It no longer starts far too low on a home's network.
+- **Better pictures on a slow connection** — conversions are HEVC where the device plays it: 1080p from 4 Mb/s and 720p from 2, HDR kept. A 6 Mb/s step is added, and the menu names the size really obtained.
+- **A TV app worth its screen** (`/tv`) — a title opens a page of its own: ratings, length, seasons and episodes, cast, reviews, videos, saga, titles like it, with resume, trailer, lists, follow and rating from the remote. Pages for a person, the whole library by kind and genre, and a search with an on-screen keyboard.
+- **The remote drives everything** — OK, the arrows, Back and the media keys in the player too; Back finds the section, the row and the card left.
+- **Each member's TV** — the kinds shown are theirs to choose; books are hidden there by default.
+
+### Closed issues
+
+#### Fixed
+- `bug` Player: « Auto » started films at a very low quality on a home's network, and could never raise it again
+- `bug` Player: « Auto » did not react when the connection collapsed during a film
+- `bug` Player: choosing an ASS subtitle had the whole picture converted
+- `bug` Player: subtitles, chapters and « Skip intro » could be some seconds off after resuming a film
+- `bug` Player: the audio boost had no effect on a sound sent as it is
+
+#### New
+- `feat` Player: files play as they are (HEVC, AV1, 4K, HDR, sound up to 7.1), as in Plex's own web app
+- `feat` TV app: full title pages, a player made for the remote, the kinds shown chosen by each member, books hidden by default
+
+#### Improved
+- `improvement` Player: HEVC conversions where the device plays them, each quality at the largest picture its bitrate allows
+- `improvement` The countries and the status of a title are told in the member's language everywhere
+
+### Upgrading
+- `docker compose pull && docker compose up -d` (no migration). In Plex, « Enable HDR tone mapping » (Settings > Transcoder) keeps the colours of HDR films right on the devices they are converted for. Chromecast still receives H.264.
+
+---
+
 # v1.34.0
 
 ## Portalab v1.34.0 — A dashboard for the administrators

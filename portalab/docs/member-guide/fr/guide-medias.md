@@ -80,7 +80,7 @@ Sur la fiche d'un titre disponible :
 
 Dans le lecteur, le bouton **« Réglages de lecture »** permet de choisir :
 
-- la **« Qualité »** : « Originale » lit le fichier tel quel si votre navigateur sait le lire, une qualité plus basse est convertie par le serveur ;
+- la **« Qualité »** : « Auto » suit votre connexion toute seule ; « Originale » lit le fichier tel quel si votre appareil sait le lire ; une qualité plus basse est convertie par le serveur ;
 - la **« Version »**, la piste **« Audio »**, les **« Sous-titres »** et leur **« Taille des sous-titres »** ;
 - l'**« Amplification audio »** et la **« Vitesse »** ;
 - les **« Chapitres »**.

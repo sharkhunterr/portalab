@@ -222,14 +222,14 @@ On an available film or episode, **Watch** opens the portal's player full screen
 
 **Playback settings** lets you choose:
 
-- **Quality**: **Original** streams the file as it is when your browser can play it; a lower quality is converted by the media server;
+- **Quality**: **Auto** (the default) plays the file itself whenever your connection carries it, lowers the quality before the picture stops and raises it again — **balanced**, **quality** first or **smooth** first; **Original** streams the file as it is when your device can play it (HEVC, AV1, 4K and HDR included); a lower quality is converted by the media server;
 - **Version** and **Audio** track;
 - **Subtitles** and **Subtitle size**, with **Burn subtitles into the picture** (image subtitles are always burnt in);
 - **Audio boost** (**None**, **Small**, **Large**, **Huge**) and **Speed**;
 - **Chapters**;
 - **Play the next episode automatically**.
 
-**Skip intro** and **Skip credits** appear when the media server knows them. A film or an episode stopped in the last two minutes before its end credits counts as watched to the end. At the end of an episode, **Up next** offers **Play next episode** — or **Watch the credits**. **Playback info** tells you whether the stream is direct or converted.
+**Skip intro** and **Skip credits** appear when the media server knows them. A film or an episode stopped in the last two minutes before its end credits counts as watched to the end. At the end of an episode, **Up next** offers **Play next episode** — or **Watch the credits**. **Playback info** tells you whether the stream is direct or converted, and why it is converted.
 
 ### Casting and devices
 

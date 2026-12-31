@@ -80,7 +80,7 @@ On the page of an available title:
 
 In the player, the **« Playback settings »** button lets you choose:
 
-- the **« Quality »**: « Original » plays the file as it is if your browser can read it; a lower quality is converted by the server;
+- the **« Quality »**: « Auto » follows your connection by itself; « Original » plays the file as it is if your device can read it; a lower quality is converted by the server;
 - the **« Version »**, the **« Audio »** track, the **« Subtitles »** and their **« Subtitle size »**;
 - the **« Audio boost »** and the **« Speed »**;
 - the **« Chapters »**.
