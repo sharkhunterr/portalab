@@ -23,11 +23,57 @@ from portalab.modules.media.api.router import (
     Module,
     _audit,
 )
+from portalab.modules.media.board import session_of
 from portalab.modules.media.insights.stats import CATEGORIES
 from portalab.modules.media.module import MediaModule
 from portalab.modules.media.providers.insight_widgets import with_posters
 
 router = APIRouter(prefix="/api/v1", tags=["media"])
+
+
+Handled = Literal["direct", "copy", "transcode", "burn"]
+
+
+class PlayedTrackOut(BaseModel):
+    codec: str | None = None
+    resolution: str | None = None
+    dynamic_range: str | None = None
+    channels: str | None = None
+    language: str | None = None
+
+
+class PlaceOut(BaseModel):
+    city: str | None = None
+    region: str | None = None
+    country: str | None = None
+
+
+class PlayStreamOut(BaseModel):
+    """Issue 679 — how a play is streamed; bitrates and bandwidth in kb/s. Read live, never stored."""
+
+    method: Literal["direct", "copy", "transcode"]
+    video: Handled | None = None
+    audio: Handled | None = None
+    subtitles: Handled | None = None
+    video_sent: PlayedTrackOut | None = None
+    video_file: PlayedTrackOut | None = None  # the file's own, when it is converted
+    audio_sent: PlayedTrackOut | None = None
+    audio_file: PlayedTrackOut | None = None
+    subtitles_file: PlayedTrackOut | None = None
+    container: str | None = None
+    bitrate: int | None = None
+    file_bitrate: int | None = None
+    bandwidth: int | None = None
+    decoder: str | None = None  # the graphics card's; none: the processor's work
+    encoder: str | None = None
+    speed: float | None = None
+    throttled: bool = False
+    app: str | None = None
+    platform: str | None = None
+    secure: bool | None = None
+    network: Literal["local", "remote", "relay", "portal"] | None = None
+    address: str | None = None
+    place: PlaceOut | None = None
 
 
 class NowPlayingOut(BaseModel):
@@ -53,6 +99,7 @@ class NowPlayingOut(BaseModel):
     image_id: UUID | None = None
     poster_ref: str | None = None
     cover: str | None = None
+    stream: PlayStreamOut | None = None  # a media server's plays, when it tells
 
 
 class StopPlayIn(BaseModel):
@@ -166,10 +213,8 @@ async def stop_play(principal: Manager, body: StopPlayIn, module: Module) -> Non
     control = module.board.controls().get(str(row.service_id))
     if control is None:
         raise Conflict("This service does not let a play be stopped.", code="media.play_not_stoppable")
-    # the server's own number: the portal's key is « <service>:<number> », « #<date> » when it was reused
-    session = body.key.removeprefix(f"{row.service_id}:").split("#", 1)[0]
     try:
-        result = await control.stop(session, body.reason.strip())
+        result = await control.stop(session_of(row), body.reason.strip())
     except Exception as exc:
         if not_found(exc):
             raise NotFound("This play is over.", code="media.play_over") from exc
@@ -216,6 +261,19 @@ async def plays(
     )
     await _named(module, page["items"])
     return page
+
+
+class PlayedStreamOut(PlayStreamOut):
+    play_id: UUID
+
+
+@router.get("/admin/media/plays/streams", response_model=list[PlayedStreamOut])
+async def plays_streams(
+    _: Manager, module: Module, id: Annotated[list[UUID], Query(min_length=1, max_length=100)]
+) -> list[dict[str, Any]]:
+    """How past plays were streamed, read from the source that kept it (Tautulli) and never stored here;
+    asked apart from the history, which does not wait for it."""
+    return [{**told, "play_id": play} for play, told in (await module.board.played(id)).items()]
 
 
 @router.get("/admin/media/last-plays", response_model=list[PlayOut])

@@ -5,6 +5,7 @@
   the backfill, then followed from the last play. Tautulli reports the same plays as Plex, so its rows
   share the ``plex`` family and win over Plex's own history (richer: duration, progress, device).
 * ``service.accounts``: the Plex users Tautulli knows (ids are Plex account ids).
+* ``media.played_details`` (#679): how each of these plays was streamed, and from where.
 * ``service.health_probe``: an authenticated ``get_tautulli_info`` round trip.
 
 Authentication uses the API key of *Settings → Web Interface → API*. Tautulli only accepts it as the
@@ -26,6 +27,7 @@ from portalab.capabilities.media import (
     SourceActivity,
     resolution_of,
 )
+from portalab.capabilities.media.playing import PLAYED_DETAILS
 from portalab.capabilities.results import InvalidPayload, ProviderAuthError
 from portalab.connectors.http_base import HttpConnector, binding, parse_time
 
@@ -115,6 +117,7 @@ class TautulliConnector(HttpConnector):
         binding(ACTIVITY_HISTORY, driven=True),
         binding(ACCOUNTS),
         binding(HEALTH_PROBE),
+        binding(PLAYED_DETAILS),  # #679
     )
     status_path = "/api/v2"
     public_path = None
@@ -176,6 +179,10 @@ class TautulliConnector(HttpConnector):
             return _Accounts(self, service)
         if capability == HEALTH_PROBE:
             return _Probe(self, service)
+        if capability == PLAYED_DETAILS:
+            from portalab.connectors.tautulli.details import TautulliDetails
+
+            return TautulliDetails(self, service)
         return None
 
 

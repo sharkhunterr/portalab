@@ -19683,6 +19683,16 @@
             "title": "Stoppable",
             "type": "boolean"
           },
+          "stream": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlayStreamOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "subtitle": {
             "anyOf": [
               {
@@ -20837,40 +20847,6 @@
         "title": "PlaceIn",
         "type": "object"
       },
-      "PlaceOut": {
-        "properties": {
-          "latitude": {
-            "title": "Latitude",
-            "type": "number"
-          },
-          "longitude": {
-            "title": "Longitude",
-            "type": "number"
-          },
-          "name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Name"
-          },
-          "own": {
-            "default": false,
-            "title": "Own",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "latitude",
-          "longitude"
-        ],
-        "title": "PlaceOut",
-        "type": "object"
-      },
       "PlayDetailOut": {
         "properties": {
           "account": {
@@ -21444,6 +21420,279 @@
         "title": "PlayOut",
         "type": "object"
       },
+      "PlayStreamOut": {
+        "description": "Issue 679 \u2014 how a play is streamed; bitrates and bandwidth in kb/s. Read live, never stored.",
+        "properties": {
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
+          },
+          "app": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "App"
+          },
+          "audio": {
+            "anyOf": [
+              {
+                "enum": [
+                  "direct",
+                  "copy",
+                  "transcode",
+                  "burn"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audio"
+          },
+          "audio_file": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlayedTrackOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "audio_sent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlayedTrackOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bandwidth": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bandwidth"
+          },
+          "bitrate": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bitrate"
+          },
+          "container": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Container"
+          },
+          "decoder": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decoder"
+          },
+          "encoder": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Encoder"
+          },
+          "file_bitrate": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Bitrate"
+          },
+          "method": {
+            "enum": [
+              "direct",
+              "copy",
+              "transcode"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "network": {
+            "anyOf": [
+              {
+                "enum": [
+                  "local",
+                  "remote",
+                  "relay",
+                  "portal"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Network"
+          },
+          "place": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/portalab__modules__media__api__board__PlaceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "platform": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Platform"
+          },
+          "secure": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Secure"
+          },
+          "speed": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speed"
+          },
+          "subtitles": {
+            "anyOf": [
+              {
+                "enum": [
+                  "direct",
+                  "copy",
+                  "transcode",
+                  "burn"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitles"
+          },
+          "subtitles_file": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlayedTrackOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "throttled": {
+            "default": false,
+            "title": "Throttled",
+            "type": "boolean"
+          },
+          "video": {
+            "anyOf": [
+              {
+                "enum": [
+                  "direct",
+                  "copy",
+                  "transcode",
+                  "burn"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video"
+          },
+          "video_file": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlayedTrackOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "video_sent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlayedTrackOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "method"
+        ],
+        "title": "PlayStreamOut",
+        "type": "object"
+      },
       "PlayTotalsOut": {
         "properties": {
           "members": {
@@ -21611,6 +21860,345 @@
           "next_label"
         ],
         "title": "PlayableItemOut",
+        "type": "object"
+      },
+      "PlayedStreamOut": {
+        "properties": {
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
+          },
+          "app": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "App"
+          },
+          "audio": {
+            "anyOf": [
+              {
+                "enum": [
+                  "direct",
+                  "copy",
+                  "transcode",
+                  "burn"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audio"
+          },
+          "audio_file": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlayedTrackOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "audio_sent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlayedTrackOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bandwidth": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bandwidth"
+          },
+          "bitrate": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bitrate"
+          },
+          "container": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Container"
+          },
+          "decoder": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decoder"
+          },
+          "encoder": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Encoder"
+          },
+          "file_bitrate": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Bitrate"
+          },
+          "method": {
+            "enum": [
+              "direct",
+              "copy",
+              "transcode"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "network": {
+            "anyOf": [
+              {
+                "enum": [
+                  "local",
+                  "remote",
+                  "relay",
+                  "portal"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Network"
+          },
+          "place": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/portalab__modules__media__api__board__PlaceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "platform": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Platform"
+          },
+          "play_id": {
+            "format": "uuid",
+            "title": "Play Id",
+            "type": "string"
+          },
+          "secure": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Secure"
+          },
+          "speed": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Speed"
+          },
+          "subtitles": {
+            "anyOf": [
+              {
+                "enum": [
+                  "direct",
+                  "copy",
+                  "transcode",
+                  "burn"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitles"
+          },
+          "subtitles_file": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlayedTrackOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "throttled": {
+            "default": false,
+            "title": "Throttled",
+            "type": "boolean"
+          },
+          "video": {
+            "anyOf": [
+              {
+                "enum": [
+                  "direct",
+                  "copy",
+                  "transcode",
+                  "burn"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video"
+          },
+          "video_file": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlayedTrackOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "video_sent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlayedTrackOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "method",
+          "play_id"
+        ],
+        "title": "PlayedStreamOut",
+        "type": "object"
+      },
+      "PlayedTrackOut": {
+        "properties": {
+          "channels": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channels"
+          },
+          "codec": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Codec"
+          },
+          "dynamic_range": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dynamic Range"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "resolution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution"
+          }
+        },
+        "title": "PlayedTrackOut",
         "type": "object"
       },
       "PlayerInfoOut": {
@@ -32147,7 +32735,7 @@
           "place": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/PlaceOut"
+                "$ref": "#/components/schemas/portalab__modules__ui__api__router__PlaceOut"
               },
               {
                 "type": "null"
@@ -33792,6 +34380,45 @@
         "title": "DayOut",
         "type": "object"
       },
+      "portalab__modules__media__api__board__PlaceOut": {
+        "properties": {
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          }
+        },
+        "title": "PlaceOut",
+        "type": "object"
+      },
       "portalab__modules__news__api__editions__PublishIn": {
         "additionalProperties": false,
         "properties": {
@@ -33927,6 +34554,40 @@
           "body_md"
         ],
         "title": "PublishIn",
+        "type": "object"
+      },
+      "portalab__modules__ui__api__router__PlaceOut": {
+        "properties": {
+          "latitude": {
+            "title": "Latitude",
+            "type": "number"
+          },
+          "longitude": {
+            "title": "Longitude",
+            "type": "number"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "own": {
+            "default": false,
+            "title": "Own",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "latitude",
+          "longitude"
+        ],
+        "title": "PlaceOut",
         "type": "object"
       },
       "portalab__modules__visuals__api__routes__PublishIn": {
@@ -41652,6 +42313,59 @@
           }
         },
         "summary": "Plays",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/admin/media/plays/streams": {
+      "get": {
+        "description": "How past plays were streamed, read from the source that kept it (Tautulli) and never stored here;\nasked apart from the history, which does not wait for it.",
+        "operationId": "plays_streams_api_v1_admin_media_plays_streams_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "items": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "maxItems": 100,
+              "minItems": 1,
+              "title": "Id",
+              "type": "array"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PlayedStreamOut"
+                  },
+                  "title": "Response Plays Streams Api V1 Admin Media Plays Streams Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Plays Streams",
         "tags": [
           "media"
         ]

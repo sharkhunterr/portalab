@@ -38,6 +38,12 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 
 from portalab.capabilities.media.cleanup_rules import CleanupReason
+from portalab.capabilities.media.playing import (
+    PLAYBACK_DETAILS,
+    PLAYED_DETAILS,
+    PlaybackDetails,
+    PlayedDetails,
+)
 from portalab.capabilities.registry import CapabilitySpec
 from portalab.capabilities.results import CapabilityResult, ProviderNotFound
 
@@ -1956,6 +1962,8 @@ SPECS: tuple[CapabilitySpec, ...] = (
     _spec(DOWNLOAD_CLIENTS, DownloadClient, "Transfers of a torrent client, by hash (027)"),
     _spec(ITEM_LINKS, ItemLinks, "Where a title opens in its service (027)"),
     _spec(PLAYBACK_CONTROL, PlaybackControl, "Stopping a play on its media server (#671)"),
+    _spec(PLAYBACK_DETAILS, PlaybackDetails, "How each play under way is streamed, and from where (#679)"),
+    _spec(PLAYED_DETAILS, PlayedDetails, "How past plays were streamed, and from where (#679)"),
     _spec(TECHNICAL, MediaTechnical, "A title's files and streams in its media server (#354)"),
     _spec(STREAMING, MediaStreaming, "Play a title in the portal, transcoded by its service (027)"),
     _spec(AUDIO, MediaAudio, "Listen to an audiobook in the portal, relayed with byte ranges (#20)"),

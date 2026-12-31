@@ -17,9 +17,19 @@ import { useT } from "../../../i18n/hooks/useT";
 import { useHasPermission } from "../../authz/useMyPermissions";
 import { CATEGORIES, PERIODS, useMeasures } from "../../media/insights/api";
 import { KIND_ICONS, Poster } from "../../media/MediaGrid";
-import { historyOf, type Play, type PlayFilters, usePlay, usePlays, usePresence } from "./api";
+import {
+  historyOf,
+  type Play,
+  type PlayFilters,
+  type Stream,
+  usePlay,
+  usePlayStreams,
+  usePlays,
+  usePresence,
+} from "./api";
 import { posterOf } from "./Playing";
 import { Actions, MessageMember, QuickLink, useAgo } from "./parts";
+import { StreamLine, useStreamFacts } from "./Stream";
 
 const COLUMNS = 7;
 const pick = (value: string | null, among: readonly string[], fallback: string) =>
@@ -58,6 +68,7 @@ export function PlayHistory() {
       },
       { replace: true },
     );
+  const streams = usePlayStreams(query.data?.pages ?? []);
   const totals = query.data?.pages[0]?.totals;
   const rows = (query.data?.pages ?? []).flatMap((page) => page.items);
   const known = (members.data ?? []).map((m) => ({
@@ -175,7 +186,7 @@ export function PlayHistory() {
               </thead>
               <tbody>
                 {rows.map((play) => (
-                  <PlayRow key={play.id} play={play} />
+                  <PlayRow key={play.id} play={play} stream={streams.get(play.id)} />
                 ))}
               </tbody>
             </table>
@@ -197,7 +208,7 @@ export function PlayHistory() {
   );
 }
 
-function PlayRow({ play }: { play: Play }) {
+function PlayRow({ play, stream }: { play: Play; stream: Stream | undefined }) {
   const t = useT();
   const format = useFormat();
   const measures = useMeasures();
@@ -231,14 +242,14 @@ function PlayRow({ play }: { play: Play }) {
             </span>
           </span>
         </td>
-        <td data-label={t("admin:board.member")}>
+        <td data-label={t("admin:board.member")} className="board-plays__who">
           {play.user_id ? (
             <Link to={`/admin/members/${play.user_id}`}>{who}</Link>
           ) : (
             <span className="admin-muted">{who}</span>
           )}
         </td>
-        <td data-label={t("admin:board.plays.when")}>
+        <td data-label={t("admin:board.plays.when")} className="board-plays__at">
           <time
             className="board-plays__when"
             dateTime={play.started_at}
@@ -247,7 +258,7 @@ function PlayRow({ play }: { play: Play }) {
             {format.near(play.started_at)}, {format.time(play.started_at)}
           </time>
         </td>
-        <td data-label={t("admin:board.plays.watched")}>
+        <td data-label={t("admin:board.plays.watched")} className="board-plays__seen">
           <span className="board-plays__watched">
             <span className="board-plays__time">
               {measures.duration(play.watched_s)}
@@ -263,7 +274,10 @@ function PlayRow({ play }: { play: Play }) {
           </span>
         </td>
         <td data-label={t("admin:board.plays.on")} className="board-plays__on">
-          {[play.device ?? play.platform, play.quality].filter(Boolean).join(" · ") || "—"}
+          <span>
+            {[play.device ?? play.platform, stream ? null : play.quality].filter(Boolean).join(" · ") || "—"}
+          </span>
+          {stream ? <StreamLine stream={stream} /> : null}
         </td>
         <td data-align="end" className="admin-table__actions">
           <Actions>
@@ -287,7 +301,7 @@ function PlayRow({ play }: { play: Play }) {
       {open ? (
         <tr className="board-plays__detail" id={detail}>
           <td colSpan={COLUMNS}>
-            <Detail play={play} />
+            <Detail play={play} stream={stream} />
           </td>
         </tr>
       ) : null}
@@ -298,7 +312,7 @@ function PlayRow({ play }: { play: Play }) {
 const STREAMS = ["direct", "copy", "transcode"];
 
 /** All that is known of a play, who else played the title, and what can be done from there. */
-function Detail({ play }: { play: Play }) {
+function Detail({ play, stream }: { play: Play; stream: Stream | undefined }) {
   const t = useT();
   const format = useFormat();
   const ago = useAgo();
@@ -322,17 +336,19 @@ function Detail({ play }: { play: Play }) {
     { key: "platform", value: play.platform },
     {
       key: "stream",
-      value: play.stream
-        ? STREAMS.includes(play.stream)
-          ? t(`admin:board.plays.stream.${play.stream}`)
-          : play.stream
-        : null,
+      value:
+        play.stream && !stream
+          ? STREAMS.includes(play.stream)
+            ? t(`admin:board.plays.stream.${play.stream}`)
+            : play.stream
+          : null,
     },
-    { key: "quality", value: play.quality },
+    { key: "quality", value: stream ? null : play.quality },
     { key: "service", value: play.service },
     { key: "account", value: play.account },
     { key: "year", value: play.year ? String(play.year) : null },
   ].filter((fact): fact is { key: string; value: string } => Boolean(fact.value));
+  const streamed = useStreamFacts(stream);
   const others = query.data?.others ?? [];
   return (
     <div className="board-detail">
@@ -341,11 +357,14 @@ function Detail({ play }: { play: Play }) {
       </span>
       <div className="board-detail__facts">
         <KeyValues
-          items={facts.map((fact) => ({
-            key: fact.key,
-            label: t(`admin:board.plays.fact.${fact.key}`),
-            value: fact.value,
-          }))}
+          items={[
+            ...facts.map((fact) => ({
+              key: fact.key,
+              label: t(`admin:board.plays.fact.${fact.key}`),
+              value: fact.value,
+            })),
+            ...streamed.map((fact) => ({ ...fact, key: `stream-${fact.key}` })),
+          ]}
         />
         <div className="board-detail__actions">
           {play.work_id || play.object_id ? (

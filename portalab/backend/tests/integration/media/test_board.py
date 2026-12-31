@@ -2,16 +2,24 @@
 it, the whole history page by page with its filters, one play in full, what each member is in the middle of —
 for media managers only."""
 
-from datetime import timedelta
+from collections.abc import Mapping
+from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid4
 
 import httpx
 import pytest
 from fastapi import FastAPI
-from sqlalchemy import select
+from sqlalchemy import select, text
 
 from portalab.capabilities.media import PLAYBACK_CONTROL
+from portalab.capabilities.media.playing import (
+    PLAYBACK_DETAILS,
+    PLAYED_DETAILS,
+    Place,
+    PlayDetails,
+    PlayedTrack,
+)
 from portalab.capabilities.media.testkit import FakeControl, library_record
 from portalab.modules.media.models import Activity, MediaObject
 from tests.integration.identity.helpers import login
@@ -108,6 +116,93 @@ async def test_playing_now_and_stopping_it(
     gone = await client.post(stop, json={"key": dark["key"]})
     assert gone.status_code == 404 and gone.json()["code"] == "media.play_over"
     assert (await client.post(stop, json={"key": "nope"})).status_code == 404
+
+
+class FakeDetails:
+    """A server that tells how its plays are streamed, and counts what it is asked."""
+
+    def __init__(self, *plays: PlayDetails) -> None:
+        self.plays = plays
+        self.reads = 0
+        self.placed: list[str] = []
+        self.down = False
+
+    async def details(self) -> list[PlayDetails]:
+        self.reads += 1
+        if self.down:
+            raise ConnectionError("down")
+        return list(self.plays)
+
+    async def played(self, plays: Mapping[str, datetime]) -> dict[str, PlayDetails]:
+        self.reads += 1
+        if self.down:
+            raise ConnectionError("down")
+        return {play.session_key: play for play in self.plays if play.session_key in plays}
+
+    async def place(self, address: str) -> Place | None:
+        self.placed.append(address)
+        return Place("Lyon", None, "France")
+
+
+OUTSIDE = "81.2.69.142"
+
+
+async def test_how_the_plays_are_streamed(
+    app: FastAPI, client: httpx.AsyncClient, media: MediaHarness, caplog: pytest.LogCaptureFixture
+) -> None:
+    people = await users(app, media, "alex", admin="root")
+    plex = media.service(1, "plex")
+    server = media.playback(plex)
+    for key, title in (("7", "Dark"), ("8", "Heat"), ("9", "Untold")):
+        server.play(key, external_user_id="stranger", kind="movie", title=title, duration_s=100)
+    live = FakeDetails(
+        PlayDetails(
+            "7", "transcode", video="transcode", video_sent=PlayedTrack("h264", "1080p"), bandwidth=9000,
+            encoder="Intel (VAAPI)", network="remote", address=OUTSIDE,
+        ),
+        PlayDetails("8", "direct", network="local", address="192.168.1.20"),
+    )  # fmt: skip
+    media.provide(PLAYBACK_DETAILS, plex, live)
+    await media.module.poller.tick()
+    await login(client, "root")
+    rows = {r["title"]: r["stream"] for r in (await client.get(f"{A}/playing")).json()}
+    assert rows["Dark"]["method"] == "transcode" and rows["Dark"]["video_sent"]["resolution"] == "1080p"
+    assert rows["Dark"]["address"] == OUTSIDE and rows["Dark"]["place"]["city"] == "Lyon"
+    assert rows["Heat"]["address"] == "192.168.1.20" and rows["Heat"]["place"] is None
+    assert rows["Untold"] is None
+    await client.get(f"{A}/playing")
+    assert live.reads == 1 and live.placed == [OUTSIDE]  # held a moment; a home address is never asked
+    # a server that does not answer: the plays are shown without
+    live.down = True
+    media.module.board._details.clear()
+    assert [r["stream"] for r in (await client.get(f"{A}/playing")).json()] == [None] * 3
+
+    # the past plays: those their source kept
+    first, second = activity(people["alex"], "Heat", 1), activity(people["alex"], "Dark", 2)
+    first.ref, second.ref = "900", "901"
+    kept, lost = first.id, second.id
+    async with media.database.unit_of_work() as uow:
+        uow.session.add_all([first, second])
+    past = media.provide(
+        PLAYED_DETAILS,
+        plex,
+        FakeDetails(PlayDetails("900", "copy", video="copy", network="remote", address=OUTSIDE)),
+    )
+    ask = {"id": [str(kept), str(lost), str(uuid4())]}
+    [told] = (await client.get(f"{A}/plays/streams", params=ask)).json()
+    assert (told["play_id"], told["method"], told["place"]["country"]) == (str(kept), "copy", "France")
+    past.down = True
+    assert len((await client.get(f"{A}/plays/streams", params=ask)).json()) == 1  # known already
+    assert past.placed == []  # the address was placed a moment ago
+    assert (await client.get(f"{A}/plays/streams")).status_code == 422
+    # personal data: for media managers only, in no log and in no table
+    assert OUTSIDE not in caplog.text
+    async with media.database.session() as session:
+        for table in ("media.playback_sessions", "media.activity", "events.events"):
+            stored = (await session.execute(text(f"SELECT t::text FROM {table} t"))).scalars().all()
+            assert OUTSIDE not in " ".join(stored)
+    await login(client, "alex")
+    assert (await client.get(f"{A}/plays/streams", params=ask)).status_code == 403
 
 
 async def test_the_history_page_by_page(app: FastAPI, client: httpx.AsyncClient, media: MediaHarness) -> None:

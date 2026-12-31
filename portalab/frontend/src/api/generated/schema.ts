@@ -2801,6 +2801,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/media/plays/streams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Plays Streams
+         * @description How past plays were streamed, read from the source that kept it (Tautulli) and never stored here;
+         *     asked apart from the history, which does not wait for it.
+         */
+        get: operations["plays_streams_api_v1_admin_media_plays_streams_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/media/plays/{play_id}": {
         parameters: {
             query?: never;
@@ -22283,6 +22304,7 @@ export interface components {
              * @default false
              */
             stoppable: boolean;
+            stream?: components["schemas"]["PlayStreamOut"] | null;
             /** Subtitle */
             subtitle?: string | null;
             /** Title */
@@ -22649,20 +22671,6 @@ export interface components {
             /** Y */
             y: number;
         };
-        /** PlaceOut */
-        PlaceOut: {
-            /** Latitude */
-            latitude: number;
-            /** Longitude */
-            longitude: number;
-            /** Name */
-            name?: string | null;
-            /**
-             * Own
-             * @default false
-             */
-            own: boolean;
-        };
         /** PlayDetailOut */
         PlayDetailOut: {
             /** Account */
@@ -22796,6 +22804,58 @@ export interface components {
             /** Year */
             year: number | null;
         };
+        /**
+         * PlayStreamOut
+         * @description Issue 679 — how a play is streamed; bitrates and bandwidth in kb/s. Read live, never stored.
+         */
+        PlayStreamOut: {
+            /** Address */
+            address?: string | null;
+            /** App */
+            app?: string | null;
+            /** Audio */
+            audio?: ("direct" | "copy" | "transcode" | "burn") | null;
+            audio_file?: components["schemas"]["PlayedTrackOut"] | null;
+            audio_sent?: components["schemas"]["PlayedTrackOut"] | null;
+            /** Bandwidth */
+            bandwidth?: number | null;
+            /** Bitrate */
+            bitrate?: number | null;
+            /** Container */
+            container?: string | null;
+            /** Decoder */
+            decoder?: string | null;
+            /** Encoder */
+            encoder?: string | null;
+            /** File Bitrate */
+            file_bitrate?: number | null;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "direct" | "copy" | "transcode";
+            /** Network */
+            network?: ("local" | "remote" | "relay" | "portal") | null;
+            place?: components["schemas"]["portalab__modules__media__api__board__PlaceOut"] | null;
+            /** Platform */
+            platform?: string | null;
+            /** Secure */
+            secure?: boolean | null;
+            /** Speed */
+            speed?: number | null;
+            /** Subtitles */
+            subtitles?: ("direct" | "copy" | "transcode" | "burn") | null;
+            subtitles_file?: components["schemas"]["PlayedTrackOut"] | null;
+            /**
+             * Throttled
+             * @default false
+             */
+            throttled: boolean;
+            /** Video */
+            video?: ("direct" | "copy" | "transcode" | "burn") | null;
+            video_file?: components["schemas"]["PlayedTrackOut"] | null;
+            video_sent?: components["schemas"]["PlayedTrackOut"] | null;
+        };
         /** PlayTotalsOut */
         PlayTotalsOut: {
             /** Members */
@@ -22839,6 +22899,73 @@ export interface components {
             watched: boolean;
             /** Year */
             year: number | null;
+        };
+        /** PlayedStreamOut */
+        PlayedStreamOut: {
+            /** Address */
+            address?: string | null;
+            /** App */
+            app?: string | null;
+            /** Audio */
+            audio?: ("direct" | "copy" | "transcode" | "burn") | null;
+            audio_file?: components["schemas"]["PlayedTrackOut"] | null;
+            audio_sent?: components["schemas"]["PlayedTrackOut"] | null;
+            /** Bandwidth */
+            bandwidth?: number | null;
+            /** Bitrate */
+            bitrate?: number | null;
+            /** Container */
+            container?: string | null;
+            /** Decoder */
+            decoder?: string | null;
+            /** Encoder */
+            encoder?: string | null;
+            /** File Bitrate */
+            file_bitrate?: number | null;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "direct" | "copy" | "transcode";
+            /** Network */
+            network?: ("local" | "remote" | "relay" | "portal") | null;
+            place?: components["schemas"]["portalab__modules__media__api__board__PlaceOut"] | null;
+            /** Platform */
+            platform?: string | null;
+            /**
+             * Play Id
+             * Format: uuid
+             */
+            play_id: string;
+            /** Secure */
+            secure?: boolean | null;
+            /** Speed */
+            speed?: number | null;
+            /** Subtitles */
+            subtitles?: ("direct" | "copy" | "transcode" | "burn") | null;
+            subtitles_file?: components["schemas"]["PlayedTrackOut"] | null;
+            /**
+             * Throttled
+             * @default false
+             */
+            throttled: boolean;
+            /** Video */
+            video?: ("direct" | "copy" | "transcode" | "burn") | null;
+            video_file?: components["schemas"]["PlayedTrackOut"] | null;
+            video_sent?: components["schemas"]["PlayedTrackOut"] | null;
+        };
+        /** PlayedTrackOut */
+        PlayedTrackOut: {
+            /** Channels */
+            channels?: string | null;
+            /** Codec */
+            codec?: string | null;
+            /** Dynamic Range */
+            dynamic_range?: string | null;
+            /** Language */
+            language?: string | null;
+            /** Resolution */
+            resolution?: string | null;
         };
         /** PlayerInfoOut */
         PlayerInfoOut: {
@@ -26520,7 +26647,7 @@ export interface components {
             local_time?: string | null;
             /** Phase */
             phase?: string | null;
-            place?: components["schemas"]["PlaceOut"] | null;
+            place?: components["schemas"]["portalab__modules__ui__api__router__PlaceOut"] | null;
             /** Precipitation */
             precipitation?: number | null;
             /**
@@ -27086,6 +27213,15 @@ export interface components {
             /** Purchases */
             purchases: number;
         };
+        /** PlaceOut */
+        portalab__modules__media__api__board__PlaceOut: {
+            /** City */
+            city?: string | null;
+            /** Country */
+            country?: string | null;
+            /** Region */
+            region?: string | null;
+        };
         /** PublishIn */
         portalab__modules__news__api__editions__PublishIn: {
             /**
@@ -27133,6 +27269,20 @@ export interface components {
             summary: string;
             /** Title */
             title: string;
+        };
+        /** PlaceOut */
+        portalab__modules__ui__api__router__PlaceOut: {
+            /** Latitude */
+            latitude: number;
+            /** Longitude */
+            longitude: number;
+            /** Name */
+            name?: string | null;
+            /**
+             * Own
+             * @default false
+             */
+            own: boolean;
         };
         /** PublishIn */
         portalab__modules__visuals__api__routes__PublishIn: {
@@ -32464,6 +32614,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlayHistoryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plays_streams_api_v1_admin_media_plays_streams_get: {
+        parameters: {
+            query: {
+                id: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayedStreamOut"][];
                 };
             };
             /** @description Validation Error */

@@ -119,6 +119,7 @@ Your Plex Media Server: films, series, music and what is playing.
 - **For members**: the whole library in the unified catalog, what is playing now, links to open a title in Plex, **watching in the browser** (the file as it is where the member's device plays it, converted by Plex otherwise) and series' theme music. Their full watch history feeds the statistics.
 - **For admins**: Plex user accounts to link to members; still images taken from a film's own file for the trading cards (the image includes `ffmpeg` for this).
 - **Credentials**: the server's `X-Plex-Token`. In Plex Web, open any film → ⋯ → *Get Info* → *View XML*, and copy the value after `X-Plex-Token=` in the address bar.
+- **How each play is streamed**, on the administrators' dashboard: direct play, direct stream or transcoding, codecs and quality, bitrate and bandwidth, graphics card or processor, the viewer's IP address and roughly where it is. Read live and never stored; the place is asked of plex.tv, which knows the address already. For media managers only.
 - When Tautulli watches the same server, its richer history wins over Plex's own.
 
 #### Jellyfin / Emby
@@ -126,7 +127,7 @@ Your Plex Media Server: films, series, music and what is playing.
 Your Jellyfin (or Emby, same API) server: films, series, music, books and what is playing.
 
 - **For members**: the library in the unified catalog, live sessions and recently played items, links to open a title in Jellyfin, people's biographies and portraits.
-- **For admins**: Jellyfin user accounts to link to members.
+- **For admins**: Jellyfin user accounts to link to members; how each play under way is streamed (as for Plex, except the place: a Jellyfin address is never sent to anyone).
 - **Credentials**: an API key. In Jellyfin: *Dashboard → API Keys → +*, name it "Portalab".
 
 #### Tautulli
@@ -134,7 +135,7 @@ Your Jellyfin (or Emby, same API) server: films, series, music, books and what i
 Plex watch statistics: every film, episode, live TV channel and song played, by whom.
 
 - **For members**: richer statistics for Plex: time actually watched, progress reached, player and platform.
-- **For admins**: the Plex users Tautulli knows, to link to members.
+- **For admins**: the Plex users Tautulli knows, to link to members; how each past play was streamed and from where, in the dashboard's play history — read from Tautulli when the page opens, never copied into Portalab. Without Tautulli, past plays have no such detail: Plex does not keep it.
 - **Credentials**: the API key from *Settings → Web Interface → API* (enable the API, then copy the key). Tautulli only accepts it in the query string; Portalab redacts it from every error and log.
 
 ### Requests and downloads

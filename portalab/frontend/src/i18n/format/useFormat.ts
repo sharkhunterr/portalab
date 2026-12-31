@@ -42,6 +42,8 @@ export function useFormat() {
       if (!/^[A-Z]{2}$/.test(code)) return code;
       return new Intl.DisplayNames(ctx.locale, { type: "region" }).of(code) ?? code;
     },
+    /** issue 679: a language by its code (« fre » → « français »), in the interface's language */
+    language: (code: string) => new Intl.DisplayNames(ctx.language, { type: "language" }).of(code) ?? code,
     time: (value: Date | string) =>
       new Intl.DateTimeFormat(ctx.locale, {
         hour: "numeric",

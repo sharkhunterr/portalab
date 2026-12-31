@@ -1,10 +1,11 @@
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQueries, useQuery } from "@tanstack/react-query";
 import { api } from "../../../api/client";
 import type { components } from "../../../api/generated/schema";
 import type { MediaCard } from "../../media/api";
 
 /** Issue 671 — what the administrators' dashboard reads, each block on its own. */
 export type NowPlaying = components["schemas"]["NowPlayingOut"];
+export type Stream = components["schemas"]["PlayStreamOut"];
 export type Play = components["schemas"]["PlayOut"];
 export type PlayPage = components["schemas"]["PlayHistoryOut"];
 export type PlayDetail = components["schemas"]["PlayDetailOut"];
@@ -112,6 +113,26 @@ export function usePlays(filters: PlayFilters) {
       });
       return data ?? { items: [], totals: null, next_cursor: null };
     },
+  });
+}
+
+/** Issue 679 — how the listed plays were streamed, page by page, once the list is there: asked of the source
+ * that kept it, which may take a moment. */
+export function usePlayStreams(pages: PlayPage[]): Map<string, Stream> {
+  return useQueries({
+    queries: pages.map((page) => {
+      const id = page.items.map((play) => play.id);
+      return {
+        queryKey: [...BOARD, "streams", id],
+        enabled: id.length > 0,
+        retry: false,
+        staleTime: 10 * EVERY_MINUTE,
+        queryFn: async () =>
+          (await api.GET("/api/v1/admin/media/plays/streams", { params: { query: { id } } })).data ?? [],
+      };
+    }),
+    combine: (answers) =>
+      new Map<string, Stream>(answers.flatMap((a) => (a.data ?? []).map((s) => [s.play_id, s] as const))),
   });
 }
 

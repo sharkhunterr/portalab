@@ -20,6 +20,7 @@ vi.mock("../../../src/api/client", async (importOriginal) => {
 import { historyOf } from "../../../src/features/admin/board/api";
 import BoardPage from "../../../src/features/admin/board/BoardPage";
 import { sayPlay } from "../../../src/features/admin/board/History";
+import { sayChannels, sayQuality } from "../../../src/features/admin/board/Stream";
 import { wordsOf } from "../../../src/features/admin/board/Waiting";
 import { json } from "../../support/fake-api";
 
@@ -100,6 +101,119 @@ describe("the administrators' dashboard", () => {
     expect(await screen.findByText(/only stops a play with a Plex Pass/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Stop the play: Dark", hidden: true })).toBeInTheDocument();
     await waitFor(() => expect(screen.getAllByText(/Unavailable|unavailable/).length).toBeGreaterThan(0));
+  });
+
+  it("tells how a play is streamed: converted from what to what, by what, from where", async () => {
+    permissions = ["media.manage"];
+    const stream = {
+      method: "transcode",
+      video: "transcode",
+      audio: "copy",
+      subtitles: "burn",
+      video_file: { codec: "hevc", resolution: "2160p", dynamic_range: "HDR10" },
+      video_sent: { codec: "h264", resolution: "1080p", dynamic_range: "SDR" },
+      audio_sent: { codec: "eac3", channels: "5.1(side)", language: "fre" },
+      subtitles_file: { codec: "pgs", language: "Français" },
+      bitrate: 8200,
+      file_bitrate: 62000,
+      bandwidth: 9600,
+      decoder: null,
+      encoder: "Intel (VAAPI)",
+      speed: 4.2,
+      throttled: false,
+      network: "remote",
+      secure: true,
+      address: "81.2.69.142",
+      place: { city: "Lyon", region: null, country: "France" },
+    };
+    answers["/admin/media/playing"] = () => json(200, [{ ...PLAY, stream }]);
+    open();
+    const value = async (label: string) =>
+      (await screen.findByText(label, { selector: "dt" })).nextElementSibling?.textContent;
+    expect(await screen.findByText("Transcoding")).toBeInTheDocument();
+    expect(screen.getByText("1080p · 8.2 Mb/s")).toBeInTheDocument();
+    expect(screen.queryByText("Bandwidth")).toBeNull(); // in short first, in full when asked
+    fireEvent.click(screen.getByRole("button", { name: /^Details: Dark/ }));
+    expect(await value("Picture")).toBe("4K HEVC HDR10 → 1080p H.264");
+    expect(await value("Sound")).toBe("French · E-AC3 5.1 · not converted");
+    expect(await value("Subtitles")).toBe("Français · PGS · drawn on the picture");
+    expect(await value("Conversion")).toBe("Decoding: Processor · Encoding: Intel (VAAPI) · speed ×4.2");
+    expect(await value("Bitrate")).toBe("62 Mb/s → 8.2 Mb/s");
+    expect(await value("Bandwidth")).toBe("9.6 Mb/s set aside");
+    expect(await value("Connection")).toBe("Remote · encrypted");
+    expect(await value("IP address")).toBe("81.2.69.142");
+    expect(await value("Place")).toBe("Lyon, France");
+  });
+
+  it("tells how past plays were streamed, on their line and unfolded, once their source answered", async () => {
+    permissions = ["media.manage"];
+    const play = {
+      id: "p1",
+      kind: "movie",
+      title: "Heat",
+      parent_title: null,
+      member: "Sam",
+      user_id: "u1",
+      started_at: "2026-12-30T20:00:00Z",
+      stopped_at: null,
+      watched_s: 600,
+      progress: 0.5,
+      device: "TV",
+      stream: "transcode",
+      quality: null,
+    };
+    answers["/admin/media/plays"] = () =>
+      json(200, { items: [play, { ...play, id: "p2", title: "Ronin" }], totals: null, next_cursor: null });
+    answers["/admin/media/plays/streams"] = () =>
+      json(200, [
+        {
+          play_id: "p1",
+          method: "direct",
+          video: "direct",
+          video_sent: { codec: "hevc", resolution: "4k" },
+          bitrate: 640,
+          network: "local",
+          address: "192.168.1.20",
+        },
+      ]);
+    open("/admin/board?tab=history");
+    expect(await screen.findByText("4K HEVC · 640 kb/s")).toBeInTheDocument();
+    expect(screen.getByText("Home network")).toBeInTheDocument();
+    expect(screen.getAllByText("Direct play")).toHaveLength(1); // the other play: nothing kept of it
+    fireEvent.click(screen.getByRole("button", { name: "Details: Heat" }));
+    expect((await screen.findByText("IP address")).nextElementSibling).toHaveTextContent("192.168.1.20");
+  });
+
+  it("says a picture converted to the format it had already", async () => {
+    permissions = ["media.manage"];
+    const same = { codec: "hevc", resolution: "720p" };
+    const stream = { method: "transcode", video: "transcode", video_file: same, video_sent: same };
+    answers["/admin/media/playing"] = () => json(200, [{ ...PLAY, stream }]);
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: /^Details: Dark/ }));
+    expect(screen.getByText("Picture", { selector: "dt" }).nextElementSibling).toHaveTextContent(
+      "720p HEVC · encoded again",
+    );
+    expect(screen.getByText("Conversion").nextElementSibling).toHaveTextContent("Processor");
+  });
+
+  it("names qualities and channels as people do", () => {
+    const words = { mono: "mono", stereo: "stereo" };
+    expect(["2160p", "4k", "1080", "720p", "sd"].map(sayQuality)).toEqual([
+      "4K",
+      "4K",
+      "1080p",
+      "720p",
+      "SD",
+    ]);
+    expect(["1", "2", "6", "8", "7.1", "5.1(side)"].map((c) => sayChannels(c, words))).toEqual([
+      "mono",
+      "stereo",
+      "5.1",
+      "7.1",
+      "7.1",
+      "5.1",
+    ]);
   });
 
   it("says a play, a feedback and an address as one reads them", () => {

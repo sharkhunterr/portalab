@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Link } from "react-router";
 import { api } from "../../../api/client";
 import { TextField } from "../../../design-system/components/Field";
@@ -11,6 +11,7 @@ import { useMeasures } from "../../media/insights/api";
 import { Poster } from "../../media/MediaGrid";
 import { historyOf, type NowPlaying, PLAYING_KEY, usePlaying } from "./api";
 import { Actions, Block, Confirmed, MessageMember, More, QuickLink, useNotice } from "./parts";
+import { StreamBadge, StreamDetails, StreamToggle } from "./Stream";
 
 export const posterOf = (row: {
   image_id?: string | null;
@@ -49,6 +50,8 @@ export function PlayingBlock() {
 function PlayingCard({ row }: { row: NowPlaying }) {
   const t = useT();
   const measures = useMeasures();
+  const [open, setOpen] = useState(false);
+  const details = useId();
   const left = row.duration_s && row.position_s != null ? Math.max(0, row.duration_s - row.position_s) : null;
   const who = row.member ?? t("admin:board.unlinked");
   const facts = [
@@ -62,17 +65,24 @@ function PlayingCard({ row }: { row: NowPlaying }) {
         <Poster src={posterOf(row)} kind={row.kind} />
       </span>
       <div className="board-play__body">
-        <span className="board-play__title">
-          {row.id ? <Link to={`/media/${row.id}`}>{row.title}</Link> : <strong>{row.title}</strong>}
-        </span>
-        {row.episode || row.subtitle ? (
-          <span className="board-play__sub">{[row.episode, row.subtitle].filter(Boolean).join(" · ")}</span>
-        ) : null}
+        <div className="board-play__top">
+          <div className="board-play__what">
+            <span className="board-play__title">
+              {row.id ? <Link to={`/media/${row.id}`}>{row.title}</Link> : <strong>{row.title}</strong>}
+            </span>
+            {row.episode || row.subtitle ? (
+              <span className="board-play__sub">
+                {[row.episode, row.subtitle].filter(Boolean).join(" · ")}
+              </span>
+            ) : null}
+          </div>
+          {row.stream ? <StreamBadge stream={row.stream} /> : null}
+        </div>
         <span className="board-play__who">
           <Icon name="user" size={14} />
           {row.user_id ? <Link to={`/admin/members/${row.user_id}`}>{who}</Link> : who}
+          <span className="admin-muted board-play__facts">{facts.join(" · ")}</span>
         </span>
-        <span className="admin-muted board-play__facts">{facts.join(" · ")}</span>
         <span className="board-play__state">
           <Icon name={row.state === "paused" ? "pause" : "play"} size={14} />
           {t(`admin:board.playing.state.${row.state === "paused" ? "paused" : "playing"}`)}
@@ -103,8 +113,12 @@ function PlayingCard({ row }: { row: NowPlaying }) {
               to="/admin/members?tab=accounts"
             />
           )}
+          {row.stream ? (
+            <StreamToggle of={row.title} open={open} controls={details} onToggle={() => setOpen(!open)} />
+          ) : null}
         </Actions>
       </div>
+      {row.stream && open ? <StreamDetails stream={row.stream} id={details} /> : null}
     </li>
   );
 }

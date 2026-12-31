@@ -2,16 +2,27 @@
 whole history of the plays, page by page, with every detail its source told, and what each member is in the
 middle of. For media managers only, who already read members' names and plays in the statistics."""
 
+import asyncio
 import base64
 import json
-from collections.abc import Mapping, Sequence
+import logging
+import time
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import asdict
 from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID
 
 from sqlalchemy import and_, func, or_, select
 
-from portalab.capabilities.media import PLAYBACK_CONTROL
+from portalab.capabilities.media import PLAYBACK_CONTROL, unwrap
+from portalab.capabilities.media.playing import (
+    PLAYBACK_DETAILS,
+    PLAYED_DETAILS,
+    Place,
+    PlayDetails,
+    is_public,
+)
 from portalab.capabilities.registry import CapabilityRegistry
 from portalab.core.db import Database
 from portalab.core.time import Clock, utc_now
@@ -26,6 +37,13 @@ UNDER_WAY_DAYS = 30
 UNDER_WAY_KINDS = ("movie", "episode", "book", "audiobook")
 PER_MEMBER = 6
 OTHER_PLAYS = 8
+DETAILS_S = 8.0  # how a play is streamed, read again that often at most
+DETAILS_WAIT_S = 5.0  # a server slower than that: the plays are shown without
+PLAYED_WAIT_S = 20.0  # a page of past plays, asked apart from their list
+PLAYED_KEPT = 1000
+PLACE_S, NO_PLACE_S = 86_400.0, 900.0
+
+log = logging.getLogger(__name__)
 
 
 def _cursor(at: datetime, row: UUID) -> str:
@@ -53,6 +71,12 @@ def _iso(value: datetime | None) -> str | None:
     return value.isoformat() if value else None
 
 
+def session_of(row: PlaybackSession) -> str:
+    """The server's own number of a session: the portal's key is « <service>:<number> », « #<date> » when the
+    number was reused."""
+    return row.session_key.removeprefix(f"{row.service_id}:").split("#", 1)[0]
+
+
 class PlaysBoard:
     def __init__(
         self, database: Database, capabilities: CapabilityRegistry, *, clock: Clock | None = None
@@ -60,6 +84,10 @@ class PlaysBoard:
         self.database = database
         self.capabilities = capabilities
         self.clock = clock
+        # issue 679, in memory only: an address and its place are personal data
+        self._details: dict[str, tuple[float, dict[str, PlayDetails]]] = {}
+        self._played: dict[tuple[str, str], PlayDetails] = {}  # a past play's never change
+        self._places: dict[str, tuple[float, Place | None]] = {}
 
     def controls(self) -> dict[str, Any]:
         """The media servers that let a play be stopped, by service."""
@@ -67,6 +95,107 @@ class PlaysBoard:
             return {p.instance_ref: p.provider for p in self.capabilities.system_providers(PLAYBACK_CONTROL)}
         except Exception:
             return {}
+
+    # --- how it is streamed (issue 679) -------------------------------------------------------------------
+    async def details(self, services: Iterable[str]) -> dict[tuple[str, str], dict[str, Any]]:
+        """How the plays under way on these media servers are streamed, by service and session; a server that
+        does not answer (or does not tell it) is left out."""
+        try:
+            found = {p.instance_ref: p.provider for p in self.capabilities.system_providers(PLAYBACK_DETAILS)}
+        except Exception:
+            return {}
+        asked = [(ref, found[ref]) for ref in set(services) if ref in found]
+        read = await asyncio.gather(*(self._read(ref, provider) for ref, provider in asked))
+        return {(ref, key): told for (ref, _), plays in zip(asked, read, strict=True) for key, told in plays}
+
+    async def _read(self, ref: str, provider: Any) -> list[tuple[str, dict[str, Any]]]:
+        now, held = time.monotonic(), self._details.get(ref)
+        if held is not None and now - held[0] < DETAILS_S:
+            plays = held[1]
+        else:
+            try:
+                told = unwrap(await asyncio.wait_for(provider.details(), timeout=DETAILS_WAIT_S))
+            except Exception as exc:
+                log.info("the plays' details could not be read: %s", type(exc).__name__)
+                return []
+            plays = {play.session_key: play for play in told}
+            self._details[ref] = (now, plays)
+        return await self._placed(provider, plays)
+
+    async def _placed(
+        self, provider: Any, plays: Mapping[str, PlayDetails]
+    ) -> list[tuple[str, dict[str, Any]]]:
+        """The plays with where their address is, each address asked once."""
+        wanted = {a: play for play in plays.values() if (a := self._outside(play)) is not None}
+        found = await asyncio.gather(*(self._place(provider, address) for address in wanted))
+        places = dict(zip(wanted, found, strict=True))
+        out = []
+        for key, play in plays.items():
+            place = places.get(play.address or "") if self._outside(play) else None
+            out.append((key, {**asdict(play), "place": asdict(place) if place else None}))
+        return out
+
+    @staticmethod
+    def _outside(play: PlayDetails) -> str | None:
+        return play.address if play.network in ("remote", "relay") and is_public(play.address) else None
+
+    async def played(self, plays: Sequence[UUID]) -> dict[str, dict[str, Any]]:
+        """How past plays were streamed, by play — those whose source kept it."""
+        try:
+            found = {p.instance_ref: p.provider for p in self.capabilities.system_providers(PLAYED_DETAILS)}
+        except Exception:
+            return {}
+        if not found or not plays:
+            return {}
+        async with self.database.session() as session:
+            rows = (
+                await session.execute(
+                    select(Activity.id, Activity.service_id, Activity.ref, Activity.started_at).where(
+                        Activity.id.in_(plays), Activity.service_id.in_([UUID(ref) for ref in found])
+                    )
+                )
+            ).all()
+        ids = {(str(service), ref): str(play) for play, service, ref, _ in rows}
+        starts: dict[str, dict[str, datetime]] = {}
+        for _, service, ref, at in rows:
+            starts.setdefault(str(service), {})[ref] = at
+        told = await asyncio.gather(*(self._past(ref, found[ref], asked) for ref, asked in starts.items()))
+        return {
+            ids[service, ref]: details
+            for service, answers in zip(starts, told, strict=True)
+            for ref, details in answers
+        }
+
+    async def _past(
+        self, service: str, provider: Any, asked: Mapping[str, datetime]
+    ) -> list[tuple[str, dict[str, Any]]]:
+        known = {ref: play for ref in asked if (play := self._played.get((service, ref))) is not None}
+        missing = {ref: at for ref, at in asked.items() if ref not in known}
+        if missing:
+            try:
+                fresh = unwrap(await asyncio.wait_for(provider.played(missing), timeout=PLAYED_WAIT_S))
+            except Exception as exc:
+                log.info("the past plays' details could not be read: %s", type(exc).__name__)
+                fresh = {}
+            for ref, play in fresh.items():
+                while len(self._played) >= PLAYED_KEPT:
+                    self._played.pop(next(iter(self._played)))
+                self._played[service, ref] = known[ref] = play
+        return await self._placed(provider, known)
+
+    async def _place(self, provider: Any, address: str) -> Place | None:
+        now, held = time.monotonic(), self._places.get(address)
+        if held is not None and now - held[0] < (PLACE_S if held[1] else NO_PLACE_S):
+            return held[1]
+        place: Place | None = None
+        try:
+            place = unwrap(await asyncio.wait_for(provider.place(address), timeout=DETAILS_WAIT_S))
+        except Exception as exc:
+            log.info("an address could not be placed: %s", type(exc).__name__)
+        while len(self._places) >= 500:
+            self._places.pop(next(iter(self._places)))
+        self._places[address] = (now, place)
+        return place
 
     # --- now ----------------------------------------------------------------------------------------------
     async def now(self, services: Mapping[str, str]) -> list[dict[str, Any]]:
@@ -88,6 +217,7 @@ class PlaysBoard:
                 )
             ).all()
             works = await works_of(session, [item.id for _, item in rows if item is not None])
+        streams = await self.details(str(row.service_id) for row, _ in rows)
         out: list[dict[str, Any]] = []
         for row, item in rows:
             work, episode = works.get(item.id, (None, None)) if item is not None else (None, None)
@@ -116,6 +246,7 @@ class PlaysBoard:
                     "user_id": _text(row.played_by or row.user_id),
                     "account": row.external_user_id if row.user_id is None else None,
                     "stoppable": str(row.service_id) in controls,
+                    "stream": streams.get((str(row.service_id), session_of(row))),
                     "_lookup": (kind, {}, title, None) if shown is None and row.title else None,
                 }
             )

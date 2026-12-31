@@ -65,9 +65,57 @@ const playing = (key: string, title: string, more: Record<string, unknown>) => (
   cover: null,
   ...more,
 });
+// issue 679: how it is streamed, as long as it gets
+const STREAM = {
+  method: "transcode",
+  video: "transcode",
+  audio: "copy",
+  subtitles: "burn",
+  video_file: { codec: "hevc", resolution: "2160p", dynamic_range: "Dolby Vision" },
+  video_sent: { codec: "h264", resolution: "1080p", dynamic_range: "SDR" },
+  audio_sent: { codec: "eac3", channels: "5.1", language: "Français" },
+  audio_file: null,
+  subtitles_file: { codec: "pgs", language: "Français" },
+  container: "mp4",
+  bitrate: 8200,
+  file_bitrate: 62000,
+  bandwidth: 9600,
+  decoder: null,
+  encoder: "Intel (VAAPI)",
+  speed: 4.2,
+  throttled: true,
+  app: "Plex for Android (TV)",
+  platform: "Android",
+  secure: true,
+  network: "remote",
+  address: "2001:db8:85a3:1234:5678:8a2e:370:7334",
+  place: { city: "Saint-Rémy-lès-Chevreuse", region: "Île-de-France", country: "France" },
+};
+const HOME = {
+  ...STREAM,
+  method: "direct",
+  video: "direct",
+  audio: "direct",
+  subtitles: null,
+  video_file: null,
+  subtitles_file: null,
+  file_bitrate: null,
+  encoder: null,
+  speed: null,
+  throttled: false,
+  network: "local",
+  address: "192.168.1.20",
+  place: null,
+};
 const PLAYING = [
-  playing("s:1", "Dark", { id: id(20), kind: "episode", episode: "S01E02", subtitle: "Lies" }),
-  playing("s:2", "Heat", { state: "paused", user_id: null, member: null, account: "42" }),
+  playing("s:1", "Dark", {
+    id: id(20),
+    kind: "episode",
+    episode: "S01E02",
+    subtitle: "Lies",
+    stream: STREAM,
+  }),
+  playing("s:2", "Heat", { stream: HOME, state: "paused", user_id: null, member: null, account: "42" }),
 ];
 
 const play = (n: number, title: string, more: Record<string, unknown> = {}) => ({
@@ -347,6 +395,10 @@ async function routes(page: Page, sent: string[]) {
       }),
     );
   });
+  await serve("**/api/v1/admin/media/plays/streams?**", [
+    { ...STREAM, play_id: id(41) },
+    { ...HOME, play_id: id(42) },
+  ]);
 }
 
 for (const width of WIDTHS) {
@@ -409,7 +461,9 @@ for (const width of WIDTHS) {
     const table = page.getByRole("table", { name: "Every play" });
     await expect(table.getByText("S01E02 · Lies")).toBeVisible({ timeout: 20_000 }); // a cold server
     await table.getByRole("button", { name: "Details: Heat" }).click();
-    await expect(table.getByText("Transcoded")).toBeVisible();
+    // how it was streamed (issue 679): on the line, and in full once unfolded
+    await expect(table.getByText("1080p H.264 · 8.2 Mb/s").first()).toBeVisible();
+    await expect(table.getByText("4K HEVC Dolby Vision → 1080p H.264")).toBeVisible();
     await expect(table.getByText("Other plays of this title")).toBeVisible();
     await expect(table.getByText("Zoé")).toBeVisible();
     await expectCleanList(page, "/admin/board?tab=history", "board-history", width);
@@ -440,12 +494,21 @@ test("the dashboard and the history in the phone app", async ({ page }) => {
   await expect(alex).toContainText(/Dark S01E02.*10 hours ago/);
   await expect(page.locator(".board-members > li").filter({ hasText: "Zoé" })).toContainText("No play yet");
   await expect(page.locator(".board-members .streak-meter")).toBeVisible(); // the streak and its bar
+  // issue 679: in short…
+  await expect(page.locator("#board-playing").getByText("1080p · 8.2 Mb/s").first()).toBeVisible();
+  await expect(page.getByText("9.6 Mb/s set aside")).toHaveCount(0);
+  if (SHOTS) await page.locator("#board-playing").screenshot({ path: `${SHOTS}/app-playing-short.png` });
+  await page.getByRole("button", { name: /^Details: Dark/ }).click(); // … and in full
+  await expect(page.getByText("9.6 Mb/s set aside")).toBeVisible();
+  await expect(page.getByText("4K HEVC Dolby Vision → 1080p H.264")).toBeVisible();
+  if (SHOTS) await page.locator("#board-playing").screenshot({ path: `${SHOTS}/app-playing.png` });
   await expectCleanList(page, "/app/admin/board", "app-board", 393);
   await page.goto("/app/admin/board?tab=history");
   const heat = page.getByRole("row").filter({ hasText: "Heat" }).first();
   await expect(heat).toBeVisible({ timeout: 20_000 });
-  expect((await heat.boundingBox())?.height).toBeLessThan(80);
+  await expect(heat.getByText("Transcoding · GPU")).toBeVisible();
+  expect((await heat.boundingBox())?.height).toBeLessThan(150);
   await heat.click({ position: { x: 60, y: 12 } }); // anywhere on the line
-  await expect(page.getByText("Transcoded")).toBeVisible();
+  await expect(page.getByText("4K HEVC Dolby Vision → 1080p H.264")).toBeVisible();
   await expectCleanList(page, "/app/admin/board?tab=history", "app-history", 393);
 });
