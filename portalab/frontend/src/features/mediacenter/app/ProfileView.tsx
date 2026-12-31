@@ -11,6 +11,7 @@ import { useOpenIncidents } from "../../../shell/status/portalStatus";
 import { usePortalSignals } from "../../../shell/status/signals";
 import { useShellStrings } from "../../../shell/strings";
 import { useLogout, useMe } from "../../auth/useAuth";
+import { useProfileLooks } from "../../community/profile/looks";
 import { useAchievements } from "../../gamification/api";
 import { useMyStreak } from "../../gamification/boost";
 import { chooseProfile, type HouseholdSession, useHouseholdSession } from "../../household/api";
@@ -21,6 +22,7 @@ import { isActive } from "../../support/tickets/TicketBadges";
 import { AppTop } from "./home";
 import { useAllowed } from "./kit";
 import { LevelRing, useCoins, useLevel, useLevelGained } from "./level";
+import { MemberHero } from "./memberHero";
 import { useReserveWaiting } from "./reserveWaiting";
 import { StatusSheet } from "./StatusPulse";
 
@@ -48,6 +50,7 @@ export function ProfileView({ scrolled }: { scrolled: boolean }) {
   const logout = useLogout();
   const [sheet, setSheet] = useState<"status" | null>(null);
   const profile = Boolean(me?.profile_of);
+  const looks = useProfileLooks(Boolean(me));
   const ratio = level?.ratio ?? 0;
   const days = gaming && streak.data?.enabled ? (streak.data.days ?? 0) : 0;
   const others = (household.data?.members ?? []).length > 1;
@@ -61,25 +64,30 @@ export function ProfileView({ scrolled }: { scrolled: boolean }) {
     <>
       <AppTop scrolled={scrolled} title={t("media:center.dock.me")} />
       <main className="mc-me">
-        <section className="mc-me__hero">
-          <span className="mc-me__face" style={{ "--mc-level": ratio } as CSSProperties}>
-            {level ? <LevelRing level={level.level} ratio={ratio} className="mc-me__ring" /> : null}
-            {me ? (
-              <Avatar
-                name={name}
-                userId={me.id}
-                src={me.has_avatar ? `/api/v1/users/${me.id}/avatar` : null}
-                size="xl"
-                decorative
-              />
-            ) : null}
-            {level ? (
-              <span className="mc-me__level" data-gained={gained || undefined}>
-                {t("media:center.me.level", { level: level.level })}
-              </span>
-            ) : null}
-          </span>
-          <h2 className="mc-me__name">{name}</h2>
+        <MemberHero
+          memberId={me?.id ?? ""}
+          name={name}
+          looks={looks.data?.equipped ?? {}}
+          level={level ? level.level : null}
+          gained={gained}
+          avatarSrc={me?.has_avatar ? `/api/v1/users/${me.id}/avatar` : null}
+          own={Boolean(me && looks.data?.equipped)}
+          className="mc-me__hero"
+          face={
+            <span className="mc-me__face" style={{ "--mc-level": ratio } as CSSProperties}>
+              {level ? <LevelRing level={level.level} ratio={ratio} className="mc-me__ring" /> : null}
+              {me ? (
+                <Avatar
+                  name={name}
+                  userId={me.id}
+                  src={me.has_avatar ? `/api/v1/users/${me.id}/avatar` : null}
+                  size="xl"
+                  decorative
+                />
+              ) : null}
+            </span>
+          }
+        >
           {others ? <ProfileSwitch session={household.data} /> : null}
           <p className="mc-muted">
             {profile
@@ -112,7 +120,7 @@ export function ProfileView({ scrolled }: { scrolled: boolean }) {
               ) : null}
             </div>
           ) : null}
-        </section>
+        </MemberHero>
 
         <Shortcuts
           memberId={me && !profile && allowed("community.members") ? me.id : null}

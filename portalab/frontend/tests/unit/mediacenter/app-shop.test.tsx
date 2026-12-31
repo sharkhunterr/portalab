@@ -111,6 +111,12 @@ describe("the shop of the phone app", () => {
     await waitFor(() => expect(where()).toBe(""));
   });
 
+  it("opens on one kind of product, asked for from elsewhere", async () => {
+    const { asked } = mount("/app/shop?type=media_rescue");
+    await card("Badge 1");
+    expect(asked.at(-1)?.get("types")).toBe("media_rescue");
+  });
+
   it("holds the previews still when asked in the filters", async () => {
     mount("/app/shop?d=profile");
     await card("Badge 1");

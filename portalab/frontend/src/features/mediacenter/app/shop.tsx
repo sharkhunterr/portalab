@@ -242,6 +242,8 @@ export function ShopView({ scrolled }: { scrolled: boolean }) {
   const rarity = params.get("r") ?? "";
   const only = (params.get("only") ?? "").split(",").filter((f) => (ONLY as readonly string[]).includes(f));
   const pick = (PICKS as readonly string[]).includes(params.get("pick") ?? "") ? params.get("pick") : null;
+  // « buy a rescue », « more in the shop »: the products of one kind, asked for from elsewhere
+  const type = /^[a-z_]{1,40}$/.test(params.get("type") ?? "") ? params.get("type") : null;
   const page = Math.max(1, Number.parseInt(params.get("p") ?? "1", 10) || 1);
   const still = useStillPreviews();
   const [filtering, setFiltering] = useState(false);
@@ -262,10 +264,10 @@ export function ShopView({ scrolled }: { scrolled: boolean }) {
   useEffect(() => {
     if ((params.get("q") ?? "") !== q) set({ q: q || null });
   }, [q]);
-  const home = !department && !q && !pick;
+  const home = !department && !q && !pick && !type;
   const shelves = shelf ? [shelf] : (department?.shelves ?? []);
   const query: ShopQuery = {
-    types: shelves.length ? typesOf(shelves) : undefined,
+    types: shelves.length ? typesOf(shelves) : (type ?? undefined),
     q: q || undefined,
     pick: pick ?? undefined,
     rarity: rarity || undefined,
@@ -295,7 +297,7 @@ export function ShopView({ scrolled }: { scrolled: boolean }) {
           <Chips
             label={t("marketplace:vitrine.departments")}
             value={department?.key ?? ""}
-            onChange={(key) => set({ d: key || null, s: null, pick: null })}
+            onChange={(key) => set({ d: key || null, s: null, pick: null, type: null })}
             options={[
               { value: "", label: t("marketplace:vitrine.home"), icon: "sparkles" },
               ...departments
@@ -347,7 +349,7 @@ export function ShopView({ scrolled }: { scrolled: boolean }) {
           ) : null}
           <ShopGrid
             query={query}
-            title={pick ? t(`marketplace:vitrine.pick.${pick}`) : null}
+            title={pick ? t(`marketplace:vitrine.pick.${pick}`) : type ? productTypeLabel(t, type) : null}
             page={page}
             onPage={(to) => set({ p: to > 1 ? String(to) : null })}
             filters={filters}

@@ -310,22 +310,81 @@
   font: inherit;
   outline: none;
 }
-.mc-comm__hero {
+/* issue 678: a profile's top, wearing what the member chose — the banner fades into the page behind the face */
+.mc-whohero {
+  position: relative;
   display: grid;
   justify-items: center;
   gap: 0.4rem;
   padding-inline: var(--mc-pad);
   text-align: center;
 }
-.mc-comm__hero-face {
+.mc-whohero[data-banner] {
+  padding-block-start: clamp(4.5rem, 14vw, 9rem);
+}
+.mc-whohero > .mc-whohero__banner {
+  position: absolute;
+  z-index: 0;
+  inset: -0.4rem 0 auto;
+  display: block;
+  block-size: clamp(11rem, 32vw, 20rem);
+  border-radius: 0;
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, black 45%, transparent);
+}
+.mc-whohero > .mc-whohero__banner img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.mc-whohero > :not(.mc-whohero__banner) {
   position: relative;
+  z-index: 1;
+}
+.mc-whohero__face {
   display: grid;
   place-items: center;
   padding-block-end: 0.6rem;
 }
-.mc-comm__hero-face .mc-me__level {
+.mc-whohero__face .mc-me__level,
+.mc-whohero__level {
   position: absolute;
-  bottom: -0.1rem;
+  inset-block-end: -0.1rem;
+}
+.mc-whohero .mc-me__name {
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+.mc-whohero p {
+  margin: 0;
+}
+.mc-whohero__badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+  margin: 0.2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.mc-whohero__caption {
+  font-size: 0.78rem;
+}
+.mc-whohero__edit {
+  margin-block-start: 0.4rem;
+}
+.mc-whohero__about {
+  margin: 0;
+  text-align: center;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.mc-looks {
+  min-inline-size: 0;
+  color: var(--color-text);
+}
+.mc-looks .looks-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(8.5rem, 46%), 1fr));
 }
 .mc-comm__stats {
   display: grid;

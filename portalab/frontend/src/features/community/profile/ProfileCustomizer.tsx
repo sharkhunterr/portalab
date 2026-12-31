@@ -368,28 +368,15 @@ function OwnedEmpty({ type }: { type: "title" | "badge" }) {
   );
 }
 
-export function ProfileCustomizer({ name, memberId }: { name: string; memberId: string }) {
+/** The looks' preview and pickers, wherever they open (the portal's window, a sheet of the phone app). */
+export function LooksEditor({ name, memberId }: { name: string; memberId: string }) {
   const t = useT();
-  const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<Tab>("banner");
-  const looks = useProfileLooks(open);
+  const looks = useProfileLooks();
   const equipped = looks.data?.equipped ?? {};
   const level = useProgression().data?.level ?? 12;
   return (
-    <Dialog
-      open={open}
-      onOpenChange={setOpen}
-      size="lg"
-      title={t("community:looks.title")}
-      description={t("community:looks.description")}
-      closeLabel={t("community:looks.close")}
-      trigger={
-        <Button variant="secondary" className="profile-hero__customize">
-          <Icon name="palette" size={16} />
-          {t("community:looks.customize")}
-        </Button>
-      }
-    >
+    <>
       <div className="looks-preview" aria-hidden="true">
         <BannerArt banner={equipped.banner ?? null} backdrop={equipped.backdrop ?? null} />
         <FramedAvatar
@@ -470,6 +457,29 @@ export function ProfileCustomizer({ name, memberId }: { name: string; memberId: 
       ) : (
         <BackdropPicker unlocked={looks.data.backdrop.unlocked} current={equipped.backdrop?.ref} />
       )}
+    </>
+  );
+}
+
+export function ProfileCustomizer({ name, memberId }: { name: string; memberId: string }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={setOpen}
+      size="lg"
+      title={t("community:looks.title")}
+      description={t("community:looks.description")}
+      closeLabel={t("community:looks.close")}
+      trigger={
+        <Button variant="secondary" className="profile-hero__customize">
+          <Icon name="palette" size={16} />
+          {t("community:looks.customize")}
+        </Button>
+      }
+    >
+      <LooksEditor name={name} memberId={memberId} />
     </Dialog>
   );
 }

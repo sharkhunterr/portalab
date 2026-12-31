@@ -350,6 +350,10 @@
   font-family: var(--font-display);
   font-size: 1.35rem;
 }
+/* what is wide in a sheet (tabs, a grid) shrinks or scrolls on its own: it never widens it */
+:where(.mc-bsheet__body) {
+  grid-template-columns: minmax(0, 1fr);
+}
 .mc-bsheet__body {
   display: grid;
   align-content: start;

@@ -6,6 +6,7 @@ import type { components } from "../../../api/generated/schema";
 import { Icon } from "../../../design-system/components/Icon";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
+import { useMe } from "../../auth/useAuth";
 import {
   type CommunityEvent,
   useCommunityEvents,
@@ -15,6 +16,7 @@ import {
   useShelf,
 } from "../../community/api";
 import { MemberAvatar, type MemberLook } from "../../community/MemberFace";
+import type { Equipped } from "../../community/profile/looks";
 import {
   type Proposal,
   useCreateProposal,
@@ -39,6 +41,7 @@ import {
   useAgo,
   useAllowed,
 } from "./kit";
+import { MemberAbout, MemberHero } from "./memberHero";
 import { LatestNews } from "./today";
 import { BottomSheet, Chips, Sentinel } from "./ui";
 import "./community.css";
@@ -729,7 +732,8 @@ export function MemberView({ scrolled }: { scrolled: boolean }) {
   const profile = useProfile(id);
   const data = profile.data;
   const name = data?.display_name ?? t("community:feed.someone");
-  const looks = (data?.looks ?? {}) as { frame?: string | null; name?: string | null };
+  const me = useMe().data;
+  const looks = (data?.looks ?? {}) as Equipped;
   const sections = data?.sections ?? [];
   const progression = sections.find((s) => s.key === "progression" && s.state !== "unavailable")?.data ?? {};
   const number = (key: string) =>
@@ -747,15 +751,8 @@ export function MemberView({ scrolled }: { scrolled: boolean }) {
         <Empty page icon="user" title={t("community:profile.notFound")} />
       ) : (
         <>
-          <section className="mc-comm__hero">
-            <span className="mc-comm__hero-face">
-              <MemberAvatar id={data.id} name={name} look={{ frame: looks.frame ?? null }} size="xl" />
-              {level !== null ? (
-                <span className="mc-me__level">{t("community:progression.level", { level })}</span>
-              ) : null}
-            </span>
-            <h2 className="mc-me__name">{name}</h2>
-          </section>
+          <MemberHero memberId={data.id} name={name} looks={looks} level={level} own={me?.id === data.id} />
+          <MemberAbout memberId={data.id} />
           {level !== null ? (
             <ul className="mc-comm__stats">
               {[
