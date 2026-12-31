@@ -5,7 +5,7 @@ rescues are exported and erased with the member; #110: the media page shows them
 
 from datetime import UTC, datetime
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import httpx
 from fastapi import FastAPI
@@ -13,6 +13,7 @@ from sqlalchemy import select
 
 from portalab.capabilities.i18n import LocaleContext
 from portalab.capabilities.media import CLEANUP, LeavingItem
+from portalab.capabilities.media.cleanup_rules import CleanupCondition, CleanupGroup, CleanupReason
 from portalab.capabilities.media.testkit import library_record
 from portalab.core.authz_port import Principal
 from portalab.modules.media.models import MediaObject, RescueLedger
@@ -27,6 +28,7 @@ GOES = datetime(2026, 11, 1, tzinfo=UTC)
 class _Maintainerr:
     def __init__(self) -> None:
         self.kept: list[str] = []
+        self.asked: list[tuple[str, str]] = []
         self.items = [
             LeavingItem("h1", "movie", "Old films", datetime(2026, 10, 1, tzinfo=UTC), GOES, {"tmdb": "949"}),
             LeavingItem("se1", "season", "Abandoned", datetime(2026, 10, 2, tzinfo=UTC), None),
@@ -38,6 +40,11 @@ class _Maintainerr:
 
     async def keep(self, external_id: str) -> None:
         self.kept.append(external_id)
+
+    async def why(self, external_id: str, rule: str) -> CleanupReason:
+        self.asked.append((external_id, rule))
+        unseen = CleanupCondition("views", "equals", value=0, actual=0, met=True)
+        return CleanupReason((CleanupGroup((unseen,)),), checked=True, matches=True)
 
 
 async def _ids(media: MediaHarness) -> dict[str, UUID]:
@@ -67,6 +74,15 @@ async def test_leaving_and_rescue(app: FastAPI, client: httpx.AsyncClient, media
     assert heat["leaving"][0]["collection"] == "Old films" and heat["saved"] is None and heat["credits"] == 0
     lost = (await client.get(f"/api/v1/media/{ids['Lost']}/leaving")).json()
     assert [i["kind"] for i in lost["leaving"]] == ["season"] and lost["delete_at"] is None
+
+    # issue 677: why, and what keeps it — asked once for a while, of a title one may see
+    for _ in range(2):
+        why = (await client.get(f"/api/v1/media/{ids['Heat']}/leaving/why")).json()["reasons"]
+    assert tool.asked == [("h1", "")]
+    assert [(r["rule"], r["watching"], [w["kind"] for w in r["ways"]]) for r in why] == [
+        ("Old films", "enough", ["watch"])
+    ]
+    assert (await client.get(f"/api/v1/media/{uuid4()}/leaving/why")).status_code == 404
 
     widget = LeavingWidget(media.database, media.module.cleanup)
     cards = (await widget.load(Principal(user_id=people["zoe"]), {}, LocaleContext(locale="en"))).data or {}

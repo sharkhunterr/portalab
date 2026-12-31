@@ -2,7 +2,9 @@
 
 * ``media.cleanup``: the titles its rules put in a collection to delete — when each one goes (the day it
   entered the collection plus the collection's « delete after » days) — and keeping one: a global
-  exclusion (``POST /api/rules/exclusion``), so no rule takes it again.
+  exclusion (``POST /api/rules/exclusion``), so no rule takes it again. Why a title is there (issue 677):
+  its rule's conditions (``GET /api/rules``) and what Maintainerr finds for the title when asked to test it
+  (``POST /api/rules/test``: it only reads).
 * ``service.health_probe``: ``GET /api/app/status``.
 
 Maintainerr has no authentication of its own (it sits on the local network, or behind a proxy): the
@@ -19,8 +21,10 @@ from typing import Any
 from portalab.capabilities.connector_sdk import CapabilityBinding, ServiceHandle, TestResult
 from portalab.capabilities.health import HEALTH_PROBE, ProbeResult
 from portalab.capabilities.media import CLEANUP, LeavingItem
+from portalab.capabilities.media.cleanup_rules import CleanupReason
 from portalab.capabilities.results import InvalidPayload
 from portalab.connectors.http_base import HttpConnector, binding, parse_time, safe_id
+from portalab.connectors.maintainerr.rules import read_rule, with_answers
 
 # Maintainerr 2.x names the kinds; 1.x numbered them
 KINDS = {"movie": "movie", "show": "series", "season": "season", "episode": "episode"}
@@ -73,6 +77,9 @@ def map_media(row: Mapping[str, Any], collection: Mapping[str, Any]) -> LeavingI
         delete_at=delete_at,
         ids=ids,
         size=int(size) if isinstance(size, int | float) and not isinstance(size, bool) and size > 0 else None,
+        rule=str(collection.get("id") or ""),
+        manual=row.get("isManual") is True and row.get("includedByRule") is not True,
+        unread=row.get("ruleEvaluationFailed") is True,
     )
 
 
@@ -124,6 +131,7 @@ class MaintainerrConnector(HttpConnector):
 class _Cleanup:
     def __init__(self, connector: MaintainerrConnector, service: ServiceHandle) -> None:
         self.connector, self.service = connector, service
+        self._constants: Any = None  # the names of what its rules look at: they only change with its version
 
     async def leaving(self) -> Sequence[LeavingItem]:
         collections = await self.connector.get_json(self.service, "/api/collections")
@@ -142,6 +150,28 @@ class _Cleanup:
                 if isinstance(row, Mapping) and (item := map_media(row, collection)) is not None:
                     items.append(item)
         return items
+
+    async def why(self, external_id: str, rule: str) -> CleanupReason:
+        groups = await self.connector.get_json(self.service, "/api/rules")
+        group = next(
+            (
+                g
+                for g in (groups if isinstance(groups, list) else [])
+                if isinstance(g, Mapping) and str(g.get("collectionId")) == rule and g.get("useRules")
+            ),
+            None,
+        )
+        if group is None:
+            return CleanupReason()  # a collection filled by hand
+        if self._constants is None:
+            self._constants = await self.connector.get_json(self.service, "/api/rules/constants")
+        reason = read_rule(group, self._constants)
+        body = {"mediaId": safe_id(external_id), "rulegroupId": group.get("id")}
+        try:
+            answer = await self.connector.request(self.service, "POST", "/api/rules/test", json_body=body)
+        except (ConnectionError, OSError, InvalidPayload):
+            return reason  # an older version, or a service behind it that does not answer: the rule alone
+        return with_answers(reason, answer)
 
     async def keep(self, external_id: str) -> None:
         media = safe_id(external_id)

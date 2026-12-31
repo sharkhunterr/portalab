@@ -37,6 +37,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from portalab.capabilities.media.cleanup_rules import CleanupReason
 from portalab.capabilities.registry import CapabilitySpec
 from portalab.capabilities.results import CapabilityResult, ProviderNotFound
 
@@ -755,11 +756,18 @@ class LeavingItem:
     delete_at: datetime | None = None  # ``None``: the collection deletes nothing by itself
     ids: Mapping[str, str] = field(default_factory=dict)  # tmdb, tvdb
     size: int | None = None
+    rule: str = ""  # the tool's id of that collection
+    manual: bool = False  # put there by hand, by no rule
+    unread: bool = False  # the tool could not read all it needs at its last pass: its list may be out of date
 
 
 @runtime_checkable
 class MediaCleanup(Protocol):
     async def leaving(self) -> Sequence[LeavingItem]: ...
+
+    async def why(self, external_id: str, rule: str) -> CleanupReason:
+        """Issue 677: the conditions of that rule, and what each one is for this title."""
+        ...
 
     async def keep(self, external_id: str) -> None:
         """Exclude the item from every rule: it is no longer deleted."""

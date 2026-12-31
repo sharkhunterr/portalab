@@ -21,6 +21,35 @@ import { json } from "../../support/fake-api";
 
 afterEach(cleanup);
 
+const REASON = {
+  kind: "movie",
+  title: "Borderlands",
+  rule: "Unwatched requests",
+  manual: false,
+  unread: true,
+  checked: false,
+  matches: null,
+  groups: [
+    {
+      joined: null,
+      conditions: [
+        { field: "added", test: "before", joined: null, label: null, value: null, days: 120, against: null },
+        {
+          field: "requested",
+          test: "equals",
+          joined: "and",
+          label: null,
+          value: true,
+          days: null,
+          against: null,
+        },
+      ].map((c) => ({ ...c, actual: null, met: null })),
+    },
+  ],
+  ways: [],
+  watching: "no",
+};
+
 describe("a title's page", () => {
   it("offers to report a problem once, among its actions", async () => {
     fake.handler = (request) => {
@@ -228,6 +257,7 @@ describe("a title's page", () => {
           saved: null,
           credits: 0,
         });
+      if (url.pathname === "/api/v1/media/m-3/leaving/why") return json(200, { reasons: [REASON] });
       if (url.pathname.endsWith("/collection")) return json(200, null);
       return json(200, url.pathname.endsWith("/list") ? { items: [] } : []);
     };
@@ -253,6 +283,11 @@ describe("a title's page", () => {
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
     expect(body?.hasAttribute("inert")).toBe(false);
     expect(within(notice).getByText(/Unwatched requests/)).toBeTruthy();
+    // issue 677: the rule's conditions, and that watching it would change nothing
+    expect(await within(notice).findByText("A member requested it")).toBeTruthy();
+    expect(within(notice).getByText("In the library for more than 120 days")).toBeTruthy();
+    expect(within(notice).getByText(/Watching it is not enough/)).toBeTruthy();
+    expect(within(notice).queryByRole("button", { name: "Watch" })).toBeNull();
     expect(within(notice).getByText("No rescue")).toBeTruthy();
     fireEvent.click(within(notice).getByRole("button", { name: "Buy a rescue" }));
     expect(await screen.findByText("the shop")).toBeTruthy();

@@ -31,10 +31,14 @@ Sur la fiche du titre, l'encadré vous dit :
 - **quand** le titre part : « Ce titre sera supprimé de la médiathèque dans 5 jours. » ;
 - pour une série, **combien de saisons** partent : « 2 saisons seront supprimées de la médiathèque dans 5 jours. » ;
 - parfois aucune date n'est encore connue : « Ce titre est sur la liste de suppression de la médiathèque. » ;
-- **pourquoi** : la règle qui l'a choisi, sous la forme « Règle : … » ;
+- **pourquoi** : la règle qui l'a choisi et ses conditions, par exemple « Personne ne l'a regardé » ou « Dans la médiathèque depuis plus de 90 jours » ;
+- **comment le garder** : le regarder si cela suffit pour cette règle, sinon un sauvetage. L'encadré dit clairement quand le regarder ne suffit pas ;
 - **combien de sauvetages** vous avez : « Aucun sauvetage », « 1 sauvetage disponible »…
 
 ![L'encadré « Bientôt supprimé » sur la fiche d'un film, sans sauvetage : « Acheter un sauvetage »](shot:supprime-encadre)
+
+> [!NOTE]
+> Les conditions ne donnent jamais de nom : vous lisez « Le membre qui l'a demandé l'a déjà vu », pas qui l'a demandé. Si le nettoyage n'arrive pas à vérifier le titre, l'encadré le signale : la liste n'est peut-être plus à jour.
 
 ## Sauver un titre
 

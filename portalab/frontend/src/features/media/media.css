@@ -700,6 +700,24 @@ a.media-card__link:focus-visible .media-card__frame {
 .media-leaving__text p {
   margin: 0;
 }
+.media-leaving__more {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+.media-leaving__why {
+  flex: 1 1 100%;
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--color-border);
+}
 .media-leaving__text small,
 .media-leaving__actions small {
   color: var(--color-text-muted);

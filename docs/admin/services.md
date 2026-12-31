@@ -176,7 +176,7 @@ The torrents behind your downloads: speed, peers and why one does not move.
 
 The library's cleanup: which titles its rules will delete, and when, and saving one.
 
-- **For members**: a **Leaving soon** shelf, and on each title the day it (or some of its seasons) will be deleted. Members can **save a title** by spending a rescue, which excludes it from every rule for everyone. More rescues can be bought in the shop.
+- **For members**: a **Leaving soon** shelf, and on each title the day it (or some of its seasons) will be deleted. Members can **save a title** by spending a rescue, which excludes it from every rule for everyone. More rescues can be bought in the shop. The title's page also explains its rule: Portalab reads the rule's conditions and asks Maintainerr to test the title (it changes nothing there). When Maintainerr cannot read what a rule needs (Seerr unreachable, for example), the page tells the rule alone and that the list may be out of date.
 - **Credentials**: none. Maintainerr has no authentication of its own; Portalab only needs its address. Works with Maintainerr 2.x and earlier.
 
 ### Libraries

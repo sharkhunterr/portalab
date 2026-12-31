@@ -21,10 +21,12 @@ from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from portalab.capabilities.media import CLEANUP, LIBRARY, LeavingItem, unwrap
+from portalab.capabilities.media.cleanup_rules import CleanupReason
 from portalab.capabilities.registry import CapabilityRegistry
 from portalab.core.db import Database
 from portalab.core.errors import Conflict, Unavailable
 from portalab.core.time import Clock, utc_now
+from portalab.modules.media.cleanup_reason import told
 from portalab.modules.media.identity.resolver import MediaNotFound
 from portalab.modules.media.models import MediaObject, RescueLedger, SourceItem
 from portalab.modules.media.observability import log, metrics
@@ -32,6 +34,9 @@ from portalab.modules.media.requests.service import known_title
 
 TTL = 300.0
 TIMEOUT = 20.0
+WHY_TTL = 900.0  # asking the cleanup tool about a title has it read its sources again
+MAX_WHY = 500
+MAX_SEASONS = 8
 SAME_KIND = {"movie": ("movie",), "series": ("series",), "season": ("season",), "episode": ("episode",)}
 
 
@@ -54,6 +59,8 @@ class CleanupService:
         self.clock = clock
         self._cache: tuple[float, list[Leaving]] | None = None
         self._lock = asyncio.Lock()
+        self._why: dict[tuple[int, str, str], tuple[float, CleanupReason]] = {}
+        self._why_lock = asyncio.Lock()
 
     def _providers(self) -> list[Any]:
         try:
@@ -197,6 +204,8 @@ class CleanupService:
                     "added_at": entry.item.added_at.isoformat(),
                     "delete_at": _iso(entry.item.delete_at),
                     "size": entry.item.size,
+                    "manual": entry.item.manual,
+                    "unread": entry.item.unread,
                 }
                 for entry, title in entries
             ],
@@ -205,6 +214,47 @@ class CleanupService:
             "saved": {"at": rescue.created_at.isoformat(), "me": rescue.user_id == user} if rescue else None,
             "credits": credits,
         }
+
+    async def why(self, object_id: UUID) -> list[dict[str, Any]]:
+        """Issue 677: why the title (or each of its seasons) is on the list — its rule's conditions — and what
+        takes it off besides a rescue. The cleanup tool is asked one title at a time, each answer kept."""
+        async with self.database.session() as session:
+            entries = await self._for_object(session, object_id)
+        out: list[dict[str, Any]] = []
+        for entry, title in entries[:MAX_SEASONS]:
+            item = entry.item
+            reason = CleanupReason() if item.manual else await self._reason(entry)
+            out.append(
+                {
+                    "kind": item.kind,
+                    "title": title,
+                    "rule": item.collection,
+                    "manual": item.manual,
+                    "unread": item.unread,
+                    **told(reason, utc_now(self.clock)),
+                }
+            )
+        return out
+
+    async def _reason(self, entry: Leaving) -> CleanupReason:
+        key = (id(entry.provider), entry.item.external_id, entry.item.rule)
+        async with self._why_lock:
+            kept = self._why.get(key)
+            if kept and time.monotonic() - kept[0] < WHY_TTL:
+                return kept[1]
+            try:
+                found: CleanupReason = unwrap(
+                    await asyncio.wait_for(
+                        entry.provider.why(entry.item.external_id, entry.item.rule), TIMEOUT
+                    )
+                )
+            except Exception as exc:
+                log.info("cleanup rule unavailable", extra={"reason": type(exc).__name__})
+                found = CleanupReason()
+            if len(self._why) >= MAX_WHY:
+                self._why.clear()
+            self._why[key] = (time.monotonic(), found)
+            return found
 
     async def keep(self, object_id: UUID, user: UUID) -> dict[str, Any]:
         """Spend one rescue: the cleanup tool excludes the title (and its leaving seasons) for good."""

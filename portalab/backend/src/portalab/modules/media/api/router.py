@@ -1445,6 +1445,14 @@ async def leaving(principal: Reader, object_id: UUID, module: Module) -> dict[st
     return await module.cleanup.status(object_id, _me(principal))
 
 
+@router.get("/media/{object_id}/leaving/why")
+async def leaving_why(principal: Reader, object_id: UUID, module: Module) -> dict[str, Any]:
+    """Issue 677: why the title is on the deletion list — the conditions of its rule, without any member's
+    name — and what takes it off: watching it when the rule looks at views, a watchlist, or only a rescue."""
+    await module.catalog.get(principal, object_id)
+    return {"reasons": await module.cleanup.why(object_id)}
+
+
 @router.post("/media/{object_id}/leaving/keep")
 async def leaving_keep(principal: Reader, object_id: UUID, module: Module) -> dict[str, Any]:
     """#57: spend one of my rescues: the cleanup tool excludes the title for good (for everyone)."""

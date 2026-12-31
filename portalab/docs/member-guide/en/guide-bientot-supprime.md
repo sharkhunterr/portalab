@@ -31,10 +31,14 @@ On the title's page, the box tells you:
 - **when** the title leaves: « This title will be deleted from the library in 5 days. »;
 - for a series, **how many seasons** go: « 2 seasons will be deleted from the library in 5 days. »;
 - sometimes no date is known yet: « This title is on the library's deletion list. »;
-- **why**: the rule that picked it, shown as « Rule: … »;
+- **why**: the rule that picked it and its conditions, for example « Nobody has watched it » or « In the library for more than 90 days »;
+- **how to keep it**: watching it when that is enough for this rule, otherwise a rescue. The box says plainly when watching it is not enough;
 - **how many rescues** you have: « No rescue », « 1 rescue left »…
 
 ![The « Leaving soon » box on a film's page, with no rescue: « Buy a rescue »](shot:supprime-encadre)
+
+> [!NOTE]
+> The conditions never give a name: you read « The member who requested it has watched it », not who requested it. When the cleanup cannot check the title, the box says so: the list may be out of date.
 
 ## Saving a title
 

@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { Link, useLocation } from "react-router";
 import { api } from "../../../api/client";
 import { Button } from "../../../design-system/components/Button";
@@ -7,10 +8,12 @@ import { useNotify } from "../../../design-system/components/Notification";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
 import { useSlots } from "../../../shell/slots/providers";
+import { LeavingWhy } from "./LeavingWhy";
 
 export interface LeavingEntry {
   kind: string;
   title: string;
+  /** the rule's name */
   collection: string;
   added_at: string;
   delete_at: string | null;
@@ -99,7 +102,7 @@ export function useKeepTitle(objectId: string) {
   });
 }
 
-/** #57: what a leaving title's notice says — when it goes (or some seasons), and by which rules. */
+/** #57: what a leaving title's notice says — when it goes (or some seasons). */
 export function useLeavingWords() {
   const t = useT();
   const format = useFormat();
@@ -111,12 +114,11 @@ export function useLeavingWords() {
       ? whole || !seasons
         ? t("media:leaving.when", { when: when(data.delete_at) })
         : t("media:leaving.seasons", { count: seasons, when: when(data.delete_at) })
-      : t("media:leaving.undated");
-    const rules = [...new Set(data.leaving.map((entry) => entry.collection).filter(Boolean))];
+      : `${t("media:leaving.undated")} ${t("media:leaving.why.noDate")}`;
     const saved = data.saved
       ? t(data.saved.me ? "media:leaving.saved_me" : "media:leaving.saved", { when: when(data.saved.at) })
       : null;
-    return { message, rules: rules.map((name) => t("media:leaving.collection", { name })), saved };
+    return { message, saved };
   };
 }
 
@@ -133,9 +135,10 @@ export function LeavingNotice({ objectId, title }: { objectId: string; title?: s
   const status = useLeaving(objectId);
   const keep = useKeepTitle(objectId);
   const words = useLeavingWords();
+  const [why, setWhy] = useState(false);
   const data = status.data;
   if (!data?.configured) return null;
-  const { message, rules, saved } = words(data);
+  const { message, saved } = words(data);
   if (saved && !data.leaving.length) {
     return (
       <p className="media-leaving" data-state="saved">
@@ -151,7 +154,15 @@ export function LeavingNotice({ objectId, title }: { objectId: string; title?: s
       <div className="media-leaving__text">
         <strong>{t("media:leaving.title")}</strong>
         <p>{message}</p>
-        {rules.length ? <small>{rules.join(" · ")}</small> : null}
+        <button
+          type="button"
+          className="media-leaving__more"
+          aria-expanded={why}
+          onClick={() => setWhy((was) => !was)}
+        >
+          {t("media:leaving.why.more")}
+          <Icon name={why ? "chevron-up" : "chevron-down"} size={14} />
+        </button>
       </div>
       <div className="media-leaving__actions">
         <div className="media-leaving__rescue">
@@ -178,6 +189,11 @@ export function LeavingNotice({ objectId, title }: { objectId: string; title?: s
           </button>
         ) : null}
       </div>
+      {why ? (
+        <div className="media-leaving__why">
+          <LeavingWhy objectId={objectId} entries={data.leaving} />
+        </div>
+      ) : null}
     </section>
   );
 }

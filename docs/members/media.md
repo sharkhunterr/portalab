@@ -96,8 +96,9 @@ Click a person in the cast or crew to open their page: **Biography**, **Known fo
 When your portal uses a library cleanup tool (Maintainerr), some titles are scheduled for deletion to free space. A title on that list shows a **Leaving soon** box on its page:
 
 - **when** it leaves: *This title will be deleted from the library in 5 days.* — or, for a series, how many seasons go;
-- *This title is on the library's deletion list.* when no date is known yet;
-- **why**: *Rule: …*, the cleanup rule that picked it;
+- *This title is on the library's deletion list.* *No deletion date is planned.* when the rule has no delay;
+- **why**: the cleanup rule that picked it and its conditions in plain words (*Nobody has watched it*, *In the library for more than 90 days*…), never with a member's name;
+- **how to keep it**: watching it when that is enough for this rule (by anyone, in full, or by the member who requested it), a watchlist, or a rescue. When watching it is not enough, the box says so;
 - how many **rescues** you have.
 
 **Save this title** spends one rescue: the title leaves the deletion list for good, for everyone, and all its scheduled seasons with it. A spent rescue is not given back. If you have none, **Buy a rescue** opens the shop's **Rescue** products (see [gamification.md](gamification.md)). If the cleanup tool does not answer, you see *The rescue did not go through. Try again later.* and your rescue is not used.

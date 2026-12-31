@@ -12479,6 +12479,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/media/{object_id}/leaving/why": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Leaving Why
+         * @description Issue 677: why the title is on the deletion list — the conditions of its rule, without any member's
+         *     name — and what takes it off: watching it when the rule looks at views, a watchlist, or only a rescue.
+         */
+        get: operations["leaving_why_api_v1_media__object_id__leaving_why_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/media/{object_id}/listen": {
         parameters: {
             query?: never;
@@ -49892,6 +49913,39 @@ export interface operations {
         };
     };
     leaving_keep_api_v1_media__object_id__leaving_keep_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                object_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    leaving_why_api_v1_media__object_id__leaving_why_get: {
         parameters: {
             query?: never;
             header?: never;

@@ -2493,21 +2493,8 @@ p.mc-leaving__message {
   font-size: 0.85rem;
   line-height: 1.45;
 }
-.mc-leaving__rules {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.mc-leaving__rules li {
-  padding: 0.3rem 0.7rem;
-  border-radius: 999px;
-  background: var(--mc-glass);
-  box-shadow: inset 0 0 0 1px var(--mc-line);
-  color: var(--mc-muted);
-  font-size: 0.78rem;
+.mc-leaving__why {
+  color: var(--mc-ink);
 }
 p.mc-leaving__credits {
   display: inline-flex;

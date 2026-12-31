@@ -483,6 +483,26 @@ AUTHENTIK = {
 
 # #57: Maintainerr — a film collection deleting after 30 days, a show collection without a delay, an
 # inactive collection (skipped); the status is a JSON document encoded as a string
+
+
+def _rule(
+    section: int,
+    first: list[int],
+    action: int,
+    *,
+    custom: tuple[int, str] | None = None,
+    last: list[int] | None = None,
+    operator: str | None = None,
+) -> dict[str, Any]:
+    """One condition as Maintainerr keeps it: a JSON document in a string."""
+    rule: dict[str, Any] = {"firstVal": first, "action": action, "operator": operator, "section": section}
+    if custom:
+        rule["customVal"] = {"ruleTypeId": custom[0], "value": custom[1]}
+    if last:
+        rule["lastVal"] = last
+    return {"section": section, "isActive": True, "ruleJson": json.dumps(rule)}
+
+
 MAINTAINERR: Routes = {
     "/api/app/status": '{"status": 1, "version": "2.19.0", "commitTag": "v2.19.0", "updateAvailable": false}',
     "/api/collections": [
@@ -500,6 +520,72 @@ MAINTAINERR: Routes = {
         "3": [{"mediaServerId": "301", "addDate": "2026-09-01T00:00:00.000Z"}],
     }.get(request.url.params.get("collectionId", ""), []),
     "/api/rules/exclusion": {"code": 1, "result": "Success", "message": "Success"},
+    # issue 677: never watched, and in the library for 90 days; or not requested and rated under 5
+    "/api/rules": [
+        {
+            "id": 11,
+            "collectionId": 1,
+            "useRules": True,
+            "rules": [
+                _rule(0, [0, 5], 2, custom=(0, "0")),
+                _rule(0, [0, 0], 5, custom=(0, "7776000"), operator="0"),
+                _rule(1, [3, 6], 2, custom=(3, "0"), operator="1"),
+                _rule(1, [0, 22], 1, custom=(0, "5"), operator="0"),
+            ],
+        }
+    ],
+    "/api/rules/constants": {
+        "applications": [
+            {
+                "id": 0,
+                "name": "Plex",
+                "props": [
+                    {"id": 0, "name": "addDate", "humanName": "Date added", "type": {"key": "1"}},
+                    {"id": 5, "name": "viewCount", "humanName": "Times viewed", "type": {"key": "0"}},
+                    {"id": 22, "name": "rating_critics", "humanName": "Critics rating", "type": {"key": "0"}},
+                ],
+            },
+            {
+                "id": 3,
+                "name": "Seerr",
+                "props": [{"id": 6, "name": "isRequested", "humanName": "Requested", "type": {"key": "3"}}],
+            },
+        ]
+    },
+    "/api/rules/test": {
+        "code": 1,
+        "result": [
+            {
+                "mediaServerId": "101",
+                "result": True,
+                "sectionResults": [
+                    {
+                        "id": 0,
+                        "result": True,
+                        "ruleResults": [
+                            {"action": "equals", "firstValue": 0, "secondValue": 0, "result": True},
+                            {
+                                "action": "before",
+                                "operator": "AND",
+                                "firstValue": "2026-05-01T10:00:00.000Z",
+                                "secondValue": "2026-09-01T10:00:00.000Z",
+                                "result": True,
+                            },
+                        ],
+                    },
+                    # the second condition of this group was not looked at: the first one already said no
+                    {
+                        "id": 1,
+                        "operator": "OR",
+                        "result": False,
+                        "ruleResults": [
+                            {"action": "equals", "firstValue": 1, "secondValue": 0, "result": False}
+                        ],
+                    },
+                ],
+            }
+        ],
+    },
 }
 
 # issue 169: Ollama — a chat model in memory, another on disk (an older server: no « capabilities »), an

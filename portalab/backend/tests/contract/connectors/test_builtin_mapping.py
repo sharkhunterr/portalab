@@ -22,6 +22,7 @@ from portalab.capabilities.media import (
     LibraryPayload,
     RequestPayload,
 )
+from portalab.capabilities.media.cleanup_rules import CleanupReason
 from portalab.capabilities.results import InvalidPayload
 from portalab.connectors.arr import RadarrConnector, SonarrConnector
 from portalab.connectors.builtin import builtin_connectors, register_builtin
@@ -35,7 +36,7 @@ from portalab.connectors.plex import PlexConnector
 from portalab.connectors.romm import RommConnector, cover_path, game_payload
 from portalab.connectors.searxng import SearxngConnector, UnsafeAddress, public
 from portalab.connectors.seerr import SeerrConnector
-from tests.contract.connectors.builtin_fixtures import ROUTES, SEERR, handle_for
+from tests.contract.connectors.builtin_fixtures import MAINTAINERR, ROUTES, SEERR, handle_for
 
 
 class _Ctx:
@@ -407,6 +408,36 @@ async def test_maintainerr_leaving_and_keep() -> None:
     posted = seen[-1]
     assert posted.method == "POST" and posted.url.path == "/api/rules/exclusion"
     assert json.loads(posted.content) == {"mediaId": "101", "action": 0, "plexId": 101}
+
+
+async def test_maintainerr_why() -> None:
+    """Issue 677: a title's rule in the portal's words, with what Maintainerr finds for it — a condition it
+    had no need to look at stays unknown; the rule alone when it cannot test; nothing for a list by hand."""
+    seen: list[httpx.Request] = []
+    cleanup = MaintainerrConnector().provider(CLEANUP, handle_for("maintainerr", seen=seen))
+    reason = await cleanup.why("101", "1")
+    assert json.loads(seen[-1].content) == {"mediaId": "101", "rulegroupId": 11}
+    assert (reason.checked, reason.matches) == (True, True)
+    first, second = reason.groups
+    assert [(c.field, c.test, c.value, c.days, c.joined, c.met) for c in first.conditions] == [
+        ("views", "equals", 0, None, None, True),
+        ("added", "before", None, 90, "and", True),
+    ]
+    assert first.conditions[1].actual == datetime(2026, 5, 1, 10, tzinfo=UTC)
+    assert second.joined == "or"
+    assert [(c.field, c.test, c.value, c.actual, c.met) for c in second.conditions] == [
+        ("requested", "equals", False, True, False),
+        ("rating_critics", "smaller", 5, None, None),
+    ]
+    assert await cleanup.why("201", "2") == CleanupReason()
+
+    blind = MaintainerrConnector().provider(
+        CLEANUP,
+        handle_for("maintainerr", routes={**MAINTAINERR, "/api/rules/test": {"code": 0, "result": "?"}}),
+    )
+    alone = await blind.why("101", "1")
+    assert (alone.checked, alone.matches, len(alone.groups)) == (False, None, 2)
+    assert {c.met for g in alone.groups for c in g.conditions} == {None}
 
 
 async def test_ollama_models_and_endpoint() -> None:

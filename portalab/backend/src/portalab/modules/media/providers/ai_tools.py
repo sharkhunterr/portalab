@@ -8,6 +8,7 @@ Issue 171: they are now offered to the assistant (they were written, never regis
 step with the facts that explain it, and the step it is stuck at."""
 
 from collections.abc import Awaitable, Callable, Mapping
+from contextlib import suppress
 from dataclasses import dataclass
 from difflib import SequenceMatcher
 from typing import Any
@@ -18,6 +19,7 @@ from portalab.core.authz_port import Principal
 from portalab.core.errors import NotFound, Unavailable
 from portalab.core.time import Clock, utc_now
 from portalab.modules.media.catalog import CatalogQuery
+from portalab.modules.media.cleanup_reason import in_words
 from portalab.modules.media.discovery.shelves import Discovery
 from portalab.modules.media.matching import fold
 from portalab.modules.media.permissions import MEDIA_READ
@@ -356,13 +358,14 @@ class MediaAiTools:
         leaving: dict[str, Any] = {
             "on_deletion_list": True,
             "cleanup_rules": sorted({str(e.get("collection") or "") for e in status["leaving"]} - {""})[:4],
-            # no date yet: the cleanup tool deletes it on one of its next passes
-            "leaves_on": status.get("delete_at") or "not set yet: it can go at one of the next cleanups",
+            "leaves_on": status.get("delete_at") or "no date planned",
             "already_saved_by_a_member": saved,
         }
         if not saved:
             leaving["how_to_save_it"] = RESCUE_HOW
             leaving["my_rescues_left"] = int(status.get("credits") or 0)
+            with suppress(Exception):  # issue 677: the rule's conditions, and what else keeps the title
+                leaving["why"] = in_words(await self.cleanup.why(object_id))
         return leaving
 
     async def _posters(self, ids: list[str]) -> dict[str, str]:
@@ -522,9 +525,10 @@ class MediaAiTools:
                 "every kind and takes the closest title): in the library or not, and if "
                 "it was requested, each step of its journey (requested, approved, released, searched by the "
                 "download manager, downloading, imported, available) with what explains it, and whether "
-                "it is on the library's deletion list (« leaving soon »: the rule, the day, how to save "
-                "it with a rescue from the shop) — use it to say why a title is not available yet or why "
-                "it will leave. Give its title, or its id when the user is on its page.",
+                "it is on the library's deletion list (« leaving soon »: the rule, its conditions, the day, "
+                "how to save it — watching it when the rule allows, or a rescue from the shop) — use it "
+                "to say why a title is not available yet or why it will leave. Give its title, or its id "
+                "when the user is on its page.",
                 {
                     "type": "object",
                     "properties": {

@@ -67409,6 +67409,52 @@
         ]
       }
     },
+    "/api/v1/media/{object_id}/leaving/why": {
+      "get": {
+        "description": "Issue 677: why the title is on the deletion list \u2014 the conditions of its rule, without any member's\nname \u2014 and what takes it off: watching it when the rule looks at views, a watchlist, or only a rescue.",
+        "operationId": "leaving_why_api_v1_media__object_id__leaving_why_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "object_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Object Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Leaving Why Api V1 Media  Object Id  Leaving Why Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Leaving Why",
+        "tags": [
+          "media"
+        ]
+      }
+    },
     "/api/v1/media/{object_id}/listen": {
       "get": {
         "operationId": "listen_info_api_v1_media__object_id__listen_get",

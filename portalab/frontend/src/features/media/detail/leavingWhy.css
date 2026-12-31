@@ -1,0 +1,50 @@
+/* issue 677: why a title is on the deletion list, and how to keep it — in the portal's notice and the app's */
+.leaving-why {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+  gap: 0.9rem 1.6rem;
+  color: inherit;
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+.leaving-why section,
+.leaving-why__group {
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+  min-inline-size: 0;
+}
+.leaving-why h3 {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: var(--font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+.leaving-why p {
+  margin: 0;
+}
+.leaving-why ul {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.leaving-why li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.45rem;
+}
+.leaving-why li > svg {
+  margin-block-start: 0.2em;
+  opacity: 0.6;
+}
+.leaving-why li[data-met="true"] > svg {
+  color: var(--color-accent);
+  opacity: 1;
+}
+.leaving-why small,
+.leaving-why__quiet {
+  font-size: 0.95em;
+  opacity: 0.75;
+}
