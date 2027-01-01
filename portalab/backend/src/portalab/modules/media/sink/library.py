@@ -5,7 +5,7 @@ sanitized (unknown fields dropped, image URLs stripped of credentials/query stri
 touched objects are resolved (identity), recomputed (fields) and their availability re-derived; changes
 are published as ``media.*`` events (ids only)."""
 
-from collections.abc import Awaitable, Callable, Sequence
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from datetime import datetime
 from typing import Any
 from uuid import UUID
@@ -90,6 +90,10 @@ class CatalogWriter:
             await self.on_image(session, object_id)
 
 
+def _but_its_size(payload: Mapping[str, Any]) -> dict[str, Any]:
+    return {name: value for name, value in payload.items() if name != "size"}
+
+
 class LibrarySink:
     capability = LIBRARY
 
@@ -153,6 +157,17 @@ class LibrarySink:
                 if item is not None and item.payload_hash == digest and item.active:
                     item.last_seen_at = now
                     ignored += 1
+                    continue
+                if (
+                    item is not None
+                    and item.active
+                    and item.object_id is not None
+                    and item.kind == record.kind
+                    and _but_its_size(item.payload) == _but_its_size(data)
+                ):  # issue 682: a file replaced, an episode more: the catalog shows the same
+                    item.payload, item.payload_hash = data, digest
+                    item.observed_at, item.last_seen_at = record.observed_at, now
+                    modified += 1
                     continue
                 if item is None:
                     item = SourceItem(

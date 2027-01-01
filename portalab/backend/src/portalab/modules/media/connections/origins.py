@@ -11,6 +11,7 @@ history (``live``: Jellyfin), and once, the plays ingested before this existed (
 import asyncio
 import hashlib
 import hmac
+import time
 from collections.abc import Iterable, Mapping, Sequence
 from datetime import datetime, timedelta
 from typing import Any
@@ -42,11 +43,25 @@ from portalab.modules.media.models import (
 from portalab.modules.media.observability import log
 
 NETWORKS = ("local", "remote", "relay", "portal")
-AT_ONCE = 4
+PACE_S = 0.4  # plex.tv refuses an address after another when asked faster
+REFUSALS = 4  # in a row: it asks to wait
 PLACE_WAIT_S = 8
 PAGE_WAIT_S = 60
 PAST_PAGES = 6  # a run: a long history is read over a few
+PAST_BUDGET_S = 600.0
+RECENT = timedelta(days=90)  # read first: what the map shows
 KEPT_ALONE = timedelta(days=2)  # a live session's origin waits that long for its play to be ingested
+
+
+def _columns(place: Place) -> dict[str, Any]:
+    return {
+        "city": place.city,
+        "region": place.region,
+        "country": place.country,
+        "code": place.code,
+        "latitude": place.latitude,
+        "longitude": place.longitude,
+    }
 
 
 class Origins:
@@ -62,6 +77,7 @@ class Origins:
         self.capabilities = capabilities
         self.key = hmac.new(key, b"portalab.media.origins", hashlib.sha256).digest()
         self.clock = clock
+        self.pace = PACE_S
 
     def spot(self, address: str) -> str:
         return hmac.new(self.key, address.encode(), hashlib.sha256).hexdigest()[:32]
@@ -79,11 +95,13 @@ class Origins:
         return out
 
     # --- ways in ------------------------------------------------------------------------------------------
-    async def record(self, service_id: UUID, items: Iterable[SourceActivity]) -> None:
-        """The origins of plays just read from a history. What fails here never stops its ingestion."""
+    async def record(self, service_id: UUID, items: Iterable[SourceActivity]) -> tuple[int, bool]:
+        """The origins of plays just read from a history. What fails here never stops its ingestion. Answers
+        how many addresses were placed, and whether the service then refused to place more."""
         told = [(i.ref[:200], i.network, i.address, i.started_at) for i in items if i.network in NETWORKS]
-        if told:
-            await self._keep(service_id, self._providers(PLAYED_DETAILS).get(service_id), told)
+        if not told:
+            return 0, False
+        return await self._keep(service_id, self._providers(PLAYED_DETAILS).get(service_id), told)
 
     async def live(self) -> None:
         """The sessions under way on the services that keep no history: told while they last, or never."""
@@ -133,21 +151,34 @@ class Origins:
                 main = await session.get(ActivityCursor, service_id)
             if main is None or main.mode != "incremental" or (state is not None and state.done_at):
                 continue  # the history's own first reading records them as it goes
-            cursor = state.cursor if state is not None else None
             try:
-                for _ in range(PAST_PAGES):
-                    page: ActivityPage = unwrap(
-                        await asyncio.wait_for(
-                            histories[service_id].history(since=None, cursor=cursor), timeout=PAGE_WAIT_S
-                        )
-                    )
-                    await self.record(service_id, page.items)
-                    cursor = page.cursor
-                    await self._reached(service_id, cursor)
-                    if cursor is None:
-                        break
+                await self._read_again(service_id, histories[service_id], state.cursor if state else None)
             except Exception as exc:
                 log.warning("the origin of past plays could not be read: %s", type(exc).__name__)
+
+    async def _read_again(self, service_id: UUID, history: Any, cursor: str | None) -> None:
+        """The last months, then everything (``recent:<page>``, ``all:<page>``). A page whose addresses could
+        not all be placed is read again at the next run, as long as each run places some."""
+        phase, _, at = (cursor or "recent:").partition(":")
+        started = time.monotonic()
+        for _ in range(PAST_PAGES):
+            since = utc_now(self.clock) - RECENT if phase == "recent" else None
+            page: ActivityPage = unwrap(
+                await asyncio.wait_for(history.history(since=since, cursor=at or None), timeout=PAGE_WAIT_S)
+            )
+            placed, refused = await self.record(service_id, page.items)
+            if refused and placed:
+                return
+            if page.cursor is not None:
+                at = page.cursor
+            elif phase == "recent":
+                phase, at = "all", ""
+            else:
+                await self._reached(service_id, None)
+                return
+            await self._reached(service_id, f"{phase}:{at}")
+            if time.monotonic() - started > PAST_BUDGET_S:
+                return
 
     async def _reached(self, service_id: UUID, cursor: str | None) -> None:
         values = {"cursor": cursor, "done_at": utc_now(self.clock) if cursor is None else None}
@@ -161,7 +192,8 @@ class Origins:
     # --- storing ------------------------------------------------------------------------------------------
     async def _keep(
         self, service_id: UUID, provider: Any, told: Sequence[tuple[str, str | None, str | None, datetime]]
-    ) -> None:
+    ) -> tuple[int, bool]:
+        done = (0, False)
         try:
             addresses: dict[str, str] = {}
             values: dict[str, dict[str, Any]] = {}
@@ -178,7 +210,6 @@ class Origins:
                     "spot": spot,
                     "at": at,
                 }
-            await self._place(provider, addresses)
             async with self.database.unit_of_work() as uow:
                 rows = list(values.values())
                 for start in range(0, len(rows), 500):
@@ -189,45 +220,46 @@ class Origins:
                             set_={"network": statement.excluded.network, "spot": statement.excluded.spot},
                         )
                     )
+            done = await self._place(provider, addresses)
         except Exception as exc:
             log.warning("the origin of plays was not stored: %s", type(exc).__name__)
+        return done
 
-    async def _place(self, provider: Any, addresses: Mapping[str, str]) -> None:
-        """Where the spots not known yet are; one that cannot be told is asked again at its next play."""
+    async def _place(self, provider: Any, addresses: Mapping[str, str]) -> tuple[int, bool]:
+        """Where the spots not known yet are, asked one by one and stored as they come; one that cannot be
+        told is asked again at its next play."""
         if not addresses or provider is None or not hasattr(provider, "place"):
-            return
+            return 0, False
         async with self.database.session() as session:
             known = set(
                 await session.scalars(select(AddressPlace.spot).where(AddressPlace.spot.in_(list(addresses))))
             )
-        gate = asyncio.Semaphore(AT_ONCE)
-
-        async def ask(spot: str, address: str) -> tuple[str, Place | None]:
-            async with gate:
-                try:
-                    return spot, unwrap(await asyncio.wait_for(provider.place(address), timeout=PLACE_WAIT_S))
-                except Exception as exc:
-                    log.info("an address could not be placed: %s", type(exc).__name__)
-                    return spot, None
-
-        found = await asyncio.gather(*(ask(s, a) for s, a in addresses.items() if s not in known))
-        rows = [
-            {
-                "spot": spot,
-                "city": place.city,
-                "region": place.region,
-                "country": place.country,
-                "code": place.code,
-                "latitude": place.latitude,
-                "longitude": place.longitude,
-                "placed_at": utc_now(self.clock),
-            }
-            for spot, place in found
-            if place is not None
-        ]
-        if rows:
-            async with self.database.unit_of_work() as uow:
-                await uow.session.execute(insert(AddressPlace).values(rows).on_conflict_do_nothing())
+        placed = refusals = 0
+        for spot, address in addresses.items():
+            if spot in known:
+                continue
+            try:
+                place: Place | None = unwrap(
+                    await asyncio.wait_for(provider.place(address), timeout=PLACE_WAIT_S)
+                )
+            except Exception as exc:
+                log.info("an address could not be placed: %s", type(exc).__name__)
+                place = None
+            if place is None:
+                refusals += 1
+                if refusals >= REFUSALS:
+                    break
+            else:
+                refusals = 0
+                placed += 1
+                async with self.database.unit_of_work() as uow:
+                    await uow.session.execute(
+                        insert(AddressPlace)
+                        .values(spot=spot, **_columns(place), placed_at=utc_now(self.clock))
+                        .on_conflict_do_nothing()
+                    )
+            await asyncio.sleep(self.pace)
+        return placed, refusals >= REFUSALS
 
     async def sweep(self) -> None:
         """The origins whose play is gone (an account erased, a history started over), then the places nobody

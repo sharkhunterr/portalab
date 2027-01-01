@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Link } from "react-router";
 import { Button } from "../../../design-system/components/Button";
 import { Icon } from "../../../design-system/components/Icon";
 import { FunctionalState } from "../../../design-system/state/FunctionalState";
@@ -115,6 +116,10 @@ export function MyDevicesCard() {
           </span>
         )}
       </DeviceList>
+      <Link to="/media/insights?tab=playback&period=90d" className="ds-button ds-button--ghost">
+        <Icon name="globe" size={16} />
+        {t("media:connections.map.title")}
+      </Link>
     </SettingsCard>
   );
 }

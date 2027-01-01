@@ -4,6 +4,7 @@ the others."""
 
 from collections.abc import Mapping, Sequence
 from datetime import datetime, timedelta
+from typing import Any
 from uuid import UUID, uuid4
 
 import httpx
@@ -100,8 +101,10 @@ async def test_places_and_devices_without_an_address(
     )
     media.provide(ACTIVITY_HISTORY, service, tautulli)
     media.provide(PLAYED_DETAILS, service, tautulli)
+    media.module.origins.pace = 0
     await media.module.ingestor.run()
-    assert sorted(tautulli.placed) == [LYON, MADRID, "81.2.69.200"]  # each once, never a home address
+    await media.module.origins.past()
+    assert sorted(set(tautulli.placed)) == [LYON, MADRID, "81.2.69.200"]  # each once, never a home address
 
     await login(client, "alex")
     found = (await client.get(f"{STATS}/map", params={"period": "90d"})).json()
@@ -168,6 +171,7 @@ async def test_the_plays_ingested_before_are_placed_once(media: MediaHarness) ->
     service = media.service(1, "tautulli")
     tautulli = FakeTautulli(play("1", 900, LYON), play("2", 30, MADRID))
     media.provide(ACTIVITY_HISTORY, service, tautulli)
+    media.module.origins.pace = 0
     media.module.ingestor.origins = None
     await media.module.ingestor.run()  # before the feature
     media.provide(PLAYED_DETAILS, service, tautulli)
@@ -178,6 +182,37 @@ async def test_the_plays_ingested_before_are_placed_once(media: MediaHarness) ->
     async with media.database.session() as session:
         assert len(list(await session.scalars(select(PlayOrigin)))) == 2
         assert (await session.scalars(select(OriginCursor))).one().done_at is not None
+
+
+async def test_places_are_asked_gently_and_taken_up_again(media: MediaHarness) -> None:
+    """plex.tv refuses many at once: the page is read again later, without asking what is known."""
+    service = media.service(1, "tautulli")
+    addresses = [f"81.2.69.{n}" for n in range(1, 9)]
+
+    class Busy(FakeTautulli):
+        allowance = 3
+
+        async def place(self, address: str) -> Place | None:
+            self.placed.append(address)
+            self.allowance -= 1
+            return Place("Lyon", None, "France", "FR", 45.7, 4.8) if self.allowance >= 0 else None
+
+    tautulli = Busy(*(play(str(n), 30 + n, address) for n, address in enumerate(addresses)))
+    media.provide(ACTIVITY_HISTORY, service, tautulli)
+    media.module.ingestor.origins = None
+    await media.module.ingestor.run()
+    media.provide(PLAYED_DETAILS, service, tautulli)
+    media.module.origins.pace = 0
+
+    async def places() -> int:
+        async with media.database.session() as session:
+            return len(list(await session.scalars(select(AddressPlace))))
+
+    await media.module.origins.past()
+    assert (await places(), len(tautulli.placed)) == (3, 7)  # three told, four refusals: it waits
+    tautulli.allowance = 100
+    await media.module.origins.past()
+    assert (await places(), len(tautulli.placed)) == (8, 12)  # the five left, nothing asked twice
 
 
 async def test_a_live_session_of_a_server_without_a_history(media: MediaHarness) -> None:
@@ -211,7 +246,9 @@ async def test_to_watch_with_and_without_tracearr(
     tautulli = FakeTautulli(play("1", 9, LYON), play("2", 7.5, MADRID, "Phone"))
     media.provide(ACTIVITY_HISTORY, service, tautulli)
     media.provide(PLAYED_DETAILS, service, tautulli)
+    media.module.origins.pace = 0
     await media.module.ingestor.run()
+    await media.module.origins.past()
     await login(client, "root")
     [far] = (await client.get(f"{A}/watch")).json()["items"]
     assert (far["kind"], far["member"], far["places"], far["minutes"]) == (
@@ -350,3 +387,24 @@ async def test_the_disk_of_the_requests_and_the_others(
 async def test_activity_rows_keep_their_columns(media: MediaHarness) -> None:
     """The origin is beside the play, never in it: no column of the history holds an address."""
     assert not {"address", "ip", "network"} & {c.name for c in Activity.__table__.columns}
+
+
+async def test_a_size_alone_computes_nothing_again(
+    media: MediaHarness, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A title whose size only changed (every one, the day sizes came) is stored without its catalog side."""
+    service = media.service(1, "plex")
+    await media.module.library.upsert([library_record("m1", title="Heat")], service)
+    refreshed: list[Any] = []
+    refresh = media.module.writer.refresh
+
+    async def spy(session: Any, object_id: UUID, **more: Any) -> None:
+        refreshed.append(object_id)
+        await refresh(session, object_id, **more)
+
+    monkeypatch.setattr(media.module.writer, "refresh", spy)
+    done = await media.module.library.upsert([library_record("m1", title="Heat", size=5 * GB)], service)
+    assert (done.modified, refreshed) == (1, [])
+    assert set((await media.module.storage_insights.sizes()).values()) == {5 * GB}
+    await media.module.library.upsert([library_record("m1", title="Heat 2", size=5 * GB)], service)
+    assert len(refreshed) == 1

@@ -76,7 +76,7 @@ from portalab.core.blobstore import BlobStore
 from portalab.core.db import Database
 from portalab.core.event_port import EventPublisher
 from portalab.core.jobs.periodic import register_periodic
-from portalab.core.jobs.queue import enqueue
+from portalab.core.jobs.queue import BULK_QUEUE, enqueue
 from portalab.core.jobs.registry import JobRegistry
 from portalab.core.secrets import SecretBox
 from portalab.core.time import Clock, utc_now
@@ -936,7 +936,8 @@ class MediaModule:
                 timedelta(minutes=10),
                 origins_past,
                 owner=OWNER,
-                timeout_seconds=900,
+                timeout_seconds=1800,
+                queue=BULK_QUEUE,  # a whole history read again never holds up the live plays
             ),
             register_periodic(
                 jobs, self.database, "media.origins_sweep", timedelta(days=1), origins_sweep, owner=OWNER

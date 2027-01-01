@@ -203,7 +203,12 @@ class TautulliDetails:
         """Tautulli asks plex.tv, which knows the address already: the player signs in there."""
         if not is_public(ip_of(address)):
             return None
-        found = await self.connector.command(self.service, "get_geoip_lookup", ip_address=address)
+        try:
+            found = await self.connector.command(self.service, "get_geoip_lookup", ip_address=address)
+        except (ConnectionError, InvalidPayload):
+            # it answers « HTTP 400 » for an address plex.tv did not place (or did not want to, asked too
+            # fast): no outage — its other calls go on
+            return None
         if not isinstance(found, Mapping):
             return None
         city, region, country = (_text(found.get(name), 80) for name in ("city", "region", "country"))

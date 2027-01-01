@@ -344,7 +344,7 @@ class ActivityIngestor:
                 await asyncio.wait_for(provider.history(since=since, cursor=cursor), timeout=PAGE_TIMEOUT)
             )
             stored += await self.store(service_id, page.items)
-            if self.origins is not None:
+            if self.origins is not None and mode == "incremental":  # a whole history: ``Origins.past``
                 await self.origins.record(service_id, page.items)
             await self.progress.set(
                 task, utc_now(self.clock), running=True, done=page.position, total=page.total

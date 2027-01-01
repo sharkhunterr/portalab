@@ -3,7 +3,7 @@ import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
 import { useDeviceAnswer, useMyDevices } from "../../media/connections/api";
 import { deviceIcon, oftenConverted, useDeviceLine } from "../../media/connections/Devices";
-import { Group, Item, Pill, Section } from "./kit";
+import { Group, Item, Pill, Section, useGo } from "./kit";
 import { BottomSheet } from "./ui";
 
 /** Issue 682 — « My devices » in the app, among the linked accounts: what played with them, the new ones
@@ -13,6 +13,7 @@ export function MyDevices() {
   const format = useFormat();
   const line = useDeviceLine();
   const answer = useDeviceAnswer();
+  const go = useGo();
   const [shown, setShown] = useState<string | null>(null);
   const devices = [...(useMyDevices().data ?? [])].sort((a, b) => Number(b.ask) - Number(a.ask));
   const open = devices.find((d) => d.key === shown);
@@ -43,6 +44,11 @@ export function MyDevices() {
             onClick={() => setShown(device.key)}
           />
         ))}
+        <Item
+          icon="globe"
+          title={t("media:connections.map.title")}
+          onClick={() => go("/app/me/stats?tab=playback&period=90d")}
+        />
       </Group>
       {open ? (
         <BottomSheet label={open.name} title={open.name} onClose={close}>

@@ -235,6 +235,7 @@ export function PlaybackTab({ scope, category, period }: TabProps) {
   const known = data.streams.totals.some((s) => s.key !== "unknown");
   return (
     <AdminGrid>
+      {scope === "all" ? null : <WatchedFrom scope={scope} period={period} />}
       <AdminSection
         title={t("media:deep.streams")}
         description={t("media:deep.streamsHint")}
@@ -348,7 +349,6 @@ export function PlaybackTab({ scope, category, period }: TabProps) {
           </div>
         </div>
       </AdminSection>
-      {scope === "all" ? null : <WatchedFrom scope={scope} period={period} />}
     </AdminGrid>
   );
 }
