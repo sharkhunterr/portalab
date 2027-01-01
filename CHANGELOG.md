@@ -3,6 +3,13 @@
 All notable changes to Portalab. The release pages (GitLab, GitHub) show the curated notes of
 [GITHUB_RELEASES.md](GITHUB_RELEASES.md); this file is generated from the commits by `npm run release`.
 
+### [1.37.1](https://github.com/sharkhunterr/portalab/compare/v1.37.0...v1.37.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **app:** a portal started before its database gets its services and settings once it answers ([926d873](https://github.com/sharkhunterr/portalab/commit/926d873b219fbcbf300288023bf3fc9a97f38a56))
+
 ## [1.37.0](https://github.com/sharkhunterr/portalab/compare/v1.36.0...v1.37.0) (2026-12-31)
 
 
