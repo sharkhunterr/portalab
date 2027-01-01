@@ -158,6 +158,8 @@ async def test_places_and_devices_without_an_address(
     # an administrator sees everyone, and who
     assert (await client.get(f"{A}/map")).status_code == 403
     assert (await client.get(f"{A}/watch")).status_code == 403
+    assert (await client.get(f"{A}/watch/members")).status_code == 403
+    assert (await client.get(f"{A}/watch/group:{'0' * 24}/alerts")).status_code == 403
     assert (await client.get(f"{A}/members/{people['sam']}/connections")).status_code == 403
     await login(client, "root")
     everyone = (await client.get(f"{A}/map", params={"period": "90d"})).json()
@@ -298,6 +300,14 @@ async def test_to_watch_with_and_without_tracearr(
     card = (await client.get(f"{A}/members/{people['alex']}/connections")).json()
     assert card["trust"] == {"score": 62, "alerts": 2} and len(card["alerts"]) == 1
     assert [i["count"] for i in told["items"]] == [2, 1]  # the same rule, the same member: one line
+    group = told["items"][0]["key"]
+    each = (await client.get(f"{A}/watch/{group}/alerts")).json()
+    assert [(a["title"], len(a["facts"])) for a in each] == [("Heat", 1), (None, 0)]
+    assert (await client.get(f"{A}/watch/rule:x/alerts")).status_code == 422
+    members = (await client.get(f"{A}/watch/members")).json()
+    assert members == [
+        {"user_id": str(people["alex"]), "member": "alex", "score": 62, "alerts": 2, "recent": 2}
+    ]
     done = await client.post(f"{A}/watch/settle", json={"key": told["items"][0]["key"]})
     assert done.status_code == 204
     assert [i["rule"] for i in (await client.get(f"{A}/watch")).json()["items"]] == ["Sharing"]

@@ -101,6 +101,26 @@ export function useWatch(enabled = true) {
   });
 }
 
+export type WatchedMember = components["schemas"]["WatchedMemberOut"];
+
+export function useWatchedMembers() {
+  return useQuery({
+    queryKey: [...WATCH_KEY, "members"],
+    retry: false,
+    queryFn: async () => (await api.GET("/api/v1/admin/media/watch/members")).data ?? [],
+  });
+}
+
+/** Every alert behind a line, asked once it is unfolded. */
+export function useAlertsOf(key: string) {
+  return useQuery({
+    queryKey: [...WATCH_KEY, "alerts", key],
+    retry: false,
+    queryFn: async () =>
+      (await api.GET("/api/v1/admin/media/watch/{key}/alerts", { params: { path: { key } } })).data ?? [],
+  });
+}
+
 export function useSettle() {
   const client = useQueryClient();
   return useMutation({

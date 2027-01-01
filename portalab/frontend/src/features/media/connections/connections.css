@@ -502,3 +502,84 @@ li[data-severity="low"] > .watch__sign {
 .trust__bar[data-level="low"] > span {
   background: var(--state-error-fg);
 }
+
+/* each alert behind a line */
+.watch__each {
+  grid-column: 1 / -1;
+  max-block-size: 22rem;
+  overflow-y: auto;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-text) 4%, transparent);
+}
+.watch__each ol {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  font-size: var(--font-size-sm);
+  list-style: none;
+}
+.watch__each li {
+  display: grid;
+  gap: 0.1rem;
+}
+.watch__each time {
+  color: var(--color-text-muted);
+}
+@media (min-width: 640px) {
+  .watch__each li {
+    grid-template-columns: 12rem 1fr;
+  }
+}
+.watch__filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+.watch__filters select {
+  inline-size: 100%;
+}
+
+/* the members by trust */
+.watched {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  margin: 0;
+  padding: var(--space-2);
+  list-style: none;
+}
+.watched a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-block-size: 3.25rem;
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  text-decoration: none;
+}
+.watched a:hover {
+  background: color-mix(in srgb, var(--color-text) 6%, transparent);
+}
+.watched__who {
+  display: grid;
+  flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.watched small {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+.watched__score {
+  flex: none;
+  inline-size: 5rem;
+  text-align: end;
+}
+.watched__score .trust__bar {
+  display: block;
+  block-size: 0.35rem;
+  margin-block-start: 0.2rem;
+}

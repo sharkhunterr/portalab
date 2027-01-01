@@ -179,6 +179,7 @@ The torrents behind your downloads: speed, peers and why one does not move.
 Account sharing and unusual plays on Plex, Jellyfin and Emby, as Tracearr's own rules catch them. Read only.
 
 - **For admins**: on the dashboard, **To look at** lists the alerts nobody acknowledged in Tracearr (the last 30 days): the rule, the member, what was playing and the evidence, never the IP address. From there, stop the play, write to the member, or mark the alert as harmless. Alerts of one rule for one member make a single line, with how many there were; found harmless, it is hidden for a week, in Portalab only. Members are matched by themselves, through their linked Plex or Jellyfin accounts. A member's card (**Vigilance** tab) shows their **trust score**; members never see it.
+- **The Watch tab** of the dashboard holds it all: the members by trust score, every line with its filters (member, rule, severity) and each alert behind it, and the map of where members watch from.
 - **Without Tracearr**, nothing of this shows: Portalab watches over nobody by itself. With it, members are also asked whose each new device is; one they do not know is shown in the same block.
 - **Credentials**: the public API key (`trr_pub_…`) from Tracearr's *Settings → General*. Portalab uses its v2 public API.
 

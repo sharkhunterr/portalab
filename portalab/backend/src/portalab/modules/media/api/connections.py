@@ -298,6 +298,34 @@ async def watch(_: Manager, module: Module) -> dict[str, Any]:
     return found
 
 
+class WatchedMemberOut(BaseModel):
+    user_id: UUID
+    member: str | None = None
+    score: int
+    alerts: int  # since the tool watches
+    recent: int  # the last 30 days, not acknowledged there
+
+
+class CaughtOut(BaseModel):
+    at: datetime
+    title: str | None
+    facts: list[WatchFactOut]
+
+
+@router.get("/admin/media/watch/members", response_model=list[WatchedMemberOut])
+async def watched_members(_: Manager, module: Module) -> list[dict[str, Any]]:
+    """The members Tracearr knows and how much it trusts them, the least trusted first."""
+    return await _named(module, await module.connections.members())
+
+
+@router.get("/admin/media/watch/{key}/alerts", response_model=list[CaughtOut])
+async def watch_alerts(
+    _: Manager, module: Module, key: Annotated[str, Path(pattern=r"^group:[0-9a-f]{24}$")]
+) -> list[dict[str, Any]]:
+    """Each alert behind a line of « À surveiller », the latest first."""
+    return await module.connections.alerts_of(key)
+
+
 @router.post("/admin/media/watch/settle", status_code=204)
 async def settle(principal: Manager, body: SettleIn, module: Module) -> None:
     """« Nothing unusual »: not shown again — a rule of Tracearr's, for a week (it keeps its own alerts).

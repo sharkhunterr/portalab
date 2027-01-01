@@ -3117,6 +3117,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/media/watch/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Watched Members
+         * @description The members Tracearr knows and how much it trusts them, the least trusted first.
+         */
+        get: operations["watched_members_api_v1_admin_media_watch_members_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/media/watch/settle": {
         parameters: {
             query?: never;
@@ -3132,6 +3152,26 @@ export interface paths {
          *     Audited.
          */
         post: operations["settle_api_v1_admin_media_watch_settle_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/media/watch/{key}/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Watch Alerts
+         * @description Each alert behind a line of « À surveiller », the latest first.
+         */
+        get: operations["watch_alerts_api_v1_admin_media_watch__key__alerts_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -17256,6 +17296,18 @@ export interface components {
             /** User Mutable */
             user_mutable: boolean;
         };
+        /** CaughtOut */
+        CaughtOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Facts */
+            facts: components["schemas"]["WatchFactOut"][];
+            /** Title */
+            title: string | null;
+        };
         /** ChangeIn */
         ChangeIn: {
             /** Key */
@@ -27112,6 +27164,22 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** WatchedMemberOut */
+        WatchedMemberOut: {
+            /** Alerts */
+            alerts: number;
+            /** Member */
+            member?: string | null;
+            /** Recent */
+            recent: number;
+            /** Score */
+            score: number;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
         /** WeatherOut */
         WeatherOut: {
             /** Cloud Cover */
@@ -33599,6 +33667,26 @@ export interface operations {
             };
         };
     };
+    watched_members_api_v1_admin_media_watch_members_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchedMemberOut"][];
+                };
+            };
+        };
+    };
     settle_api_v1_admin_media_watch_settle_post: {
         parameters: {
             query?: never;
@@ -33618,6 +33706,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    watch_alerts_api_v1_admin_media_watch__key__alerts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaughtOut"][];
+                };
             };
             /** @description Validation Error */
             422: {

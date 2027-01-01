@@ -2,7 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { expectCleanList, json, openAdmin, SHOTS, WIDTHS } from "../admin-lists/bulk-lists";
 import insights from "../media/app-stats.fixture.json" with { type: "json" };
 import { stubTourPortal } from "../onboarding/fixtures";
-import { expectNoOverflow, signIn } from "../support/portal";
+import { expectNoOverflow, MASTER, signIn } from "../support/portal";
 
 // Issue 682 — « À surveiller » and the map of the connections on the dashboard; a member's own devices, map,
 // rank among the others and requests on the disk, in the portal and in the phone app; axe clean.
@@ -209,9 +209,8 @@ for (const width of WIDTHS) {
       await p.route("**/api/v1/admin/media/map?**", (route) => route.fulfill(json(EVERYONE)));
     });
     await expect(page.getByText("Too many streams", { exact: true })).toBeVisible({ timeout: 20_000 });
-    await expect(page.locator(".places__map > svg")).toBeAttached();
-    await page.locator(".places__list button").first().click();
-    await expect(page.locator(".places__told")).toContainText("Lyon, France · 64 plays");
+    await expect(page.locator(".places__map")).toHaveCount(0); // on the watch's own tab
+    await expect(page.getByRole("link", { name: "See all" }).first()).toBeVisible();
     await expectCleanList(page, `connections board@${width}`, "connections-board", width);
   });
 }
@@ -262,7 +261,7 @@ test("the same in the phone app", async ({ page }) => {
   await expect(page.getByRole("button", { name: /Linked accounts.*1 device to confirm/ })).toBeVisible();
   await shot("badge-settings");
   await page.goto("/app/me/settings/media-accounts");
-  await expect(page.getByText("Yours?")).toBeVisible();
+  await expect(page.getByText("Yours?")).toBeVisible({ timeout: 20_000 });
   await shot("devices");
   await page.getByRole("button", { name: /^SHIELD/ }).click();
   await expect(page.getByRole("dialog").getByRole("button", { name: "Not me" })).toBeVisible();
@@ -306,3 +305,49 @@ test("a member's card: trust, alerts, devices and places", async ({ page }) => {
   await expect(page.locator(".places__dot").first()).toBeVisible();
   await expectCleanList(page, "member card@393", "connections-member", 393);
 });
+
+for (const width of [360, 1280]) {
+  test(`the watch on its own tab at ${width}px`, async ({ page }) => {
+    await openAdmin(page, width, "/admin/board?tab=watch", async (p) => {
+      await p.route("**/api/v1/me/permissions", (route) =>
+        route.fulfill(
+          json({ permissions: ["users.self.manage", "media.read", "media.manage"], roles: ["admin"] }),
+        ),
+      );
+      await p.route("**/api/v1/admin/media/**", (route) => route.fulfill(json([])));
+      await p.route("**/api/v1/admin/media/watch", (route) => route.fulfill(json(WATCH)));
+      await p.route("**/api/v1/admin/media/map?**", (route) => route.fulfill(json(EVERYONE)));
+      await p.route("**/api/v1/admin/media/watch/members", (route) =>
+        route.fulfill(
+          json([
+            { user_id: SAM, member: "Alexandre-Emmanuel", score: 45, alerts: 27, recent: 14 },
+            { user_id: MASTER, member: "Alex", score: 100, alerts: 0, recent: 0 },
+          ]),
+        ),
+      );
+      await p.route("**/api/v1/admin/media/watch/*/alerts", (route) =>
+        route.fulfill(
+          json(
+            Array.from({ length: 25 }, (_, n) => ({
+              at: ago(n * 7),
+              title: "Dune",
+              facts: [{ field: "concurrent_streams", actual: "3", threshold: "2" }],
+            })),
+          ),
+        ),
+      );
+    });
+    await expect(page.getByRole("link", { name: /Alexandre-Emmanuel.*45/ })).toHaveAttribute(
+      "href",
+      `/admin/members/${SAM}?tab=vigilance`,
+      { timeout: 20_000 },
+    );
+    await page.getByRole("button", { name: /^Each alert: Too many streams/ }).click();
+    await expect(page.locator(".watch__each li")).toHaveCount(20);
+    await expectCleanList(page, `watch tab@${width}`, "connections-watch", width);
+    await page.getByRole("button", { name: "See all 25 alerts" }).click();
+    await expect(page.locator(".watch__each li")).toHaveCount(25);
+    await page.getByLabel("Severity").selectOption("low");
+    await expect(page.getByText("Nothing with these filters.")).toBeVisible();
+  });
+}

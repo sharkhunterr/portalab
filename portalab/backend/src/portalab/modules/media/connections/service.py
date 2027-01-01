@@ -7,7 +7,7 @@ import asyncio
 import hashlib
 import logging
 import time
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from datetime import datetime, timedelta
 from typing import Any
@@ -55,6 +55,17 @@ log = logging.getLogger(__name__)
 
 def device_key(device: str | None, platform: str | None) -> str:
     return hashlib.sha256(f"{device or ''}\0{platform or ''}".encode()).hexdigest()[:24]
+
+
+def group_key(alert: WatchAlert) -> str:
+    """One rule, one account of one server."""
+    who = alert.external_user_id or alert.username or ""
+    name = f"{alert.rule}\0{alert.server or ''}\0{who}"
+    return GROUP + hashlib.sha256(name.encode()).hexdigest()[:24]
+
+
+def _facts(alert: WatchAlert) -> list[dict[str, Any]]:
+    return [{"field": f.field, "actual": f.actual, "threshold": f.threshold} for f in alert.facts]
 
 
 def _iso(value: datetime | None) -> str | None:
@@ -311,8 +322,15 @@ class Connections:
                     )
                 )
             )
-        found: list[AccountTrust] = []
-        for ref, provider in tools.items():
+        found = [t for t in await self._scores() if accounts & set(t.external_user_ids)]
+        if not found:
+            return None
+        return {"score": min(t.score for t in found), "alerts": sum(t.alerts for t in found)}
+
+    async def _scores(self) -> list[AccountTrust]:
+        """Every score the tools tell, read again every ten minutes."""
+        out: list[AccountTrust] = []
+        for ref, provider in self._tools().items():
             held = self._trust.get(ref)
             if held is None or time.monotonic() - held[0] >= TRUST_KEPT_S:
                 try:
@@ -321,10 +339,48 @@ class Connections:
                     log.info("the trust scores could not be read: %s", type(exc).__name__)
                     continue
                 self._trust[ref] = held = (time.monotonic(), told)
-            found += [t for t in held[1] if accounts & set(t.external_user_ids)]
-        if not found:
-            return None
-        return {"score": min(t.score for t in found), "alerts": sum(t.alerts for t in found)}
+            out += held[1]
+        return out
+
+    async def members(self) -> list[dict[str, Any]]:
+        """Each member a tool knows: their score, their alerts so far and of the last month — the least
+        trusted first."""
+        scores = await self._scores()
+        caught = Counter(a.external_user_id for a in await self._caught() if a.external_user_id)
+        async with self.database.session() as session:
+            links = (
+                await session.execute(
+                    select(UserLink.user_id, UserLink.external_user_id).where(UserLink.verified.is_(True))
+                )
+            ).all()
+        accounts: dict[UUID, set[str]] = defaultdict(set)
+        for user, external in links:
+            accounts[user].add(external)
+        out: list[dict[str, Any]] = []
+        for user, own in accounts.items():
+            found = [t for t in scores if own & set(t.external_user_ids)]
+            if found:
+                out.append(
+                    {
+                        "user_id": str(user),
+                        "score": min(t.score for t in found),
+                        "alerts": sum(t.alerts for t in found),
+                        "recent": sum(caught[external] for external in own),
+                    }
+                )
+        return sorted(out, key=lambda m: (m["score"], -m["recent"], -m["alerts"]))
+
+    async def _caught(self) -> list[WatchAlert]:
+        told = await asyncio.gather(*(self._told(ref, p) for ref, p in self._tools().items()))
+        return [alert for alerts in told if alerts for alert in alerts]
+
+    async def alerts_of(self, group: str) -> list[dict[str, Any]]:
+        """Every alert behind one line of « À surveiller », the latest first."""
+        alerts = [a for a in await self._caught() if group_key(a) == group]
+        return [
+            {"at": a.at.isoformat(), "title": a.title, "facts": _facts(a)}
+            for a in sorted(alerts, key=lambda a: a.at, reverse=True)
+        ]
 
     # --- what to look at ----------------------------------------------------------------------------------
     async def watch(self, services: Mapping[str, str], user: UUID | None = None) -> dict[str, Any]:
@@ -373,9 +429,7 @@ class Connections:
         # a rule caught one evening after another is one thing to look at: the latest alert, and how many
         groups: dict[str, list[WatchAlert]] = defaultdict(list)
         for alert in sorted(alerts, key=lambda a: a.at, reverse=True):
-            who = alert.external_user_id or alert.username or ""
-            name = f"{alert.rule}\0{alert.server or ''}\0{who}"
-            groups[GROUP + hashlib.sha256(name.encode()).hexdigest()[:24]].append(alert)
+            groups[group_key(alert)].append(alert)
         return [
             _item(
                 key,
@@ -388,7 +442,7 @@ class Connections:
                 rule=a.rule,
                 title=a.title,
                 server=a.server,
-                facts=[{"field": f.field, "actual": f.actual, "threshold": f.threshold} for f in a.facts],
+                facts=_facts(a),
             )
             for key, caught in groups.items()
             for a in caught[:1]

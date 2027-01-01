@@ -5350,6 +5350,40 @@
         "title": "CategoryPreferenceOut",
         "type": "object"
       },
+      "CaughtOut": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "facts": {
+            "items": {
+              "$ref": "#/components/schemas/WatchFactOut"
+            },
+            "title": "Facts",
+            "type": "array"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "required": [
+          "at",
+          "title",
+          "facts"
+        ],
+        "title": "CaughtOut",
+        "type": "object"
+      },
       "ChangeIn": {
         "additionalProperties": false,
         "properties": {
@@ -33627,6 +33661,46 @@
         "title": "WatchToolOut",
         "type": "object"
       },
+      "WatchedMemberOut": {
+        "properties": {
+          "alerts": {
+            "title": "Alerts",
+            "type": "integer"
+          },
+          "member": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Member"
+          },
+          "recent": {
+            "title": "Recent",
+            "type": "integer"
+          },
+          "score": {
+            "title": "Score",
+            "type": "integer"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "score",
+          "alerts",
+          "recent"
+        ],
+        "title": "WatchedMemberOut",
+        "type": "object"
+      },
       "WeatherOut": {
         "properties": {
           "cloud_cover": {
@@ -44000,6 +44074,32 @@
         ]
       }
     },
+    "/api/v1/admin/media/watch/members": {
+      "get": {
+        "description": "The members Tracearr knows and how much it trusts them, the least trusted first.",
+        "operationId": "watched_members_api_v1_admin_media_watch_members_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/WatchedMemberOut"
+                  },
+                  "title": "Response Watched Members Api V1 Admin Media Watch Members Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Watched Members",
+        "tags": [
+          "media"
+        ]
+      }
+    },
     "/api/v1/admin/media/watch/settle": {
       "post": {
         "description": "\u00ab Nothing unusual \u00bb: not shown again \u2014 a rule of Tracearr's, for a week (it keeps its own alerts).\nAudited.",
@@ -44030,6 +44130,54 @@
           }
         },
         "summary": "Settle",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/admin/media/watch/{key}/alerts": {
+      "get": {
+        "description": "Each alert behind a line of \u00ab \u00c0 surveiller \u00bb, the latest first.",
+        "operationId": "watch_alerts_api_v1_admin_media_watch__key__alerts_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "pattern": "^group:[0-9a-f]{24}$",
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CaughtOut"
+                  },
+                  "title": "Response Watch Alerts Api V1 Admin Media Watch  Key  Alerts Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Watch Alerts",
         "tags": [
           "media"
         ]

@@ -26,6 +26,7 @@ import { MembersBlock, UnderWayBlock } from "./Members";
 import { PlayingBlock } from "./Playing";
 import { AdditionsBlock, AssistantBlock, BannersBlock, NewsBlock } from "./Publications";
 import { type Notice, NoticeContext } from "./parts";
+import { Surveillance } from "./Surveillance";
 import {
   FeedbackBlock,
   RequestsBlock,
@@ -35,6 +36,11 @@ import {
   useOpenRequests,
 } from "./Waiting";
 import { MapBlock, WatchBlock } from "./Watch";
+
+/** Whether Tracearr is connected: the watch is its own. */
+function useWatched() {
+  return Boolean(useWatch(useHasPermission("media.manage")).data?.tools.length);
+}
 
 const NOTICE_MS = 6000;
 
@@ -49,7 +55,9 @@ export default function BoardPage() {
   const [params, setParams] = useSearchParams();
   const permissions = useMyPermissions();
   const plays = useHasPermission("media.manage");
-  const history = params.get("tab") === "history" && plays;
+  const watched = useWatched();
+  const asked = params.get("tab");
+  const tab = plays && (asked === "history" || asked === "watch") ? asked : "overview";
   const [notice, setNotice] = useState<Notice | null>(null);
   useEffect(() => {
     if (!notice) return;
@@ -67,17 +75,26 @@ export default function BoardPage() {
           plays ? (
             <AdminTabs
               label={t("admin:board.title")}
-              current={history ? "history" : "overview"}
-              onChange={(next) => setParams(next === "history" ? { tab: "history" } : {})}
+              current={tab}
+              onChange={(next) => setParams(next === "overview" ? {} : { tab: next })}
               tabs={[
                 { key: "overview", label: t("admin:board.tab.overview") },
                 { key: "history", label: t("admin:board.tab.history") },
+                ...(watched || tab === "watch" ? [{ key: "watch", label: t("admin:board.tab.watch") }] : []),
               ]}
             />
           ) : undefined
         }
       >
-        {permissions.isSuccess ? history ? <PlayHistory /> : <Overview /> : null}
+        {permissions.isSuccess ? (
+          tab === "history" ? (
+            <PlayHistory />
+          ) : tab === "watch" ? (
+            <Surveillance />
+          ) : (
+            <Overview />
+          )
+        ) : null}
         <div className="board-notice" role="status" data-bad={notice?.bad || undefined}>
           {notice ? (
             <span>
@@ -94,6 +111,7 @@ export default function BoardPage() {
 function Overview() {
   const t = useT();
   const people = useHasPermission("users.manage");
+  const watched = useWatched();
   const media = useHasPermission("media.manage");
   const tickets = useHasPermission("tickets.manage");
   const feedback = useHasPermission("feedback.read");
@@ -117,7 +135,8 @@ function Overview() {
         {feedback ? <FeedbackBlock /> : null}
         {news ? <NewsBlock /> : null}
         {media ? <UnderWayBlock /> : null}
-        {media ? <MapBlock /> : null}
+        {/* with Tracearr, on its own tab */}
+        {media && !watched ? <MapBlock /> : null}
         {media ? <AdditionsBlock /> : null}
         {assistant ? <AssistantBlock /> : null}
         {tells ? <BannersBlock /> : null}
