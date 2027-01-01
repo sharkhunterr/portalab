@@ -94,6 +94,7 @@
 
 /* weekday x hour */
 .insights-heatmap {
+  position: relative; /* its hidden words scroll with it, never widening the page */
   overflow-x: auto;
   padding-block-end: var(--scroller-gap); /* the scrollbar keeps its distance */
 }

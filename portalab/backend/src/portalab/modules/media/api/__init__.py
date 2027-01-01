@@ -7,6 +7,7 @@ from portalab.modules.media.api.board import router as board_router
 from portalab.modules.media.api.books import router as books_router
 from portalab.modules.media.api.charts import router as charts_router
 from portalab.modules.media.api.collections import router as collections_router
+from portalab.modules.media.api.connections import router as connections_router
 from portalab.modules.media.api.extras import router as extras_router
 from portalab.modules.media.api.feed import router as feed_router
 from portalab.modules.media.api.livetv import router as livetv_router
@@ -37,5 +38,6 @@ def routers() -> list[APIRouter]:
         reviews_router,
         feed_router,
         board_router,  # issue 671
+        connections_router,  # issue 682
         router,
     ]

@@ -708,6 +708,70 @@ class Activity(MediaBase):
     told_at: Mapped[datetime | None] = mapped_column(TZDateTime)
 
 
+class PlayOrigin(MediaBase):
+    """Issue 682 — from where a play of the history was watched. The address itself is never stored: ``spot``
+    is a keyed fingerprint of it (the same address, the same spot), whose city is in ``address_places``."""
+
+    __tablename__ = "play_origins"
+    __table_args__ = (
+        CheckConstraint("network IN ('local', 'remote', 'relay', 'portal')", name="network"),
+        Index("ix_play_origins_spot", "spot"),
+    )
+
+    service_id: Mapped[UUID] = mapped_column(primary_key=True)
+    ref: Mapped[str] = mapped_column(String(200), primary_key=True)  # the play's, as ``activity.ref``
+    network: Mapped[str] = mapped_column(String(8), nullable=False)
+    spot: Mapped[str | None] = mapped_column(String(32), info=pii("activity"))
+    at: Mapped[datetime] = mapped_column(TZDateTime, nullable=False)
+
+
+class AddressPlace(MediaBase):
+    """Issue 682 — roughly where a spot is: its internet provider's city, to a tenth of a degree."""
+
+    __tablename__ = "address_places"
+
+    spot: Mapped[str] = mapped_column(String(32), primary_key=True)
+    city: Mapped[str | None] = mapped_column(String(80), info=pii("activity"))
+    region: Mapped[str | None] = mapped_column(String(80))
+    country: Mapped[str | None] = mapped_column(String(80))
+    code: Mapped[str | None] = mapped_column(String(2))
+    latitude: Mapped[float | None] = mapped_column(Float, info=pii("activity"))
+    longitude: Mapped[float | None] = mapped_column(Float, info=pii("activity"))
+    placed_at: Mapped[datetime] = mapped_column(TZDateTime, nullable=False)
+
+
+class OriginCursor(MediaBase):
+    """Issue 682 — how far the plays ingested before ``play_origins`` existed were read again for it."""
+
+    __tablename__ = "origin_cursors"
+
+    service_id: Mapped[UUID] = mapped_column(primary_key=True)
+    cursor: Mapped[str | None] = mapped_column(String(200))
+    done_at: Mapped[datetime | None] = mapped_column(TZDateTime)
+
+
+class DeviceVerdict(MediaBase):
+    """Issue 682 — what a member answered of a device that played with their account: theirs, or not."""
+
+    __tablename__ = "device_verdicts"
+    __table_args__ = (CheckConstraint("verdict IN ('mine', 'not_mine')", name="verdict"),)
+
+    user_id: Mapped[UUID] = mapped_column(primary_key=True)
+    device: Mapped[str] = mapped_column(String(32), primary_key=True)  # its key, from its name and platform
+    verdict: Mapped[str] = mapped_column(String(8), nullable=False)
+    at: Mapped[datetime] = mapped_column(TZDateTime, nullable=False)
+
+
+class WatchSettled(MediaBase):
+    """Issue 682 — an alert of « À surveiller » an administrator found harmless: never shown again."""
+
+    __tablename__ = "watch_settled"
+
+    key: Mapped[str] = mapped_column(String(160), primary_key=True)
+    settled_by: Mapped[UUID | None] = mapped_column()
+    at: Mapped[datetime] = mapped_column(TZDateTime, nullable=False)
+
+
 class ActivityCursor(MediaBase):
     """027 — where the history ingestion of one service stands: the backfill page cursor, then the
     incremental watermark (latest play seen)."""

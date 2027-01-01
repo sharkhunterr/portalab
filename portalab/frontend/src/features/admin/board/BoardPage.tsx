@@ -15,6 +15,7 @@ import { useHasPermission, useMyPermissions } from "../../authz/useMyPermissions
 import { Climb } from "../../gamification/admin/Climb";
 import { Evolution, useEvolution, useEvolutionData } from "../../gamification/admin/Evolution";
 import "../../gamification/gamification.css";
+import { useWatch } from "../../media/connections/api";
 import "../../support/support.css";
 import { useActiveBanners } from "../communication/BannersAdmin";
 import "../admin.css";
@@ -33,6 +34,7 @@ import {
   useActiveTickets,
   useOpenRequests,
 } from "./Waiting";
+import { MapBlock, WatchBlock } from "./Watch";
 
 const NOTICE_MS = 6000;
 
@@ -106,6 +108,7 @@ function Overview() {
       <Figures may={{ people, media, tickets, feedback, tells }} />
       <AdminGrid>
         {media ? <PlayingBlock /> : null}
+        {media ? <WatchBlock /> : null}
         {people ? <MembersBlock /> : null}
         {gamified ? <EvolutionBlock /> : null}
         {gamified ? <Climb /> : null}
@@ -114,6 +117,7 @@ function Overview() {
         {feedback ? <FeedbackBlock /> : null}
         {news ? <NewsBlock /> : null}
         {media ? <UnderWayBlock /> : null}
+        {media ? <MapBlock /> : null}
         {media ? <AdditionsBlock /> : null}
         {assistant ? <AssistantBlock /> : null}
         {tells ? <BannersBlock /> : null}
@@ -135,6 +139,7 @@ function Figures({ may }: { may: Record<"people" | "media" | "tickets" | "feedba
   const format = useFormat();
   const presence = usePresence(may.people);
   const playing = usePlaying(may.media);
+  const watch = useWatch(may.media);
   const requests = useOpenRequests(may.media);
   const tickets = useActiveTickets(may.tickets);
   const feedback = useFeedback(may.feedback);
@@ -157,6 +162,7 @@ function Figures({ may }: { may: Record<"people" | "media" | "tickets" | "feedba
   const stats: Stat[] = [
     ...(may.people ? [figure("members", "users", presence.data?.filter((p) => p.online).length, here)] : []),
     ...(may.media ? [figure("playing", "circle-play", playing.data?.length, here)] : []),
+    ...(may.media ? [figure("watch", "shield", watch.data?.items.length, wanted)] : []),
     ...(may.media
       ? [figure("requests", "inbox", requests.data?.filter((r) => r.decidable).length, wanted)]
       : []),

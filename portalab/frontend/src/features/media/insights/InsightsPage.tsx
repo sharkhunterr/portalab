@@ -17,6 +17,8 @@ import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
 import { useMe } from "../../auth/useAuth";
 import { imageUrl } from "../api";
+import { useVersus } from "../connections/api";
+import { Versus } from "../connections/Versus";
 import { metadataImage } from "../detail/Enrichment";
 import { KIND_ICONS } from "../MediaGrid";
 import {
@@ -197,7 +199,8 @@ function Heatmap({ data }: { data: Insights }) {
   const hours = Array.from({ length: 24 }, (_, h) => h);
   if (!data.heatmap.length) return <AdminEmpty icon="clock" title={t("media:insights.none")} />;
   return (
-    <div className="insights-heatmap">
+    // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable region must take the focus to be scrolled
+    <section className="insights-heatmap" tabIndex={0} aria-label={t("media:insights.when")}>
       <table>
         <caption className="visually-hidden">{t("media:insights.when")}</caption>
         <thead>
@@ -238,7 +241,7 @@ function Heatmap({ data }: { data: Insights }) {
           ))}
         </tbody>
       </table>
-    </div>
+    </section>
   );
 }
 
@@ -372,6 +375,23 @@ function BoxOffice({ data }: { data: NonNullable<Insights["box_office"]> }) {
         </ol>
       ) : null}
     </div>
+  );
+}
+
+/** Issue 682 — my figures next to the other members', who stay unnamed. */
+function AmongOthers({ category, period }: { category: Category; period: string }) {
+  const t = useT();
+  const figures = useVersus(period, category).data?.figures ?? [];
+  if (!figures.length) return null; // fewer than three members have any
+  return (
+    <AdminSection
+      title={t("media:connections.versus.title")}
+      description={t("media:connections.versus.hint")}
+      icon="users"
+      span="full"
+    >
+      <Versus figures={figures} />
+    </AdminSection>
   );
 }
 
@@ -570,6 +590,7 @@ export default function InsightsPage() {
                       <AdminSection title={t("media:insights.activity")} icon="chart" span="full">
                         <Timeline data={data} />
                       </AdminSection>
+                      {scope === "me" ? <AmongOthers category={category} period={period} /> : null}
                       <AdminSection title={t("media:insights.top")} icon="trophy" span="full" flush>
                         <TopWorks data={data} />
                       </AdminSection>

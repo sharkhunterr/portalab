@@ -30,6 +30,7 @@ from portalab.capabilities.media import (
 from portalab.capabilities.media.playing import PLAYED_DETAILS
 from portalab.capabilities.results import InvalidPayload, ProviderAuthError
 from portalab.connectors.http_base import HttpConnector, binding, parse_time
+from portalab.connectors.tautulli.details import TautulliDetails, network_of
 
 PAGE = 500
 KINDS = {"movie": "movie", "episode": "episode", "track": "track", "clip": "other"}
@@ -82,6 +83,7 @@ def map_history_row(row: Mapping[str, Any]) -> SourceActivity | None:
     percent = _float(row.get("percent_complete"))
     grandparent = row.get("grandparent_title") or None
     title = row.get("title") or row.get("full_title") or "?"
+    network, address = network_of(row)
     return SourceActivity(
         ref=str(ref),
         external_user_id=str(user),
@@ -103,6 +105,8 @@ def map_history_row(row: Mapping[str, Any]) -> SourceActivity | None:
         priority=20,
         stream=stream_of(row),
         quality=quality_of(row),
+        network=network,
+        address=address,
     )
 
 
@@ -180,8 +184,6 @@ class TautulliConnector(HttpConnector):
         if capability == HEALTH_PROBE:
             return _Probe(self, service)
         if capability == PLAYED_DETAILS:
-            from portalab.connectors.tautulli.details import TautulliDetails
-
             return TautulliDetails(self, service)
         return None
 

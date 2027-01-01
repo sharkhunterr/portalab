@@ -222,6 +222,8 @@ The **Privacy center** (`/privacy`) shows what the portal holds about you, who c
 
 The link appears under **Linked accounts** as **Waiting for verification**. **Nothing is attributed to you until the link is verified.** If the service gave you a **Verification code**, type it and click **Verify**; otherwise an administrator confirms it. Your accounts may already be linked for you. **Remove** deletes a link.
 
+**My devices** lists what played with your accounts over the past year: the device, when and roughly where. A new device asks **It was me** or **Not me**; the latter tells the administrators.
+
 ## Guided tours
 
 **Guided tours** (`/guide`, **Guide** in the Help section) shows every feature on the real pages. Start with *New here? Start here* — **The portal in one minute** — then pick any tour: **Arrange your dashboard**, **Watch and read**, **Ask for a title**, **Follow a request**, **Read your statistics**, **Your profile and your look**, **Your progression**, **The shop**, **Mediacards**, **The news**, **Games and quests**, **My reserve**, **Community projects**, **The community**, **The calendar**, **The assistant**, **Ask the support**, **Service status**…

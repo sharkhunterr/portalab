@@ -128,7 +128,7 @@ const STOP_ERRORS: Record<string, string> = {
   "media.play_over": "over",
 };
 
-function StopPlay({ row }: { row: NowPlaying }) {
+export function StopPlay({ row }: { row: NowPlaying }) {
   const t = useT();
   const tell = useNotice();
   const client = useQueryClient();

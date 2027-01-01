@@ -6,6 +6,8 @@ import { useT } from "../../../i18n/hooks/useT";
 import { useLocaleContext } from "../../../i18n/provider/I18nProvider";
 import { useMe } from "../../auth/useAuth";
 import { imageUrl } from "../../media/api";
+import { useVersus } from "../../media/connections/api";
+import { Versus } from "../../media/connections/Versus";
 import { metadataImage } from "../../media/detail/Enrichment";
 import {
   type Category,
@@ -191,6 +193,7 @@ export function StatsView({ scrolled }: { scrolled: boolean }) {
             <Kinds data={data} />
             <Timeline data={data} />
             <Week data={data} />
+            {scope === "me" ? <AmongOthers category={category as Category} period={period} /> : null}
             <TopTitles data={data} />
             <Ranked
               title={t("media:insights.genres")}
@@ -265,6 +268,20 @@ function Hero({ data }: { data: Insights }) {
           <small>{t("media:center.stats.activeDays")}</small>
         </span>
       </span>
+    </section>
+  );
+}
+
+/** Issue 682 — my figures next to the other members', who stay unnamed. */
+function AmongOthers({ category, period }: { category: Category; period: string }) {
+  const t = useT();
+  const figures = useVersus(period, category).data?.figures ?? [];
+  if (!figures.length) return null;
+  return (
+    <section className="mc-stats__card" aria-label={t("media:connections.versus.title")}>
+      <h2 className="mc-row__title">{t("media:connections.versus.title")}</h2>
+      <p className="mc-stats__caption">{t("media:connections.versus.hint")}</p>
+      <Versus figures={figures} />
     </section>
   );
 }

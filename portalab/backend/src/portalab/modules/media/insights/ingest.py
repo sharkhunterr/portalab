@@ -246,6 +246,7 @@ class ActivityIngestor:
         self.database = database
         self.capabilities = capabilities
         self.clock = clock
+        self.origins: Any = None  # issue 682: from where each play was watched (``connections.origins``)
         self.progress = Progress(database)
         self._locks: dict[UUID, asyncio.Lock] = {}
 
@@ -343,6 +344,8 @@ class ActivityIngestor:
                 await asyncio.wait_for(provider.history(since=since, cursor=cursor), timeout=PAGE_TIMEOUT)
             )
             stored += await self.store(service_id, page.items)
+            if self.origins is not None:
+                await self.origins.record(service_id, page.items)
             await self.progress.set(
                 task, utc_now(self.clock), running=True, done=page.position, total=page.total
             )

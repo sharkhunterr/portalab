@@ -4,6 +4,9 @@ import { Icon } from "../../../design-system/components/Icon";
 import { FunctionalState } from "../../../design-system/state/FunctionalState";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
+import { usePlayMap } from "../connections/api";
+import { PlacesMap } from "../connections/PlacesMap";
+import { StorageSections } from "../connections/Storage";
 import { useRequestInsights } from "../requests/api";
 import { Overview as RequestsOverview } from "../requests/RequestsPage";
 import { type Category, type Scope, useInsightSection, useMeasures } from "./api";
@@ -345,7 +348,25 @@ export function PlaybackTab({ scope, category, period }: TabProps) {
           </div>
         </div>
       </AdminSection>
+      {scope === "all" ? null : <WatchedFrom scope={scope} period={period} />}
     </AdminGrid>
+  );
+}
+
+/** Issue 682 — where I (or my household) watch from; the others' cities are no statistic. */
+function WatchedFrom({ scope, period }: { scope: "me" | "household"; period: string }) {
+  const t = useT();
+  const data = usePlayMap(scope, period).data;
+  if (!data || (!data.places.length && !data.home)) return null; // no source tells it
+  return (
+    <AdminSection
+      title={t("media:connections.map.title")}
+      description={t("media:connections.map.hint")}
+      icon="globe"
+      span="full"
+    >
+      <PlacesMap data={data} label={t("media:connections.map.title")} />
+    </AdminSection>
   );
 }
 
@@ -358,5 +379,14 @@ export function RequestsTab({
 }) {
   const query = useRequestInsights(period, scope);
   if (!query.data) return <Loading state={query.status} retry={() => query.refetch()} />;
-  return <RequestsOverview data={query.data} />;
+  return (
+    <>
+      <RequestsOverview data={query.data} />
+      {query.data.summary.total ? (
+        <AdminGrid>
+          <StorageSections period={period} scope={scope} />
+        </AdminGrid>
+      ) : null}
+    </>
+  );
 }

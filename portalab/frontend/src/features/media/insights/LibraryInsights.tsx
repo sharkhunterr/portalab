@@ -4,9 +4,12 @@ import { BarsChart } from "../../../design-system/charts/Charts";
 import { Icon } from "../../../design-system/components/Icon";
 import { FunctionalState } from "../../../design-system/state/FunctionalState";
 import { uiLocale } from "../../../i18n/format/uiLocale";
+import { useBytes } from "../../../i18n/format/useBytes";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
 import { imageUrl } from "../api";
+import { useStorage } from "../connections/api";
+import { DiskBar } from "../connections/Storage";
 import { KIND_ICONS } from "../MediaGrid";
 import { type Category, type LibraryStats, useLibraryInsights } from "./api";
 import { Bars, Trend } from "./InsightBars";
@@ -26,6 +29,28 @@ const rank = (kind: string) => {
   return at < 0 ? KIND_ORDER.length : at;
 };
 const WHO = ["me", "household", "community"] as const;
+
+/** Issue 682 — what the library takes on the server's disk, kind by kind. */
+function LibraryDisk({ period }: { period: string }) {
+  const t = useT();
+  const bytes = useBytes();
+  const data = useStorage("me", period).data;
+  if (!data?.library.bytes) return null;
+  return (
+    <AdminSection title={t("media:connections.disk.library_title")} icon="hard-drive">
+      <DiskBar data={data} whose="me" />
+      <Bars
+        rows={data.library.by_kind.map((k) => ({
+          key: k.kind,
+          label: t(`media:insights.kind.${shownAs(k.kind)}`),
+          amount: k.bytes,
+          hint: t("media:insights.titlesCount", { count: k.titles }),
+        }))}
+        value={(n) => bytes(n)}
+      />
+    </AdminSection>
+  );
+}
 
 export function LibraryInsights({ category, period }: { category: Category; period: string }) {
   const t = useT();
@@ -107,6 +132,7 @@ export function LibraryInsights({ category, period }: { category: Category; peri
             />
           </AdminSection>
         ) : null}
+        {category === "all" ? <LibraryDisk period={period} /> : null}
         <AdminSection
           title={t("media:insights.library.discovered")}
           description={t("media:insights.library.discoveredHint")}

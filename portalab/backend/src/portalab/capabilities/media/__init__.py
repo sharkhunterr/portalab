@@ -44,6 +44,7 @@ from portalab.capabilities.media.playing import (
     PlaybackDetails,
     PlayedDetails,
 )
+from portalab.capabilities.media.watch import WATCH_ALERTS, WatchAlerts
 from portalab.capabilities.registry import CapabilitySpec
 from portalab.capabilities.results import CapabilityResult, ProviderNotFound
 
@@ -212,6 +213,8 @@ class LibraryPayload(BaseModel):
     # 027: which copy this item is when a service holds several of one title (a game per platform/region)
     variant: str | None = Field(default=None, max_length=200)
     platform: str | None = Field(default=None, max_length=120)  # 027: a game's console or system
+    # issue 682: what it takes on the disk, in bytes (a series': all its episodes)
+    size: int | None = Field(default=None, ge=0, le=10**16)
     # #351: how long a game takes, by play style (its main story is its ``duration_s``)
     play_times: dict[PlayStyle, PlayTime] = Field(default_factory=dict)
 
@@ -587,6 +590,9 @@ class SourceActivity:
     # played (``4k``, ``1080p``, ``720p``, ``sd``), when the source tells
     stream: str | None = None
     quality: str | None = None
+    # issue 682: from where it was played, when the source tells — the address itself is never stored
+    network: str | None = None  # local, remote, relay, portal
+    address: str | None = field(default=None, repr=False)
 
 
 @dataclass(frozen=True, slots=True)
@@ -1964,6 +1970,7 @@ SPECS: tuple[CapabilitySpec, ...] = (
     _spec(PLAYBACK_CONTROL, PlaybackControl, "Stopping a play on its media server (#671)"),
     _spec(PLAYBACK_DETAILS, PlaybackDetails, "How each play under way is streamed, and from where (#679)"),
     _spec(PLAYED_DETAILS, PlayedDetails, "How past plays were streamed, and from where (#679)"),
+    _spec(WATCH_ALERTS, WatchAlerts, "Unusual plays and trust per account, from a monitoring tool (#682)"),
     _spec(TECHNICAL, MediaTechnical, "A title's files and streams in its media server (#354)"),
     _spec(STREAMING, MediaStreaming, "Play a title in the portal, transcoded by its service (027)"),
     _spec(AUDIO, MediaAudio, "Listen to an audiobook in the portal, relayed with byte ranges (#20)"),

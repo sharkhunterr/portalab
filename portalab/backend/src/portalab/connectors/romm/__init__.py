@@ -61,7 +61,15 @@ from portalab.capabilities.retro import (
     RetroGame,
     SaveKind,
 )
-from portalab.connectors.http_base import BaseConfig, HttpConnector, _Probe, binding, parse_time, safe_id
+from portalab.connectors.http_base import (
+    BaseConfig,
+    HttpConnector,
+    _Probe,
+    binding,
+    disk_size,
+    parse_time,
+    safe_id,
+)
 
 PAGE = 100
 # 027: a RomM 4 page carries each game's full metadata — a large library's pages can weigh tens of MB; a
@@ -205,6 +213,7 @@ def game_payload(game: Mapping[str, Any], title: str) -> dict[str, Any]:
         # #351: its length is its main story's; every style's for its page
         "duration_s": times["main_story"]["seconds"] if "main_story" in times else None,
         "play_times": times or None,
+        "size": disk_size(game.get("fs_size_bytes")),
         "content_rating": game_rating(game),  # issue 421: a household profile's age limit holds to it
     }
 

@@ -105,6 +105,15 @@ def parse_time(value: Any) -> datetime | None:
     return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
 
 
+def disk_size(value: Any) -> int | None:
+    """Issue 682: a file's bytes as a source tells them; nothing for none."""
+    try:
+        size = int(value) if value not in (None, "") and not isinstance(value, bool) else 0
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return size if 0 < size <= 10**16 else None
+
+
 def clean(payload: Mapping[str, Any]) -> dict[str, Any]:
     """Drop empty values so unchanged items hash the same between runs."""
     return {k: v for k, v in payload.items() if v not in (None, "", [], {})}

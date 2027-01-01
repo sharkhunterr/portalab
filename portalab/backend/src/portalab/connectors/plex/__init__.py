@@ -53,9 +53,17 @@ from portalab.capabilities.media import (
     SourcePlayback,
     resolution_of,
 )
-from portalab.capabilities.media.playing import PLAYBACK_DETAILS
+from portalab.capabilities.media.playing import PLAYBACK_DETAILS, rows
 from portalab.capabilities.results import InvalidPayload, ProviderAuthError, ProviderNotFound
-from portalab.connectors.http_base import HttpConnector, _Probe, binding, image_key, parse_time, safe_id
+from portalab.connectors.http_base import (
+    HttpConnector,
+    _Probe,
+    binding,
+    disk_size,
+    image_key,
+    parse_time,
+    safe_id,
+)
 
 PAGE = 200
 # Plex metadata type numbers per section type, and the Media kind each becomes.
@@ -103,6 +111,11 @@ def _parent(item: Mapping[str, Any], kind: str) -> str | None:
     if kind in ("season", "episode", "track") and item.get("parentRatingKey"):
         return str(item["parentRatingKey"])
     return None
+
+
+def _size(item: Mapping[str, Any]) -> int | None:
+    parts = [part for media in rows(item.get("Media")) for part in rows(media.get("Part"))]
+    return disk_size(sum(p["size"] for p in parts if isinstance(p.get("size"), int)))
 
 
 def _seconds(ms: Any) -> float | None:
@@ -221,6 +234,8 @@ class PlexConnector(HttpConnector):
                             # 027: release (or air) date, for « Recent releases »
                             "released": _day(item.get("originallyAvailableAt")),
                             "resolution": resolution_of(_media(item).get("videoResolution")),
+                            # issue 682: its files on the disk, every version
+                            "size": _size(item),
                             # 032: its age rating as the server knows it (« fr/12 », « PG-13 »…)
                             "content_rating": (str(item.get("contentRating") or "")[:40] or None),
                         }

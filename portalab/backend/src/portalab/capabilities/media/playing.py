@@ -68,6 +68,24 @@ class Place:
     city: str | None = field(default=None, repr=False)
     region: str | None = field(default=None, repr=False)
     country: str | None = None
+    # issue 682: where to draw it on the world map — the provider's city too, kept to a tenth of a degree
+    code: str | None = None  # the country's, ISO 3166
+    latitude: float | None = field(default=None, repr=False)
+    longitude: float | None = field(default=None, repr=False)
+
+
+def coordinate(value: Any, limit: float) -> float | None:
+    """A latitude (``limit`` 90) or a longitude (180), rounded to about ten kilometres."""
+    try:
+        found = float(value)
+    except (TypeError, ValueError):
+        return None
+    return round(found, 1) if -limit <= found <= limit else None
+
+
+def country_code(value: Any) -> str | None:
+    text = str(value or "").strip().upper()
+    return text if len(text) == 2 and text.isalpha() and text.isascii() else None
 
 
 @runtime_checkable

@@ -1,9 +1,12 @@
 import { useState } from "react";
 import { Icon } from "../../../design-system/components/Icon";
+import { useBytes } from "../../../i18n/format/useBytes";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
 import { useLocaleContext } from "../../../i18n/provider/I18nProvider";
 import { imageUrl } from "../../media/api";
+import { useStorage } from "../../media/connections/api";
+import { DiskBar } from "../../media/connections/Storage";
 import { type Category, type LibraryStats, useLibraryInsights } from "../../media/insights/api";
 import { useApp } from "./ui";
 
@@ -46,6 +49,7 @@ export function LibraryStatsView({ category, period }: { category: Category; per
       <Hero data={data} />
       <Kinds data={data} />
       <Additions data={data} />
+      {category === "all" ? <Disk period={period} /> : null}
       <Discovered data={data} />
       <Genres data={data} />
       <Platforms data={data} />
@@ -89,6 +93,32 @@ function Hero({ data }: { data: LibraryStats }) {
           <small>{t("media:center.library.byCommunity")}</small>
         </span>
       </span>
+    </section>
+  );
+}
+
+/** Issue 682 — what the library takes on the server's disk, kind by kind. */
+function Disk({ period }: { period: string }) {
+  const t = useT();
+  const bytes = useBytes();
+  const data = useStorage("me", period).data;
+  if (!data?.library.bytes) return null;
+  const max = Math.max(...data.library.by_kind.map((k) => k.bytes));
+  return (
+    <section className="mc-stats__card" aria-label={t("media:connections.disk.library_title")}>
+      <h2 className="mc-row__title">{t("media:connections.disk.library_title")}</h2>
+      <DiskBar data={data} whose="me" />
+      <ol className="mc-ranked">
+        {data.library.by_kind.map((k) => (
+          <li key={k.kind}>
+            <span className="mc-ranked__name">{t(`media:insights.kind.${shownAs(k.kind)}`)}</span>
+            <span className="mc-ranked__value">{bytes(k.bytes)}</span>
+            <span className="mc-ranked__bar" aria-hidden="true">
+              <span style={{ inlineSize: `${(k.bytes / max) * 100}%` }} />
+            </span>
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }

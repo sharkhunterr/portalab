@@ -10,6 +10,7 @@ import { useInterestDraft } from "../../onboarding/InterestPicker";
 import { INTERESTS, useInterests } from "../../onboarding/interests";
 import { type RetroAccount, RetroAccountList, useRetroAccounts } from "../../retro/RetroAccounts";
 import { connectorIcon } from "../../services/connectorIcons";
+import { MyDevices } from "./devices";
 import { Ghosts, Group, Item, Pill, Screen, Section } from "./kit";
 import { BottomSheet } from "./ui";
 import "./settings.css";
@@ -102,6 +103,7 @@ export function AccountsScreen({ scrolled }: { scrolled: boolean }) {
           </Group>
         </Section>
       ) : null}
+      <MyDevices />
       <Interests />
       {open ? (
         <LinkSheet

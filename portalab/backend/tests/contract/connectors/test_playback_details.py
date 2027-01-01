@@ -167,11 +167,14 @@ async def test_plex_places_a_public_address_only(monkeypatch: pytest.MonkeyPatch
 
     async def plex_tv(service: Any, path: str, client_id: str) -> Any:
         asked.append(path)
-        return ET.fromstring('<location city="Lyon" country="France" subdivisions="Rhône" code="FR"/>')
+        return ET.fromstring(
+            '<location city="Lyon" country="France" subdivisions="Rhône" code="FR"'
+            ' coordinates="45.748, 4.846"/>'
+        )
 
     monkeypatch.setattr("portalab.connectors.plex.streaming.plex_tv", plex_tv)
     provider = PlexConnector().provider(PLAYBACK_DETAILS, handle_for("plex"))
-    assert await provider.place(OUTSIDE) == Place("Lyon", "Rhône", "France")
+    assert await provider.place(OUTSIDE) == Place("Lyon", "Rhône", "France", "FR", 45.7, 4.8)
     assert asked == [f"/api/v2/geoip?ip_address={OUTSIDE}"]
     for home in ("192.168.1.20", "::1", "100.64.0.1", "x&y=1"):
         assert await provider.place(home) is None

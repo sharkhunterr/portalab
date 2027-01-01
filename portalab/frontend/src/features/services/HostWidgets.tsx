@@ -12,9 +12,9 @@ import {
 } from "recharts";
 import { api } from "../../api/client";
 import { Icon } from "../../design-system/components/Icon";
+import { useBytes } from "../../i18n/format/useBytes";
 import { useFormat } from "../../i18n/format/useFormat";
 import { useT } from "../../i18n/hooks/useT";
-import { useLocaleContext } from "../../i18n/provider/I18nProvider";
 import { CompactLine } from "../dashboard/widgets/compact";
 import { registerWidgetComponent, type WidgetProps } from "../dashboard/widgets/registry";
 import "./hosts.css";
@@ -45,27 +45,6 @@ interface HostData {
   containers?: { running: number; total: number } | null;
   updates?: number;
   warnings: string[];
-}
-
-/** « 19.5 TB » — bytes in the largest fitting unit. */
-export function useBytes() {
-  const { locale } = useLocaleContext();
-  return (bytes: number | null | undefined, digits = 1): string => {
-    if (bytes === null || bytes === undefined) return "—";
-    const units = ["byte", "kilobyte", "megabyte", "gigabyte", "terabyte", "petabyte"];
-    let value = bytes;
-    let index = 0;
-    while (value >= 1000 && index < units.length - 1) {
-      value /= 1000;
-      index += 1;
-    }
-    return new Intl.NumberFormat(locale, {
-      style: "unit",
-      unit: units[index],
-      unitDisplay: "short",
-      maximumFractionDigits: value >= 100 ? 0 : digits,
-    }).format(value);
-  };
 }
 
 /** A known word for a server's value, or the value itself. */

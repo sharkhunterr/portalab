@@ -92,6 +92,8 @@ from portalab.modules.media.books.service import BookService
 from portalab.modules.media.cards import MediaCardSources
 from portalab.modules.media.catalog import CatalogPort, CatalogQuery
 from portalab.modules.media.cleanup import CleanupService
+from portalab.modules.media.connections.origins import Origins
+from portalab.modules.media.connections.service import Connections
 from portalab.modules.media.databases import DatabaseTitles
 from portalab.modules.media.discovery.charts import Charts
 from portalab.modules.media.discovery.rails import Rails
@@ -118,7 +120,9 @@ from portalab.modules.media.insights.library import LibraryInsights
 from portalab.modules.media.insights.portal import PortalActivity
 from portalab.modules.media.insights.rewards import REVIEW_JOB, HistoryRewards
 from portalab.modules.media.insights.stats import InsightsQuery
+from portalab.modules.media.insights.storage import StorageInsights
 from portalab.modules.media.insights.upcoming import Upcoming
+from portalab.modules.media.insights.versus import VersusInsights
 from portalab.modules.media.issue_bridge import MediaIssueBridge
 from portalab.modules.media.library_match import MediaLibraryMatch
 from portalab.modules.media.links.accounts import AccountMatching
@@ -430,6 +434,12 @@ class MediaModule:
             radio=self.radio,
         )
         self.board = PlaysBoard(database, capabilities, clock=clock)  # issue 671
+        # issue 682: from where and with what the members watch, and what deserves an administrator's look
+        self.origins = Origins(database, capabilities, player_key or os.urandom(32), clock=clock)
+        self.ingestor.origins = self.origins
+        self.connections = Connections(database, capabilities, clock=clock)
+        self.storage_insights = StorageInsights(database, capabilities, clock=clock)
+        self.versus_insights = VersusInsights(database, self.storage_insights, clock=clock)
 
     # --- configuration ---------------------------------------------------------------------------------
     def _config_reader(self) -> Any | None:
@@ -850,6 +860,15 @@ class MediaModule:
             if await self.access.sync_sessions(self.ingestor.store):
                 await self.ingestor.echoes()
 
+        async def origins_live() -> None:  # issue 682: the sessions of services without a history
+            await self.origins.live()
+
+        async def origins_past() -> None:  # issue 682: once, the plays ingested before
+            await self.origins.past()
+
+        async def origins_sweep() -> None:
+            await self.origins.sweep()
+
         return [
             self.start,
             register_periodic(jobs, self.database, POLL_JOB, timedelta(seconds=15), poll, owner=OWNER),
@@ -906,6 +925,21 @@ class MediaModule:
             ),
             register_periodic(
                 jobs, self.database, "media.request_faces", timedelta(hours=6), request_faces, owner=OWNER
+            ),
+            register_periodic(
+                jobs, self.database, "media.origins_live", timedelta(minutes=1), origins_live, owner=OWNER
+            ),
+            register_periodic(
+                jobs,
+                self.database,
+                "media.origins_past",
+                timedelta(minutes=10),
+                origins_past,
+                owner=OWNER,
+                timeout_seconds=900,
+            ),
+            register_periodic(
+                jobs, self.database, "media.origins_sweep", timedelta(days=1), origins_sweep, owner=OWNER
             ),
             register_periodic(
                 jobs, self.database, "media.books_sweep", timedelta(minutes=5), sittings, owner=OWNER

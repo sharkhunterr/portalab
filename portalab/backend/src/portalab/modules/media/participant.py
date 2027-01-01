@@ -6,14 +6,16 @@ effect, the requester is removed)."""
 from collections.abc import Sequence
 from uuid import UUID
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import and_, delete, exists, select, update
 
 from portalab.capabilities.privacy_participants import ErasureMode, ExportRecord
 from portalab.core.db import Database
 from portalab.modules.media.insights.ingest import mark_days
 from portalab.modules.media.models import (
     Activity,
+    AddressPlace,
     BookPosition,
+    DeviceVerdict,
     FeedNotified,
     FeedSeen,
     Follow,
@@ -22,6 +24,7 @@ from portalab.modules.media.models import (
     MediaObject,
     MediaRequest,
     PlaybackSession,
+    PlayOrigin,
     QuotaLedger,
     QuotaUnits,
     RadioCreditLedger,
@@ -62,11 +65,18 @@ class MediaParticipant:
                         },
                     )
                 )
-            for activity in (
+            for activity, place in (
                 await session.execute(
-                    select(Activity).where(Activity.user_id == user_id).order_by(Activity.started_at)
+                    select(Activity, AddressPlace)
+                    .outerjoin(
+                        PlayOrigin,
+                        and_(PlayOrigin.service_id == Activity.service_id, PlayOrigin.ref == Activity.ref),
+                    )
+                    .outerjoin(AddressPlace, AddressPlace.spot == PlayOrigin.spot)
+                    .where(Activity.user_id == user_id)
+                    .order_by(Activity.started_at)
                 )
-            ).scalars():
+            ).all():
                 records.append(
                     ExportRecord(
                         "media.activity",
@@ -79,6 +89,8 @@ class MediaParticipant:
                             "progress": activity.progress,
                             "device": activity.device,
                             "platform": activity.platform,
+                            "city": place.city if place is not None else None,  # issue 682
+                            "country": place.country if place is not None else None,
                         },
                     )
                 )
@@ -238,6 +250,15 @@ class MediaParticipant:
     async def erase(self, user_id: UUID, mode: ErasureMode) -> None:
         async with self.database.unit_of_work() as uow:
             session = uow.session
+            await session.execute(  # issue 682: from where they watched goes first, it is found by the plays
+                delete(PlayOrigin).where(
+                    exists().where(
+                        Activity.user_id == user_id,
+                        Activity.service_id == PlayOrigin.service_id,
+                        Activity.ref == PlayOrigin.ref,
+                    )
+                )
+            )
             erased = (
                 await session.execute(
                     delete(Activity).where(Activity.user_id == user_id).returning(Activity.started_at)
@@ -262,6 +283,7 @@ class MediaParticipant:
                 FeedNotified,
                 ScreenBeat,  # 439
                 LiveSitting,  # issue 558
+                DeviceVerdict,  # issue 682
                 WatchPartyVote,  # spec 033
                 WatchPartyMember,
             ):

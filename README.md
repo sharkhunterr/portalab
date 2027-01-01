@@ -248,6 +248,7 @@ count and the default dates and numbers; each member keeps the interface languag
 | Watch history | **Tautulli** | every play, for statistics and progression |
 | Requests | **Overseerr**, **Jellyseerr** | asking for titles, quotas, request status |
 | Downloads | **Sonarr**, **Radarr**, **qBittorrent**, **Deluge** | the request journey, the download queue, calendars |
+| Account sharing | **Tracearr** | unusual plays and trust scores, for administrators |
 | Library cleanup | **Maintainerr** | "leaving soon" on titles |
 | Books and audiobooks | **Grimmory** | reading and listening in the portal, reading history |
 | Retro games | **RomM** | the games library, playing in the browser with saves per member, what was played |

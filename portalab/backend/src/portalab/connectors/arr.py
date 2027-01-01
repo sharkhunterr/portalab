@@ -51,6 +51,7 @@ from portalab.connectors.http_base import (
     HttpConnector,
     _Probe,
     binding,
+    disk_size,
     parse_time,
     safe_id,
 )
@@ -506,6 +507,7 @@ class RadarrConnector(_ArrConnector):
                 "duration_s": float(movie["runtime"]) * 60 if movie.get("runtime") else None,
                 "image": f"movie:{movie_id}" if _has_poster(movie) else None,
                 "available": bool(movie.get("hasFile")),
+                "size": disk_size(movie.get("sizeOnDisk")),
             }
             yield self.record(
                 ctx.service, f"movie:{movie_id}", "movie", payload, parse_time(movie.get("added"))
@@ -699,6 +701,7 @@ class SonarrConnector(_ArrConnector):
                     "genres": list(series.get("genres") or [])[:30],
                     "image": f"series:{series_id}" if _has_poster(series) else None,
                     "available": int(stats.get("episodeFileCount") or 0) > 0,
+                    "size": disk_size(stats.get("sizeOnDisk")),
                 },
                 observed,
             )

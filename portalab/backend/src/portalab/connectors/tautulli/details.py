@@ -15,6 +15,8 @@ from portalab.capabilities.media.playing import (
     Place,
     PlayDetails,
     PlayedTrack,
+    coordinate,
+    country_code,
     ip_of,
     is_public,
     number,
@@ -74,7 +76,7 @@ def _sound(data: Mapping[str, Any], sent: str) -> PlayedTrack | None:
     )
 
 
-def _network(row: Mapping[str, Any]) -> tuple[Network | None, str | None]:
+def network_of(row: Mapping[str, Any]) -> tuple[Network | None, str | None]:
     address = ip_of(row.get("ip_address"))
     if row.get("product") == PORTAL_PLAYER:
         return "portal", address
@@ -95,7 +97,7 @@ def details_of(ref: str, data: Mapping[str, Any], row: Mapping[str, Any]) -> Pla
     words = _handling(data.get("stream_subtitle_decision")) if _yes(data.get("subtitles")) else None
     whole = {picture, sound, _handling(data.get("stream_container_decision"))}
     converted = "transcode" in (picture, sound)
-    network, address = _network(row)
+    network, address = network_of(row)
     hardware = picture == "transcode"
     return PlayDetails(
         session_key=ref,
@@ -205,4 +207,15 @@ class TautulliDetails:
         if not isinstance(found, Mapping):
             return None
         city, region, country = (_text(found.get(name), 80) for name in ("city", "region", "country"))
-        return Place(city, region, country) if city or country else None
+        return (
+            Place(
+                city,
+                region,
+                country,
+                country_code(found.get("code")),
+                coordinate(found.get("latitude"), 90),
+                coordinate(found.get("longitude"), 180),
+            )
+            if city or country
+            else None
+        )

@@ -20,6 +20,7 @@ from portalab.connectors.tautulli import TautulliConnector
 from portalab.connectors.thetvdb import TvdbConnector
 from portalab.connectors.tmdb import TmdbConnector
 from portalab.connectors.torrents import DelugeConnector, QBittorrentConnector
+from portalab.connectors.tracearr import TracearrConnector
 from portalab.connectors.unraid import UnraidConnector
 
 OWNER = "core:connectors"
@@ -47,6 +48,7 @@ def builtin_connectors() -> list[Connector]:
         GlancesConnector(),  # #49: a server's processor, memory, temperatures, disks, containers
         UnraidConnector(),  # #50: an Unraid server's array, disks, containers and updates
         MaintainerrConnector(),  # #57: the library's cleanup — what will be deleted, saving a title
+        TracearrConnector(),  # issue 682: account sharing and unusual plays, a trust score per person
         OllamaConnector(),  # issue 169: language models on the local network — the assistant's
         SubwaveConnector(),  # issue 168: the homelab's radio — listen, what plays, ask for a song
     ]

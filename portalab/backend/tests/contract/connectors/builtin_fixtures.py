@@ -1102,6 +1102,52 @@ IGDB = {
     "/v4/games": _igdb_games,
 }
 
+# issue 682: Tracearr — two pages of alerts (one broken, one of an account it no longer knows), one person
+# with two accounts
+_ACCOUNTS = [
+    {"server_user_id": "su-1", "external_user_id": "1234567", "server_type": "plex"},
+    {"server_user_id": "su-2", "external_user_id": "jf-guid", "server_type": "jellyfin"},
+]
+
+
+def _violations(request: httpx.Request) -> Any:
+    if request.url.params.get("cursor") == "next":
+        other = {
+            "id": "v2",
+            "created_at": "2026-12-20T10:00:00.000Z",
+            "rule": {"name": "Sharing"},
+            "user": {"server_user_id": "gone", "username": "Bob"},
+        }
+        return {"data": [other, {"id": "broken"}], "meta": {"nextCursor": None}}
+    conditions = [
+        {"field": "concurrent_streams", "operator": "gt", "threshold": 2, "actual": 3, "matched": True}
+    ]
+    first = {
+        "id": "v1",
+        "severity": "high",
+        "created_at": "2026-12-28T10:00:05.000Z",
+        "rule": {"id": "r1", "name": "Too many streams"},
+        "server": {"id": "s1", "name": "Attic", "type": "plex"},
+        "user": {"id": "p1", "server_user_id": "su-1", "username": "Alice"},
+        "data": {
+            "evidence": [{"matched": True, "conditions": conditions}],
+            "mediaTitle": "Inception",
+            "ipAddress": "81.2.69.142",
+        },
+    }
+    return {"data": [first], "meta": {"nextCursor": "next"}}
+
+
+TRACEARR: Routes = {
+    "/api/v2/public/servers": {"data": [{"id": "s1", "name": "Attic", "type": "plex"}]},
+    "/api/v2/public/violations": _violations,
+    "/api/v2/public/users": {"data": [{"id": "p1", "accounts": _ACCOUNTS}], "meta": {"nextCursor": None}},
+    "/api/v1/public/users": {
+        "data": [{"id": "p1", "trustScore": 62, "totalViolations": 2}],
+        "meta": {"total": 1, "page": 1, "pageSize": 100},
+    },
+}
+
 SECRETS = {
     "jellyfin": {"api_key": "jf-secret-key"},
     "plex": {"token": "plex-secret-token"},
@@ -1119,6 +1165,7 @@ SECRETS = {
     "searxng": {},
     "authentik": {"api_token": "authentik-secret-token"},
     "maintainerr": {},
+    "tracearr": {"api_key": "trr_pub_secret"},
     "ollama": {},
 }
 ROUTES = {
@@ -1138,6 +1185,7 @@ ROUTES = {
     "searxng": SEARXNG,
     "authentik": AUTHENTIK,
     "maintainerr": MAINTAINERR,
+    "tracearr": TRACEARR,
     "ollama": OLLAMA,
 }
 

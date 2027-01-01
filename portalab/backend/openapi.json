@@ -7757,6 +7757,133 @@
         "title": "DetailDayOut",
         "type": "object"
       },
+      "DeviceAnswerIn": {
+        "additionalProperties": false,
+        "properties": {
+          "verdict": {
+            "enum": [
+              "mine",
+              "not_mine"
+            ],
+            "title": "Verdict",
+            "type": "string"
+          }
+        },
+        "required": [
+          "verdict"
+        ],
+        "title": "DeviceAnswerIn",
+        "type": "object"
+      },
+      "DeviceOut": {
+        "properties": {
+          "ask": {
+            "title": "Ask",
+            "type": "boolean"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "converted": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Converted"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "first_at": {
+            "format": "date-time",
+            "title": "First At",
+            "type": "string"
+          },
+          "home": {
+            "title": "Home",
+            "type": "boolean"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "last_at": {
+            "format": "date-time",
+            "title": "Last At",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "platform": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Platform"
+          },
+          "plays": {
+            "title": "Plays",
+            "type": "integer"
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "enum": [
+                  "mine",
+                  "not_mine"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verdict"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "platform",
+          "plays",
+          "first_at",
+          "last_at",
+          "home",
+          "city",
+          "country",
+          "converted",
+          "verdict",
+          "ask"
+        ],
+        "title": "DeviceOut",
+        "type": "object"
+      },
       "DigestPolicyIn": {
         "additionalProperties": false,
         "properties": {
@@ -9902,6 +10029,59 @@
         "title": "FieldUpdateBody",
         "type": "object"
       },
+      "FigureOut": {
+        "properties": {
+          "best": {
+            "title": "Best",
+            "type": "number"
+          },
+          "key": {
+            "enum": [
+              "seconds",
+              "plays",
+              "titles",
+              "days",
+              "requests",
+              "bytes"
+            ],
+            "title": "Key",
+            "type": "string"
+          },
+          "median": {
+            "title": "Median",
+            "type": "number"
+          },
+          "members": {
+            "title": "Members",
+            "type": "integer"
+          },
+          "mine": {
+            "title": "Mine",
+            "type": "number"
+          },
+          "rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rank"
+          }
+        },
+        "required": [
+          "mine",
+          "median",
+          "best",
+          "rank",
+          "members",
+          "key"
+        ],
+        "title": "FigureOut",
+        "type": "object"
+      },
       "FilmCreditOut": {
         "properties": {
           "cover": {
@@ -10798,6 +10978,29 @@
           }
         },
         "title": "GroupPatch",
+        "type": "object"
+      },
+      "GrowthOut": {
+        "properties": {
+          "added": {
+            "title": "Added",
+            "type": "integer"
+          },
+          "bytes": {
+            "title": "Bytes",
+            "type": "integer"
+          },
+          "date": {
+            "title": "Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "date",
+          "bytes",
+          "added"
+        ],
+        "title": "GrowthOut",
         "type": "object"
       },
       "GuessIn": {
@@ -12263,6 +12466,29 @@
         "title": "KeywordsOut",
         "type": "object"
       },
+      "KindSizeOut": {
+        "properties": {
+          "bytes": {
+            "title": "Bytes",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "titles": {
+            "title": "Titles",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "titles",
+          "bytes"
+        ],
+        "title": "KindSizeOut",
+        "type": "object"
+      },
       "Layout": {
         "additionalProperties": false,
         "properties": {
@@ -12810,6 +13036,32 @@
           "state"
         ],
         "title": "LibraryAccessOut",
+        "type": "object"
+      },
+      "LibrarySizeOut": {
+        "properties": {
+          "by_kind": {
+            "items": {
+              "$ref": "#/components/schemas/KindSizeOut"
+            },
+            "title": "By Kind",
+            "type": "array"
+          },
+          "bytes": {
+            "title": "Bytes",
+            "type": "integer"
+          },
+          "titles": {
+            "title": "Titles",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "bytes",
+          "titles",
+          "by_kind"
+        ],
+        "title": "LibrarySizeOut",
         "type": "object"
       },
       "LiftIn": {
@@ -16134,6 +16386,45 @@
           "points"
         ],
         "title": "MemberClimbOut",
+        "type": "object"
+      },
+      "MemberConnectionsOut": {
+        "properties": {
+          "alerts": {
+            "items": {
+              "$ref": "#/components/schemas/WatchItemOut"
+            },
+            "title": "Alerts",
+            "type": "array"
+          },
+          "devices": {
+            "items": {
+              "$ref": "#/components/schemas/DeviceOut"
+            },
+            "title": "Devices",
+            "type": "array"
+          },
+          "map": {
+            "$ref": "#/components/schemas/PlayMapOut"
+          },
+          "trust": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrustOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "trust",
+          "devices",
+          "map",
+          "alerts"
+        ],
+        "title": "MemberConnectionsOut",
         "type": "object"
       },
       "MemberDetailOut": {
@@ -20847,6 +21138,43 @@
         "title": "PlaceIn",
         "type": "object"
       },
+      "PlaceMemberOut": {
+        "properties": {
+          "member": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Member"
+          },
+          "plays": {
+            "title": "Plays",
+            "type": "integer"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          }
+        },
+        "required": [
+          "user_id",
+          "plays"
+        ],
+        "title": "PlaceMemberOut",
+        "type": "object"
+      },
       "PlayDetailOut": {
         "properties": {
           "account": {
@@ -21190,6 +21518,37 @@
         "title": "PlayKindOut",
         "type": "object"
       },
+      "PlayMapOut": {
+        "properties": {
+          "countries": {
+            "title": "Countries",
+            "type": "integer"
+          },
+          "home": {
+            "title": "Home",
+            "type": "integer"
+          },
+          "places": {
+            "items": {
+              "$ref": "#/components/schemas/PlayPlaceOut"
+            },
+            "title": "Places",
+            "type": "array"
+          },
+          "unknown": {
+            "title": "Unknown",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "places",
+          "home",
+          "unknown",
+          "countries"
+        ],
+        "title": "PlayMapOut",
+        "type": "object"
+      },
       "PlayOut": {
         "properties": {
           "account": {
@@ -21418,6 +21777,116 @@
           "service"
         ],
         "title": "PlayOut",
+        "type": "object"
+      },
+      "PlayPlaceOut": {
+        "properties": {
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "last_at": {
+            "format": "date-time",
+            "title": "Last At",
+            "type": "string"
+          },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latitude"
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Longitude"
+          },
+          "members": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PlaceMemberOut"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Members"
+          },
+          "plays": {
+            "title": "Plays",
+            "type": "integer"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          },
+          "seconds": {
+            "title": "Seconds",
+            "type": "number"
+          }
+        },
+        "required": [
+          "city",
+          "region",
+          "country",
+          "code",
+          "latitude",
+          "longitude",
+          "plays",
+          "seconds",
+          "last_at"
+        ],
+        "title": "PlayPlaceOut",
         "type": "object"
       },
       "PlayStreamOut": {
@@ -24974,6 +25443,58 @@
         "title": "RequestDecisionIn",
         "type": "object"
       },
+      "RequestSizeOut": {
+        "properties": {
+          "biggest": {
+            "items": {
+              "$ref": "#/components/schemas/SizedTitleOut"
+            },
+            "title": "Biggest",
+            "type": "array"
+          },
+          "by_kind": {
+            "items": {
+              "$ref": "#/components/schemas/KindSizeOut"
+            },
+            "title": "By Kind",
+            "type": "array"
+          },
+          "bytes": {
+            "title": "Bytes",
+            "type": "integer"
+          },
+          "growth": {
+            "items": {
+              "$ref": "#/components/schemas/GrowthOut"
+            },
+            "title": "Growth",
+            "type": "array"
+          },
+          "on_disk": {
+            "title": "On Disk",
+            "type": "integer"
+          },
+          "titles": {
+            "title": "Titles",
+            "type": "integer"
+          },
+          "unwatched": {
+            "title": "Unwatched",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "titles",
+          "on_disk",
+          "bytes",
+          "unwatched",
+          "by_kind",
+          "biggest",
+          "growth"
+        ],
+        "title": "RequestSizeOut",
+        "type": "object"
+      },
       "ResolveIn": {
         "additionalProperties": false,
         "properties": {
@@ -26941,6 +27462,23 @@
         "title": "SessionOut",
         "type": "object"
       },
+      "SettleIn": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "maxLength": 160,
+            "minLength": 3,
+            "pattern": "^(rule|device|far|crowd):[A-Za-z0-9:_-]+$",
+            "title": "Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "title": "SettleIn",
+        "type": "object"
+      },
       "SharedTicketOut": {
         "description": "Issue 622: another member's open ticket about a title \u2014 its title and state, never who nor what.",
         "properties": {
@@ -27595,6 +28133,52 @@
         "title": "SittingOut",
         "type": "object"
       },
+      "SizedTitleOut": {
+        "properties": {
+          "bytes": {
+            "title": "Bytes",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "image_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Id"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "watched": {
+            "title": "Watched",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "kind",
+          "bytes",
+          "watched"
+        ],
+        "title": "SizedTitleOut",
+        "type": "object"
+      },
       "SlotIn": {
         "additionalProperties": false,
         "description": "Issue 432: a span of a weekday a profile may watch, with its own screen time (none: the whole span).",
@@ -28068,6 +28652,47 @@
         "title": "SpanUseOut",
         "type": "object"
       },
+      "StandingOut": {
+        "description": "A member among those who have any: nobody else is named.",
+        "properties": {
+          "best": {
+            "title": "Best",
+            "type": "number"
+          },
+          "median": {
+            "title": "Median",
+            "type": "number"
+          },
+          "members": {
+            "title": "Members",
+            "type": "integer"
+          },
+          "mine": {
+            "title": "Mine",
+            "type": "number"
+          },
+          "rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rank"
+          }
+        },
+        "required": [
+          "mine",
+          "median",
+          "best",
+          "rank",
+          "members"
+        ],
+        "title": "StandingOut",
+        "type": "object"
+      },
       "StatResultOut": {
         "properties": {
           "as_of": {
@@ -28446,6 +29071,59 @@
           "key"
         ],
         "title": "StopPlayIn",
+        "type": "object"
+      },
+      "StorageOut": {
+        "properties": {
+          "disk": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UsageOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "library": {
+            "$ref": "#/components/schemas/LibrarySizeOut"
+          },
+          "period": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Period",
+            "type": "object"
+          },
+          "requests": {
+            "$ref": "#/components/schemas/RequestSizeOut"
+          },
+          "standing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StandingOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "period",
+          "disk",
+          "library",
+          "requests",
+          "standing"
+        ],
+        "title": "StorageOut",
         "type": "object"
       },
       "StreakConfig": {
@@ -31167,6 +31845,24 @@
         "title": "TopProductOut",
         "type": "object"
       },
+      "TrustOut": {
+        "properties": {
+          "alerts": {
+            "title": "Alerts",
+            "type": "integer"
+          },
+          "score": {
+            "title": "Score",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "score",
+          "alerts"
+        ],
+        "title": "TrustOut",
+        "type": "object"
+      },
       "UnderWayOut": {
         "properties": {
           "at": {
@@ -31283,6 +31979,24 @@
           "at"
         ],
         "title": "UnderWayOut",
+        "type": "object"
+      },
+      "UsageOut": {
+        "properties": {
+          "total": {
+            "title": "Total",
+            "type": "number"
+          },
+          "used": {
+            "title": "Used",
+            "type": "number"
+          }
+        },
+        "required": [
+          "used",
+          "total"
+        ],
+        "title": "UsageOut",
         "type": "object"
       },
       "UserList": {
@@ -31525,6 +32239,277 @@
           "layout_version"
         ],
         "title": "VersionOut",
+        "type": "object"
+      },
+      "VersusOut": {
+        "properties": {
+          "figures": {
+            "items": {
+              "$ref": "#/components/schemas/FigureOut"
+            },
+            "title": "Figures",
+            "type": "array"
+          },
+          "period": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Period",
+            "type": "object"
+          }
+        },
+        "required": [
+          "period",
+          "figures"
+        ],
+        "title": "VersusOut",
+        "type": "object"
+      },
+      "WatchFactOut": {
+        "properties": {
+          "actual": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actual"
+          },
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threshold"
+          }
+        },
+        "required": [
+          "field",
+          "actual",
+          "threshold"
+        ],
+        "title": "WatchFactOut",
+        "type": "object"
+      },
+      "WatchItemOut": {
+        "properties": {
+          "account": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count"
+          },
+          "device": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Device"
+          },
+          "facts": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/WatchFactOut"
+            },
+            "title": "Facts",
+            "type": "array"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "rule",
+              "device",
+              "far",
+              "crowd"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "km": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Km"
+          },
+          "member": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Member"
+          },
+          "minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes"
+          },
+          "places": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Places",
+            "type": "array"
+          },
+          "plays": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plays"
+          },
+          "rule": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule"
+          },
+          "server": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Server"
+          },
+          "severity": {
+            "enum": [
+              "low",
+              "warning",
+              "high"
+            ],
+            "title": "Severity",
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          }
+        },
+        "required": [
+          "key",
+          "kind",
+          "severity",
+          "at",
+          "user_id"
+        ],
+        "title": "WatchItemOut",
+        "type": "object"
+      },
+      "WatchOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WatchItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "tools": {
+            "items": {
+              "$ref": "#/components/schemas/WatchToolOut"
+            },
+            "title": "Tools",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "tools"
+        ],
+        "title": "WatchOut",
         "type": "object"
       },
       "WatchPartyAnswerIn": {
@@ -32624,6 +33609,24 @@
           "finished"
         ],
         "title": "WatchPartyVoteOut",
+        "type": "object"
+      },
+      "WatchToolOut": {
+        "properties": {
+          "answers": {
+            "title": "Answers",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "answers"
+        ],
+        "title": "WatchToolOut",
         "type": "object"
       },
       "WeatherOut": {
@@ -41869,6 +42872,51 @@
         ]
       }
     },
+    "/api/v1/admin/media/map": {
+      "get": {
+        "description": "Where everyone watches from, with who.",
+        "operationId": "connections_map_api_v1_admin_media_map_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "period",
+            "required": false,
+            "schema": {
+              "default": "30d",
+              "pattern": "^(7d|30d|90d|365d|ytd|all|\\d{4})$",
+              "title": "Period",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayMapOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Connections Map",
+        "tags": [
+          "media"
+        ]
+      }
+    },
     "/api/v1/admin/media/match-candidates": {
       "get": {
         "operationId": "match_candidates_api_v1_admin_media_match_candidates_get",
@@ -41925,6 +42973,61 @@
           }
         },
         "summary": "Reject Candidate",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/admin/media/members/{user_id}/connections": {
+      "get": {
+        "description": "One member's trust (Tracearr's), devices, places and alerts.",
+        "operationId": "member_connections_api_v1_admin_media_members__user_id__connections_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "period",
+            "required": false,
+            "schema": {
+              "default": "90d",
+              "pattern": "^(7d|30d|90d|365d|ytd|all|\\d{4})$",
+              "title": "Period",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberConnectionsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Member Connections",
         "tags": [
           "media"
         ]
@@ -42872,6 +43975,63 @@
           }
         },
         "summary": "Unlinked",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/admin/media/watch": {
+      "get": {
+        "description": "What deserves a look: Tracearr's alerts, the devices members said are not theirs and, without\nTracearr, plays too far apart or too many at once.",
+        "operationId": "watch_api_v1_admin_media_watch_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Watch",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/admin/media/watch/settle": {
+      "post": {
+        "description": "\u00ab Nothing unusual \u00bb: this alert is not shown again (Tracearr keeps its own). Audited.",
+        "operationId": "settle_api_v1_admin_media_watch_settle_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettleIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Settle",
         "tags": [
           "media"
         ]
@@ -60035,6 +61195,79 @@
         ]
       }
     },
+    "/api/v1/me/media/devices": {
+      "get": {
+        "description": "The devices that played with my accounts within a year; ``ask``: a new one, mine or not?",
+        "operationId": "my_devices_api_v1_me_media_devices_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DeviceOut"
+                  },
+                  "title": "Response My Devices Api V1 Me Media Devices Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Devices",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/me/media/devices/{device}": {
+      "put": {
+        "description": "\u00ab It was me \u00bb or not: the latter is shown to the administrators.",
+        "operationId": "my_device_api_v1_me_media_devices__device__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "device",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{24}$",
+              "title": "Device",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceAnswerIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "My Device",
+        "tags": [
+          "media"
+        ]
+      }
+    },
     "/api/v1/me/media/discover/rails": {
       "get": {
         "description": "Issue 629: \u00ab Discover \u00bb's rails made for me \u2014 what I follow (a person, a title's saga, a genre), the\nsagas I started, a console's best games, the genre of the moment and what is popular here, and what to\nsee again \u2014 each only with enough titles I have not seen yet; others a few hours later.",
@@ -66303,6 +67536,181 @@
           }
         },
         "summary": "Library Insights",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/media/insights/map": {
+      "get": {
+        "description": "Where I (or my household) watch from: the cities, to about ten kilometres.",
+        "operationId": "play_map_api_v1_media_insights_map_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "period",
+            "required": false,
+            "schema": {
+              "default": "30d",
+              "pattern": "^(7d|30d|90d|365d|ytd|all|\\d{4})$",
+              "title": "Period",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "scope",
+            "required": false,
+            "schema": {
+              "default": "me",
+              "enum": [
+                "me",
+                "household"
+              ],
+              "title": "Scope",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayMapOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Play Map",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/media/insights/storage": {
+      "get": {
+        "description": "What the library takes on the server's disks, and the requests of the period in it.",
+        "operationId": "storage_api_v1_media_insights_storage_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "period",
+            "required": false,
+            "schema": {
+              "default": "365d",
+              "pattern": "^(7d|30d|90d|365d|ytd|all|\\d{4})$",
+              "title": "Period",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "scope",
+            "required": false,
+            "schema": {
+              "default": "me",
+              "enum": [
+                "me",
+                "household",
+                "all"
+              ],
+              "title": "Scope",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Storage",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/media/insights/versus": {
+      "get": {
+        "description": "Me and the other members: my figures, the middle one, the first one and my rank \u2014 no one is named.",
+        "operationId": "versus_api_v1_media_insights_versus_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "period",
+            "required": false,
+            "schema": {
+              "default": "30d",
+              "pattern": "^(7d|30d|90d|365d|ytd|all|\\d{4})$",
+              "title": "Period",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "pattern": "^(all|movies|series|live|music|books|audiobooks|radio|games)$",
+              "title": "Category",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Versus",
         "tags": [
           "media"
         ]

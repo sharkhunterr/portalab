@@ -14,6 +14,7 @@ import { Icon } from "../../../design-system/components/Icon";
 import { FunctionalState } from "../../../design-system/state/FunctionalState";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
+import { useHasPermission } from "../../authz/useMyPermissions";
 import { AnomalyQueue } from "../../gamification/admin/AnomalyQueue";
 import { MemberDetails } from "../../gamification/admin/MemberDetails";
 import { Operations } from "../../gamification/admin/Operations";
@@ -29,6 +30,7 @@ import { TicketList } from "../../support/tickets/MyTickets";
 import "../admin.css";
 import { MediaRequestsList } from "../media/RequestsAdmin";
 import { MemberCommunication } from "./MemberCommunication";
+import { MemberConnections } from "./MemberConnections";
 import { MemberPassword, MemberProfileForm, MemberRoles, MemberTwoFactor } from "./MemberEdit";
 import { allMembers, InviteLink, MEMBERS_KEY, type Member, MemberActions, STATE_TONE } from "./MembersAdmin";
 import { MemberServiceAccounts } from "./ServiceAccountsPanel";
@@ -231,9 +233,10 @@ function SupportTab({ userId }: { userId: string }) {
   );
 }
 
-/** Rewards withheld from them for review, and whether the account is suspended. */
+/** Whether the account is suspended, what is unusual in their plays, the rewards withheld for review. */
 function VigilanceTab({ member }: { member: Member }) {
   const t = useT();
+  const media = useHasPermission("media.manage"); // issue 682: their devices and where they watch from
   const [link, setLink] = useState<string | null>(null);
   return (
     <>
@@ -252,6 +255,7 @@ function VigilanceTab({ member }: { member: Member }) {
         </StatusBadge>
         {link ? <InviteLink token={link} /> : null}
       </AdminSection>
+      {media ? <MemberConnections userId={member.id} /> : null}
       <AnomalyQueue userId={member.id} />
     </>
   );

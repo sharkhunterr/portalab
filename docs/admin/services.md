@@ -136,6 +136,7 @@ Plex watch statistics: every film, episode, live TV channel and song played, by 
 
 - **For members**: richer statistics for Plex: time actually watched, progress reached, player and platform.
 - **For admins**: the Plex users Tautulli knows, to link to members; how each past play was streamed and from where, in the dashboard's play history — read from Tautulli when the page opens, never copied into Portalab. Without Tautulli, past plays have no such detail: Plex does not keep it.
+- **The map of the connections**: for each play, Portalab keeps its network (home, outside) and the approximate city of its internet connection, which Tautulli tells. The IP address itself is never stored, only a keyed fingerprint that tells two addresses apart. The plays already in the history are placed once, in the background, after the first start.
 - **Credentials**: the API key from *Settings → Web Interface → API* (enable the API, then copy the key). Tautulli only accepts it in the query string; Portalab redacts it from every error and log.
 
 ### Requests and downloads
@@ -172,6 +173,14 @@ The torrents behind your downloads: speed, peers and why one does not move.
 - **Credentials**:
   - qBittorrent: the Web UI username (default `admin`) and password.
   - Deluge: the Web UI password. Portalab connects the Web UI to its daemon if needed.
+
+#### Tracearr
+
+Account sharing and unusual plays on Plex, Jellyfin and Emby, as Tracearr's own rules catch them. Read only.
+
+- **For admins**: on the dashboard, **To look at** lists the alerts nobody acknowledged in Tracearr (the last 30 days): the rule, the member, what was playing and the evidence, never the IP address. From there, stop the play, write to the member, or mark the alert as harmless — it is then hidden in Portalab only, Tracearr keeps it. A member's card (**Vigilance** tab) shows their **trust score**; members never see it.
+- **Without Tracearr**, the same block shows what the history says plainly: two plays over 500 km apart with too little time between them, three devices or more at once. Devices that a member marked as not theirs show either way.
+- **Credentials**: the public API key (`trr_pub_…`) from Tracearr's *Settings → General*. Portalab uses its v2 public API.
 
 #### Maintainerr
 

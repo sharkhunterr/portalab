@@ -42,6 +42,7 @@ Everything is in the **Statistics** section of the menu:
 - Four key figures — **Time spent**, **Plays**, **Titles** and **Active days** (**Active members** on the server view) — each compared with the previous period.
 - **Activity**: a curve over time, by type. **Show** switches between **Time spent** and **Plays**.
 - **When**: your days and hours, as a heat map.
+- **You and the others**: your time, plays, titles, active days, requests and the space they take, next to the other members'. Nobody is named, and nothing shows with fewer than three people. The mark on each bar is the middle member.
 - **Most watched**, with posters.
 - **Genres**, **Actors and artists**, **Decades**.
 - **Records**: **Busiest day**, **Longest session**, **Best streak**, **Titles finished**.
@@ -51,6 +52,12 @@ Everything is in the **Statistics** section of the menu:
 ### Playback
 
 How titles were played: **Stream type** (**Direct play**, **Direct stream**, **Transcode**) against the previous period, the share played directly without transcoding, **Viewing quality** (4K, 1080p, 720p, SD) and **Viewing support** — the **Players** and **Platforms** used most. These come from the history service (Tautulli tells how a title was played).
+
+**Where you watch from** is a map of the cities you played from, with the plays on the home network apart. The city is approximate: it comes from the internet connection. Touch a dot, or a city in the list, for its details.
+
+### Requests
+
+Your requests' status, your rank as a requester, and **Space on the server**: what your requests take on the disks beside the rest of the library and the free space, the largest ones, and how it grew. A series counts whole. The sizes come from Radarr, Sonarr, Plex, Grimmory and RomM; the disks from Unraid or Glances.
 
 ### Profile
 

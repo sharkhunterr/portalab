@@ -12,6 +12,7 @@ import { useInterests } from "../../onboarding/interests";
 import { RetroAccounts } from "../../retro/RetroAccounts";
 import { connectorIcon } from "../../services/connectorIcons";
 import { useLinkActions, useLinks } from "../api";
+import { MyDevicesCard } from "../connections/Devices";
 import { LibraryAccessCard } from "./LibraryAccess";
 import "../media.css";
 
@@ -127,6 +128,7 @@ export function LinksSettings() {
             })}
           </ul>
         </SettingsCard>
+        <MyDevicesCard />
         {wants("book") ? <LibraryAccessCard /> : null}
         {wants("game") ? <RetroAccounts /> : null}
         <SettingsCard icon="plus" title={t("account:media.add")} hint={t("account:media.addHint")}>

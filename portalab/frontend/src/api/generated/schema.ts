@@ -2617,6 +2617,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/media/map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Connections Map
+         * @description Where everyone watches from, with who.
+         */
+        get: operations["connections_map_api_v1_admin_media_map_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/media/match-candidates": {
         parameters: {
             query?: never;
@@ -2645,6 +2665,26 @@ export interface paths {
         put?: never;
         /** Reject Candidate */
         post: operations["reject_candidate_api_v1_admin_media_match_candidates__candidate_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/media/members/{user_id}/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Member Connections
+         * @description One member's trust (Tracearr's), devices, places and alerts.
+         */
+        get: operations["member_connections_api_v1_admin_media_members__user_id__connections_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3050,6 +3090,47 @@ export interface paths {
         get: operations["unlinked_api_v1_admin_media_unlinked_activity_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/media/watch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Watch
+         * @description What deserves a look: Tracearr's alerts, the devices members said are not theirs and, without
+         *     Tracearr, plays too far apart or too many at once.
+         */
+        get: operations["watch_api_v1_admin_media_watch_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/media/watch/settle": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Settle
+         * @description « Nothing unusual »: this alert is not shown again (Tracearr keeps its own). Audited.
+         */
+        post: operations["settle_api_v1_admin_media_watch_settle_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9283,6 +9364,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/media/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Devices
+         * @description The devices that played with my accounts within a year; ``ask``: a new one, mine or not?
+         */
+        get: operations["my_devices_api_v1_me_media_devices_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/media/devices/{device}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * My Device
+         * @description « It was me » or not: the latter is shown to the administrators.
+         */
+        put: operations["my_device_api_v1_me_media_devices__device__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/media/discover/rails": {
         parameters: {
             query?: never;
@@ -11752,6 +11873,66 @@ export interface paths {
          *     years they came out, and how much of them the member, their household and the community played.
          */
         get: operations["library_insights_api_v1_media_insights_library_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/media/insights/map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Play Map
+         * @description Where I (or my household) watch from: the cities, to about ten kilometres.
+         */
+        get: operations["play_map_api_v1_media_insights_map_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/media/insights/storage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Storage
+         * @description What the library takes on the server's disks, and the requests of the period in it.
+         */
+        get: operations["storage_api_v1_media_insights_storage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/media/insights/versus": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Versus
+         * @description Me and the other members: my figures, the middle one, the first one and my rank — no one is named.
+         */
+        get: operations["versus_api_v1_media_insights_versus_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -17958,6 +18139,47 @@ export interface components {
             /** Xp */
             xp: number;
         };
+        /** DeviceAnswerIn */
+        DeviceAnswerIn: {
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "mine" | "not_mine";
+        };
+        /** DeviceOut */
+        DeviceOut: {
+            /** Ask */
+            ask: boolean;
+            /** City */
+            city: string | null;
+            /** Converted */
+            converted: number | null;
+            /** Country */
+            country: string | null;
+            /**
+             * First At
+             * Format: date-time
+             */
+            first_at: string;
+            /** Home */
+            home: boolean;
+            /** Key */
+            key: string;
+            /**
+             * Last At
+             * Format: date-time
+             */
+            last_at: string;
+            /** Name */
+            name: string;
+            /** Platform */
+            platform: string | null;
+            /** Plays */
+            plays: number;
+            /** Verdict */
+            verdict: ("mine" | "not_mine") | null;
+        };
         /** DigestPolicyIn */
         DigestPolicyIn: {
             /**
@@ -18684,6 +18906,24 @@ export interface components {
              */
             visibility: "public" | "community" | "leaderboard" | "private";
         };
+        /** FigureOut */
+        FigureOut: {
+            /** Best */
+            best: number;
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "seconds" | "plays" | "titles" | "days" | "requests" | "bytes";
+            /** Median */
+            median: number;
+            /** Members */
+            members: number;
+            /** Mine */
+            mine: number;
+            /** Rank */
+            rank: number | null;
+        };
         /** FilmCreditOut */
         FilmCreditOut: {
             /** Cover */
@@ -19011,6 +19251,15 @@ export interface components {
             description?: string | null;
             /** Name */
             name?: string | null;
+        };
+        /** GrowthOut */
+        GrowthOut: {
+            /** Added */
+            added: number;
+            /** Bytes */
+            bytes: number;
+            /** Date */
+            date: string;
         };
         /** GuessIn */
         GuessIn: {
@@ -19560,6 +19809,15 @@ export interface components {
             /** Keywords */
             keywords: string[];
         };
+        /** KindSizeOut */
+        KindSizeOut: {
+            /** Bytes */
+            bytes: number;
+            /** Kind */
+            kind: string;
+            /** Titles */
+            titles: number;
+        };
         /** Layout */
         Layout: {
             /** Group Order */
@@ -19764,6 +20022,15 @@ export interface components {
             state: "none" | "linked" | "expired";
             /** Username */
             username?: string | null;
+        };
+        /** LibrarySizeOut */
+        LibrarySizeOut: {
+            /** By Kind */
+            by_kind: components["schemas"]["KindSizeOut"][];
+            /** Bytes */
+            bytes: number;
+            /** Titles */
+            titles: number;
         };
         /** LiftIn */
         LiftIn: {
@@ -20974,6 +21241,15 @@ export interface components {
             user_id: string;
             /** Xp */
             xp: number;
+        };
+        /** MemberConnectionsOut */
+        MemberConnectionsOut: {
+            /** Alerts */
+            alerts: components["schemas"]["WatchItemOut"][];
+            /** Devices */
+            devices: components["schemas"]["DeviceOut"][];
+            map: components["schemas"]["PlayMapOut"];
+            trust: components["schemas"]["TrustOut"] | null;
         };
         /** MemberDetailOut */
         MemberDetailOut: {
@@ -22671,6 +22947,15 @@ export interface components {
             /** Y */
             y: number;
         };
+        /** PlaceMemberOut */
+        PlaceMemberOut: {
+            /** Member */
+            member?: string | null;
+            /** Plays */
+            plays: number;
+            /** User Id */
+            user_id: string | null;
+        };
         /** PlayDetailOut */
         PlayDetailOut: {
             /** Account */
@@ -22753,6 +23038,17 @@ export interface components {
             /** Xp */
             xp: number;
         };
+        /** PlayMapOut */
+        PlayMapOut: {
+            /** Countries */
+            countries: number;
+            /** Home */
+            home: number;
+            /** Places */
+            places: components["schemas"]["PlayPlaceOut"][];
+            /** Unknown */
+            unknown: number;
+        };
         /** PlayOut */
         PlayOut: {
             /** Account */
@@ -22803,6 +23099,32 @@ export interface components {
             work_id: string | null;
             /** Year */
             year: number | null;
+        };
+        /** PlayPlaceOut */
+        PlayPlaceOut: {
+            /** City */
+            city: string | null;
+            /** Code */
+            code: string | null;
+            /** Country */
+            country: string | null;
+            /**
+             * Last At
+             * Format: date-time
+             */
+            last_at: string;
+            /** Latitude */
+            latitude: number | null;
+            /** Longitude */
+            longitude: number | null;
+            /** Members */
+            members?: components["schemas"]["PlaceMemberOut"][] | null;
+            /** Plays */
+            plays: number;
+            /** Region */
+            region: string | null;
+            /** Seconds */
+            seconds: number;
         };
         /**
          * PlayStreamOut
@@ -23877,6 +24199,23 @@ export interface components {
             /** Reason */
             reason?: string | null;
         };
+        /** RequestSizeOut */
+        RequestSizeOut: {
+            /** Biggest */
+            biggest: components["schemas"]["SizedTitleOut"][];
+            /** By Kind */
+            by_kind: components["schemas"]["KindSizeOut"][];
+            /** Bytes */
+            bytes: number;
+            /** Growth */
+            growth: components["schemas"]["GrowthOut"][];
+            /** On Disk */
+            on_disk: number;
+            /** Titles */
+            titles: number;
+            /** Unwatched */
+            unwatched: number;
+        };
         /** ResolveIn */
         ResolveIn: {
             /** Resolution */
@@ -24564,6 +24903,11 @@ export interface components {
             /** Network */
             network: string | null;
         };
+        /** SettleIn */
+        SettleIn: {
+            /** Key */
+            key: string;
+        };
         /**
          * SharedTicketOut
          * @description Issue 622: another member's open ticket about a title — its title and state, never who nor what.
@@ -24805,6 +25149,24 @@ export interface components {
             /** State Url */
             state_url?: string | null;
         };
+        /** SizedTitleOut */
+        SizedTitleOut: {
+            /** Bytes */
+            bytes: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Image Id */
+            image_id?: string | null;
+            /** Kind */
+            kind: string;
+            /** Title */
+            title: string;
+            /** Watched */
+            watched: boolean;
+        };
         /**
          * SlotIn
          * @description Issue 432: a span of a weekday a profile may watch, with its own screen time (none: the whole span).
@@ -24970,6 +25332,22 @@ export interface components {
             /** Used */
             used: number;
         };
+        /**
+         * StandingOut
+         * @description A member among those who have any: nobody else is named.
+         */
+        StandingOut: {
+            /** Best */
+            best: number;
+            /** Median */
+            median: number;
+            /** Members */
+            members: number;
+            /** Mine */
+            mine: number;
+            /** Rank */
+            rank: number | null;
+        };
         /** StatResultOut */
         StatResultOut: {
             /** As Of */
@@ -25098,6 +25476,17 @@ export interface components {
              * @default
              */
             reason: string;
+        };
+        /** StorageOut */
+        StorageOut: {
+            disk: components["schemas"]["UsageOut"] | null;
+            library: components["schemas"]["LibrarySizeOut"];
+            /** Period */
+            period: {
+                [key: string]: string | null;
+            };
+            requests: components["schemas"]["RequestSizeOut"];
+            standing: components["schemas"]["StandingOut"] | null;
         };
         /** StreakConfig */
         StreakConfig: {
@@ -26095,6 +26484,13 @@ export interface components {
             /** Type */
             type: string;
         };
+        /** TrustOut */
+        TrustOut: {
+            /** Alerts */
+            alerts: number;
+            /** Score */
+            score: number;
+        };
         /** UnderWayOut */
         UnderWayOut: {
             /**
@@ -26127,6 +26523,13 @@ export interface components {
              * Format: uuid
              */
             user_id: string;
+        };
+        /** UsageOut */
+        UsageOut: {
+            /** Total */
+            total: number;
+            /** Used */
+            used: number;
         };
         /** UserList */
         UserList: {
@@ -26208,6 +26611,83 @@ export interface components {
             id?: string | null;
             /** Layout Version */
             layout_version: number;
+        };
+        /** VersusOut */
+        VersusOut: {
+            /** Figures */
+            figures: components["schemas"]["FigureOut"][];
+            /** Period */
+            period: {
+                [key: string]: string | null;
+            };
+        };
+        /** WatchFactOut */
+        WatchFactOut: {
+            /** Actual */
+            actual: string | null;
+            /** Field */
+            field: string;
+            /** Threshold */
+            threshold: string | null;
+        };
+        /** WatchItemOut */
+        WatchItemOut: {
+            /** Account */
+            account?: string | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Count */
+            count?: number | null;
+            /** Device */
+            device?: string | null;
+            /**
+             * Facts
+             * @default []
+             */
+            facts: components["schemas"]["WatchFactOut"][];
+            /** Key */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "rule" | "device" | "far" | "crowd";
+            /** Km */
+            km?: number | null;
+            /** Member */
+            member?: string | null;
+            /** Minutes */
+            minutes?: number | null;
+            /**
+             * Places
+             * @default []
+             */
+            places: string[];
+            /** Plays */
+            plays?: number | null;
+            /** Rule */
+            rule?: string | null;
+            /** Server */
+            server?: string | null;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "low" | "warning" | "high";
+            /** Title */
+            title?: string | null;
+            /** User Id */
+            user_id: string | null;
+        };
+        /** WatchOut */
+        WatchOut: {
+            /** Items */
+            items: components["schemas"]["WatchItemOut"][];
+            /** Tools */
+            tools: components["schemas"]["WatchToolOut"][];
         };
         /** WatchPartyAnswerIn */
         WatchPartyAnswerIn: {
@@ -26621,6 +27101,13 @@ export interface components {
             match?: components["schemas"]["WatchPartyMatch"] | null;
             /** Total */
             total: number;
+        };
+        /** WatchToolOut */
+        WatchToolOut: {
+            /** Answers */
+            answers: boolean;
+            /** Name */
+            name: string;
         };
         /** WeatherOut */
         WeatherOut: {
@@ -32327,6 +32814,37 @@ export interface operations {
             };
         };
     };
+    connections_map_api_v1_admin_media_map_get: {
+        parameters: {
+            query?: {
+                period?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayMapOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     match_candidates_api_v1_admin_media_match_candidates_get: {
         parameters: {
             query?: never;
@@ -32364,6 +32882,39 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    member_connections_api_v1_admin_media_members__user_id__connections_get: {
+        parameters: {
+            query?: {
+                period?: string;
+            };
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberConnectionsOut"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -33021,6 +33572,57 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     }[];
+                };
+            };
+        };
+    };
+    watch_api_v1_admin_media_watch_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchOut"];
+                };
+            };
+        };
+    };
+    settle_api_v1_admin_media_watch_settle_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -44758,6 +45360,59 @@ export interface operations {
             };
         };
     };
+    my_devices_api_v1_me_media_devices_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceOut"][];
+                };
+            };
+        };
+    };
+    my_device_api_v1_me_media_devices__device__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceAnswerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     my_rails_api_v1_me_media_discover_rails_get: {
         parameters: {
             query?: {
@@ -48903,6 +49558,102 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    play_map_api_v1_media_insights_map_get: {
+        parameters: {
+            query?: {
+                period?: string;
+                scope?: "me" | "household";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayMapOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    storage_api_v1_media_insights_storage_get: {
+        parameters: {
+            query?: {
+                period?: string;
+                scope?: "me" | "household" | "all";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    versus_api_v1_media_insights_versus_get: {
+        parameters: {
+            query?: {
+                period?: string;
+                category?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersusOut"];
                 };
             };
             /** @description Validation Error */

@@ -21,6 +21,8 @@ from portalab.capabilities.media.playing import (
     Place,
     PlayDetails,
     PlayedTrack,
+    coordinate,
+    country_code,
     ip_of,
     is_public,
     number,
@@ -186,4 +188,16 @@ class PlexDetails:
         city, region, country = (
             str(found.get(name) or "").strip()[:80] or None for name in ("city", "subdivisions", "country")
         )
-        return Place(city, region, country) if city or country else None
+        latitude, _, longitude = str(found.get("coordinates") or "").partition(",")
+        return (
+            Place(
+                city,
+                region,
+                country,
+                country_code(found.get("code")),
+                coordinate(latitude, 90),
+                coordinate(longitude, 180),
+            )
+            if city or country
+            else None
+        )

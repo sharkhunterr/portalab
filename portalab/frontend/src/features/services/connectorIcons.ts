@@ -4,6 +4,7 @@ export const CONNECTOR_ICON: Record<string, string> = {
   jellyfin: "film",
   emby: "film",
   tautulli: "chart",
+  tracearr: "shield", // issue 682
   radarr: "clapperboard",
   sonarr: "tv",
   lidarr: "music",

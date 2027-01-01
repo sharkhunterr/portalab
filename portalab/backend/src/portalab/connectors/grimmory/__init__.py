@@ -59,6 +59,7 @@ from portalab.connectors.http_base import (
     HttpConnector,
     _Probe,
     binding,
+    disk_size,
     parse_time,
     safe_id,
 )
@@ -153,6 +154,13 @@ def _rating(meta: Mapping[str, Any]) -> float | None:
     return None
 
 
+def _size(book: Mapping[str, Any]) -> int | None:
+    """Issue 682: what the book takes on the disk, all its formats together."""
+    files = [book.get("primaryFile"), *(book.get("alternativeFormats") or [])]
+    kilobytes = [f.get("fileSizeKb") for f in files if isinstance(f, Mapping)]
+    return disk_size(sum(k for k in kilobytes if isinstance(k, int | float)) * 1024)
+
+
 def map_book(book: Mapping[str, Any]) -> tuple[str, str, dict[str, Any]] | None:
     """A Grimmory book as ``(external id, kind, LibraryPayload)``; ``None`` without id or title."""
     meta = _meta(book)
@@ -203,6 +211,7 @@ def map_book(book: Mapping[str, Any]) -> tuple[str, str, dict[str, Any]] | None:
         "image": f"a-{book['id']}" if kind_of(book) == "audiobook" else str(book["id"]),
         "series": (str(meta.get("seriesName"))[:200] if meta.get("seriesName") else None),
         "series_position": meta.get("seriesNumber"),
+        "size": _size(book),
         "publisher": (str(meta.get("publisher"))[:200] if meta.get("publisher") else None),
         "tags": list(dict.fromkeys(_names(meta.get("moods")) + _names(meta.get("tags"))))[:40],
     }
