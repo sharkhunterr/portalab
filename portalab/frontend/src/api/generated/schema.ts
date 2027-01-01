@@ -3128,7 +3128,8 @@ export interface paths {
         put?: never;
         /**
          * Settle
-         * @description « Nothing unusual »: this alert is not shown again (Tracearr keeps its own). Audited.
+         * @description « Nothing unusual »: not shown again — a rule of Tracearr's, for a week (it keeps its own alerts).
+         *     Audited.
          */
         post: operations["settle_api_v1_admin_media_watch_settle_post"];
         delete?: never;

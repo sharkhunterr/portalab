@@ -242,6 +242,7 @@ describe("what to look at", () => {
       items: [
         item({
           rule: "Too many streams",
+          count: 41,
           title: "Heat",
           facts: [
             { field: "concurrent_streams", actual: "3", threshold: "2" },
@@ -261,7 +262,9 @@ describe("what to look at", () => {
     };
     show(<WatchBlock />);
     expect(await screen.findByText("Too many streams")).toBeTruthy();
-    expect(screen.getByText(/3 plays at once \(limit: 2\) · new field : x · Heat/)).toBeTruthy();
+    expect(
+      screen.getByText(/41 times in 30 days · 3 plays at once \(limit: 2\) · new field : x · Heat/),
+    ).toBeTruthy();
     expect(screen.getByText("Paris then Madrid: too far apart")).toBeTruthy();
     expect(screen.getByText(/1053 km, 40 min between the two/)).toBeTruthy();
     expect(screen.getByText("« SHIELD »: « that was not me »")).toBeTruthy();

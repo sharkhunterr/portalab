@@ -118,7 +118,7 @@ class WatchOut(BaseModel):
 
 class SettleIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    key: str = Field(min_length=3, max_length=160, pattern=r"^(rule|device|far|crowd):[A-Za-z0-9:_-]+$")
+    key: str = Field(min_length=3, max_length=160, pattern=r"^(group|device|far|crowd):[A-Za-z0-9:_-]+$")
 
 
 class TrustOut(BaseModel):
@@ -301,7 +301,8 @@ async def watch(_: Manager, module: Module) -> dict[str, Any]:
 
 @router.post("/admin/media/watch/settle", status_code=204)
 async def settle(principal: Manager, body: SettleIn, module: Module) -> None:
-    """« Nothing unusual »: this alert is not shown again (Tracearr keeps its own). Audited."""
+    """« Nothing unusual »: not shown again — a rule of Tracearr's, for a week (it keeps its own alerts).
+    Audited."""
     await module.connections.settle(body.key, _me(principal))
     await _audit(module, principal, "media.watch_settled", f"alert:{body.key}"[:200], {})
 

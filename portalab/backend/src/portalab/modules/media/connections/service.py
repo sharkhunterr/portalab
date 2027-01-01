@@ -37,6 +37,8 @@ DEVICES_DAYS = 365
 NEW_DAYS = 30  # a device first seen within them is asked about, once…
 SETTLED_IN = timedelta(days=7)  # … unless it came with the account's first plays
 ALERT_DAYS = 30
+GROUP = "group:"
+QUIET = timedelta(days=7)  # a rule found harmless for someone comes back if it goes on
 OWN_DAYS = 14
 OWN_PLAYS = 5000
 KEPT_S, TRUST_KEPT_S = 120.0, 600.0
@@ -333,11 +335,18 @@ class Connections:
         if not tools:
             items += await self._unusual()
         async with self.database.session() as session:
-            settled = set(
-                await session.scalars(
-                    select(WatchSettled.key).where(WatchSettled.key.in_([i["key"] for i in items]))
-                )
-            )
+            quiet = utc_now(self.clock) - QUIET
+            settled = {
+                key
+                for key, at in (
+                    await session.execute(
+                        select(WatchSettled.key, WatchSettled.at).where(
+                            WatchSettled.key.in_([i["key"] for i in items])
+                        )
+                    )
+                ).all()
+                if not key.startswith(GROUP) or at > quiet
+            }
         kept = [i for i in items if i["key"] not in settled and (user is None or i["user_id"] == str(user))]
         return {
             "items": sorted(kept, key=lambda i: i["at"], reverse=True),
@@ -360,20 +369,28 @@ class Connections:
                     )
                 ).all()
             }
+        # a rule caught one evening after another is one thing to look at: the latest alert, and how many
+        groups: dict[str, list[WatchAlert]] = defaultdict(list)
+        for alert in sorted(alerts, key=lambda a: a.at, reverse=True):
+            who = alert.external_user_id or alert.username or ""
+            name = f"{alert.rule}\0{alert.server or ''}\0{who}"
+            groups[GROUP + hashlib.sha256(name.encode()).hexdigest()[:24]].append(alert)
         return [
             _item(
-                f"rule:{a.ref}",
+                key,
                 "rule",
                 a.severity,
                 a.at,
                 members.get(a.external_user_id or ""),
+                count=len(caught),
                 account=a.username,
                 rule=a.rule,
                 title=a.title,
                 server=a.server,
                 facts=[{"field": f.field, "actual": f.actual, "threshold": f.threshold} for f in a.facts],
             )
-            for a in alerts
+            for key, caught in groups.items()
+            for a in caught[:1]
         ]
 
     async def _denied(self) -> list[dict[str, Any]]:
@@ -454,11 +471,12 @@ class Connections:
         return out
 
     async def settle(self, key: str, by: UUID) -> None:
+        now = utc_now(self.clock)
         async with self.database.unit_of_work() as uow:
             await uow.session.execute(
                 insert(WatchSettled)
-                .values(key=key, settled_by=by, at=utc_now(self.clock))
-                .on_conflict_do_nothing()
+                .values(key=key, settled_by=by, at=now)
+                .on_conflict_do_update(index_elements=["key"], set_={"settled_by": by, "at": now})
             )
 
 

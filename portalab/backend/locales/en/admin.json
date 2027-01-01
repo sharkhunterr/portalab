@@ -3018,6 +3018,8 @@
   "board.watch.distance": "{km} km, {time} between the two",
   "board.watch.limit": "limit: {value}",
   "board.watch.settle": "Nothing unusual",
+  "board.watch.settledWeek": "Noted: hidden for 7 days, then back if it goes on.",
+  "board.watch.times": "{count, plural, one {# time} other {# times}} in 30 days",
   "board.watch.settled": "Settled: this alert is not shown again.",
   "board.watch.failed": "It could not be saved: try again.",
   "board.watch.fact.concurrent_streams": "{actual} plays at once",

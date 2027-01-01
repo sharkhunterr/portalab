@@ -3018,6 +3018,8 @@
   "board.watch.distance": "{km} km, {time} entre les deux",
   "board.watch.limit": "limite : {value}",
   "board.watch.settle": "C’est normal",
+  "board.watch.settledWeek": "C’est noté : masqué 7 jours, puis de retour si ça continue.",
+  "board.watch.times": "{count, plural, one {# fois} other {# fois}} en 30 jours",
   "board.watch.settled": "C’est noté : cette alerte ne s’affichera plus.",
   "board.watch.failed": "L’enregistrement a échoué : réessayez.",
   "board.watch.fact.concurrent_streams": "{actual} lectures à la fois",

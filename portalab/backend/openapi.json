@@ -27485,7 +27485,7 @@
           "key": {
             "maxLength": 160,
             "minLength": 3,
-            "pattern": "^(rule|device|far|crowd):[A-Za-z0-9:_-]+$",
+            "pattern": "^(group|device|far|crowd):[A-Za-z0-9:_-]+$",
             "title": "Key",
             "type": "string"
           }
@@ -44021,7 +44021,7 @@
     },
     "/api/v1/admin/media/watch/settle": {
       "post": {
-        "description": "\u00ab Nothing unusual \u00bb: this alert is not shown again (Tracearr keeps its own). Audited.",
+        "description": "\u00ab Nothing unusual \u00bb: not shown again \u2014 a rule of Tracearr's, for a week (it keeps its own alerts).\nAudited.",
         "operationId": "settle_api_v1_admin_media_watch_settle_post",
         "requestBody": {
           "content": {

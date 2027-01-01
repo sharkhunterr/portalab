@@ -278,6 +278,7 @@ async def test_to_watch_with_and_without_tracearr(
             facts = (WatchFact("concurrent_streams", "3", "2"),)
             return [
                 WatchAlert("v1", "Too many streams", "high", NOW, "Attic", "42", "alice", "Heat", facts),
+                WatchAlert("v0", "Too many streams", "high", NOW - timedelta(days=2), "Attic", "42", "alice"),
                 WatchAlert("v2", "Sharing", "low", NOW - timedelta(days=1), None, "77", "bob"),
             ]
 
@@ -295,7 +296,9 @@ async def test_to_watch_with_and_without_tracearr(
     assert [t["answers"] for t in told["tools"]] == [True]
     card = (await client.get(f"{A}/members/{people['alex']}/connections")).json()
     assert card["trust"] == {"score": 62, "alerts": 2} and len(card["alerts"]) == 1
-    await client.post(f"{A}/watch/settle", json={"key": "rule:v1"})
+    assert [i["count"] for i in told["items"]] == [2, 1]  # the same rule, the same member: one line
+    done = await client.post(f"{A}/watch/settle", json={"key": told["items"][0]["key"]})
+    assert done.status_code == 204
     assert [i["rule"] for i in (await client.get(f"{A}/watch")).json()["items"]] == ["Sharing"]
     tool.down = True
     media.module.connections._alerts.clear()

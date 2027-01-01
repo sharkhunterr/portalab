@@ -55,6 +55,7 @@ export function useWatchWords() {
         : words;
     });
     return [
+      item.kind === "rule" && (item.count ?? 1) > 1 ? say("times", { count: item.count ?? 0 }) : "",
       ...facts,
       item.kind === "far" && item.km != null
         ? say("distance", { km: item.km, time: measures.duration((item.minutes ?? 0) * 60) })
@@ -106,7 +107,8 @@ export function WatchLine({ item, named = true }: { item: WatchItem; named?: boo
           disabled={settle.isPending}
           onClick={() =>
             settle.mutate(item.key, {
-              onSuccess: () => tell({ text: t("admin:board.watch.settled") }),
+              onSuccess: () =>
+                tell({ text: t(`admin:board.watch.settled${item.kind === "rule" ? "Week" : ""}`) }),
               onError: () => tell({ text: t("admin:board.watch.failed"), bad: true }),
             })
           }
