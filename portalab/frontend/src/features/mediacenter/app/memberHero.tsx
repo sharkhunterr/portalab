@@ -25,6 +25,7 @@ export function MemberHero({
   avatarSrc,
   face,
   own = false,
+  brief = false,
   className,
   children,
 }: {
@@ -38,6 +39,8 @@ export function MemberHero({
   /** drawn round the avatar when no frame is worn (« me »: how far I am in my level) */
   face?: ReactNode;
   own?: boolean;
+  /** « me »: without the title and the badges, which are on my profile */
+  brief?: boolean;
   className?: string | undefined;
   children?: ReactNode;
 }) {
@@ -85,13 +88,13 @@ export function MemberHero({
       <h2 className="mc-me__name">
         <StyledName name={name} style={looks.name} />
       </h2>
-      {looks.title ? (
+      {looks.title && !brief ? (
         <p className="mc-whohero__title">
           <span className="mc-sr">{t("community:looks.wornTitle")} </span>
           <WornBadge item={looks.title} kind="title" />
         </p>
       ) : null}
-      {badges.length ? (
+      {badges.length && !brief ? (
         <ul className="mc-whohero__badges" aria-label={t("community:looks.wornBadges")}>
           {badges.map((badge, i) => (
             <li key={badge.key} style={{ "--i": i } as CSSProperties}>

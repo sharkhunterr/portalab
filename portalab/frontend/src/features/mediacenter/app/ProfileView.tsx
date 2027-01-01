@@ -59,6 +59,7 @@ export function ProfileView({ scrolled }: { scrolled: boolean }) {
   const to = (path: string) => navigate(path, { viewTransition: true });
   const allowed = useAllowed();
   const attention = useAttention();
+  const myProfile = me && !profile && allowed("community.members") ? me.id : null;
 
   return (
     <>
@@ -71,7 +72,9 @@ export function ProfileView({ scrolled }: { scrolled: boolean }) {
           level={level ? level.level : null}
           gained={gained}
           avatarSrc={me?.has_avatar ? `/api/v1/users/${me.id}/avatar` : null}
-          own={Boolean(me && looks.data?.equipped)}
+          brief
+          // customised on « My profile »; here only for who has none (a household profile)
+          own={Boolean(me && looks.data?.equipped && !myProfile)}
           className="mc-me__hero"
           face={
             <span className="mc-me__face" style={{ "--mc-level": ratio } as CSSProperties}>
@@ -123,7 +126,7 @@ export function ProfileView({ scrolled }: { scrolled: boolean }) {
         </MemberHero>
 
         <Shortcuts
-          memberId={me && !profile && allowed("community.members") ? me.id : null}
+          memberId={myProfile}
           progression={gaming && allowed("gamification.progression") ? level : null}
           achievements={gaming && allowed("community.achievements")}
           onGo={to}
