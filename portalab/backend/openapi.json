@@ -15107,6 +15107,481 @@
         "title": "Me",
         "type": "object"
       },
+      "MeasureAccountOut": {
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "needs_password": {
+            "title": "Needs Password",
+            "type": "boolean"
+          },
+          "service_id": {
+            "format": "uuid",
+            "title": "Service Id",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "cutting",
+              "cut",
+              "restoring",
+              "restored",
+              "deleted"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "service_id",
+          "name",
+          "state",
+          "error",
+          "needs_password"
+        ],
+        "title": "MeasureAccountOut",
+        "type": "object"
+      },
+      "MeasureDeletionIn": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "MeasureDeletionIn",
+        "type": "object"
+      },
+      "MeasureDeletionOut": {
+        "properties": {
+          "due_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due At"
+          }
+        },
+        "required": [
+          "due_at"
+        ],
+        "title": "MeasureDeletionOut",
+        "type": "object"
+      },
+      "MeasureIn": {
+        "additionalProperties": false,
+        "properties": {
+          "channels": {
+            "items": {
+              "enum": [
+                "portal",
+                "email"
+              ],
+              "type": "string"
+            },
+            "maxItems": 2,
+            "title": "Channels",
+            "type": "array"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "features": {
+            "items": {
+              "enum": [
+                "requests",
+                "player",
+                "games",
+                "shop",
+                "community",
+                "ai"
+              ],
+              "type": "string"
+            },
+            "maxItems": 6,
+            "title": "Features",
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "warning",
+              "restriction",
+              "ban"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "message": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Message",
+            "type": "string"
+          },
+          "quota": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MeasureQuota"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rule": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Rule",
+            "type": "string"
+          },
+          "services": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Services",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "MeasureIn",
+        "type": "object"
+      },
+      "MeasureLimit": {
+        "additionalProperties": false,
+        "properties": {
+          "days": {
+            "maximum": 365.0,
+            "minimum": 1.0,
+            "title": "Days",
+            "type": "integer"
+          },
+          "limit": {
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "limit",
+          "days"
+        ],
+        "title": "MeasureLimit",
+        "type": "object"
+      },
+      "MeasureOut": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "author": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Author"
+          },
+          "channels": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Channels",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "deleting": {
+            "title": "Deleting",
+            "type": "boolean"
+          },
+          "emailed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Emailed"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "features": {
+            "items": {
+              "enum": [
+                "requests",
+                "player",
+                "games",
+                "shop",
+                "community",
+                "ai"
+              ],
+              "type": "string"
+            },
+            "title": "Features",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "warning",
+              "restriction",
+              "ban"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "lifted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lifted At"
+          },
+          "lifted_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lifted By"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "quota": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MeasureQuota"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "read_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Read At"
+          },
+          "rule": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule"
+          },
+          "services": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Services",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "rule",
+          "message",
+          "features",
+          "services",
+          "quota",
+          "created_at",
+          "ends_at",
+          "read_at",
+          "channels",
+          "emailed",
+          "created_by",
+          "lifted_at",
+          "lifted_by",
+          "active",
+          "deleting"
+        ],
+        "title": "MeasureOut",
+        "type": "object"
+      },
+      "MeasurePreviewOut": {
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "points": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Points",
+            "type": "array"
+          },
+          "subject": {
+            "title": "Subject",
+            "type": "string"
+          }
+        },
+        "required": [
+          "subject",
+          "body",
+          "points"
+        ],
+        "title": "MeasurePreviewOut",
+        "type": "object"
+      },
+      "MeasureQuota": {
+        "additionalProperties": false,
+        "properties": {
+          "movie": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MeasureLimit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tv": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MeasureLimit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "MeasureQuota",
+        "type": "object"
+      },
+      "MeasureServiceOut": {
+        "properties": {
+          "account": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "linked": {
+            "title": "Linked",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "account",
+          "linked"
+        ],
+        "title": "MeasureServiceOut",
+        "type": "object"
+      },
       "MeasuresIn": {
         "additionalProperties": false,
         "properties": {
@@ -16569,6 +17044,94 @@
           }
         },
         "title": "MemberLookOut",
+        "type": "object"
+      },
+      "MemberMeasuresOut": {
+        "properties": {
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/MeasureAccountOut"
+            },
+            "title": "Accounts",
+            "type": "array"
+          },
+          "email": {
+            "title": "Email",
+            "type": "boolean"
+          },
+          "measures": {
+            "items": {
+              "$ref": "#/components/schemas/MeasureOut"
+            },
+            "title": "Measures",
+            "type": "array"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "quota": {
+            "title": "Quota",
+            "type": "boolean"
+          },
+          "quota_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quota Error"
+          },
+          "refusal": {
+            "anyOf": [
+              {
+                "enum": [
+                  "self",
+                  "administrator",
+                  "profile"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refusal"
+          },
+          "services": {
+            "items": {
+              "$ref": "#/components/schemas/MeasureServiceOut"
+            },
+            "title": "Services",
+            "type": "array"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "name",
+          "refusal",
+          "email",
+          "measures",
+          "services",
+          "accounts",
+          "quota",
+          "quota_error"
+        ],
+        "title": "MemberMeasuresOut",
         "type": "object"
       },
       "MemberPointOut": {
@@ -20532,6 +21095,114 @@
           "activity"
         ],
         "title": "OverviewOut",
+        "type": "object"
+      },
+      "OwnMeasureOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "features": {
+            "items": {
+              "enum": [
+                "requests",
+                "player",
+                "games",
+                "shop",
+                "community",
+                "ai"
+              ],
+              "type": "string"
+            },
+            "title": "Features",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "warning",
+              "restriction",
+              "ban"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "quota": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MeasureQuota"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "read_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Read At"
+          },
+          "rule": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule"
+          },
+          "services": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Services",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "rule",
+          "message",
+          "features",
+          "services",
+          "quota",
+          "created_at",
+          "ends_at",
+          "read_at"
+        ],
+        "title": "OwnMeasureOut",
         "type": "object"
       },
       "PaceConfig": {
@@ -27298,6 +27969,19 @@
           "name"
         ],
         "title": "ServiceOut",
+        "type": "object"
+      },
+      "ServicePasswordOut": {
+        "properties": {
+          "password": {
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "password"
+        ],
+        "title": "ServicePasswordOut",
         "type": "object"
       },
       "ServicePatch": {
@@ -44178,6 +44862,359 @@
           }
         },
         "summary": "Watch Alerts",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/admin/members/{user_id}/measures": {
+      "get": {
+        "operationId": "member_measures_api_v1_admin_members__user_id__measures_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberMeasuresOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Member Measures",
+        "tags": [
+          "media"
+        ]
+      },
+      "post": {
+        "operationId": "take_measure_api_v1_admin_members__user_id__measures_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeasureIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberMeasuresOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Take Measure",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/admin/members/{user_id}/measures/deletion": {
+      "post": {
+        "description": "A banned member deleted: their accounts on the services now, the portal's after its usual delay.",
+        "operationId": "delete_banned_api_v1_admin_members__user_id__measures_deletion_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeasureDeletionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeasureDeletionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Banned",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/admin/members/{user_id}/measures/preview": {
+      "post": {
+        "description": "What the member would read, in their language. Nothing is sent.",
+        "operationId": "preview_measure_api_v1_admin_members__user_id__measures_preview_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeasureIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeasurePreviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preview Measure",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/admin/members/{user_id}/measures/retry": {
+      "post": {
+        "description": "The services that did not answer are asked again.",
+        "operationId": "retry_measures_api_v1_admin_members__user_id__measures_retry_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberMeasuresOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retry Measures",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/admin/members/{user_id}/measures/{measure_id}/lift": {
+      "post": {
+        "operationId": "lift_measure_api_v1_admin_members__user_id__measures__measure_id__lift_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "measure_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Measure Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberMeasuresOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Lift Measure",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/admin/members/{user_id}/services/{service_id}/password": {
+      "post": {
+        "description": "A new password where a ban replaced it, shown this once.",
+        "operationId": "give_password_api_v1_admin_members__user_id__services__service_id__password_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "service_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Service Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServicePasswordOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Give Password",
         "tags": [
           "media"
         ]
@@ -61313,6 +62350,68 @@
         "summary": "My Requests",
         "tags": [
           "marketplace-requests"
+        ]
+      }
+    },
+    "/api/v1/me/measures": {
+      "get": {
+        "description": "What was decided about me: the measures in force, and the warnings I have not read.",
+        "operationId": "my_measures_api_v1_me_measures_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OwnMeasureOut"
+                  },
+                  "title": "Response My Measures Api V1 Me Measures Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Measures",
+        "tags": [
+          "media"
+        ]
+      }
+    },
+    "/api/v1/me/measures/{measure_id}/read": {
+      "post": {
+        "operationId": "read_measure_api_v1_me_measures__measure_id__read_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "measure_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Measure Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Measure",
+        "tags": [
+          "media"
         ]
       }
     },

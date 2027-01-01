@@ -50,6 +50,7 @@ from portalab.capabilities.media import (
     SourceActivity,
     StreamBody,
 )
+from portalab.capabilities.media.access import SERVICE_ACCESS
 from portalab.capabilities.results import InvalidPayload, ProviderAuthError, ProviderNotFound
 from portalab.capabilities.retro import (
     RETRO_SOURCE,
@@ -255,6 +256,7 @@ class RommConnector(HttpConnector):
         binding(LIBRARY, syncable=True),
         binding(HEALTH_PROBE),
         binding(ACCOUNTS),
+        binding(SERVICE_ACCESS),  # issue 684
         binding(ITEM_LINKS),  # 027: each game's page in RomM, where it is played
         binding(ACTIVITY_HISTORY, driven=True),  # #190: what the account played
         binding(RETRO_SOURCE),  # 419: its games played in the portal (RomM's own EmulatorJS)
@@ -333,6 +335,10 @@ class RommConnector(HttpConnector):
             return _Probe(self, service)
         if capability == ITEM_LINKS:
             return _Links()
+        if capability == SERVICE_ACCESS:
+            from portalab.connectors.romm.access import RommAccess
+
+            return RommAccess(self, service)
         if capability == ACCOUNTS:
             return _Accounts(self, service)
         if capability == ACTIVITY_HISTORY:

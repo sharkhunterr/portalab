@@ -20,6 +20,7 @@ from portalab.capabilities.connector_sdk import CapabilityBinding, ServiceHandle
 from portalab.capabilities.health import HEALTH_PROBE
 from portalab.capabilities.identity_provider import PROVISIONING
 from portalab.capabilities.media import ACCOUNTS, ServiceAccount
+from portalab.capabilities.media.access import SERVICE_ACCESS
 from portalab.capabilities.results import InvalidPayload
 from portalab.connectors.http_base import BaseConfig, HttpConnector, _Probe, binding
 
@@ -37,6 +38,7 @@ class AuthentikConnector(HttpConnector):
     provides: Sequence[CapabilityBinding] = (
         binding(HEALTH_PROBE),
         binding(ACCOUNTS),
+        binding(SERVICE_ACCESS),  # issue 684
         binding(PROVISIONING),
     )
     status_path = f"{API}/core/users/me/"
@@ -53,6 +55,10 @@ class AuthentikConnector(HttpConnector):
     def provider(self, capability: str, service: ServiceHandle) -> Any:
         if capability == HEALTH_PROBE:
             return _Probe(self, service)
+        if capability == SERVICE_ACCESS:
+            from portalab.connectors.authentik.access import AuthentikAccess
+
+            return AuthentikAccess(self, service)
         if capability == ACCOUNTS:
             return _Accounts(self, service)
         if capability == PROVISIONING:

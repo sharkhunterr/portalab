@@ -140,6 +140,11 @@ MEMBER_COLUMNS: dict[tuple[str, str], Policy] = {
     ("media.playback_sessions", "played_by"): "drop",  # 032: the household profile that watched it
     ("media.screen_beats", "user_id"): "drop",  # 439: a profile's minutes on the portal
     ("media.live_sittings", "user_id"): "drop",  # 558: a channel watched with the portal's player
+    ("media.measures", "user_id"): "drop",  # 684: a warning, a restriction, a ban
+    ("media.measures", "created_by"): "reassign",
+    ("media.measures", "lifted_by"): "reassign",
+    ("media.access_cuts", "user_id"): "drop",
+    ("media.quota_holds", "user_id"): "drop",
     ("news.article_revisions", "author_id"): "reassign",
     ("news.newsletter_editions", "created_by"): "reassign",
     ("notify.announcements", "created_by"): "reassign",

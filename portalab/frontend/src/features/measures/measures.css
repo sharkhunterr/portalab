@@ -1,0 +1,31 @@
+/* Issue 684 — a measure as the member reads it */
+.measure-told {
+  display: grid;
+  margin-block-start: var(--space-3);
+  gap: var(--space-3);
+}
+.measure-told + .measure-told {
+  margin-block-start: var(--space-4);
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--color-border);
+}
+.measure-told :is(p, ul, figure, blockquote) {
+  margin: 0;
+}
+.measure-told ul {
+  padding-inline-start: 1.25rem;
+  list-style: disc;
+}
+.measure-told figcaption {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+.measure-told blockquote {
+  padding-inline-start: var(--space-3);
+  border-inline-start: 3px solid var(--color-accent);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.measure-told__end {
+  font-weight: 600;
+}

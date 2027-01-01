@@ -37,6 +37,34 @@ Each account has a state:
 
 Open a member's **card** for everything about them, in tabs: **Profile & roles**, **Linked accounts**, **Progression**, **Economy** (give or take Coins, XP, Contribution and items, see [Gamification and economy](gamification-and-economy.md#manual-grants-and-corrections)), **Requests**, **Support** and **Vigilance**, plus **Account suspension**.
 
+### Warnings, restrictions and bans
+
+**Act** sits in the **Vigilance** tab of a member's card, and on each line of **To look at** on the dashboard (the rule of the alert is then filled in). Nothing is ever decided by Portalab: an alert warns nobody, closes nothing.
+
+| Level | What it does |
+|---|---|
+| **Warn** | The rule and your own words. Nothing is cut. |
+| **Restrict** | Closes only what you tick: requests, playing in the portal, games, shop purchases, community, assistant, their account on a given service. Or lowers their number of requests in Seerr. |
+| **Ban** | Signs them out, closes the portal and cuts every linked service account. Can be undone. |
+| **Delete for good** | Only for a banned member, their name typed. The service accounts are deleted at once; the portal's account follows after its usual delay. |
+
+- You read what the member will read before anything leaves. They get a portal notification, an e-mail, or both; a banned member can only be told by e-mail. In the portal, a window comes back at each visit until they answer **I understand**.
+- A restriction or a ban lasts 7 days, 30 days, or until you **Lift** it. At the end, everything comes back as it was before.
+- A service that does not answer is shown as **Not cut yet** and asked again every 5 minutes, or with **Try again**.
+- No measure reaches an administrator, yourself, or a household profile (act on the main account: its profiles follow).
+- **Only linked accounts are cut.** The ban names the services where the member has none linked.
+
+What a service allows:
+
+| Service | Cut | Deleted |
+|---|---|---|
+| Plex | The libraries are no longer shared with them | Removed from the friends of the server |
+| Jellyfin, RomM, Authentik | Account disabled | Account deleted |
+| Seerr | Every permission removed | Account deleted |
+| Grimmory | It cannot disable an account: rights removed, one library left at most, and for a ban the password replaced. Once the ban is lifted, **New password** gives the one to pass on, once | Account deleted |
+
+Plex offers no official way to stop a share from another application: try it first with an account of yours.
+
 ### Service accounts
 
 The portal attributes plays, requests and statistics to members through their accounts on the media services. **Service accounts** lists the accounts of every connected service that lists them (Plex, Jellyfin, Seerr, RomM), the member each one is linked to and its pending, unattributed activity.

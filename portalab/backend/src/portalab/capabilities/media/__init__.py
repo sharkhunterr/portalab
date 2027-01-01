@@ -37,6 +37,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from portalab.capabilities.media.access import SERVICE_ACCESS, ServiceAccess
 from portalab.capabilities.media.cleanup_rules import CleanupReason
 from portalab.capabilities.media.playing import (
     PLAYBACK_DETAILS,
@@ -1960,6 +1961,7 @@ SPECS: tuple[CapabilitySpec, ...] = (
     _spec(PLAYBACK, MediaPlayback, "Live playback sessions and recent history of one service"),
     _spec(REQUESTS, RequestService, "Media requests on one request service"),
     _spec(ACCOUNTS, ServiceAccounts, "User accounts of one service, to match with portal members (027)"),
+    _spec(SERVICE_ACCESS, ServiceAccess, "An account's access to one service: cut, given back (#684)"),
     _spec(ACTIVITY_HISTORY, ActivityHistory, "Full play/read history of one service, paged (027)"),
     _spec(CALENDAR, ReleaseCalendar, "Upcoming releases announced by one service (027)"),
     _spec(METADATA, MetadataProvider, "Metadata provider enriching the catalog (027)"),

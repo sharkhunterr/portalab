@@ -67,7 +67,7 @@ describe("member card", () => {
     expect(screen.getAllByText("@ada · ada@example.org").length).toBeGreaterThan(0);
     expect(screen.getByRole("button", { name: /Profile & roles|memberCard.tabs.profile/ })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Vigilance|memberCard.tabs.vigilance/ }));
-    expect(await screen.findByRole("button", { name: /Reactivate/ })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: /Measures|measures.title/ })).toBeTruthy();
   });
 
   it("asks the support lists for this member only", async () => {

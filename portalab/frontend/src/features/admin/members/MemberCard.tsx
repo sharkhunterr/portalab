@@ -28,11 +28,13 @@ import "../../support/support.css";
 import { useQueue } from "../../support/tickets/api";
 import { TicketList } from "../../support/tickets/MyTickets";
 import "../admin.css";
+import { MemberMeasures } from "../measures/MemberMeasures";
 import { MediaRequestsList } from "../media/RequestsAdmin";
+import { MEMBERS_KEY } from "./keys";
 import { MemberCommunication } from "./MemberCommunication";
 import { MemberConnections } from "./MemberConnections";
 import { MemberPassword, MemberProfileForm, MemberRoles, MemberTwoFactor } from "./MemberEdit";
-import { allMembers, InviteLink, MEMBERS_KEY, type Member, MemberActions, STATE_TONE } from "./MembersAdmin";
+import { allMembers, InviteLink, type Member, MemberActions, STATE_TONE } from "./MembersAdmin";
 import { MemberServiceAccounts } from "./ServiceAccountsPanel";
 
 /**
@@ -233,28 +235,12 @@ function SupportTab({ userId }: { userId: string }) {
   );
 }
 
-/** Whether the account is suspended, what is unusual in their plays, the rewards withheld for review. */
+/** What was decided about them, what is unusual in their plays, the rewards withheld for review. */
 function VigilanceTab({ member }: { member: Member }) {
-  const t = useT();
   const media = useHasPermission("media.manage"); // issue 682: their devices and where they watch from
-  const [link, setLink] = useState<string | null>(null);
   return (
     <>
-      <AdminSection
-        title={t("admin:memberCard.suspension")}
-        icon="lock"
-        description={t("admin:memberCard.suspensionHint")}
-        actions={
-          <span className="member-card__actions">
-            <MemberActions member={member} onLink={setLink} edit={false} suspensionOnly />
-          </span>
-        }
-      >
-        <StatusBadge tone={STATE_TONE[member.state] ?? "neutral"}>
-          {t(`admin:members.state.${member.state}`)}
-        </StatusBadge>
-        {link ? <InviteLink token={link} /> : null}
-      </AdminSection>
+      <MemberMeasures userId={member.id} />
       {media ? <MemberConnections userId={member.id} /> : null}
       <AnomalyQueue userId={member.id} />
     </>

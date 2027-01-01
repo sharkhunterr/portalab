@@ -51,6 +51,7 @@ from portalab.capabilities.media import (
     ServiceAccount,
     SourceActivity,
 )
+from portalab.capabilities.media.access import SERVICE_ACCESS
 from portalab.capabilities.results import InvalidPayload, ProviderAuthError, ProviderNotFound
 from portalab.connectors.grimmory.books import Listening, Reading
 from portalab.connectors.http_base import (
@@ -338,6 +339,7 @@ class GrimmoryConnector(HttpConnector):
         binding(LIBRARY, syncable=True),
         binding(ACTIVITY_HISTORY, driven=True),
         binding(ACCOUNTS),
+        binding(SERVICE_ACCESS),  # issue 684
         binding(HEALTH_PROBE),
         binding(ITEM_LINKS),
         binding(AUDIO),
@@ -510,6 +512,10 @@ class GrimmoryConnector(HttpConnector):
             return _Covers(self, service)
         if capability == ACTIVITY_HISTORY:
             return _Sessions(self, service)
+        if capability == SERVICE_ACCESS:
+            from portalab.connectors.grimmory.access import GrimmoryAccess
+
+            return GrimmoryAccess(self, service)
         if capability == ACCOUNTS:
             return _Accounts(self, service)
         if capability == HEALTH_PROBE:

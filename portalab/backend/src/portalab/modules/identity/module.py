@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from portalab.capabilities.administration import BOOTSTRAP_CAPABILITY as BOOTSTRAP
 from portalab.capabilities.administration import AdminSurface, default_admin_surfaces
+from portalab.capabilities.conduct import STANDING
 from portalab.capabilities.household import PROFILE_ACCOUNTS
 from portalab.core.jobs.queue import enqueue
 from portalab.core.jobs.registry import JobRegistry
@@ -35,6 +36,7 @@ from portalab.modules.identity.services.profile import AVATAR_GC_JOB, ProfileSer
 from portalab.modules.identity.services.profile_accounts import ProfileAccountsService
 from portalab.modules.identity.services.registration import RegistrationService, VerificationChannel
 from portalab.modules.identity.services.sessions import SessionService
+from portalab.modules.identity.services.standing import AccountStandingService
 from portalab.modules.identity.services.step_up import StepUpService
 from portalab.modules.identity.services.throttle import LoginThrottleService
 from portalab.modules.identity.services.visibility import register_visibility
@@ -83,6 +85,9 @@ class IdentityModule:
             self.ctx.capabilities.provide(
                 PROFILE_ACCOUNTS, self.profile_accounts, instance_ref="identity", owner=OWNER
             )
+        if not self.ctx.capabilities.system_providers(STANDING):  # issue 684
+            standing = AccountStandingService(self.ctx, self.admin, self.deletion)
+            self.ctx.capabilities.provide(STANDING, standing, instance_ref="identity", owner=OWNER)
         self.ctx.capabilities.provide(BOOTSTRAP, self.bootstrap, instance_ref="identity", owner=OWNER)
         default_admin_surfaces.register(
             AdminSurface("users", "admin.surface.users", "/admin/users", "users.manage", OWNER)

@@ -15,6 +15,7 @@ import { useProfileLooks } from "../../community/profile/looks";
 import { useAchievements } from "../../gamification/api";
 import { useMyStreak } from "../../gamification/boost";
 import { chooseProfile, type HouseholdSession, useHouseholdSession } from "../../household/api";
+import { MyRestrictions } from "../../measures/MyMeasures";
 import { useInsights, useMeasures } from "../../media/insights/api";
 import { GROUP_OF, useRequestList } from "../../media/requests/api";
 import { useMyTickets } from "../../support/tickets/api";
@@ -124,6 +125,8 @@ export function ProfileView({ scrolled }: { scrolled: boolean }) {
             </div>
           ) : null}
         </MemberHero>
+
+        <MyRestrictions />
 
         <Shortcuts
           memberId={myProfile}

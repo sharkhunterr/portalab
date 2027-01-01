@@ -17,6 +17,7 @@ import { ME_KEY, type Me } from "./useAuth";
 import "../community/profile/profile.css";
 import { uiLocale } from "../../i18n/format/uiLocale";
 import { useHouseholdSession } from "../household/api";
+import { MyRestrictions } from "../measures/MyMeasures";
 import { openWelcome } from "../onboarding/api";
 import { ApiTokensSection } from "./ApiTokensSection";
 import { passwordRuleMessage } from "./passwordRules";
@@ -47,6 +48,7 @@ function AccountView({ me }: { me: Me }) {
   const profile = Boolean(me.profile_of); // 032: a household profile
   return (
     <SettingsPage icon="user" title={t("account:title")} lead={t("account:lead")}>
+      <MyRestrictions />
       <MemberProfile memberId={me.id} heading={2} />
       {profile ? (
         // 032: a household profile — its security, data and presence are its master's

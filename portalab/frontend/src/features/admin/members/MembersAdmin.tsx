@@ -25,6 +25,7 @@ import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
 import { ApiError } from "../../../state/regions";
 import "../admin.css";
+import { MEMBERS_KEY } from "./keys";
 import { MemberEdit } from "./MemberEdit";
 import { ServiceAccountsPanel } from "./ServiceAccountsPanel";
 
@@ -46,7 +47,6 @@ export interface Member {
   email?: string | null;
 }
 
-export const MEMBERS_KEY = ["admin", "members"] as const;
 const KEY = MEMBERS_KEY;
 export const STATE_TONE: Record<string, Tone> = {
   active: "ok",
@@ -194,15 +194,12 @@ export function MemberActions({
   member,
   onLink,
   edit = true,
-  suspensionOnly = false,
   compact = false,
 }: {
   member: Member;
   onLink: (token: string) => void;
   /** the « Edit » dialog — the member card edits inline instead */
   edit?: boolean;
-  /** suspend / reactivate only (the card's « Vigilance » tab) */
-  suspensionOnly?: boolean;
   /** issue 601: icons only (the list's rows), each named for assistive technologies and in its tooltip */
   compact?: boolean;
 }) {
@@ -280,10 +277,10 @@ export function MemberActions({
           </span>
         )
       ) : null}
-      {OFFERED.activate(member) && !suspensionOnly
+      {OFFERED.activate(member)
         ? button("activate", t("admin:members.activate"), "check", "primary", t("admin:members.activateHint"))
         : null}
-      {OFFERED.verification(member) && !suspensionOnly
+      {OFFERED.verification(member)
         ? button("verification", t("admin:members.resend"), "link", "secondary")
         : null}
       {OFFERED.suspend(member)
@@ -292,7 +289,7 @@ export function MemberActions({
       {OFFERED.reactivate(member)
         ? button("reactivate", t("admin:members.reactivate"), compact ? "undo" : null, "secondary")
         : null}
-      {suspensionOnly ? null : member.state === "pending_deletion" ? (
+      {member.state === "pending_deletion" ? (
         <Button
           variant="ghost"
           onClick={() => act.mutate("cancel-deletion")}

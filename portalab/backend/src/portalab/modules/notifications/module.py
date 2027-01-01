@@ -8,6 +8,7 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 
 from portalab.capabilities.automation_actions import ActionRegistry, default_actions
+from portalab.capabilities.conduct import LETTER
 from portalab.capabilities.config import CAPABILITY as CONFIG
 from portalab.capabilities.events import (
     ConsumerRegistry,
@@ -52,6 +53,7 @@ from portalab.modules.notifications.attention import AnnouncementsAttention
 from portalab.modules.notifications.automation import register_action, register_banner_actions
 from portalab.modules.notifications.channels.email import EMAIL_JOB, EmailChannel, EmailVerificationChannel
 from portalab.modules.notifications.channels.icons import EmailIcons
+from portalab.modules.notifications.channels.letter import EmailLetter
 from portalab.modules.notifications.channels.recovery import EmailPasswordResetMail
 from portalab.modules.notifications.events import register_event_types
 from portalab.modules.notifications.fanout.service import FanOut
@@ -214,6 +216,7 @@ class NotificationsModule:
             (SEND_ALERT, AlertPort(self), "notifications"),
             (VERIFICATION_CHANNEL, EmailVerificationChannel(self.email), "notifications.email"),
             (PASSWORD_RESET_MAIL, EmailPasswordResetMail(self.email), "notifications.email"),  # issue 588
+            (LETTER, EmailLetter(self.email), "notifications.email"),  # issue 684
         ):
             if not self.capabilities.system_providers(name):
                 self.capabilities.provide(name, provider, instance_ref=ref, owner=OWNER)

@@ -1,0 +1,156 @@
+/* Issue 684 — act on a member's account: warn, restrict, ban, delete */
+.measure-kinds,
+.measure-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+.measure-kinds {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+.measure-list {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+:is(.measure-kinds, .measure-list) > legend {
+  margin-block-end: var(--space-2);
+  padding: 0;
+  font-weight: var(--font-weight-medium);
+}
+.measure-kinds > label {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+.measure-kinds > label:has(input:checked) {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+}
+.measure-kinds > label[data-kind="ban"]:has(input:checked) {
+  border-color: var(--state-error-fg);
+  background: color-mix(in srgb, var(--state-error-fg) 10%, transparent);
+}
+.measure-kinds > label:focus-within {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.measure-kinds small {
+  display: block;
+  color: var(--color-text-muted);
+}
+.measure-limits {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: var(--space-3);
+}
+.measure-closing h3,
+.measure-accounts h3 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-md);
+}
+.measure-closing ul,
+.measure-preview article ul {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+  list-style: disc;
+}
+.measure-closing li[data-unlinked] {
+  color: var(--color-text-muted);
+}
+.measure-preview {
+  display: grid;
+  gap: var(--space-4);
+}
+.measure-preview article {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow-wrap: anywhere;
+}
+.measure-preview article :is(h3, p, ul, blockquote) {
+  margin: 0;
+}
+.measure-preview__body,
+.measure-preview blockquote,
+.measures q {
+  white-space: pre-line;
+}
+.measure-preview blockquote {
+  padding-inline-start: var(--space-3);
+  border-inline-start: 3px solid var(--color-accent);
+}
+.measure-notice {
+  margin: 0;
+  color: var(--state-available-fg);
+}
+.measure-notice:empty {
+  display: none;
+}
+.measure-notice[data-bad] {
+  color: var(--state-partial-fg);
+}
+ul.measures,
+.measure-accounts ul {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.measures > li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: start;
+  gap: var(--space-3);
+}
+.measures__text {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.measures__text small {
+  color: var(--color-text-muted);
+}
+.measure-accounts {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  margin-block-start: var(--space-4);
+}
+.measure-accounts li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.measures-past {
+  margin-block-start: var(--space-4);
+}
+.measures-past > summary {
+  cursor: pointer;
+}
+.measures-past > ul {
+  margin-block-start: var(--space-3);
+}
+.measure-delete {
+  margin-block: var(--space-4) 0;
+}
+.measure-password {
+  font-size: var(--font-size-lg);
+  user-select: all;
+}
+@media (max-width: 40rem) {
+  .measures > li {
+    grid-template-columns: 1fr;
+    justify-items: start;
+  }
+}

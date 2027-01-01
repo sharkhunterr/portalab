@@ -37,6 +37,7 @@ from portalab.capabilities.media import (
     SourcePlayback,
     resolution_of,
 )
+from portalab.capabilities.media.access import SERVICE_ACCESS
 from portalab.capabilities.media.playing import PLAYBACK_DETAILS
 from portalab.capabilities.results import InvalidPayload, ProviderAuthError
 from portalab.connectors.http_base import HttpConnector, _Probe, binding, image_key, parse_time, safe_id
@@ -86,6 +87,7 @@ class JellyfinConnector(HttpConnector):
         binding(PLAYBACK),
         binding(HEALTH_PROBE),
         binding(ACCOUNTS),
+        binding(SERVICE_ACCESS),  # issue 684
         binding(ITEM_LINKS),
         binding(TECHNICAL),  # #354
         binding(PLAYBACK_CONTROL),  # #671
@@ -177,6 +179,10 @@ class JellyfinConnector(HttpConnector):
             return JellyfinDetails(self, service)
         if capability == HEALTH_PROBE:
             return _Probe(self, service)
+        if capability == SERVICE_ACCESS:
+            from portalab.connectors.jellyfin.access import JellyfinAccess
+
+            return JellyfinAccess(self, service)
         if capability == ACCOUNTS:
             return _Accounts(self, service)
         if capability == ITEM_LINKS:

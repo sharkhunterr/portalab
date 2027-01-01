@@ -772,6 +772,74 @@ class WatchSettled(MediaBase):
     at: Mapped[datetime] = mapped_column(TZDateTime, nullable=False)
 
 
+class Measure(MediaBase):
+    """Issue 684 — what an administrator decided about a member: a warning, a restriction (parts of the portal
+    or services closed, fewer requests) or a ban; in force until ``ends_at`` or until lifted."""
+
+    __tablename__ = "measures"
+    __table_args__ = (
+        CheckConstraint("kind IN ('warning', 'restriction', 'ban')", name="kind"),
+        Index("ix_measures_user_id", "user_id", "created_at"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=new_id)
+    user_id: Mapped[UUID] = mapped_column(nullable=False)
+    kind: Mapped[str] = mapped_column(String(12), nullable=False)
+    rule: Mapped[str | None] = mapped_column(String(200), info=pii("activity"))
+    message: Mapped[str] = mapped_column(
+        String(2000), nullable=False, default="", info=pii("activity", tombstone="")
+    )
+    features: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
+    services: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
+    quota: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    channels: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
+    emailed: Mapped[bool | None] = mapped_column(Boolean)  # none: no e-mail was asked
+    created_at: Mapped[datetime] = mapped_column(TZDateTime, nullable=False)
+    created_by: Mapped[UUID | None] = mapped_column()
+    ends_at: Mapped[datetime | None] = mapped_column(TZDateTime)
+    read_at: Mapped[datetime | None] = mapped_column(TZDateTime)  # « I understand »
+    lifted_at: Mapped[datetime | None] = mapped_column(TZDateTime)
+    lifted_by: Mapped[UUID | None] = mapped_column()  # none: it ended by itself
+    deleting: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)  # a ban: accounts deleted
+
+
+class AccessCut(MediaBase):
+    """Issue 684 — one account whose access to its service is (being) closed: what giving it back needs, and
+    how the last attempt went."""
+
+    __tablename__ = "access_cuts"
+    __table_args__ = (
+        CheckConstraint("state IN ('cutting', 'cut', 'restoring', 'restored', 'deleted')", name="state"),
+        Index("ix_access_cuts_user_id", "user_id"),
+    )
+
+    service_id: Mapped[UUID] = mapped_column(primary_key=True)
+    account: Mapped[str] = mapped_column(String(200), primary_key=True, info=pii("identifier"))
+    user_id: Mapped[UUID] = mapped_column(nullable=False)
+    state: Mapped[str] = mapped_column(String(12), nullable=False)
+    locked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)  # cut as for a ban
+    needs_password: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, info=not_personal("whether a new password is to be given")
+    )
+    before: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, default=dict, info=not_personal("the service's rights, no secret")
+    )
+    error: Mapped[str | None] = mapped_column(String(40))
+    updated_at: Mapped[datetime] = mapped_column(TZDateTime, nullable=False)
+
+
+class QuotaHold(MediaBase):
+    """Issue 684 — a member's own request limits on the request service, kept while a measure lowers them."""
+
+    __tablename__ = "quota_holds"
+
+    user_id: Mapped[UUID] = mapped_column(primary_key=True)
+    account: Mapped[str] = mapped_column(String(200), nullable=False, info=pii("identifier", tombstone=""))
+    before: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+    applied: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    error: Mapped[str | None] = mapped_column(String(40))
+
+
 class ActivityCursor(MediaBase):
     """027 — where the history ingestion of one service stands: the backfill page cursor, then the
     incremental watermark (latest play seen)."""

@@ -6,6 +6,7 @@ from portalab.capabilities.administration import AUDIT_QUERY_CAPABILITY as AUDIT
 from portalab.capabilities.administration import AUDIT_STATUS_CAPABILITY as AUDIT_STATUS
 from portalab.capabilities.administration import PLUGIN_PERMISSIONS_CAPABILITY as PLUGIN_PERMISSIONS
 from portalab.capabilities.administration import AdminSurface, default_admin_surfaces
+from portalab.capabilities.conduct import LIMITS, MemberLimits
 from portalab.capabilities.confirmations import CAPABILITY as CONFIRMATIONS
 from portalab.capabilities.household import CAPABILITY as HOUSEHOLD
 from portalab.capabilities.household import Household
@@ -53,6 +54,7 @@ class AuthzModule:
         self.admin_authority = AdminAuthorityService(database, self.audit, events, clock=clock)
         self.engine = AuthorizationEngine(database, self.catalog, self.audit, events, clock=clock)
         self.engine.household = self._household
+        self.engine.limits = self._limits
         self.grants = GrantService(database, self.audit, events, self.admin_authority, clock=clock)
         self.audit_query = AuditQuery(database, self.audit, self.engine)
         self.events = events
@@ -63,6 +65,10 @@ class AuthzModule:
 
     def _household(self) -> Household | None:
         providers = self.capabilities.system_providers(HOUSEHOLD)
+        return providers[0].provider if providers else None
+
+    def _limits(self) -> MemberLimits | None:
+        providers = self.capabilities.system_providers(LIMITS)
         return providers[0].provider if providers else None
 
     def register_capabilities(self) -> None:

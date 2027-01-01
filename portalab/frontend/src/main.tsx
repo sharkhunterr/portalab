@@ -8,6 +8,7 @@ import { applyFirstPaint } from "./design-system/themes/firstPaint";
 import { AppearanceRoot } from "./features/appearance";
 import { AuthGate } from "./features/auth";
 import { ProfileGate } from "./features/household/ProfilePicker";
+import { MeasureNotice } from "./features/measures/MyMeasures";
 import { TermsGate } from "./features/terms/TermsGate";
 import { DirectionBridge, I18nProvider } from "./i18n";
 import { NavigationProvider } from "./shell/nav/NavigationProvider";
@@ -81,6 +82,7 @@ void renderGallery().then((gallery) => {
                           <ProfileGate>
                             <NavigationProvider>
                               <RouterProvider router={shellRouter()} />
+                              <MeasureNotice />
                             </NavigationProvider>
                           </ProfileGate>
                         </TermsGate>

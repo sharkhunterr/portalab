@@ -53,6 +53,7 @@ from portalab.capabilities.media import (
     SourcePlayback,
     resolution_of,
 )
+from portalab.capabilities.media.access import SERVICE_ACCESS
 from portalab.capabilities.media.playing import PLAYBACK_DETAILS, rows
 from portalab.capabilities.results import InvalidPayload, ProviderAuthError, ProviderNotFound
 from portalab.connectors.http_base import (
@@ -134,6 +135,7 @@ class PlexConnector(HttpConnector):
         binding(PLAYBACK),
         binding(HEALTH_PROBE),
         binding(ACCOUNTS),
+        binding(SERVICE_ACCESS),  # issue 684
         binding(ACTIVITY_HISTORY, driven=True),
         binding(ITEM_LINKS),
         binding(TECHNICAL),  # #354
@@ -260,6 +262,10 @@ class PlexConnector(HttpConnector):
             return PlexDetails(self, service)
         if capability == HEALTH_PROBE:
             return _Probe(self, service)
+        if capability == SERVICE_ACCESS:
+            from portalab.connectors.plex.access import PlexAccess
+
+            return PlexAccess(self, service)
         if capability == ACCOUNTS:
             return _Accounts(self, service)
         if capability == ACTIVITY_HISTORY:

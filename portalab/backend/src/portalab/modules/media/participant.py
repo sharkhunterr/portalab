@@ -12,6 +12,7 @@ from portalab.capabilities.privacy_participants import ErasureMode, ExportRecord
 from portalab.core.db import Database
 from portalab.modules.media.insights.ingest import mark_days
 from portalab.modules.media.models import (
+    AccessCut,
     Activity,
     AddressPlace,
     BookPosition,
@@ -21,10 +22,12 @@ from portalab.modules.media.models import (
     Follow,
     HistoryEntry,
     LiveSitting,
+    Measure,
     MediaObject,
     MediaRequest,
     PlaybackSession,
     PlayOrigin,
+    QuotaHold,
     QuotaLedger,
     QuotaUnits,
     RadioCreditLedger,
@@ -91,6 +94,21 @@ class MediaParticipant:
                             "platform": activity.platform,
                             "city": place.city if place is not None else None,  # issue 682
                             "country": place.country if place is not None else None,
+                        },
+                    )
+                )
+            for measure in await session.scalars(
+                select(Measure).where(Measure.user_id == user_id).order_by(Measure.created_at)
+            ):
+                records.append(  # issue 684: what the administrators decided about me
+                    ExportRecord(
+                        "media.measure",
+                        {
+                            "kind": measure.kind,
+                            "rule": measure.rule,
+                            "message": measure.message,
+                            "at": measure.created_at.isoformat(),
+                            "until": measure.ends_at.isoformat() if measure.ends_at else None,
                         },
                     )
                 )
@@ -284,6 +302,9 @@ class MediaParticipant:
                 ScreenBeat,  # 439
                 LiveSitting,  # issue 558
                 DeviceVerdict,  # issue 682
+                Measure,  # issue 684
+                AccessCut,
+                QuotaHold,
                 WatchPartyVote,  # spec 033
                 WatchPartyMember,
             ):

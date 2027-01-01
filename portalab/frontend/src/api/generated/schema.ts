@@ -3178,6 +3178,121 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/members/{user_id}/measures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Member Measures */
+        get: operations["member_measures_api_v1_admin_members__user_id__measures_get"];
+        put?: never;
+        /** Take Measure */
+        post: operations["take_measure_api_v1_admin_members__user_id__measures_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/members/{user_id}/measures/deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete Banned
+         * @description A banned member deleted: their accounts on the services now, the portal's after its usual delay.
+         */
+        post: operations["delete_banned_api_v1_admin_members__user_id__measures_deletion_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/members/{user_id}/measures/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Measure
+         * @description What the member would read, in their language. Nothing is sent.
+         */
+        post: operations["preview_measure_api_v1_admin_members__user_id__measures_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/members/{user_id}/measures/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry Measures
+         * @description The services that did not answer are asked again.
+         */
+        post: operations["retry_measures_api_v1_admin_members__user_id__measures_retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/members/{user_id}/measures/{measure_id}/lift": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lift Measure */
+        post: operations["lift_measure_api_v1_admin_members__user_id__measures__measure_id__lift_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/members/{user_id}/services/{service_id}/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give Password
+         * @description A new password where a ban replaced it, shown this once.
+         */
+        post: operations["give_password_api_v1_admin_members__user_id__services__service_id__password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/modules": {
         parameters: {
             query?: never;
@@ -9382,6 +9497,43 @@ export interface paths {
         get: operations["my_requests_api_v1_me_marketplace_requests_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/measures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Measures
+         * @description What was decided about me: the measures in force, and the warnings I have not read.
+         */
+        get: operations["my_measures_api_v1_me_measures_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/measures/{measure_id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read Measure */
+        post: operations["read_measure_api_v1_me_measures__measure_id__read_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -20774,6 +20926,144 @@ export interface components {
             /** Verified At */
             verified_at: string | null;
         };
+        /** MeasureAccountOut */
+        MeasureAccountOut: {
+            /** Error */
+            error: string | null;
+            /** Name */
+            name: string;
+            /** Needs Password */
+            needs_password: boolean;
+            /**
+             * Service Id
+             * Format: uuid
+             */
+            service_id: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "cutting" | "cut" | "restoring" | "restored" | "deleted";
+        };
+        /** MeasureDeletionIn */
+        MeasureDeletionIn: {
+            /** Name */
+            name: string;
+        };
+        /** MeasureDeletionOut */
+        MeasureDeletionOut: {
+            /** Due At */
+            due_at: string | null;
+        };
+        /** MeasureIn */
+        MeasureIn: {
+            /** Channels */
+            channels?: ("portal" | "email")[];
+            /** Ends At */
+            ends_at?: string | null;
+            /** Features */
+            features?: ("requests" | "player" | "games" | "shop" | "community" | "ai")[];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "warning" | "restriction" | "ban";
+            /**
+             * Message
+             * @default
+             */
+            message: string;
+            quota?: components["schemas"]["MeasureQuota"] | null;
+            /**
+             * Rule
+             * @default
+             */
+            rule: string;
+            /** Services */
+            services?: string[];
+        };
+        /** MeasureLimit */
+        MeasureLimit: {
+            /** Days */
+            days: number;
+            /** Limit */
+            limit: number;
+        };
+        /** MeasureOut */
+        MeasureOut: {
+            /** Active */
+            active: boolean;
+            /** Author */
+            author?: string | null;
+            /** Channels */
+            channels: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string | null;
+            /** Deleting */
+            deleting: boolean;
+            /** Emailed */
+            emailed: boolean | null;
+            /** Ends At */
+            ends_at: string | null;
+            /** Features */
+            features: ("requests" | "player" | "games" | "shop" | "community" | "ai")[];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "warning" | "restriction" | "ban";
+            /** Lifted At */
+            lifted_at: string | null;
+            /** Lifted By */
+            lifted_by: string | null;
+            /** Message */
+            message: string;
+            quota: components["schemas"]["MeasureQuota"] | null;
+            /** Read At */
+            read_at: string | null;
+            /** Rule */
+            rule: string | null;
+            /** Services */
+            services: string[];
+        };
+        /** MeasurePreviewOut */
+        MeasurePreviewOut: {
+            /** Body */
+            body: string;
+            /** Points */
+            points: string[];
+            /** Subject */
+            subject: string;
+        };
+        /** MeasureQuota */
+        MeasureQuota: {
+            movie?: components["schemas"]["MeasureLimit"] | null;
+            tv?: components["schemas"]["MeasureLimit"] | null;
+        };
+        /** MeasureServiceOut */
+        MeasureServiceOut: {
+            /** Account */
+            account: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Linked */
+            linked: boolean;
+            /** Name */
+            name: string;
+        };
         /** MeasuresIn */
         MeasuresIn: {
             /** Results */
@@ -21338,6 +21628,27 @@ export interface components {
             frame?: string | null;
             /** Name */
             name?: string | null;
+        };
+        /** MemberMeasuresOut */
+        MemberMeasuresOut: {
+            /** Accounts */
+            accounts: components["schemas"]["MeasureAccountOut"][];
+            /** Email */
+            email: boolean;
+            /** Measures */
+            measures: components["schemas"]["MeasureOut"][];
+            /** Name */
+            name: string | null;
+            /** Quota */
+            quota: boolean;
+            /** Quota Error */
+            quota_error: string | null;
+            /** Refusal */
+            refusal: ("self" | "administrator" | "profile") | null;
+            /** Services */
+            services: components["schemas"]["MeasureServiceOut"][];
+            /** State */
+            state: string;
         };
         /** MemberPointOut */
         MemberPointOut: {
@@ -22793,6 +23104,37 @@ export interface components {
             series: components["schemas"]["portalab__modules__marketplace__api__console__DayOut"][];
             /** Top */
             top: components["schemas"]["TopProductOut"][];
+        };
+        /** OwnMeasureOut */
+        OwnMeasureOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Ends At */
+            ends_at: string | null;
+            /** Features */
+            features: ("requests" | "player" | "games" | "shop" | "community" | "ai")[];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "warning" | "restriction" | "ban";
+            /** Message */
+            message: string;
+            quota: components["schemas"]["MeasureQuota"] | null;
+            /** Read At */
+            read_at: string | null;
+            /** Rule */
+            rule: string | null;
+            /** Services */
+            services: string[];
         };
         /** PaceConfig */
         PaceConfig: {
@@ -24891,6 +25233,11 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+        };
+        /** ServicePasswordOut */
+        ServicePasswordOut: {
+            /** Password */
+            password: string;
         };
         /** ServicePatch */
         ServicePatch: {
@@ -33736,6 +34083,237 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CaughtOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    member_measures_api_v1_admin_members__user_id__measures_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberMeasuresOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    take_measure_api_v1_admin_members__user_id__measures_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MeasureIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberMeasuresOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_banned_api_v1_admin_members__user_id__measures_deletion_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MeasureDeletionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeasureDeletionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_measure_api_v1_admin_members__user_id__measures_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MeasureIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeasurePreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retry_measures_api_v1_admin_members__user_id__measures_retry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberMeasuresOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lift_measure_api_v1_admin_members__user_id__measures__measure_id__lift_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+                measure_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberMeasuresOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    give_password_api_v1_admin_members__user_id__services__service_id__password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+                service_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServicePasswordOut"];
                 };
             };
             /** @description Validation Error */
@@ -45458,6 +46036,55 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MarketplaceRequestOut"][];
+                };
+            };
+        };
+    };
+    my_measures_api_v1_me_measures_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnMeasureOut"][];
+                };
+            };
+        };
+    };
+    read_measure_api_v1_me_measures__measure_id__read_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                measure_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

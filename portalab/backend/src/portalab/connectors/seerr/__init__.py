@@ -58,6 +58,7 @@ from portalab.capabilities.media import (
     SourceRefused,
     SourceRequest,
 )
+from portalab.capabilities.media.access import SERVICE_ACCESS
 from portalab.capabilities.results import InvalidPayload, ProviderAuthError, ProviderNotFound
 from portalab.connectors.http_base import HttpConnector, _Probe, binding, parse_time, safe_id
 from portalab.connectors.tmdb.people import IMAGE_PATH, map_person, same_name, snake
@@ -315,6 +316,7 @@ class SeerrConnector(HttpConnector):
         binding(REQUESTS, syncable=True),
         binding(HEALTH_PROBE),
         binding(ACCOUNTS),
+        binding(SERVICE_ACCESS),  # issue 684
         binding(REQUEST_QUOTAS),
         binding(REQUEST_DISCOVERY),
         binding(PEOPLE),
@@ -416,6 +418,10 @@ class SeerrConnector(HttpConnector):
             return _Requests(self, service)
         if capability == HEALTH_PROBE:
             return _Probe(self, service)
+        if capability == SERVICE_ACCESS:
+            from portalab.connectors.seerr.access import SeerrAccess
+
+            return SeerrAccess(self, service)
         if capability == ACCOUNTS:
             return _Accounts(self, service)
         if capability == REQUEST_QUOTAS:

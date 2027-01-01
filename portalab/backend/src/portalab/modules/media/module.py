@@ -14,6 +14,7 @@ from sqlalchemy import func, select
 from portalab.capabilities.activity import CAPABILITY as ACTIVITY
 from portalab.capabilities.administration import BACKUP_LEFT_OUT_CAPABILITY
 from portalab.capabilities.ai import AIToolRegistry, default_ai_tools
+from portalab.capabilities.conduct import LIMITS
 from portalab.capabilities.config import CAPABILITY as CONFIG
 from portalab.capabilities.content import CalendarSourceRegistry, default_calendar_sources
 from portalab.capabilities.dashboard import WidgetRegistry, default_widgets
@@ -130,6 +131,8 @@ from portalab.modules.media.links.service import UserLinkService
 from portalab.modules.media.live_sittings import LiveSittings
 from portalab.modules.media.livetv import LiveTv
 from portalab.modules.media.lookups import MODES, Lookups, Policy
+from portalab.modules.media.measures.service import CATEGORY as MEASURE
+from portalab.modules.media.measures.service import Measures
 from portalab.modules.media.mentions import LibraryMentions
 from portalab.modules.media.models import MatchCandidate, PlaybackSession, SourceItem
 from portalab.modules.media.observability import log, metrics
@@ -438,6 +441,9 @@ class MediaModule:
         self.origins = Origins(database, capabilities, player_key or os.urandom(32), clock=clock)
         self.ingestor.origins = self.origins
         self.connections = Connections(database, capabilities, clock=clock)
+        self.measures = Measures(  # issue 684
+            database, capabilities, authorizer, self.requests.service_quotas, self.accounts, clock=clock
+        )
         self.storage_insights = StorageInsights(database, capabilities, clock=clock)
         self.versus_insights = VersusInsights(database, self.storage_insights, clock=clock)
 
@@ -669,6 +675,7 @@ class MediaModule:
             ),  # issue 545: the sign-in wall
             (RECOMMENDATIONS, self.recommender),
             (ACTIVITY, MediaActivityAttributes(self.database)),
+            (LIMITS, self.measures),  # issue 684
         )
         for name, provider in ports:
             if not any(p.instance_ref == "media" for p in self.capabilities.system_providers(name)):
@@ -764,6 +771,15 @@ class MediaModule:
         for key, label, channels in CATEGORIES:
             if self.categories.get(key) is None:
                 declare_category(key, OWNER, label, default_channels=channels, registry=self.categories)
+        if self.categories.get(MEASURE) is None:  # issue 684: nobody turns off what is decided about them
+            declare_category(
+                MEASURE,
+                OWNER,
+                "media:category.measure",
+                mandatory_channels=("portal",),
+                user_mutable=False,
+                registry=self.categories,
+            )
         self.observables.declare(
             ObservedComponent(
                 "media",
@@ -842,6 +858,9 @@ class MediaModule:
             while await self.radio.sweep():  # #259: the radio's too
                 pass
 
+        async def measures() -> None:  # issue 684: those whose end came, the services to ask again
+            await self.measures.sweep()
+
         async def request_faces() -> None:  # #379: books, games… asked without their cover and sheet
             await self.requests.give_faces()
 
@@ -875,6 +894,9 @@ class MediaModule:
 
         return [
             self.start,
+            register_periodic(
+                jobs, self.database, "media.measures", timedelta(minutes=5), measures, owner=OWNER
+            ),
             register_periodic(jobs, self.database, POLL_JOB, timedelta(seconds=15), poll, owner=OWNER),
             register_periodic(
                 jobs, self.database, "media.watchparty_tick", timedelta(minutes=1), watch_parties, owner=OWNER

@@ -6,6 +6,7 @@ import { Icon } from "../../../design-system/components/Icon";
 import { FunctionalState } from "../../../design-system/state/FunctionalState";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
+import { useHasPermission } from "../../authz/useMyPermissions";
 import {
   useAlertsOf,
   useEveryoneMap,
@@ -14,6 +15,7 @@ import {
   type WatchItem,
 } from "../../media/connections/api";
 import { PlacesMap } from "../../media/connections/PlacesMap";
+import { ActOn } from "../measures/ActOn";
 import { usePlaying } from "./api";
 import { StopPlay } from "./Playing";
 import { Actions, Block, MessageMember, More, Quick, useAgo, useNotice } from "./parts";
@@ -75,6 +77,7 @@ export function WatchLine({ item, named = true }: { item: WatchItem; named?: boo
   const ago = useAgo();
   const tell = useNotice();
   const settle = useSettle();
+  const decides = useHasPermission("users.manage"); // issue 684: warn, restrict, ban
   const { headline, evidence } = useWatchWords();
   const playing = usePlaying().data?.find(
     (row) => item.user_id && row.user_id === item.user_id && row.stoppable,
@@ -103,6 +106,18 @@ export function WatchLine({ item, named = true }: { item: WatchItem; named?: boo
       <Actions>
         {playing ? <StopPlay row={playing} /> : null}
         {item.user_id && item.member ? <MessageMember id={item.user_id} name={item.member} /> : null}
+        {item.user_id && item.member && decides ? (
+          <ActOn
+            userId={item.user_id}
+            name={item.member}
+            rule={item.kind === "rule" ? (item.rule ?? "") : ""}
+            onDone={tell}
+          >
+            {(open) => (
+              <Quick icon="lock" label={t("admin:measures.act")} of={item.member ?? ""} onClick={open} />
+            )}
+          </ActOn>
+        ) : null}
         <Quick
           icon="check"
           label={t("admin:board.watch.settle")}

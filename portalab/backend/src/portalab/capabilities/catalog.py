@@ -7,6 +7,7 @@ from portalab.capabilities import (
     aggregation,
     ai,
     campaigns,
+    conduct,
     config,
     confirmations,
     content,
@@ -60,6 +61,7 @@ KERNEL_SPECS: tuple[CapabilitySpec, ...] = (
     visibility.PREFERENCE_SPEC,
     aggregation.SPEC,
     terms.SPEC,
+    *conduct.SPECS,  # issue 684
     config.SPEC,
     config.LOCALE_SPEC,
     config.I18N_SPEC,

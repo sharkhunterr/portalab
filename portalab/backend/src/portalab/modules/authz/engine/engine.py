@@ -11,7 +11,9 @@
    permissions are Admin-only even if a row somehow exists;
 5. sensitive permissions audit both allow and deny (fail closed: no audit ⇒ refused);
 6. 032: a household profile's master may keep features out of it — their permissions are withheld whatever
-   the profile's roles grant.
+   the profile's roles grant;
+7. 684: an administrator's measure may close parts of the portal to a member — the same way, never to the
+   Admin.
 
 Evaluation reads the current database state; the only cache is the per-request memo.
 """
@@ -24,6 +26,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 
+from portalab.capabilities.conduct import MemberLimits
 from portalab.capabilities.household import Household, Restrictions
 from portalab.core.audit_port import AuditRecord, AuditSink
 from portalab.core.authorization import request_memo, request_once
@@ -80,10 +83,17 @@ class AuthorizationEngine:
         self.events = events
         self.clock = clock
         self.household: Callable[[], Household | None] = lambda: None  # 032: wired by the module
+        self.limits: Callable[[], MemberLimits | None] = lambda: None  # 684: wired by the module
 
     async def _withheld(self, subject: UUID) -> Restrictions | None:
         household = getattr(self, "household", lambda: None)()
         return await household.restrictions_of(subject) if household is not None else None
+
+    async def _limited(self, subject: UUID) -> frozenset[str]:
+        limits = getattr(self, "limits", lambda: None)()
+        if limits is None:
+            return frozenset()
+        return await request_once(("conduct.limits", subject), lambda: limits.withheld(subject))
 
     # --- Authorizer port -----------------------------------------------------------------------------
     async def is_allowed(
@@ -128,6 +138,10 @@ class AuthorizationEngine:
             restricted.withholds(permission) or (principal.channel == "ai" and restricted.withholds("ai.use"))
         ):
             return Decision(False, "profile_restricted", sensitive=info.sensitive)
+        if decision.allowed and not grants.is_admin:
+            limited = await self._limited(subject)
+            if permission in limited or (principal.channel == "ai" and "ai.use" in limited):
+                return Decision(False, "measure", sensitive=info.sensitive)
         if decision.allowed and principal.channel == "ai" and permission != "ai.use":
             ai = await self._permission("ai.use")
             if ai is None or not self._decide(ai, grants, subject, None).allowed:
@@ -203,6 +217,8 @@ class AuthorizationEngine:
                 held.add(key)
         if held and (restricted := await self._withheld(subject)) is not None:
             held = {key for key in held if not restricted.withholds(key)}
+        if held and not grants.is_admin:
+            held -= await self._limited(subject)
         if held and principal.channel == "ai":
             ai = catalog.get("ai.use")
             if ai is None or not self._decide(ai, grants, subject, None).allowed:
@@ -231,6 +247,9 @@ class AuthorizationEngine:
                 held.append(row.key)
         if held and (restricted := await self._withheld(subject)) is not None:
             held = [key for key in held if not restricted.withholds(key)]
+        if held and not grants.is_admin:
+            limited = await self._limited(subject)
+            held = [key for key in held if key not in limited]
         return sorted(held)
 
     # --- audit of sensitive decisions -----------------------------------------------------------------
