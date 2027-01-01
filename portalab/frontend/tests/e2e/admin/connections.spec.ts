@@ -268,3 +268,41 @@ test("the same in the phone app", async ({ page }) => {
   await expect(page.getByRole("dialog").getByRole("button", { name: "Not me" })).toBeVisible();
   await shot("device");
 });
+
+test("a member's card: trust, alerts, devices and places", async ({ page }) => {
+  await openAdmin(page, 393, `/admin/members/${SAM}?tab=vigilance`, async (p) => {
+    await p.route("**/api/v1/me/permissions", (route) =>
+      route.fulfill(json({ permissions: ["users.manage", "media.read", "media.manage"], roles: ["admin"] })),
+    );
+    await p.route("**/api/v1/users?**", (route) =>
+      route.fulfill(
+        json({
+          items: [
+            {
+              id: SAM,
+              login: "sam",
+              display_name: "Sam",
+              email: null,
+              state: "active",
+              created_at: ago(9000),
+              last_sign_in_at: ago(3),
+              roles: [],
+            },
+          ],
+          next_cursor: null,
+        }),
+      ),
+    );
+    await p.route("**/api/v1/admin/media/members/*/connections**", (route) =>
+      route.fulfill(
+        json({ trust: { score: 62, alerts: 41 }, devices: DEVICES, map: MAP, alerts: WATCH.items }),
+      ),
+    );
+    await p.route("**/api/v1/admin/media/playing", (route) => route.fulfill(json([])));
+    await p.route(/\/api\/v1\/admin\/(gamification|economy)\//, (route) => route.fulfill(json([])));
+  });
+  await expect(page.getByText("/ 100 · 41 alerts so far")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText("Too many streams", { exact: true })).toBeVisible();
+  await expect(page.locator(".places__dot").first()).toBeVisible();
+  await expectCleanList(page, "member card@393", "connections-member", 393);
+});
