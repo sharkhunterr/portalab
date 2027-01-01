@@ -55,6 +55,25 @@
 
 ---
 
+# v1.37.1
+
+## Portalab v1.37.1 — A start that waits for its database
+
+Portalab now starts properly when its database comes up after it, as happens when a backup or a reboot of the host restarts the containers one by one.
+
+### Highlights
+- **No more half-started portal** — Portalab waits for its database, then tries again whatever failed until its settings, services and plugins are all there, without another restart.
+
+### Closed issues
+
+#### Fixed
+- `bug` A portal started before its database ran without its services, its settings and its plugins until its next restart: no stream details in the plays, the assistant reported as not configured
+
+### Upgrading
+- `docker compose pull && docker compose up -d` (no migration).
+
+---
+
 # v1.37.0
 
 ## Portalab v1.37.0 — How every play is streamed
