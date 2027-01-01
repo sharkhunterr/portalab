@@ -35,6 +35,7 @@ from portalab.app.security import (
     public_assets_of,
 )
 from portalab.app.spa import SPAStaticFiles, spa_directory
+from portalab.app.startup import Startup
 from portalab.app.stream import StreamOptions
 from portalab.app.stream import router as stream_router
 from portalab.app.wiring import DeferredAuthorizer, wire_household, wire_identity, wire_platform
@@ -411,16 +412,12 @@ def create_app(
         if owns_database and settings is not None:
             app.state.database = Database.from_url(settings.database_url.reveal())
             wire_modules(app, app.state.database)
+        startup: Startup | None = None
         if app.state.platform is not None:
-            await app.state.platform.refresh_config()
-            await app.state.platform.start_services()
-            if app.state.platform.visuals is not None:
-                await app.state.platform.visuals.start()
-            if getattr(app.state.platform, "wiki", None) is not None:
-                await app.state.platform.wiki.start()  # issue 457: Portalab's member guide, in the background
-            # 030: this process serves the plugins' pages, routes and slots: the enabled ones load at start
-            # (only the worker did; a restart left them all out until each was enabled again)
-            await app.state.platform.plugins.start()
+            # issue 681: nothing before the database answers, and again until it is done (030: the plugins
+            # too — this process serves their pages, routes and slots)
+            startup = Startup(app.state.platform, app.state.database)
+            await startup.start()
         flusher = (
             asyncio.create_task(_flush_loop(app.state.platform.observability))
             if app.state.platform is not None
@@ -445,6 +442,8 @@ def create_app(
         try:
             yield
         finally:
+            if startup is not None:
+                await startup.stop()
             visuals_module = app.state._state.get("visuals_module")
             if visuals_module is not None:
                 await visuals_module.stop()

@@ -178,7 +178,7 @@ class Platform:
         try:
             await self.connectors.start()
         except Exception:
-            # issue 550: said, not swallowed — this process provides no service until it restarts
+            # issue 550: said, not swallowed — the process provides no service until the next try (681)
             log.warning("services.start_failed", exc_info=True)
             return False
         return True

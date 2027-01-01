@@ -229,12 +229,18 @@ class PluginsModule:
         ]
 
     async def start(self) -> None:
-        """Process start (app and worker): settings, then every enabled plugin, dependencies first."""
+        """Process start (the worker): settings, then every enabled plugin, dependencies first."""
+        await self.load()
+
+    async def load(self) -> bool:
+        """The same, saying whether they could be loaded (issue 681: the web process tries again)."""
         await self.refresh_config()
         try:
             await self.lifecycle.load_enabled()
         except Exception:
             log.warning("plugins not loaded at startup")
+            return False
+        return True
 
     async def refresh_config(self) -> None:
         try:
