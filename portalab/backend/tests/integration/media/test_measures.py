@@ -76,15 +76,23 @@ class Words:
 
 class FakeLetter:
     def __init__(self) -> None:
-        self.sent: list[tuple[str, str, str, tuple[str, ...]]] = []
+        self.sent: list[tuple[str, str, Any, tuple[Any, ...], str | None]] = []
 
     async def ready(self) -> bool:
         return True
 
     async def send(
-        self, user: UUID, address: str, subject: str, body: str, *, said: str = "", points: Any = ()
+        self,
+        user: UUID,
+        address: str,
+        subject: str,
+        body: str,
+        *,
+        blocks: Any = (),
+        said: Any = None,
+        link: str | None = None,
     ) -> bool:
-        self.sent.append((address, body, said, tuple(points)))
+        self.sent.append((address, body, said, tuple(blocks), link))
         return True
 
 
@@ -154,12 +162,13 @@ async def test_a_warning_is_previewed_read_and_closes_nothing(
         "channels": ["portal", "email"],
     }
     preview = (await client.post(f"{scene.path}/preview", json=body)).json()
-    assert "Simultaneous Location" in preview["body"] and not scene.letter.sent
+    assert preview["blocks"][0]["lines"] == [{"text": "Simultaneous Location", "why": ""}]
+    assert "Simultaneous Location" in preview["notification"] and not scene.letter.sent
     answer = await client.post(scene.path, json=body)
     assert answer.status_code == 201, answer.text
     measure = answer.json()["measures"][0]
     assert measure["emailed"] is True and measure["author"] == "boss" and not measure["active"]
-    assert scene.letter.sent[0][1] == preview["body"] and scene.letter.sent[0][2] == body["message"]
+    assert scene.letter.sent[0][1] == preview["body"] and scene.letter.sent[0][2][1] == body["message"]
     assert scene.plex.calls == []
     async with member_client(app) as tom:
         await login(tom, "tom")
@@ -377,7 +386,9 @@ async def test_a_measure_cites_the_rules_of_the_terms_as_written_that_day(
         {"number": 2, "title": "Discretion", "text": ""},
     ]
     assert answer.json()["measures"][0]["rules"] == cited
-    assert "1. One account, one person — Never lent.\n2. Discretion" in scene.letter.sent[0][1]
+    _, _, said, (rules,), link = scene.letter.sent[0]
+    assert rules.lines == (("1. One account, one person", "Never lent."), ("2. Discretion", ""))
+    assert said is None and link == "/account"
     for wrong in ({"rules": [3], "terms": 3}, {"rules": [1], "terms": 2}, {"rules": [1]}):
         for path in (scene.path, f"{scene.path}/preview"):
             refused = await client.post(path, json={"kind": "warning", **wrong})

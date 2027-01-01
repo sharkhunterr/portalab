@@ -130,10 +130,23 @@ class MemberMeasuresOut(BaseModel):
     quota_error: str | None
 
 
+class MeasureLineOut(BaseModel):
+    text: str
+    why: str
+
+
+class MeasureBlockOut(BaseModel):
+    title: str
+    lines: list[MeasureLineOut]
+
+
 class MeasurePreviewOut(BaseModel):
     subject: str
     body: str
-    points: list[str]
+    blocks: list[MeasureBlockOut]
+    said_title: str | None
+    said: str | None
+    notification: str  # the line under the notification's title
 
 
 class MeasureDeletionIn(_In):
@@ -172,7 +185,18 @@ async def member_measures(principal: Admin, user_id: UUID, module: Module) -> di
 async def preview_measure(_: Admin, user_id: UUID, body: MeasureIn, module: Module) -> dict[str, Any]:
     """What the member would read, in their language. Nothing is sent."""
     told = await module.measures.told(user_id, body.draft())
-    return {"subject": told.subject, "body": told.body, "points": list(told.points)}
+    title, said = told.said or (None, None)
+    return {
+        "subject": told.subject,
+        "body": told.body,
+        "blocks": [
+            {"title": b.title, "lines": [{"text": text, "why": why} for text, why in b.lines]}
+            for b in told.blocks
+        ],
+        "said_title": title,
+        "said": said,
+        "notification": told.short,
+    }
 
 
 @router.post("/admin/members/{user_id}/measures", response_model=MemberMeasuresOut, status_code=201)

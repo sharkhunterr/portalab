@@ -104,8 +104,20 @@ for (const width of [360, 1280]) {
         route.fulfill(
           json({
             subject: "Your access is closed",
-            body: "The server's rules were not respected from your account. Your access to the portal and its services is closed.\n\nRules concerned:\n1. One account, one person — An account is never lent.\n2. Discretion",
-            points: ["Until an administrator lifts it"],
+            body: "The server's rules were not respected from your account. Your access to the portal and its services is closed.",
+            blocks: [
+              {
+                title: "Rules concerned",
+                lines: [
+                  { text: "1. One account, one person", why: "An account is never lent." },
+                  { text: "2. Discretion", why: "" },
+                ],
+              },
+              { title: "What changes", lines: [{ text: "Until an administrator lifts it", why: "" }] },
+            ],
+            said_title: "Message from the administrators",
+            said: "We talked about it twice already.",
+            notification: "",
           }),
         ),
       );

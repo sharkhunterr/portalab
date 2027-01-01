@@ -8,10 +8,11 @@ from uuid import UUID
 
 from sqlalchemy import or_, select, update
 
-from portalab.capabilities.conduct import FEATURES, LETTER, STANDING, AccountStanding, Letter, Standing
+from portalab.capabilities.conduct import FEATURES, LETTER, STANDING, AccountStanding, Block, Letter, Standing
 from portalab.capabilities.household import CAPABILITY as HOUSEHOLD
 from portalab.capabilities.i18n import RENDERER, RESOLVER, TIME, LocaleContext
 from portalab.capabilities.notifications import NOTIFY, CommunicationRequest, Users
+from portalab.capabilities.notifications.layout import excerpt
 from portalab.capabilities.registry import CapabilityRegistry
 from portalab.capabilities.terms import RULES, RuleBook
 from portalab.core.authz_port import Authorizer, Principal
@@ -49,7 +50,9 @@ class Draft:
 class Told:
     subject: str
     body: str
-    points: tuple[str, ...]
+    blocks: tuple[Block, ...]  # the rules concerned, what changes
+    said: tuple[str, str] | None  # a heading and the administrator's words
+    short: str  # the same in a line, for the notification
 
 
 def in_force(now: datetime) -> Any:
@@ -307,7 +310,8 @@ class Measures:
         if draft.kind != "ban" and "portal" in draft.channels:  # a banned member reads no notification
             await self._notify(user, draft.kind, row.id, told)
         if "email" in draft.channels:
-            sent = await self._write(user, standing.email, told, draft.message)
+            link = "/account" if draft.kind != "ban" else None  # a banned member cannot open it
+            sent = await self._write(user, standing.email, told, link)
             async with self.database.unit_of_work() as uow:
                 await uow.session.execute(update(Measure).where(Measure.id == row.id).values(emailed=sent))
         return row
@@ -424,14 +428,24 @@ class Measures:
                 if time is not None:
                     until = str(time.render_instant(draft.ends_at, ctx, "long"))
             points.append(say("until", date=until) if until else say("open"))
-        body = say(f"mail.{draft.kind}")
         cited = await self._cited(draft)
-        if cited:
-            lines = [f"{r['number']}. {r['title']}" + (f" — {r['text']}" if r["text"] else "") for r in cited]
-            body += "\n\n" + "\n".join([say("rules", count=len(cited)), *lines])
+        rules = [(f"{r['number']}. {r['title']}", str(r["text"])) for r in cited]
         if draft.rule:
-            body += "\n\n" + say("rule", rule=draft.rule)
-        return Told(say(f"subject.{draft.kind}"), body, tuple(points))
+            rules.append((draft.rule, ""))
+        blocks, short = [], []
+        if rules:
+            blocks.append(Block(say("rules", count=len(rules)), tuple(rules)))
+            short.append(" · ".join([*(r["title"] for r in cited), *([draft.rule] if draft.rule else [])]))
+        if points:
+            blocks.append(Block(say("changes"), tuple((point, "") for point in points)))
+            short.append(" · ".join(points))
+        return Told(
+            say(f"subject.{draft.kind}"),
+            say(f"mail.{draft.kind}"),
+            tuple(blocks),
+            (say("said"), draft.message) if draft.message else None,
+            excerpt(". ".join(short) or draft.message, 400),
+        )
 
     async def _notify(self, user: UUID, outcome: str, measure: UUID, told: Told | None = None) -> None:
         notify = self._port(NOTIFY)
@@ -445,7 +459,7 @@ class Measures:
                     audience=Users((user,)),
                     dedup_key=f"measure:{measure}:{outcome}",
                     priority="high" if outcome != "over" else "normal",
-                    params={"points": ", ".join(told.points)[:400] if told else ""},
+                    params={"told": told.short if told else ""},
                     subject_ref=f"measure:{measure}",
                     action_url="/account",
                     channels=("portal",),
@@ -454,11 +468,13 @@ class Measures:
         except Exception as exc:
             log.warning("measure not notified", extra={"error": type(exc).__name__})
 
-    async def _write(self, user: UUID, address: str | None, told: Told, said: str) -> bool:
+    async def _write(self, user: UUID, address: str | None, told: Told, link: str | None) -> bool:
         letter: Letter | None = self._port(LETTER)
         if letter is None or not address:
             return False
-        return await letter.send(user, address, told.subject, told.body, said=said, points=told.points)
+        return await letter.send(
+            user, address, told.subject, told.body, blocks=told.blocks, said=told.said, link=link
+        )
 
     async def _over(self, user: UUID, row: Measure, standing: Standing | None) -> None:
         await self._notify(user, "over", row.id)
@@ -467,4 +483,4 @@ class Measures:
             if renderer is not None:
                 subject = str(renderer.t("measure.subject.over", ctx, {}, namespace="media"))
                 body = str(renderer.t("measure.mail.over", ctx, {}, namespace="media"))
-                await self._write(user, standing.email, Told(subject, body, ()), "")
+                await self._write(user, standing.email, Told(subject, body, (), None, ""), "/account")

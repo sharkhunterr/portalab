@@ -206,14 +206,25 @@ function ActDialog({
           <article>
             <h3>{preview.data.subject}</h3>
             <p className="measure-preview__body">{preview.data.body}</p>
-            {preview.data.points.length ? (
-              <ul>
-                {preview.data.points.map((point) => (
-                  <li key={point}>{point}</li>
-                ))}
-              </ul>
+            {preview.data.blocks.map((block) => (
+              <section key={block.title}>
+                <h4>{block.title}</h4>
+                <ul>
+                  {block.lines.map((line) => (
+                    <li key={line.text}>
+                      {line.text}
+                      {line.why ? <small>{line.why}</small> : null}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+            {preview.data.said ? (
+              <section>
+                <h4>{preview.data.said_title}</h4>
+                <blockquote>{preview.data.said}</blockquote>
+              </section>
             ) : null}
-            {ready.message ? <blockquote>{ready.message}</blockquote> : null}
           </article>
           {ready.kind === "ban" ? <Closing state={data} /> : null}
           <p className="admin-muted">{say(ready.kind === "ban" ? "untold" : "seen")}</p>

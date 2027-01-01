@@ -74,7 +74,14 @@ beforeEach(() => {
       const text = await request.text();
       sent.push({ path, body: text ? JSON.parse(text) : null });
       if (path.endsWith("/preview"))
-        return json(200, { subject: "Hello", body: "The rules", points: ["P1"] });
+        return json(200, {
+          subject: "Hello",
+          body: "The rules",
+          blocks: [{ title: "Rules concerned", lines: [{ text: "1. One person", why: "Never lent." }] }],
+          said_title: null,
+          said: null,
+          notification: "",
+        });
       if (path.endsWith("/deletion")) return json(200, { due_at: AT });
       if (path.endsWith("/password")) return json(200, { password: "fresh-one" });
       if (path.endsWith("/read")) {
@@ -118,6 +125,7 @@ describe("acting on a member", () => {
     expect(await screen.findByLabelText("Rule concerned")).toHaveValue("Simultaneous Location");
     await click("See before sending");
     expect(await screen.findByText("The rules")).toBeInTheDocument();
+    expect(screen.getByText("Never lent.")).toBeInTheDocument();
     expect(sent.map((s) => s.path)).toEqual(["/admin/members/u1/measures/preview"]);
     state = { ...STATE, measures: [measure({ emailed: false })] };
     await click("Warn");

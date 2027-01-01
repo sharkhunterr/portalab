@@ -63,14 +63,31 @@ class AccountStanding(Protocol):
         ...
 
 
+@dataclass(frozen=True, slots=True)
+class Block:
+    """A part of the letter under its own heading: each line, and what explains it (may be empty)."""
+
+    title: str
+    lines: tuple[tuple[str, str], ...]
+
+
 @runtime_checkable
 class Letter(Protocol):
     async def ready(self) -> bool: ...
 
     async def send(
-        self, user: UUID, address: str, subject: str, body: str, *, said: str = "", points: Sequence[str] = ()
+        self,
+        user: UUID,
+        address: str,
+        subject: str,
+        body: str,
+        *,
+        blocks: Sequence[Block] = (),
+        said: tuple[str, str] | None = None,
+        link: str | None = None,
     ) -> bool:
-        """``said``: the administrator's own words, quoted; ``points``: what changes. Whether it left."""
+        """``blocks``: the rules, what changes; ``said``: a heading and the administrator's own words, quoted;
+        ``link``: the page of the portal it opens. Whether it left."""
         ...
 
 

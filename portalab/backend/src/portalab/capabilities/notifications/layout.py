@@ -140,6 +140,18 @@ def items_list(items: Sequence[str]) -> str:
     return f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0">{rows}</table>'
 
 
+def explained(rows: Sequence[tuple[str, str]]) -> str:
+    """Issue 684: a list whose lines may each carry their explanation, smaller, underneath."""
+    lines = "".join(
+        f'<tr><td style="padding:10px 0;border-bottom:1px solid {BORDER};{_style(15, color=TEXT)}">'
+        f"<strong>{escape(line)}</strong>"
+        + (f'<br><span style="{_style(14, color=SOFT)}">{escape(why)}</span>' if why else "")
+        + "</td></tr>"
+        for line, why in rows
+    )
+    return f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0">{lines}</table>'
+
+
 def excerpt(text: str, limit: int = 500) -> str:
     """Issue 398: someone's words for a notification — their first lines in whole words, the rest in the
     portal."""

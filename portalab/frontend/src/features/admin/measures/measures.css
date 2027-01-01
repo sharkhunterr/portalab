@@ -81,6 +81,14 @@
 .measure-preview article :is(h3, p, ul, blockquote) {
   margin: 0;
 }
+.measure-preview h4 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-md);
+}
+.measure-preview li small {
+  display: block;
+  color: var(--color-text-muted);
+}
 .measure-preview__body,
 .measure-preview blockquote,
 .measures q {

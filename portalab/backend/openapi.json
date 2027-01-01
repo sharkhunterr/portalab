@@ -15155,6 +15155,27 @@
         "title": "MeasureAccountOut",
         "type": "object"
       },
+      "MeasureBlockOut": {
+        "properties": {
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/MeasureLineOut"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "lines"
+        ],
+        "title": "MeasureBlockOut",
+        "type": "object"
+      },
       "MeasureDeletionIn": {
         "additionalProperties": false,
         "properties": {
@@ -15325,6 +15346,24 @@
           "days"
         ],
         "title": "MeasureLimit",
+        "type": "object"
+      },
+      "MeasureLineOut": {
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "why": {
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "why"
+        ],
+        "title": "MeasureLineOut",
         "type": "object"
       },
       "MeasureOut": {
@@ -15525,16 +15564,42 @@
       },
       "MeasurePreviewOut": {
         "properties": {
+          "blocks": {
+            "items": {
+              "$ref": "#/components/schemas/MeasureBlockOut"
+            },
+            "title": "Blocks",
+            "type": "array"
+          },
           "body": {
             "title": "Body",
             "type": "string"
           },
-          "points": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Points",
-            "type": "array"
+          "notification": {
+            "title": "Notification",
+            "type": "string"
+          },
+          "said": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Said"
+          },
+          "said_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Said Title"
           },
           "subject": {
             "title": "Subject",
@@ -15544,7 +15609,10 @@
         "required": [
           "subject",
           "body",
-          "points"
+          "blocks",
+          "said_title",
+          "said",
+          "notification"
         ],
         "title": "MeasurePreviewOut",
         "type": "object"

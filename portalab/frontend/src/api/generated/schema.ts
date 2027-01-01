@@ -20945,6 +20945,13 @@ export interface components {
              */
             state: "cutting" | "cut" | "restoring" | "restored" | "deleted";
         };
+        /** MeasureBlockOut */
+        MeasureBlockOut: {
+            /** Lines */
+            lines: components["schemas"]["MeasureLineOut"][];
+            /** Title */
+            title: string;
+        };
         /** MeasureDeletionIn */
         MeasureDeletionIn: {
             /** Name */
@@ -20992,6 +20999,13 @@ export interface components {
             days: number;
             /** Limit */
             limit: number;
+        };
+        /** MeasureLineOut */
+        MeasureLineOut: {
+            /** Text */
+            text: string;
+            /** Why */
+            why: string;
         };
         /** MeasureOut */
         MeasureOut: {
@@ -21044,10 +21058,16 @@ export interface components {
         };
         /** MeasurePreviewOut */
         MeasurePreviewOut: {
+            /** Blocks */
+            blocks: components["schemas"]["MeasureBlockOut"][];
             /** Body */
             body: string;
-            /** Points */
-            points: string[];
+            /** Notification */
+            notification: string;
+            /** Said */
+            said: string | null;
+            /** Said Title */
+            said_title: string | null;
             /** Subject */
             subject: string;
         };
