@@ -1,9 +1,11 @@
 import { useId, useMemo, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
+import { CountBadge } from "../../design-system/components/CountBadge";
 import { Icon } from "../../design-system/components/Icon";
 import { PageHeader } from "../../design-system/components/PageHeader";
 import { useT } from "../../i18n/hooks/useT";
 import { useMe } from "../auth/useAuth";
+import { useDevicesWaiting } from "../media/connections/api";
 import "./settings.css";
 
 /**
@@ -93,6 +95,15 @@ function SettingsSearch({ query, setQuery }: { query: string; setQuery: (value: 
   );
 }
 
+/** Issue 682: new devices to recognise, among the media accounts. */
+function Waiting({ page }: { page: string }) {
+  const t = useT();
+  const count = useDevicesWaiting();
+  return page === "accounts" ? (
+    <CountBadge count={count} label={t("media:connections.device.waiting", { count })} />
+  ) : null;
+}
+
 function PageList({ onPick }: { onPick?: () => void }) {
   const t = useT();
   const pages = usePages();
@@ -103,7 +114,9 @@ function PageList({ onPick }: { onPick?: () => void }) {
           <NavLink to={page.to} onClick={onPick}>
             <Icon name={page.icon} size={18} />
             <span className="settings-hub__page">
-              <strong>{t(`account:settings.page.${page.key}`)}</strong>
+              <strong>
+                {t(`account:settings.page.${page.key}`)} <Waiting page={page.key} />
+              </strong>
               <span>{t(`account:settings.hint.${page.key}`)}</span>
             </span>
             <Icon name="chevron-right" size={16} />
@@ -187,7 +200,9 @@ export function SettingsHome() {
               <span className="settings-home__icon" aria-hidden="true">
                 <Icon name={page.icon} size={22} />
               </span>
-              <strong>{t(`account:settings.page.${page.key}`)}</strong>
+              <strong>
+                {t(`account:settings.page.${page.key}`)} <Waiting page={page.key} />
+              </strong>
               <span>{t(`account:settings.hint.${page.key}`)}</span>
               <span className="settings-home__items">
                 {page.items

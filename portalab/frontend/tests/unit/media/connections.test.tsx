@@ -93,7 +93,12 @@ describe("the frame of the map", () => {
 
 describe("the map", () => {
   it("tells a place in words once chosen in its list", async () => {
-    show(<PlacesMap data={{ places: [LYON, PARIS], home: 4, unknown: 0, countries: 1 }} label="Map" />);
+    show(
+      <PlacesMap
+        data={{ places: [LYON, PARIS], home: 4, unknown: 0, portal: 0, countries: 1 }}
+        label="Map"
+      />,
+    );
     expect(screen.getByText(/2 cities in 1 country · 4 plays on the home network/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /^Lyon/ }));
     expect(screen.getByText(/^Lyon, France · 12 plays · last played 3 days ago$/)).toBeTruthy();
@@ -106,11 +111,14 @@ describe("the map", () => {
       { user_id: null, member: null, plays: 3 },
     ];
     const view = show(
-      <PlacesMap data={{ places: [{ ...LYON, members }], home: 0, unknown: 0, countries: 1 }} label="Map" />,
+      <PlacesMap
+        data={{ places: [{ ...LYON, members }], home: 0, unknown: 0, portal: 0, countries: 1 }}
+        label="Map"
+      />,
     );
     expect(screen.getByText(/France · Sam · Unlinked account/)).toBeTruthy();
     view.unmount();
-    show(<PlacesMap data={{ places: [], home: 0, unknown: 0, countries: 0 }} label="Map" />);
+    show(<PlacesMap data={{ places: [], home: 0, unknown: 0, portal: 0, countries: 0 }} label="Map" />);
     expect(screen.getByText(/No connection to show/)).toBeTruthy();
   });
 });

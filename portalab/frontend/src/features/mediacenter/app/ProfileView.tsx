@@ -140,6 +140,7 @@ export function ProfileView({ scrolled }: { scrolled: boolean }) {
             icon="settings"
             label={t("media:center.me.allSettings")}
             value={t("media:center.me.settingsHint")}
+            count={attention.counts["media.accounts"]}
             onClick={() => inside("/app/me/settings")}
           />
         </SettingsGroup>

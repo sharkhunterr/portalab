@@ -32,7 +32,7 @@ const PLACES = [
   place("Nantes", "France", "FR", [47.2, -1.6], 2),
   place("Marseille", "France", "FR", [43.3, 5.4], 1),
 ];
-const MAP = { places: PLACES, home: 210, unknown: 3, countries: 3 };
+const MAP = { places: PLACES, home: 210, unknown: 3, portal: 9, countries: 3 };
 const EVERYONE = {
   ...MAP,
   places: PLACES.map((p) => ({ ...p, members: [{ user_id: SAM, member: "Alexandre-Emmanuel", plays: 2 }] })),
@@ -253,6 +253,16 @@ test("the same in the phone app", async ({ page }) => {
   await page.goto("/app/me/stats?category=requests");
   await expect(page.locator(".disk__bar")).toBeVisible();
   await shot("disk");
+  // a badge leads to the new device: the dock, then the settings, then the accounts
+  await page.route("**/api/v1/me/attention", (route) =>
+    route.fulfill(json({ items: { "media.accounts": 1 } })),
+  );
+  await page.goto("/app/me");
+  await expect(page.locator(".mc-dock__dot")).toBeVisible();
+  await shot("badge-me");
+  await page.goto("/app/me/settings");
+  await expect(page.getByRole("button", { name: /Linked accounts.*1 device to confirm/ })).toBeVisible();
+  await shot("badge-settings");
   await page.goto("/app/me/settings/media-accounts");
   await expect(page.getByText("Yours?")).toBeVisible();
   await shot("devices");

@@ -536,6 +536,25 @@ button.mc-status__card:focus-visible {
   gap: 0.6rem;
   min-inline-size: 0;
 }
+/* something waits there (issue 682) */
+.mc-dock__tab {
+  position: relative;
+}
+.mc-dock__dot {
+  position: absolute;
+  inset-block-start: 0.3rem;
+  inset-inline-start: calc(50% + 0.45rem);
+  inline-size: 0.6rem;
+  block-size: 0.6rem;
+  border-radius: 50%;
+  background: var(--state-error-fg);
+  min-inline-size: 0.6rem;
+  overflow: hidden;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-text) 90%, transparent);
+}
+.mc-dock__tab[aria-current="page"] .mc-dock__dot {
+  inset-inline-start: 2rem;
+}
 .mc-dock__face {
   inline-size: 1.6rem;
   block-size: 1.6rem;

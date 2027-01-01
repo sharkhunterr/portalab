@@ -23048,6 +23048,8 @@ export interface components {
             home: number;
             /** Places */
             places: components["schemas"]["PlayPlaceOut"][];
+            /** Portal */
+            portal: number;
             /** Unknown */
             unknown: number;
         };

@@ -2,8 +2,9 @@ import { type ComponentType, type LazyExoticComponent, lazy, Suspense, useId, us
 import { useParams } from "react-router";
 import { Icon } from "../../../design-system/components/Icon";
 import { useT } from "../../../i18n/hooks/useT";
+import { useDevicesWaiting } from "../../media/connections/api";
 import { usePages, useResults } from "../../settings/SettingsLayout";
-import { Ghosts, Group, Item, Screen, useGo } from "./kit";
+import { Ghosts, Group, Item, Pill, Screen, useGo } from "./kit";
 import { useStayInside } from "./stayInside";
 import "./settings.css";
 
@@ -82,6 +83,7 @@ function SettingsHome({ scrolled }: { scrolled: boolean }) {
   const id = useId();
   const go = useGo();
   const pages = usePages();
+  const waiting = useDevicesWaiting();
   const [query, setQuery] = useState("");
   const results = useResults(query);
   const holds = (page: (typeof pages)[number]) =>
@@ -131,6 +133,16 @@ function SettingsHome({ scrolled }: { scrolled: boolean }) {
                   icon={page.icon}
                   title={t(`account:settings.page.${page.key}`)}
                   subtitle={holds(page)}
+                  meta={
+                    page.key === "accounts" && waiting ? (
+                      <Pill tone="critical">
+                        <span aria-hidden="true">{waiting}</span>
+                        <span className="mc-sr">
+                          {t("media:connections.device.waiting", { count: waiting })}
+                        </span>
+                      </Pill>
+                    ) : undefined
+                  }
                   onClick={() => go(page.to)}
                 />
               ))}

@@ -21547,6 +21547,10 @@
             "title": "Places",
             "type": "array"
           },
+          "portal": {
+            "title": "Portal",
+            "type": "integer"
+          },
           "unknown": {
             "title": "Unknown",
             "type": "integer"
@@ -21556,6 +21560,7 @@
           "places",
           "home",
           "unknown",
+          "portal",
           "countries"
         ],
         "title": "PlayMapOut",

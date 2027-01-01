@@ -15,6 +15,7 @@ import { Icon } from "../../../design-system/components/Icon";
 import { useT } from "../../../i18n/hooks/useT";
 import { useMe } from "../../auth/useAuth";
 import type { MediaCard } from "../../media/api";
+import { useDevicesWaiting } from "../../media/connections/api";
 import { useListen } from "../../media/listen/store";
 import { useRadioPlayback } from "../../media/radio/store";
 import { RowView, rowsOf, Sheet, useCategories } from "../shared";
@@ -339,6 +340,7 @@ function Dock() {
   const { pathname } = useLocation();
   const allowed = useAllowed();
   const me = useMe().data;
+  const waiting = useDevicesWaiting(); // issue 682: a new device to recognise
   const current = tabOf(pathname);
   const playing = allowed("games.page") || allowed("community.quests");
   const administers = useHubs().length > 0;
@@ -364,6 +366,11 @@ function Dock() {
               <Icon name={shop ? "shop" : tab.icon} size={21} />
             )}
             <span>{t(`media:center.dock.${shop ? "shop" : tab.key}`)}</span>
+            {tab.key === "me" && waiting ? (
+              <i className="mc-dock__dot">
+                <span className="mc-sr">{t("media:connections.device.waiting", { count: waiting })}</span>
+              </i>
+            ) : null}
           </button>
         );
       })}

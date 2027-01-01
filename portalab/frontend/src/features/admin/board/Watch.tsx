@@ -173,7 +173,10 @@ export function MapBlock() {
       icon="globe"
       description={t("media:connections.map.hint")}
       query={query}
-      empty={{ text: t("media:connections.map.none"), when: (data) => !data.places.length && !data.home }}
+      empty={{
+        text: t("media:connections.map.none"),
+        when: (data) => !data.places.length && !data.home && !data.portal,
+      }}
       actions={
         <AdminTabs
           label={t("media:insights.period")}

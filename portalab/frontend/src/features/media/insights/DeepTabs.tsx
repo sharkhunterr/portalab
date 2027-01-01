@@ -357,7 +357,7 @@ export function PlaybackTab({ scope, category, period }: TabProps) {
 function WatchedFrom({ scope, period }: { scope: "me" | "household"; period: string }) {
   const t = useT();
   const data = usePlayMap(scope, period).data;
-  if (!data || (!data.places.length && !data.home)) return null; // no source tells it
+  if (!data || (!data.places.length && !data.home && !data.portal)) return null; // no source tells it
   return (
     <AdminSection
       title={t("media:connections.map.title")}

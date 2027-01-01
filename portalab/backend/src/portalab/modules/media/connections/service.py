@@ -12,10 +12,10 @@ from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Select, and_, func, select
+from sqlalchemy import Select, and_, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 
-from portalab.capabilities.media import unwrap
+from portalab.capabilities.media import PORTAL_PLAYER, unwrap
 from portalab.capabilities.media.watch import WATCH_ALERTS, AccountTrust, WatchAlert
 from portalab.capabilities.registry import CapabilityRegistry
 from portalab.core.db import Database
@@ -41,6 +41,14 @@ OWN_DAYS = 14
 OWN_PLAYS = 5000
 KEPT_S, TRUST_KEPT_S = 120.0, 600.0
 WAIT_S = 10.0
+
+# the portal's own player relays the stream: the address its server tells is the portal's, and whoever plays
+# there signed in — no place, and no device to recognise
+IN_PORTAL = or_(
+    func.coalesce(Activity.platform == PORTAL_PLAYER, False),
+    func.coalesce(Activity.device == PORTAL_PLAYER, False),
+    func.coalesce(PlayOrigin.network == "portal", False),
+)
 
 log = logging.getLogger(__name__)
 
@@ -98,6 +106,7 @@ class Connections:
         query = self._plays(
             whose,
             Activity.user_id,
+            IN_PORTAL,
             PlayOrigin.network,
             *spot,
             func.count(),
@@ -107,10 +116,28 @@ class Connections:
         if win.start is not None:
             query = query.where(Activity.started_at >= win.start)
         async with self.database.session() as session:
-            rows = (await session.execute(query.group_by(Activity.user_id, PlayOrigin.network, *spot))).all()
-        home = unknown = 0
+            rows = (
+                await session.execute(query.group_by(Activity.user_id, IN_PORTAL, PlayOrigin.network, *spot))
+            ).all()
+        home = unknown = portal = 0
         found: dict[tuple[Any, ...], dict[str, Any]] = {}
-        for user, network, city, region, country, code, latitude, longitude, plays, seconds, last in rows:
+        for (
+            user,
+            inside,
+            network,
+            city,
+            region,
+            country,
+            code,
+            latitude,
+            longitude,
+            plays,
+            seconds,
+            last,
+        ) in rows:
+            if inside:
+                portal += plays
+                continue
             if network == "local":
                 home += plays
                 continue
@@ -150,6 +177,7 @@ class Connections:
             "places": places,
             "home": home,
             "unknown": unknown,
+            "portal": portal,
             "countries": len({p["code"] or p["country"] for p in places}),
         }
 
@@ -157,7 +185,7 @@ class Connections:
         """What played with the member's accounts within a year, the latest first — and which to ask about."""
         now = utc_now(self.clock)
         of_device = (Activity.device, Activity.platform)
-        named = Activity.device.is_not(None) | Activity.platform.is_not(None)
+        named = and_(or_(Activity.device.is_not(None), Activity.platform.is_not(None)), ~IN_PORTAL)
         async with self.database.session() as session:
             rows = (
                 await session.execute(

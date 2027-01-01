@@ -55,6 +55,7 @@ class PlayMapOut(BaseModel):
     places: list[PlayPlaceOut]
     home: int  # plays on the server's own network
     unknown: int  # plays from a place nobody knows
+    portal: int  # plays in the portal's own player, whose address is the portal's
     countries: int
 
 

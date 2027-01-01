@@ -83,7 +83,7 @@ from portalab.core.time import Clock, utc_now
 from portalab.core.visibility_port import VisibilityFilter
 from portalab.modules.media import permissions as _permissions  # noqa: F401 — declares permissions
 from portalab.modules.media import settings as _settings  # noqa: F401 — declares settings
-from portalab.modules.media.attention import FeedAttention, RequestsAttention
+from portalab.modules.media.attention import DevicesAttention, FeedAttention, RequestsAttention
 from portalab.modules.media.availability.service import AvailabilityService
 from portalab.modules.media.backup import CATCH_UP_JOB, MediaLeftOut
 from portalab.modules.media.board import PlaysBoard
@@ -607,6 +607,10 @@ class MediaModule:
             # #299: what arrived for a member since they last read « Mon fil »
             self.capabilities.provide(
                 ATTENTION, FeedAttention(self.feed, self.capabilities), instance_ref="media.feed", owner=OWNER
+            )
+        if not any(p.instance_ref == "media.devices" for p in self.capabilities.system_providers(ATTENTION)):
+            self.capabilities.provide(
+                ATTENTION, DevicesAttention(self.connections), instance_ref="media.devices", owner=OWNER
             )
         register_baseline(self.types, OWNER)
         if self.calendar.get(MediaReleaseCalendarSource.kind) is None:  # 027: releases in the calendar

@@ -3,6 +3,7 @@ own devices, « À surveiller » with and without Tracearr, the disk their reque
 the others."""
 
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid4
@@ -17,6 +18,8 @@ from portalab.capabilities.media import ACTIVITY_HISTORY, ActivityPage, SourceAc
 from portalab.capabilities.media.playing import PLAYBACK_DETAILS, PLAYED_DETAILS, Place, PlayDetails
 from portalab.capabilities.media.testkit import library_record
 from portalab.capabilities.media.watch import WATCH_ALERTS, AccountTrust, WatchAlert, WatchFact
+from portalab.core.authz_port import Principal
+from portalab.modules.media.attention import DevicesAttention
 from portalab.modules.media.models import (
     Activity,
     AddressPlace,
@@ -98,6 +101,7 @@ async def test_places_and_devices_without_an_address(
         play("4", 20, MADRID, "Phone"),
         play("5", 5, "81.2.69.200"),  # nobody knows where
         play("6", 4, LYON, "Box", user="stranger"),
+        replace(play("7", 3, LYON, "Firefox"), network="portal"),  # in the portal's own player
     )
     media.provide(ACTIVITY_HISTORY, service, tautulli)
     media.provide(PLAYED_DETAILS, service, tautulli)
@@ -112,7 +116,7 @@ async def test_places_and_devices_without_an_address(
         ("Lyon", 2, "FR"),
         ("Madrid", 1, "ES"),
     ]
-    assert (found["home"], found["unknown"], found["countries"]) == (1, 1, 2)
+    assert (found["home"], found["unknown"], found["portal"], found["countries"]) == (1, 1, 1, 2)
     assert all(p["members"] is None for p in found["places"])
     devices = {d["name"]: d for d in (await client.get(f"{ME}/devices")).json()}
     assert set(devices) == {"TV", "Phone"}  # not the stranger's
@@ -120,6 +124,11 @@ async def test_places_and_devices_without_an_address(
     assert (phone["city"], phone["converted"], phone["ask"]) == ("Madrid", 1.0, True)
     assert phone["title"] == "Film 4"
     assert devices["TV"]["ask"] is False  # came with the account
+
+    # a badge until it is answered
+    badge = DevicesAttention(media.module.connections)
+    member = Principal(user_id=people["alex"], channel="session")
+    assert await badge.counts(member) == {"media.accounts": 1}
 
     # an administrator sees everyone, and who
     assert (await client.get(f"{A}/map")).status_code == 403
@@ -132,7 +141,7 @@ async def test_places_and_devices_without_an_address(
 
     # an address is in no table and in no log
     async with media.database.session() as session:
-        assert len(list(await session.scalars(select(PlayOrigin)))) == 6
+        assert len(list(await session.scalars(select(PlayOrigin)))) == 7
         for table in ("play_origins", "address_places", "activity"):
             stored = (await session.execute(text(f"SELECT t::text FROM media.{table} t"))).scalars().all()
             assert "81.2.69" not in " ".join(stored) and HOME not in " ".join(stored)
@@ -145,6 +154,7 @@ async def test_places_and_devices_without_an_address(
     assert (await client.put(answer, json={"verdict": "not_mine"})).status_code == 204
     devices = {d["name"]: d for d in (await client.get(f"{ME}/devices")).json()}
     assert (devices["Phone"]["verdict"], devices["Phone"]["ask"]) == ("not_mine", False)
+    assert await badge.counts(member) == {"media.accounts": 0}
     await login(client, "root")
     watch = (await client.get(f"{A}/watch")).json()
     [denied] = [i for i in watch["items"] if i["kind"] == "device"]

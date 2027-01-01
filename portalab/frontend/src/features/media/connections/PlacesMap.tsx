@@ -39,7 +39,7 @@ export function PlacesMap({ data, label }: { data: PlayMap; label: string }) {
   }, []);
   const placed = useMemo(() => onMap(data.places), [data.places]);
   const near = useMemo(() => around(placed), [placed]);
-  if (!data.places.length && !data.home)
+  if (!data.places.length && !data.home && !data.portal)
     return <AdminEmpty icon="globe" title={t("media:connections.map.none")} />;
 
   const box: Box = wide ? whole : near;
@@ -68,6 +68,7 @@ export function PlacesMap({ data, label }: { data: PlayMap; label: string }) {
       ? t("media:connections.map.summary", { cities: data.places.length, countries: data.countries })
       : null,
     data.home ? t("media:connections.map.home", { count: data.home }) : null,
+    data.portal ? t("media:connections.map.portal", { count: data.portal }) : null,
     data.unknown ? t("media:connections.map.unknown", { count: data.unknown }) : null,
   ].filter(Boolean);
   const size = (place: Placed) => SMALLEST + Math.sqrt(place.plays / most) * (LARGEST - SMALLEST);

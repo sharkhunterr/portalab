@@ -1,8 +1,10 @@
 import { Avatar } from "../../design-system/components/Avatar";
+import { CountBadge } from "../../design-system/components/CountBadge";
 import type { MenuItem } from "../../design-system/components/Overlays";
 import { Menu } from "../../design-system/components/Overlays";
 import { useMe } from "../../features/auth/useAuth";
 import { chooseProfile } from "../../features/household/api";
+import { useDevicesWaiting } from "../../features/media/connections/api";
 import { useMediaAppsOpen } from "../../features/mediacenter/apps";
 import { useT } from "../../i18n/hooks/useT";
 import { useShellStrings } from "../strings";
@@ -41,6 +43,7 @@ export function PersonalMenu({
 }: PersonalMenuProps) {
   const strings = useShellStrings();
   const t = useT();
+  const waiting = useDevicesWaiting(); // issue 682: new devices to recognise, in the settings
   const household = (useMe().data?.household_profiles ?? 0) > 0; // 032: « Who's there? » one tap away
   const profile = userId ? `/community/members/${userId}` : "/account"; // 027: the profile with its banner
   // issue 548: the media center's apps, in beta — for members who may watch, once the administrator opened them
@@ -80,7 +83,10 @@ export function PersonalMenu({
       .filter((entry) => entry.route && entry.route !== profile && entry.route !== "/progression")
       .map((entry, index) => ({
         key: entry.key,
-        label: strings.label(entry.label_key),
+        label:
+          waiting && entry.route === "/settings"
+            ? `${strings.label(entry.label_key)} (${waiting})`
+            : strings.label(entry.label_key),
         icon: entry.icon ?? undefined,
         separated: index === 0,
         onSelect: () => onNavigate(entry.route as string),
@@ -101,6 +107,7 @@ export function PersonalMenu({
       trigger={
         <button type="button" className="shell-avatar-button" aria-label={`${strings.personalMenu}: ${name}`}>
           <Avatar name={name} userId={userId} src={avatarUrl} decorative />
+          <CountBadge count={waiting} label={t("media:connections.device.waiting", { count: waiting })} dot />
           {showName ? <span className="shell-avatar-button__name">{name}</span> : null}
         </button>
       }

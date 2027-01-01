@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../../api/client";
 import type { components } from "../../../api/generated/schema";
+import { useAttention } from "../../../shell/nav/attention";
 
 /** Issue 682 — from where and with what members watch, the disk their requests take, a member among the others. */
 export type Place = components["schemas"]["PlayPlaceOut"];
@@ -16,6 +17,9 @@ const whole = <T extends object>(data: T | undefined, key: keyof T): T | null =>
 
 const DEVICES = ["media", "devices"] as const;
 const MINUTE = 60_000;
+
+/** The new devices to recognise: the badge of « Media accounts » and of the ways to it. */
+export const useDevicesWaiting = () => useAttention().counts["media.accounts"] ?? 0;
 
 export function useMyDevices() {
   return useQuery({
@@ -38,7 +42,11 @@ export function useDeviceAnswer() {
       });
       if (error) throw error;
     },
-    onSuccess: () => client.invalidateQueries({ queryKey: DEVICES }),
+    onSuccess: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: DEVICES }),
+        client.invalidateQueries({ queryKey: ["shell", "attention"] }), // its badge
+      ]),
   });
 }
 
@@ -115,7 +123,7 @@ export function useEveryoneMap(period: string) {
     staleTime: MINUTE,
     queryFn: async () => {
       const { data } = await api.GET("/api/v1/admin/media/map", { params: { query: { period } } });
-      return whole(data, "places") ?? { places: [], home: 0, unknown: 0, countries: 0 };
+      return whole(data, "places") ?? { places: [], home: 0, portal: 0, unknown: 0, countries: 0 };
     },
   });
 }
