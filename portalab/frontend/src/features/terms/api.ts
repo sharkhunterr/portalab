@@ -18,8 +18,15 @@ export interface MyTerms {
   required: boolean;
 }
 
+/** Issue 684: a rule of the server; ``alerts``: words found in the names of Tracearr's alerts. */
+export interface TermsRule {
+  title: string;
+  text: string;
+  alerts: string[];
+}
+
 export interface TermsAdmin {
-  versions: Array<Terms & { body_md: string; acceptances: number }>;
+  versions: Array<Terms & { body_md: string; rules: TermsRule[]; acceptances: number }>;
   members_up_to_date: number;
   enabled: boolean;
   on_sign_in: boolean;
@@ -83,6 +90,7 @@ export function usePublishTerms() {
       summary: string;
       body_md: string;
       requires_acceptance: boolean;
+      rules: TermsRule[];
     }) => (await api.POST("/api/v1/admin/terms", { body })).data as Terms,
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: ["admin", "terms"] });

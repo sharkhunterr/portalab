@@ -39,15 +39,17 @@ Open a member's **card** for everything about them, in tabs: **Profile & roles**
 
 ### Warnings, restrictions and bans
 
-**Act** sits in the **Vigilance** tab of a member's card, and on each line of **To look at** on the dashboard (the rule of the alert is then filled in). Nothing is ever decided by Portalab: an alert warns nobody, closes nothing.
+**Act** sits in the **Vigilance** tab of a member's card, and on each line of **To look at** on the dashboard (the rule the alert answers is then ticked). Nothing is ever decided by Portalab: an alert warns nobody, closes nothing.
 
 | Level | What it does |
 |---|---|
-| **Warn** | The rule and your own words. Nothing is cut. |
+| **Warn** | The rules concerned and your own words. Nothing is cut. |
 | **Restrict** | Closes only what you tick: requests, playing in the portal, games, shop purchases, community, assistant, their account on a given service. Or lowers their number of requests in Seerr. |
 | **Ban** | Signs them out, closes the portal and cuts every linked service account. Can be undone. |
 | **Delete for good** | Only for a banned member, their name typed. The service accounts are deleted at once; the portal's account follows after its usual delay. |
 
+- **The rules come from your terms of use**: write them once in **Communication → Terms of use → Rules of the server** (see [Content](content.md)), then tick one or several here. The member reads them as they were written that day, even if the terms change later. **Another reason** is for what no rule says.
+- **From a Tracearr alert**, the matching rules are ticked in advance: from a line of **To look at**, those of that alert; from a member's card, those of all the alerts still to look at. You can untick them.
 - You read what the member will read before anything leaves. They get a portal notification, an e-mail, or both; a banned member can only be told by e-mail. In the portal, a window comes back at each visit until they answer **I understand**.
 - A restriction or a ban lasts 7 days, 30 days, or until you **Lift** it. At the end, everything comes back as it was before.
 - A service that does not answer is shown as **Not cut yet** and asked again every 5 minutes, or with **Try again**.

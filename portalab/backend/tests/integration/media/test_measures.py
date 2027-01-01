@@ -18,6 +18,7 @@ from portalab.capabilities.media.access import SERVICE_ACCESS
 from portalab.capabilities.media.testkit import FakeRequests
 from portalab.capabilities.privacy_participants import ErasureMode
 from portalab.capabilities.results import Stale
+from portalab.capabilities.terms import RULES, RuleBook, ServerRule
 from portalab.core.time import FixedClock
 from portalab.modules.media.models import AccessCut, Measure, QuotaHold, UserLink
 from portalab.modules.media.participant import MediaParticipant
@@ -341,3 +342,51 @@ async def test_a_stolen_session_neither_deletes_nor_reads_a_password(
         answer = await client.post(path, json=body)
         assert answer.status_code == 403 and answer.json()["code"] == "auth.confirm_required", answer.text
     assert "delete" not in scene.plex.calls
+
+
+class FakeRules:
+    version = 3
+
+    async def rules(self) -> RuleBook | None:
+        return RuleBook(
+            self.version,
+            (
+                ServerRule(1, "One account, one person", "Never lent.", ("Device Velocity",)),
+                ServerRule(2, "Discretion", "", ()),
+            ),
+        )
+
+
+async def test_a_measure_cites_the_rules_of_the_terms_as_written_that_day(
+    app: FastAPI, client: httpx.AsyncClient, scene: Scene
+) -> None:
+    registry = scene.media.ev.full.identity.capabilities
+    book = FakeRules()
+    for own in registry.system_providers(RULES):  # the privacy module's: answer as if these were published
+        own.provider.rules = book.rules
+    if not registry.system_providers(RULES):
+        registry.provide(RULES, book, instance_ref="t", owner="t")
+    shown = (await client.get(scene.path)).json()
+    assert shown["terms"] == 3 and [r["number"] for r in shown["rules"]] == [1, 2]
+    assert shown["rules"][0]["alerts"] == ["Device Velocity"]
+    body = {"kind": "warning", "rules": [2, 1], "terms": 3, "channels": ["portal", "email"]}
+    answer = await client.post(scene.path, json=body)
+    assert answer.status_code == 201, answer.text
+    cited = [
+        {"number": 1, "title": "One account, one person", "text": "Never lent."},
+        {"number": 2, "title": "Discretion", "text": ""},
+    ]
+    assert answer.json()["measures"][0]["rules"] == cited
+    assert "1. One account, one person — Never lent.\n2. Discretion" in scene.letter.sent[0][1]
+    for wrong in ({"rules": [3], "terms": 3}, {"rules": [1], "terms": 2}, {"rules": [1]}):
+        for path in (scene.path, f"{scene.path}/preview"):
+            refused = await client.post(path, json={"kind": "warning", **wrong})
+            assert refused.status_code == 409 and refused.json()["code"] == "media.measure_rules"
+    book.version = 4  # other terms since: what was said stays
+    async with member_client(app) as tom:
+        await login(tom, "tom")
+        (mine,) = (await tom.get("/api/v1/me/measures")).json()
+        assert mine["rules"] == cited
+    records = await MediaParticipant(scene.media.database).export(scene.ids["tom"])
+    told = next(r for r in records if r.category == "media.measure")
+    assert told.data["rules"] == ["One account, one person", "Discretion"]

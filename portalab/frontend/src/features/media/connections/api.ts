@@ -148,8 +148,9 @@ export function useEveryoneMap(period: string) {
   });
 }
 
-export function useMemberConnections(userId: string) {
+export function useMemberConnections(userId: string, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: ["admin", "member-connections", userId],
     retry: false,
     queryFn: async () =>

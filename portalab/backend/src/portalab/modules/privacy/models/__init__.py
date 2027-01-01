@@ -11,9 +11,11 @@ published, or the switch off, the portal asks nothing.
 """
 
 from datetime import datetime
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import BigInteger, Boolean, CheckConstraint, Index, Integer, String, Text, text
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from portalab.core.append_only import APPEND_ONLY_INFO
@@ -91,6 +93,8 @@ class TermsVersion(PrivacyBase):
     summary: Mapped[str] = mapped_column(String(1000), nullable=False, default="")
     body_md: Mapped[str] = mapped_column(Text, nullable=False)
     body_html: Mapped[str] = mapped_column(Text, nullable=False)
+    # issue 684: the rules of the server, in order — {title, text, alerts}
+    rules: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False, default=list)
     # a correction that changes nothing for members (a typo) does not ask them to accept again
     requires_acceptance: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     published_at: Mapped[datetime] = mapped_column(TZDateTime, nullable=False)

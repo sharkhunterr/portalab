@@ -102,3 +102,48 @@ async def test_the_sign_in_page_offers_the_terms_only_when_asked_to(
     unknown = await client.get("/api/v1/does-not-exist")
     assert refused.status_code == 401 and refused.content == unknown.content
     assert await terms.sign_in_setting() is False and await terms.enabled() is True
+
+
+async def test_the_rules_of_the_server_belong_to_a_version(
+    app: FastAPI, client: httpx.AsyncClient, full: FullPlatform
+) -> None:
+    """Issue 684: shown numbered where the text says, told with the alerts they answer to who decides —
+    never to the members; a version without them has none."""
+    boss = await create_user(module_of(app), "boss")
+    terms = full.privacy.terms
+    assert await terms.rules() is None  # nothing published
+    rules = [
+        {"title": "One account,\none person", "text": "Never <b>lent</b>.", "alerts": ["Device  Velocity"]},
+        {"title": "Discretion", "text": ""},
+    ]
+    published = await terms.publish(
+        user(boss),
+        title="Conditions",
+        summary="",
+        body_md="Before.\n\n{{rules}}\n\nAfter.",
+        requires_acceptance=True,
+        rules=rules,
+    )
+    html = published.body_html
+    assert html.index("Before.") < html.index("One account, one person") < html.index("After.")
+    assert html.count("<li>") == 2 and "{{rules}}" not in html and "<script" not in html
+    book = await terms.rules()
+    assert book is not None and book.version == 1
+    assert [(r.number, r.title, r.alerts) for r in book.rules] == [
+        (1, "One account, one person", ("Device Velocity",)),
+        (2, "Discretion", ()),
+    ]
+    await login(client, "boss")
+    assert "Device Velocity" not in (await client.get("/api/v1/me/terms")).text
+    with pytest.raises(ValidationFailed):
+        await terms.publish(
+            user(boss), title="C", summary="", body_md="x", requires_acceptance=True, rules=[{"title": " "}]
+        )
+    at_the_end = await terms.publish(
+        user(boss), title="C", summary="", body_md="No mark.", requires_acceptance=False, rules=rules
+    )
+    assert "<li>" in at_the_end.body_html.split("No mark.")[1]
+    await terms.publish(
+        user(boss), title="C", summary="", body_md="Gone {{rules}}", requires_acceptance=False
+    )
+    assert await terms.rules() is None

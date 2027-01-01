@@ -40,6 +40,8 @@ class MeasureQuota(_In):
 class MeasureIn(_In):
     kind: Kind
     rule: str = Field(default="", max_length=200)
+    rules: list[Annotated[int, Field(ge=1, le=40)]] = Field(default_factory=list, max_length=40)
+    terms: int | None = Field(default=None, ge=1)  # the version those numbers were read in
     message: str = Field(default="", max_length=2000)
     features: list[Feature] = Field(default_factory=list, max_length=6)
     services: list[UUID] = Field(default_factory=list, max_length=20)
@@ -59,13 +61,26 @@ class MeasureIn(_In):
             quota,
             tuple(dict.fromkeys(self.channels)),
             ends,
+            tuple(dict.fromkeys(self.rules)),
+            self.terms,
         )
+
+
+class MeasureRuleOut(BaseModel):
+    number: int
+    title: str
+    text: str
+
+
+class MeasureRuleChoice(MeasureRuleOut):
+    alerts: list[str]  # words found in the name of the alerts it answers
 
 
 class OwnMeasureOut(BaseModel):
     id: UUID
     kind: Kind
     rule: str | None
+    rules: list[MeasureRuleOut]
     message: str
     features: list[Feature]
     services: list[str]
@@ -106,6 +121,8 @@ class MemberMeasuresOut(BaseModel):
     name: str | None
     refusal: Literal["self", "administrator", "profile"] | None
     email: bool  # an e-mail can reach them
+    terms: int | None  # the version of the terms the rules come from
+    rules: list[MeasureRuleChoice]
     measures: list[MeasureOut]
     services: list[MeasureServiceOut]
     accounts: list[MeasureAccountOut]
@@ -164,6 +181,8 @@ async def take_measure(principal: Admin, user_id: UUID, body: MeasureIn, module:
     row = await module.measures.take(user_id, draft, principal)
     context = {
         "measure": str(row.id),
+        "rules": list(draft.rules),
+        "terms": draft.terms if draft.rules else None,
         "features": list(draft.features),
         "services": [str(s) for s in draft.services],
         "quota": draft.quota,

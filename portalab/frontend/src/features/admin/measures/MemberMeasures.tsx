@@ -7,7 +7,9 @@ import { Dialog } from "../../../design-system/components/Overlays";
 import { FunctionalState } from "../../../design-system/state/FunctionalState";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
+import { useHasPermission } from "../../authz/useMyPermissions";
 import { useClosed } from "../../measures/MyMeasures";
+import { useMemberConnections } from "../../media/connections/api";
 import type { Notice } from "../board/parts";
 import { useAgo } from "../board/parts";
 import { ActOn, isPartly, useRefused } from "./ActOn";
@@ -26,6 +28,7 @@ const TONES: Record<Measure["kind"], Tone> = { warning: "info", restriction: "wa
 /** Issue 684 — one member's measures: what is in force, how far the services followed, what was decided before. */
 export function MemberMeasures({ userId }: { userId: string }) {
   const t = useT();
+  const alerts = useMemberConnections(userId, useHasPermission("media.manage")).data?.alerts ?? [];
   const query = useMemberMeasures(userId);
   const [notice, setNotice] = useState<Notice | null>(null);
   const data = query.data;
@@ -41,7 +44,12 @@ export function MemberMeasures({ userId }: { userId: string }) {
       actions={
         data && !data.refusal && !banned?.deleting ? (
           <span className="member-card__actions">
-            <ActOn userId={userId} name={name} onDone={setNotice}>
+            <ActOn
+              userId={userId}
+              name={name}
+              alerts={alerts.flatMap((alert) => (alert.kind === "rule" && alert.rule ? [alert.rule] : []))}
+              onDone={setNotice}
+            >
               {(open) => (
                 <Button onClick={open}>
                   <Icon name="shield" size={16} />
@@ -129,6 +137,9 @@ function Line({
     <li>
       <StatusBadge tone={TONES[measure.kind]}>{t(`admin:measures.kind.${measure.kind}`)}</StatusBadge>
       <div className="measures__text">
+        {measure.rules.map((rule) => (
+          <strong key={rule.number}>{rule.title}</strong>
+        ))}
         {measure.rule ? <strong>{measure.rule}</strong> : null}
         {measure.active ? (
           <span>

@@ -15266,6 +15266,16 @@
             "title": "Rule",
             "type": "string"
           },
+          "rules": {
+            "items": {
+              "maximum": 40.0,
+              "minimum": 1.0,
+              "type": "integer"
+            },
+            "maxItems": 40,
+            "title": "Rules",
+            "type": "array"
+          },
           "services": {
             "items": {
               "format": "uuid",
@@ -15274,6 +15284,18 @@
             "maxItems": 20,
             "title": "Services",
             "type": "array"
+          },
+          "terms": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Terms"
           }
         },
         "required": [
@@ -15463,6 +15485,13 @@
             ],
             "title": "Rule"
           },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/MeasureRuleOut"
+            },
+            "title": "Rules",
+            "type": "array"
+          },
           "services": {
             "items": {
               "type": "string"
@@ -15475,6 +15504,7 @@
           "id",
           "kind",
           "rule",
+          "rules",
           "message",
           "features",
           "services",
@@ -15544,6 +15574,60 @@
           }
         },
         "title": "MeasureQuota",
+        "type": "object"
+      },
+      "MeasureRuleChoice": {
+        "properties": {
+          "alerts": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Alerts",
+            "type": "array"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "number",
+          "title",
+          "text",
+          "alerts"
+        ],
+        "title": "MeasureRuleChoice",
+        "type": "object"
+      },
+      "MeasureRuleOut": {
+        "properties": {
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "number",
+          "title",
+          "text"
+        ],
+        "title": "MeasureRuleOut",
         "type": "object"
       },
       "MeasureServiceOut": {
@@ -17108,6 +17192,13 @@
             ],
             "title": "Refusal"
           },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/MeasureRuleChoice"
+            },
+            "title": "Rules",
+            "type": "array"
+          },
           "services": {
             "items": {
               "$ref": "#/components/schemas/MeasureServiceOut"
@@ -17118,6 +17209,17 @@
           "state": {
             "title": "State",
             "type": "string"
+          },
+          "terms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Terms"
           }
         },
         "required": [
@@ -17125,6 +17227,8 @@
           "name",
           "refusal",
           "email",
+          "terms",
+          "rules",
           "measures",
           "services",
           "accounts",
@@ -21182,6 +21286,13 @@
             ],
             "title": "Rule"
           },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/MeasureRuleOut"
+            },
+            "title": "Rules",
+            "type": "array"
+          },
           "services": {
             "items": {
               "type": "string"
@@ -21194,6 +21305,7 @@
           "id",
           "kind",
           "rule",
+          "rules",
           "message",
           "features",
           "services",
@@ -31357,6 +31469,13 @@
             "title": "Requires Acceptance",
             "type": "boolean"
           },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/TermsRule"
+            },
+            "title": "Rules",
+            "type": "array"
+          },
           "summary": {
             "title": "Summary",
             "type": "string"
@@ -31378,6 +31497,7 @@
           "requires_acceptance",
           "published_at",
           "body_md",
+          "rules",
           "acceptances"
         ],
         "title": "TermsEditorOut",
@@ -31439,6 +31559,39 @@
           "terms"
         ],
         "title": "TermsPublic",
+        "type": "object"
+      },
+      "TermsRule": {
+        "additionalProperties": false,
+        "description": "Issue 684: one rule of the server; ``alerts``: words found in the names of Tracearr's rules.",
+        "properties": {
+          "alerts": {
+            "items": {
+              "maxLength": 80,
+              "minLength": 3,
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Alerts",
+            "type": "array"
+          },
+          "text": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Text",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "title": "TermsRule",
         "type": "object"
       },
       "TestIn": {
@@ -36294,6 +36447,14 @@
             "default": true,
             "title": "Requires Acceptance",
             "type": "boolean"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/TermsRule"
+            },
+            "maxItems": 40,
+            "title": "Rules",
+            "type": "array"
           },
           "summary": {
             "default": "",

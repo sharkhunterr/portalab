@@ -25,6 +25,7 @@ const measure = (over: object) => ({
   id: "m1",
   kind: "warning",
   rule: "One account, one person",
+  rules: [] as object[],
   message: "",
   features: [],
   services: [],
@@ -47,6 +48,8 @@ const STATE = {
   name: "Tom",
   refusal: null as string | null,
   email: true,
+  terms: null as number | null,
+  rules: [] as object[],
   measures: [] as object[],
   services: [
     { id: "s1", name: "Plex", account: "tom42", linked: true },
@@ -88,9 +91,15 @@ function show(ui: React.ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
 }
-const act = (done = vi.fn()) => {
+const act = (done = vi.fn(), alerts: string[] = []) => {
   show(
-    <ActOn userId="u1" name="Tom" rule="Simultaneous Location" onDone={done}>
+    <ActOn
+      userId="u1"
+      name="Tom"
+      rule={alerts.length ? "" : "Simultaneous Location"}
+      alerts={alerts}
+      onDone={done}
+    >
       {(open) => (
         <button type="button" onClick={open}>
           go
@@ -121,6 +130,40 @@ describe("acting on a member", () => {
       features: [],
       ends_at: null,
     });
+  });
+
+  const RULES = [
+    { number: 1, title: "One person", text: "Never lent.", alerts: ["simultaneous", "Device Velocity"] },
+    { number: 2, title: "Discretion", text: "", alerts: [] },
+  ];
+
+  it("ticks the rule of the server the alert answers, and sends those chosen", async () => {
+    state = { ...STATE, terms: 4, rules: RULES };
+    act();
+    expect(await screen.findByLabelText("1. One person")).toBeChecked();
+    expect(screen.getByText("Tracearr alert · Never lent.")).toBeInTheDocument();
+    expect(screen.getByLabelText("2. Discretion")).not.toBeChecked();
+    expect(screen.getByLabelText("Another reason")).toHaveValue(""); // the rule says it already
+    fireEvent.click(screen.getByLabelText("2. Discretion"));
+    await click("See before sending");
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]?.body).toMatchObject({ rules: [1, 2], terms: 4, rule: "" });
+  });
+
+  it("keeps the name of an alert no rule answers", async () => {
+    state = { ...STATE, terms: 4, rules: RULES.slice(1) };
+    act();
+    expect(await screen.findByLabelText("Another reason")).toHaveValue("Simultaneous Location");
+  });
+
+  it("ticks the rules the alerts of a card answer, and lets them be unticked", async () => {
+    state = { ...STATE, terms: 4, rules: RULES };
+    act(vi.fn(), ["Device Velocity Detection"]);
+    const one = await screen.findByLabelText("1. One person");
+    expect(one).toBeChecked();
+    fireEvent.click(one);
+    expect(one).not.toBeChecked();
+    expect(screen.getByRole("button", { name: "See before sending" })).toBeDisabled();
   });
 
   it("restricts only what is ticked, for the time chosen", async () => {
@@ -219,9 +262,12 @@ describe("a member's measures", () => {
 
 describe("what the member sees", () => {
   it("shows a warning until they say they read it", async () => {
-    mine = [measure({ message: "Please stop" })];
+    mine = [
+      measure({ message: "Please stop", rules: [{ number: 2, title: "Discretion", text: "Say nothing." }] }),
+    ];
     show(<MeasureNotice />);
     expect(await screen.findByText("Please stop")).toBeInTheDocument();
+    expect(screen.getByText("Discretion").closest("li")).toHaveTextContent("Discretion — Say nothing.");
     await click("I understand");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(sent[0]?.path).toBe("/me/measures/m1/read");

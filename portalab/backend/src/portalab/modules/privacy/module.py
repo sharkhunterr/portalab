@@ -9,6 +9,7 @@ from portalab.capabilities.aggregation import CAPABILITY as AGGREGATION_GUARD
 from portalab.capabilities.privacy_participants import ERASURE_CAPABILITY, EXPORT_CAPABILITY
 from portalab.capabilities.registry import CapabilityRegistry
 from portalab.capabilities.terms import CAPABILITY as TERMS
+from portalab.capabilities.terms import RULES
 from portalab.core.audit_port import AuditSink
 from portalab.core.db import Database
 from portalab.core.event_port import EventPublisher
@@ -63,6 +64,8 @@ class PrivacyModule:
         self.capabilities.provide(AGGREGATION_GUARD, self.guard, instance_ref="privacy", owner=OWNER)
         if not self.capabilities.system_providers(TERMS):
             self.capabilities.provide(TERMS, self.terms, instance_ref="terms", owner=OWNER)
+        if not self.capabilities.system_providers(RULES):
+            self.capabilities.provide(RULES, self.terms, instance_ref="terms", owner=OWNER)
         participant = TermsParticipant(self.terms)
         for capability in (ERASURE_CAPABILITY, EXPORT_CAPABILITY):
             if not any(p.instance_ref == "terms" for p in self.capabilities.system_providers(capability)):

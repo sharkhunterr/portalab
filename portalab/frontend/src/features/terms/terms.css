@@ -184,3 +184,45 @@
   display: grid;
   gap: var(--space-3);
 }
+
+/* issue 684 — the rules of the server */
+.terms-rules,
+.terms-rules fieldset {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+
+.terms-rules > :is(p, button) {
+  margin: 0;
+  justify-self: start;
+}
+
+.terms-rules legend {
+  padding: 0;
+  margin-block-end: var(--space-2);
+  font-weight: var(--font-weight-medium);
+}
+
+.terms-rules ol {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.terms-rules li {
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.terms-rules__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

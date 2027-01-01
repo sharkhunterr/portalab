@@ -106,6 +106,7 @@ class MediaParticipant:
                         {
                             "kind": measure.kind,
                             "rule": measure.rule,
+                            "rules": [rule["title"] for rule in measure.rules],
                             "message": measure.message,
                             "at": measure.created_at.isoformat(),
                             "until": measure.ends_at.isoformat() if measure.ends_at else None,

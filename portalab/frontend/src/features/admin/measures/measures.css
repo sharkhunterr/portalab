@@ -14,6 +14,9 @@
 .measure-list {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
 }
+.measure-rules {
+  grid-template-columns: 1fr;
+}
 :is(.measure-kinds, .measure-list) > legend {
   margin-block-end: var(--space-2);
   padding: 0;

@@ -2794,6 +2794,7 @@
   "measure.mail.ban": "Les règles du serveur n'ont pas été respectées depuis ton compte. Ton accès au portail et à ses services est fermé.",
   "measure.mail.over": "La mesure sur ton compte est terminée : tu retrouves ce qui avait été restreint.",
   "measure.rule": "Règle concernée : {rule}",
+  "measure.rules": "{count, plural, one {Règle concernée :} other {Règles concernées :}}",
   "measure.until": "Jusqu'au {date}",
   "measure.open": "Jusqu'à ce qu'un administrateur la lève",
   "measure.service": "{name} : accès fermé",

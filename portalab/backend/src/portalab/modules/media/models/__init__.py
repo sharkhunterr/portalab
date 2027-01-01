@@ -786,6 +786,8 @@ class Measure(MediaBase):
     user_id: Mapped[UUID] = mapped_column(nullable=False)
     kind: Mapped[str] = mapped_column(String(12), nullable=False)
     rule: Mapped[str | None] = mapped_column(String(200), info=pii("activity"))
+    # the rules of the server it cites, as written that day: {number, title, text}
+    rules: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False, default=list)
     message: Mapped[str] = mapped_column(
         String(2000), nullable=False, default="", info=pii("activity", tombstone="")
     )

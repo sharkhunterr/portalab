@@ -8,10 +8,12 @@ import { expectNoOverflow, signIn, stubPortal } from "../support/portal";
 
 const SAM = "00000000-0000-7000-8000-000000000302";
 const ago = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
+const RULE = { number: 1, title: "One account, one person", text: "An account is never lent." };
 const measure = (id: string, over: object) => ({
   id,
   kind: "warning",
-  rule: "Simultaneous Location",
+  rule: null,
+  rules: [RULE],
   message: "One account, one person: please stop lending yours.",
   features: [],
   services: [],
@@ -34,6 +36,11 @@ const STATE = {
   name: "Sam",
   refusal: null,
   email: true,
+  terms: 4,
+  rules: [
+    { ...RULE, alerts: ["Simultaneous"] },
+    { number: 2, title: "Discretion", text: "The server is not talked about outside.", alerts: [] },
+  ],
   measures: [measure("m1", {})],
   services: [
     { id: "00000000-0000-7000-8000-0000000000a1", name: "Grimmory", account: "sam", linked: true },
@@ -97,7 +104,7 @@ for (const width of [360, 1280]) {
         route.fulfill(
           json({
             subject: "Your access is closed",
-            body: "The server's rules were not respected from your account. Your access to the portal and its services is closed.\n\nRule concerned: Account sharing",
+            body: "The server's rules were not respected from your account. Your access to the portal and its services is closed.\n\nRules concerned:\n1. One account, one person — An account is never lent.\n2. Discretion",
             points: ["Until an administrator lifts it"],
           }),
         ),
@@ -111,7 +118,8 @@ for (const width of [360, 1280]) {
     await expectCleanList(page, `restrict@${width}`, "measure-restrict", width);
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/measure-restrict-dialog-${width}.png` });
     await page.getByRole("radio", { name: /Ban/ }).check();
-    await page.getByLabel("Rule concerned").fill("Account sharing");
+    await page.getByLabel("1. One account, one person").check();
+    await page.getByLabel("2. Discretion").check();
     await expect(page.getByRole("dialog").getByText("sam@example.org")).toBeVisible();
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/measure-ban-dialog-${width}.png` });
     await page.getByRole("button", { name: "See before sending" }).click();

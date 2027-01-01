@@ -170,6 +170,8 @@ Settings: *Who sees page history* (editors only, or every reader), *Largest wiki
 - **Offer the terms on the sign-in page**: a "Terms of use" link under "Sign in", for visitors to read before signing in (off by default).
 - **New version** starts from the version in force (a template is offered the first time). Fill in the **Title**, the **Text** (Markdown) and **What changes (shown to members)**, check the **Preview**, then **Publish**.
 - **Members must accept this version again**: untick it only for a correction that changes nothing for members, such as a typo.
+- **Rules of the server**: what you ask of the members, one by one, each with a short explanation. They belong to the version, like its text, and are shown numbered where the text says `{{rules}}` (**Add a rule** puts it there the first time). You then tick them when you [warn, restrict or ban someone](members-and-roles.md).
+- **Matching Tracearr alerts** (on each rule, optional): words found in the name of an alert, such as `Device Velocity`. The rule is then ticked in advance when you act from that alert. Members never see these words. Tracearr does not give other applications the list of its rules, only the name on each alert: copy it from **To look at**.
 
 The page shows the **Version in force**, the **Versions published** with their acceptances, and how many members are up to date or still have to accept. A member who refuses is signed out until they accept.
 

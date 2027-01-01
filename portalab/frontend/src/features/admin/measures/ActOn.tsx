@@ -39,6 +39,7 @@ const KNOWN = new Set(
     "name",
     "not_banned",
     "deleting",
+    "rules",
   ].map((code) => `media.measure_${code}`),
 );
 
@@ -63,6 +64,7 @@ export function ActOn({
   userId,
   name,
   rule = "",
+  alerts = [],
   onDone,
   children,
 }: {
@@ -70,6 +72,8 @@ export function ActOn({
   name: string;
   /** The rule of the alert it starts from. */
   rule?: string;
+  /** The names of their alerts, when it starts from their card. */
+  alerts?: string[];
   onDone: (notice: Notice) => void;
   children: (open: () => void) => ReactNode;
 }) {
@@ -87,6 +91,7 @@ export function ActOn({
           userId={userId}
           name={name}
           rule={rule}
+          alerts={alerts}
           onClose={() => setOpen(false)}
           onDone={(notice) => {
             setOpen(false);
@@ -101,16 +106,23 @@ export function ActOn({
 const toggled = <T,>(list: T[], item: T, on: boolean) =>
   on ? [...list, item] : list.filter((other) => other !== item);
 
+type Choice = MemberMeasures["rules"][number];
+/** Whether a rule of the server answers one of these alerts: its words are in the alert's name. */
+const answers = (rule: Choice, names: string[]) =>
+  rule.alerts.some((words) => names.some((name) => name.toLowerCase().includes(words.toLowerCase())));
+
 function ActDialog({
   userId,
   name,
   rule: from,
+  alerts,
   onClose,
   onDone,
 }: {
   userId: string;
   name: string;
   rule: string;
+  alerts: string[];
   onClose: () => void;
   onDone: (notice: Notice) => void;
 }) {
@@ -122,7 +134,8 @@ function ActDialog({
   const take = useTake(userId);
   const refused = useRefused();
   const [kind, setKind] = useState<Kind>("warning");
-  const [rule, setRule] = useState(from);
+  const [picked, setPicked] = useState<number[] | null>(null); // none chosen yet: those of the alerts
+  const [typed, setTyped] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [features, setFeatures] = useState<Feature[]>([]);
   const [services, setServices] = useState<string[]>([]);
@@ -133,6 +146,11 @@ function ActDialog({
   const [email, setEmail] = useState(true);
   const [ready, setReady] = useState<Draft | null>(null);
   const data = state.data;
+  const names = [from, ...alerts].filter(Boolean);
+  const caught = (data?.rules ?? []).filter((each) => answers(each, names)).map((each) => each.number);
+  const rules = picked ?? caught;
+  // an alert no rule of the server answers is told by its own name
+  const rule = typed ?? (data?.rules.some((each) => answers(each, [from])) ? "" : from);
 
   const draft = (): Draft => {
     const closing = kind === "restriction";
@@ -140,6 +158,8 @@ function ActDialog({
     return {
       kind,
       rule: rule.trim(),
+      rules,
+      terms: rules.length ? (data?.terms ?? null) : null,
       message: message.trim(),
       features: closing ? features : [],
       services: closing ? services : [],
@@ -153,7 +173,7 @@ function ActDialog({
   };
   const complete =
     kind === "warning"
-      ? Boolean(rule.trim() || message.trim())
+      ? Boolean(rules.length || rule.trim() || message.trim())
       : kind === "ban" || features.length > 0 || services.length > 0 || fewer;
 
   const confirm = () => {
@@ -313,12 +333,30 @@ function ActDialog({
             <option value={0}>{say("length.open")}</option>
           </SelectField>
         ) : null}
+        {data.rules.length ? (
+          <fieldset className="measure-list measure-rules">
+            <legend>{say("rules")}</legend>
+            {data.rules.map((each) => (
+              <CheckboxField
+                key={each.number}
+                label={`${each.number}. ${each.title}`}
+                hint={
+                  [caught.includes(each.number) ? say("caught") : "", each.text]
+                    .filter(Boolean)
+                    .join(" · ") || undefined
+                }
+                checked={rules.includes(each.number)}
+                onChange={(event) => setPicked(toggled(rules, each.number, event.target.checked))}
+              />
+            ))}
+          </fieldset>
+        ) : null}
         <TextField
-          label={say("rule")}
-          hint={say("ruleHint")}
+          label={say(data.rules.length ? "otherRule" : "rule")}
+          hint={say(data.rules.length ? "otherRuleHint" : "noRules")}
           value={rule}
           maxLength={200}
-          onChange={(event) => setRule(event.target.value)}
+          onChange={(event) => setTyped(event.target.value)}
         />
         <TextAreaField
           label={say("message")}

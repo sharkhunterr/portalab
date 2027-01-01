@@ -20979,8 +20979,12 @@ export interface components {
              * @default
              */
             rule: string;
+            /** Rules */
+            rules?: number[];
             /** Services */
             services?: string[];
+            /** Terms */
+            terms?: number | null;
         };
         /** MeasureLimit */
         MeasureLimit: {
@@ -21033,6 +21037,8 @@ export interface components {
             read_at: string | null;
             /** Rule */
             rule: string | null;
+            /** Rules */
+            rules: components["schemas"]["MeasureRuleOut"][];
             /** Services */
             services: string[];
         };
@@ -21049,6 +21055,26 @@ export interface components {
         MeasureQuota: {
             movie?: components["schemas"]["MeasureLimit"] | null;
             tv?: components["schemas"]["MeasureLimit"] | null;
+        };
+        /** MeasureRuleChoice */
+        MeasureRuleChoice: {
+            /** Alerts */
+            alerts: string[];
+            /** Number */
+            number: number;
+            /** Text */
+            text: string;
+            /** Title */
+            title: string;
+        };
+        /** MeasureRuleOut */
+        MeasureRuleOut: {
+            /** Number */
+            number: number;
+            /** Text */
+            text: string;
+            /** Title */
+            title: string;
         };
         /** MeasureServiceOut */
         MeasureServiceOut: {
@@ -21645,10 +21671,14 @@ export interface components {
             quota_error: string | null;
             /** Refusal */
             refusal: ("self" | "administrator" | "profile") | null;
+            /** Rules */
+            rules: components["schemas"]["MeasureRuleChoice"][];
             /** Services */
             services: components["schemas"]["MeasureServiceOut"][];
             /** State */
             state: string;
+            /** Terms */
+            terms: number | null;
         };
         /** MemberPointOut */
         MemberPointOut: {
@@ -23133,6 +23163,8 @@ export interface components {
             read_at: string | null;
             /** Rule */
             rule: string | null;
+            /** Rules */
+            rules: components["schemas"]["MeasureRuleOut"][];
             /** Services */
             services: string[];
         };
@@ -26458,6 +26490,8 @@ export interface components {
             published_at: string;
             /** Requires Acceptance */
             requires_acceptance: boolean;
+            /** Rules */
+            rules: components["schemas"]["TermsRule"][];
             /** Summary */
             summary: string;
             /** Title */
@@ -26486,6 +26520,21 @@ export interface components {
         /** TermsPublic */
         TermsPublic: {
             terms: components["schemas"]["TermsOut"] | null;
+        };
+        /**
+         * TermsRule
+         * @description Issue 684: one rule of the server; ``alerts``: words found in the names of Tracearr's rules.
+         */
+        TermsRule: {
+            /** Alerts */
+            alerts?: string[];
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+            /** Title */
+            title: string;
         };
         /** TestIn */
         TestIn: {
@@ -28167,6 +28216,8 @@ export interface components {
              * @default true
              */
             requires_acceptance: boolean;
+            /** Rules */
+            rules?: components["schemas"]["TermsRule"][];
             /**
              * Summary
              * @default

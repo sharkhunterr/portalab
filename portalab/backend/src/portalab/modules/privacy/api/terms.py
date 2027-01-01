@@ -26,8 +26,20 @@ class TermsOut(BaseModel):
     published_at: datetime
 
 
+class TermsRule(BaseModel):
+    """Issue 684: one rule of the server; ``alerts``: words found in the names of Tracearr's rules."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    title: str = Field(min_length=1, max_length=120)
+    text: str = Field(default="", max_length=500)
+    alerts: list[Annotated[str, Field(min_length=3, max_length=80)]] = Field(
+        default_factory=list, max_length=10
+    )
+
+
 class TermsEditorOut(TermsOut):
     body_md: str
+    rules: list[TermsRule]
     acceptances: int
 
 
@@ -53,6 +65,7 @@ class PublishIn(BaseModel):
     summary: str = Field(default="", max_length=1000)
     body_md: str = Field(min_length=1, max_length=200_000)
     requires_acceptance: bool = True
+    rules: list[TermsRule] = Field(default_factory=list, max_length=40)
 
 
 class TermsAdminOut(BaseModel):
@@ -130,7 +143,10 @@ async def terms_history(module: Module, _: Principal = require(TERMS_MANAGE)) ->
     history = await module.terms.history()
     versions = [
         TermsEditorOut(
-            **_out(entry.version).model_dump(), body_md=entry.version.body_md, acceptances=entry.acceptances
+            **_out(entry.version).model_dump(),
+            body_md=entry.version.body_md,
+            rules=[TermsRule(**rule) for rule in entry.version.rules],
+            acceptances=entry.acceptances,
         )
         for entry in history
     ]
@@ -168,5 +184,6 @@ async def publish_terms(
         summary=body.summary,
         body_md=body.body_md,
         requires_acceptance=body.requires_acceptance,
+        rules=[rule.model_dump() for rule in body.rules],
     )
     return _out(published)

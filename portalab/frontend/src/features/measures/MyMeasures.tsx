@@ -28,6 +28,19 @@ function Told({ measure }: { measure: OwnMeasure }) {
   const closed = useClosed()(measure);
   return (
     <div className="measure-told">
+      {measure.rules.length ? (
+        <div>
+          <p>{t("media:measure.rules", { count: measure.rules.length })}</p>
+          <ul>
+            {measure.rules.map((rule) => (
+              <li key={rule.number}>
+                <strong>{rule.title}</strong>
+                {rule.text ? ` — ${rule.text}` : ""}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       {measure.rule ? <p>{t("media:measure.rule", { rule: measure.rule })}</p> : null}
       {closed.length ? (
         <ul>

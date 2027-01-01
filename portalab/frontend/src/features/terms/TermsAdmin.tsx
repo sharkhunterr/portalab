@@ -18,7 +18,8 @@ import { useT } from "../../i18n/hooks/useT";
 import { ApiError } from "../../state/regions";
 import { MarkdownEditor } from "../content/MarkdownEditor";
 import { SafeHtml } from "../content/SafeHtml";
-import { MY_TERMS_KEY, usePublishTerms, useTermsAdmin } from "./api";
+import { MY_TERMS_KEY, type TermsRule, usePublishTerms, useTermsAdmin } from "./api";
+import { asRules, drafted, type RuleDraft, TermsRules, withMark } from "./TermsRules";
 import "../admin/admin.css";
 import "./terms.css";
 
@@ -68,26 +69,34 @@ function Enforcement({ enabled, onSignIn }: { enabled: boolean; onSignIn: boolea
   );
 }
 
-function Editor({ base, next }: { base: { title: string; body_md: string } | undefined; next: number }) {
+function Editor({
+  base,
+  next,
+}: {
+  base: { title: string; body_md: string; rules?: TermsRule[] } | undefined;
+  next: number;
+}) {
   const t = useT();
   const publish = usePublishTerms();
   const [title, setTitle] = useState("");
   const [summary, setSummary] = useState("");
   const [body, setBody] = useState("");
+  const [rules, setRules] = useState<RuleDraft[]>([]);
   const [requires, setRequires] = useState(true);
   const [confirm, setConfirm] = useState(false);
   // biome-ignore lint/correctness/useExhaustiveDependencies: start from the version in force once it loads
   useEffect(() => {
     setTitle(base?.title ?? t("admin:terms.pageTitle"));
     setBody(base?.body_md ?? t("admin:terms.template"));
-  }, [base?.title, base?.body_md]);
+    setRules(drafted(base?.rules ?? []));
+  }, [base?.title, base?.body_md, next]);
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setConfirm(true);
   };
   const send = () =>
     publish.mutate(
-      { title, summary, body_md: body, requires_acceptance: next === 1 || requires },
+      { title, summary, body_md: body, requires_acceptance: next === 1 || requires, rules: asRules(rules) },
       {
         onSuccess: () => {
           setSummary("");
@@ -122,6 +131,11 @@ function Editor({ base, next }: { base: { title: string; body_md: string } | und
           <span className="ds-field__hint">{t("admin:terms.summaryHint")}</span>
         </div>
         <MarkdownEditor label={t("admin:terms.body")} value={body} onChange={setBody} />
+        <TermsRules
+          rules={rules}
+          onChange={setRules}
+          onFirst={() => setBody((text) => withMark(text, t("admin:terms.rulesHeading")))}
+        />
         {next > 1 ? (
           <CheckboxField
             label={t("admin:terms.requires")}
@@ -229,6 +243,9 @@ export default function TermsAdmin() {
                   <span className="admin-muted">
                     {format.dateTime(version.published_at)} ·{" "}
                     {t("admin:terms.acceptances", { count: version.acceptances })}
+                    {version.rules?.length
+                      ? ` · ${t("admin:terms.ruleCount", { count: version.rules.length })}`
+                      : ""}
                     {version.summary ? ` · ${version.summary}` : ""}
                   </span>
                 </span>

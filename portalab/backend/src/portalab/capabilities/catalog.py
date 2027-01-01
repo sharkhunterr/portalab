@@ -61,6 +61,7 @@ KERNEL_SPECS: tuple[CapabilitySpec, ...] = (
     visibility.PREFERENCE_SPEC,
     aggregation.SPEC,
     terms.SPEC,
+    terms.RULES_SPEC,  # issue 684
     *conduct.SPECS,  # issue 684
     config.SPEC,
     config.LOCALE_SPEC,

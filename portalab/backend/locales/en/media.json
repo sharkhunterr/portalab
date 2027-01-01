@@ -2794,6 +2794,7 @@
   "measure.mail.ban": "The server's rules were not respected from your account. Your access to the portal and to its services is closed.",
   "measure.mail.over": "The measure about your account is over: you have back what had been restricted.",
   "measure.rule": "Rule concerned: {rule}",
+  "measure.rules": "{count, plural, one {Rule concerned:} other {Rules concerned:}}",
   "measure.until": "Until {date}",
   "measure.open": "Until an administrator lifts it",
   "measure.service": "{name}: access closed",

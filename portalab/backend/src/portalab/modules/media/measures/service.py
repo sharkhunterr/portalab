@@ -13,6 +13,7 @@ from portalab.capabilities.household import CAPABILITY as HOUSEHOLD
 from portalab.capabilities.i18n import RENDERER, RESOLVER, TIME, LocaleContext
 from portalab.capabilities.notifications import NOTIFY, CommunicationRequest, Users
 from portalab.capabilities.registry import CapabilityRegistry
+from portalab.capabilities.terms import RULES, RuleBook
 from portalab.core.authz_port import Authorizer, Principal
 from portalab.core.db import Database
 from portalab.core.errors import Conflict, NotFound, Unavailable, ValidationFailed
@@ -40,6 +41,8 @@ class Draft:
     quota: dict[str, dict[str, int]] = field(default_factory=dict)
     channels: tuple[str, ...] = ("portal",)
     ends_at: datetime | None = None
+    rules: tuple[int, ...] = ()  # their numbers in the terms...
+    terms: int | None = None  # ... of this version
 
 
 @dataclass(frozen=True, slots=True)
@@ -80,6 +83,20 @@ class Measures:
         if port is None:
             raise Unavailable("Accounts are not available.", code="media.measure_unavailable")
         return port
+
+    async def _book(self) -> RuleBook | None:
+        port = self._port(RULES)
+        return await port.rules() if port is not None else None
+
+    async def _cited(self, draft: Draft) -> list[dict[str, Any]]:
+        """The rules chosen, as the terms in force write them — never by a number read in other terms."""
+        if not draft.rules:
+            return []
+        book = await self._book()
+        known = {rule.number: rule for rule in book.rules} if book is not None else {}
+        if book is None or book.version != draft.terms or any(n not in known for n in draft.rules):
+            raise Conflict("The terms changed: choose the rules again.", code="media.measure_rules")
+        return [{"number": n, "title": known[n].title, "text": known[n].text} for n in sorted(draft.rules)]
 
     async def _master(self, user: UUID) -> UUID | None:
         household = self._port(HOUSEHOLD)
@@ -149,11 +166,17 @@ class Measures:
         links, providers = await self.access.links(user), self.access.providers()
         managed = self.quotas.managed()
         letter: Letter | None = self._port(LETTER)
+        book = await self._book()
         return {
             "state": standing.state,
             "name": standing.name,
             "refusal": refusal,
             "email": bool(standing.email) and letter is not None and await letter.ready(),
+            "terms": book.version if book is not None else None,
+            "rules": [
+                {"number": r.number, "title": r.title, "text": r.text, "alerts": list(r.alerts)}
+                for r in (book.rules if book is not None else ())
+            ],
             "measures": [self._out(row, names, now) for row in rows],
             "services": [
                 {
@@ -185,6 +208,7 @@ class Measures:
             "id": str(row.id),
             "kind": row.kind,
             "rule": row.rule,
+            "rules": row.rules,
             "message": row.message,
             "features": row.features,
             "services": [names.get(s, "?") for s in row.services],
@@ -215,7 +239,7 @@ class Measures:
                 )
             )
         names = await self.accounts.service_names() if any(r.services for r in rows) else {}
-        shown = ("id", "kind", "rule", "message", "features", "services", "quota")
+        shown = ("id", "kind", "rule", "rules", "message", "features", "services", "quota")
         dates = ("created_at", "ends_at", "read_at")
         return [{k: v for k, v in self._out(r, names, now).items() if k in (*shown, *dates)} for r in rows]
 
@@ -237,7 +261,7 @@ class Measures:
             raise Conflict("This account is not in use.", code="media.measure_state")
         if draft.ends_at is not None and draft.ends_at <= utc_now(self.clock):
             raise ValidationFailed("The end is already past.", code="media.measure_ended")
-        if draft.kind == "warning" and not (draft.rule or draft.message):
+        if draft.kind == "warning" and not (draft.rule or draft.rules or draft.message):
             raise ValidationFailed("Say which rule, or write a message.", code="media.measure_empty")
         if draft.kind == "restriction":
             if not (draft.features or draft.services or draft.quota):
@@ -256,13 +280,16 @@ class Measures:
         standing = await self._checked(user, draft, actor)
         if draft.kind == "ban" and any(m.kind == "ban" for m in await self.active(user)):
             raise Conflict("This member is banned already.", code="media.measure_banned")
+        cited = await self._cited(draft)
         told = await self.told(user, draft)
         if draft.kind == "ban":
-            await self._identity().suspend(user, actor, (draft.rule or draft.message or "banned")[:200])
+            reason = ", ".join(rule["title"] for rule in cited) or draft.rule or draft.message or "banned"
+            await self._identity().suspend(user, actor, reason[:200])
         row = Measure(
             user_id=user,
             kind=draft.kind,
             rule=draft.rule or None,
+            rules=cited,
             message=draft.message,
             features=list(draft.features),
             services=[str(s) for s in draft.services],
@@ -398,6 +425,10 @@ class Measures:
                     until = str(time.render_instant(draft.ends_at, ctx, "long"))
             points.append(say("until", date=until) if until else say("open"))
         body = say(f"mail.{draft.kind}")
+        cited = await self._cited(draft)
+        if cited:
+            lines = [f"{r['number']}. {r['title']}" + (f" — {r['text']}" if r["text"] else "") for r in cited]
+            body += "\n\n" + "\n".join([say("rules", count=len(cited)), *lines])
         if draft.rule:
             body += "\n\n" + say("rule", rule=draft.rule)
         return Told(say(f"subject.{draft.kind}"), body, tuple(points))

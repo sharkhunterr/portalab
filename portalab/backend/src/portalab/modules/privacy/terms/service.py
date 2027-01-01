@@ -6,14 +6,16 @@ A version is published once and never changed (``terms_versions`` is append-only
 A version that ``requires_acceptance`` (the default — a typo fix may opt out) asks every member to accept it
 again: until they do, the portal and the services it opens stay closed to them (``must_accept``, checked on
 every API call — cached, so it costs nothing while the member is up to date). The administrators accept
-like every member — publishing is not accepting. Acceptances are the member's data: exported, erased
-with the account.
+like every member — publishing is not accepting. The rules of the server (issue 684) belong to a version like
+its text, which shows them where ``RULES_MARK`` stands (at the end without it). Acceptances are
+the member's data: exported, erased with the account.
 """
 
 import time
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import delete, func, select
@@ -21,6 +23,7 @@ from sqlalchemy.dialects.postgresql import insert
 
 from portalab.capabilities.content.render import render_markdown_async
 from portalab.capabilities.privacy_participants import ErasureMode, ExportRecord
+from portalab.capabilities.terms import RuleBook, ServerRule
 from portalab.core.audit_port import AuditRecord, AuditSink
 from portalab.core.authz_port import Principal, ResourceRef
 from portalab.core.db import Database
@@ -30,6 +33,31 @@ from portalab.modules.privacy.models import TermsAcceptance, TermsSettings, Term
 
 CACHE_SECONDS = 30.0
 TERMS_LOCK = 0x7465726D73  # pg advisory lock: two publications never take the same number
+
+RULES_MARK = "{{rules}}"
+
+
+def with_rules(body_md: str, rules: Sequence[Mapping[str, Any]]) -> str:
+    """The text with its rules, numbered, where the mark stands."""
+    listed = "\n".join(
+        f"{number}. **{rule['title']}**" + (f" — {rule['text']}" if rule["text"] else "")
+        for number, rule in enumerate(rules, 1)
+    )
+    if RULES_MARK in body_md:
+        return body_md.replace(RULES_MARK, f"\n\n{listed}\n\n" if listed else "")
+    return f"{body_md}\n\n{listed}" if listed else body_md
+
+
+def _clean(rules: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """Each rule on one line: a line break would end the numbered list."""
+    return [
+        {
+            "title": " ".join(str(rule["title"]).split()),
+            "text": " ".join(str(rule.get("text") or "").split()),
+            "alerts": [word for a in rule.get("alerts") or () if (word := " ".join(str(a).split()))],
+        }
+        for rule in rules
+    ]
 
 
 class TermsOutdated(Conflict):
@@ -70,6 +98,19 @@ class TermsService:
                 select(TermsVersion).order_by(TermsVersion.version.desc()).limit(1)
             )
         return found
+
+    async def rules(self) -> RuleBook | None:
+        """``privacy.rules`` (issue 684): the rules of the version in force."""
+        current = await self.current()
+        if current is None or not current.rules:
+            return None
+        return RuleBook(
+            current.version,
+            tuple(
+                ServerRule(number, rule["title"], rule["text"], tuple(rule["alerts"]))
+                for number, rule in enumerate(current.rules, 1)
+            ),
+        )
 
     async def version(self, number: int) -> TermsVersion:
         async with self.database.session() as session:
@@ -226,12 +267,22 @@ class TermsService:
         self._accepted[user_id] = max(version, self._accepted.get(user_id, 0))
 
     async def publish(
-        self, actor: Principal, *, title: str, summary: str, body_md: str, requires_acceptance: bool
+        self,
+        actor: Principal,
+        *,
+        title: str,
+        summary: str,
+        body_md: str,
+        requires_acceptance: bool,
+        rules: Sequence[Mapping[str, Any]] = (),
     ) -> TermsVersion:
         title, body_md = title.strip(), body_md.strip()
         if not title or not body_md:
             raise ValidationFailed("The terms need a title and a text.", code="terms.empty")
-        rendered = await render_markdown_async(body_md)
+        written = _clean(rules)
+        if any(not rule["title"] for rule in written):
+            raise ValidationFailed("A rule needs a title.", code="terms.empty")
+        rendered = await render_markdown_async(with_rules(body_md, written))
         async with self.database.unit_of_work() as uow:
             await uow.session.execute(select(func.pg_advisory_xact_lock(TERMS_LOCK)))  # one at a time
             last = await uow.session.scalar(select(func.max(TermsVersion.version)))
@@ -243,6 +294,7 @@ class TermsService:
                 summary=summary.strip()[:1000],
                 body_md=body_md,
                 body_html=rendered.html,
+                rules=written,
                 requires_acceptance=requires_acceptance,
                 published_at=utc_now(self.clock),
             )
