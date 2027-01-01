@@ -80,6 +80,7 @@ const device = (name: string, platform: string, more = {}) => ({
   home: false,
   city: "Lyon",
   country: "France",
+  title: "Alien",
   converted: 0.1,
   verdict: null,
   ask: false,
@@ -253,7 +254,7 @@ test("the same in the phone app", async ({ page }) => {
   await expect(page.locator(".disk__bar")).toBeVisible();
   await shot("disk");
   await page.goto("/app/me/settings/media-accounts");
-  await expect(page.getByText("New: was it you?")).toBeVisible();
+  await expect(page.getByText("Yours?")).toBeVisible();
   await shot("devices");
   await page.getByRole("button", { name: /^SHIELD/ }).click();
   await expect(page.getByRole("dialog").getByRole("button", { name: "Not me" })).toBeVisible();

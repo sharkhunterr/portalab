@@ -44,7 +44,7 @@ from portalab.modules.media.observability import log
 
 NETWORKS = ("local", "remote", "relay", "portal")
 PACE_S = 0.4  # plex.tv refuses an address after another when asked faster
-REFUSALS = 4  # in a row: it asks to wait
+REFUSALS = 8  # in a row: it asks to wait
 PLACE_WAIT_S = 8
 PAGE_WAIT_S = 60
 PAST_PAGES = 6  # a run: a long history is read over a few
@@ -159,7 +159,9 @@ class Origins:
     async def _read_again(self, service_id: UUID, history: Any, cursor: str | None) -> None:
         """The last months, then everything (``recent:<page>``, ``all:<page>``). A page whose addresses could
         not all be placed is read again at the next run, as long as each run places some."""
-        phase, _, at = (cursor or "recent:").partition(":")
+        phase, _, at = (cursor or "").partition(":")
+        if phase not in ("recent", "all"):
+            phase, at = "recent", ""
         started = time.monotonic()
         for _ in range(PAST_PAGES):
             since = utc_now(self.clock) - RECENT if phase == "recent" else None

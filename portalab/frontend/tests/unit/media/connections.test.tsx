@@ -126,6 +126,7 @@ describe("my devices", () => {
     home: false,
     city: "Lyon",
     country: "France",
+    title: "Heat",
     converted: 0,
     verdict: null,
     ask: false,

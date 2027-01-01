@@ -2742,6 +2742,8 @@
   "connections.device.new_short": "À confirmer",
   "connections.device.told_short": "Signalé",
   "connections.device.told": "Signalé à l’équipe",
+  "connections.device.best": "Optimal",
+  "connections.device.degraded": "À améliorer",
   "connections.device.converted": "{share} de ses lectures sont converties par le serveur. Réglez la qualité sur « Originale » dans son application pour une meilleure image.",
   "connections.versus.title": "Vous et les autres",
   "connections.versus.hint": "Vos chiffres sur la période, face à ceux des autres membres. Personne n’est nommé ; le repère est le membre du milieu.",

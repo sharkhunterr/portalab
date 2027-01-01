@@ -118,6 +118,7 @@ async def test_places_and_devices_without_an_address(
     assert set(devices) == {"TV", "Phone"}  # not the stranger's
     phone = devices["Phone"]
     assert (phone["city"], phone["converted"], phone["ask"]) == ("Madrid", 1.0, True)
+    assert phone["title"] == "Film 4"
     assert devices["TV"]["ask"] is False  # came with the account
 
     # an administrator sees everyone, and who
@@ -187,7 +188,7 @@ async def test_the_plays_ingested_before_are_placed_once(media: MediaHarness) ->
 async def test_places_are_asked_gently_and_taken_up_again(media: MediaHarness) -> None:
     """plex.tv refuses many at once: the page is read again later, without asking what is known."""
     service = media.service(1, "tautulli")
-    addresses = [f"81.2.69.{n}" for n in range(1, 9)]
+    addresses = [f"81.2.69.{n}" for n in range(1, 17)]
 
     class Busy(FakeTautulli):
         allowance = 3
@@ -209,10 +210,10 @@ async def test_places_are_asked_gently_and_taken_up_again(media: MediaHarness) -
             return len(list(await session.scalars(select(AddressPlace))))
 
     await media.module.origins.past()
-    assert (await places(), len(tautulli.placed)) == (3, 7)  # three told, four refusals: it waits
+    assert (await places(), len(tautulli.placed)) == (3, 11)  # three told, eight refusals: it waits
     tautulli.allowance = 100
     await media.module.origins.past()
-    assert (await places(), len(tautulli.placed)) == (8, 12)  # the five left, nothing asked twice
+    assert (await places(), len(tautulli.placed)) == (16, 24)  # the thirteen left, nothing asked twice
 
 
 async def test_a_live_session_of_a_server_without_a_history(media: MediaHarness) -> None:

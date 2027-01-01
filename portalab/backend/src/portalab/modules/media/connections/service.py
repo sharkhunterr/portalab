@@ -181,13 +181,18 @@ class Connections:
                 return []
             began = await session.scalar(self._plays(whose, func.min(Activity.started_at)))
             last = {
-                (device, platform): (network, city, country)
-                for device, platform, network, city, country in (
+                (device, platform): (network, city, country, title)
+                for device, platform, network, city, country, title in (
                     await session.execute(
                         self._plays(
-                            whose, *of_device, PlayOrigin.network, AddressPlace.city, AddressPlace.country
+                            whose,
+                            *of_device,
+                            PlayOrigin.network,
+                            AddressPlace.city,
+                            AddressPlace.country,
+                            func.coalesce(Activity.parent_title, Activity.title),
                         )
-                        .where(named, PlayOrigin.network.is_not(None))
+                        .where(named)
                         .distinct(*of_device)
                         .order_by(*of_device, Activity.started_at.desc())
                     )
@@ -197,7 +202,7 @@ class Connections:
         out = []
         for device, platform, plays, first, latest, converted, told in rows:
             key = device_key(device, platform)
-            network, city, country = last.get((device, platform), (None, None, None))
+            network, city, country, title = last.get((device, platform), (None, None, None, None))
             verdict = verdicts.get(key)
             out.append(
                 {
@@ -210,6 +215,7 @@ class Connections:
                     "home": network == "local",
                     "city": city,
                     "country": country,
+                    "title": title,
                     "converted": round(converted / told, 3) if told else None,
                     "verdict": verdict,
                     "ask": verdict is None

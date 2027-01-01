@@ -7851,6 +7851,17 @@
             "title": "Plays",
             "type": "integer"
           },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
           "verdict": {
             "anyOf": [
               {
@@ -7877,6 +7888,7 @@
           "home",
           "city",
           "country",
+          "title",
           "converted",
           "verdict",
           "ask"

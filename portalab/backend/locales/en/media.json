@@ -2742,6 +2742,8 @@
   "connections.device.new_short": "Yours?",
   "connections.device.told_short": "Reported",
   "connections.device.told": "Reported to the team",
+  "connections.device.best": "Optimal",
+  "connections.device.degraded": "To improve",
   "connections.device.converted": "{share} of its plays are converted by the server. Set the quality to « Original » in its app for a better picture.",
   "connections.versus.title": "You and the others",
   "connections.versus.hint": "Your figures over the period, next to the other members’. Nobody is named; the mark is the middle member.",

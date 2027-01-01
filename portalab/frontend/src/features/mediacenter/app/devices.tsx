@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useFormat } from "../../../i18n/format/useFormat";
 import { useT } from "../../../i18n/hooks/useT";
 import { useDeviceAnswer, useMyDevices } from "../../media/connections/api";
-import { deviceIcon, oftenConverted, useDeviceLine } from "../../media/connections/Devices";
+import { atItsBest, deviceIcon, oftenConverted, useDeviceLine } from "../../media/connections/Devices";
 import { Group, Item, Pill, Section, useGo } from "./kit";
 import { BottomSheet } from "./ui";
 
@@ -39,6 +39,10 @@ export function MyDevices() {
                 <Pill tone="warning">{t("media:connections.device.new_short")}</Pill>
               ) : device.verdict === "not_mine" ? (
                 <Pill tone="critical">{t("media:connections.device.told_short")}</Pill>
+              ) : oftenConverted(device) ? (
+                <Pill tone="warning">{t("media:connections.device.degraded")}</Pill>
+              ) : atItsBest(device) ? (
+                <Pill tone="success">{t("media:connections.device.best")}</Pill>
               ) : undefined
             }
             onClick={() => setShown(device.key)}

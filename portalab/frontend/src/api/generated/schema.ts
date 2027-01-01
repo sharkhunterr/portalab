@@ -18177,6 +18177,8 @@ export interface components {
             platform: string | null;
             /** Plays */
             plays: number;
+            /** Title */
+            title: string | null;
             /** Verdict */
             verdict: ("mine" | "not_mine") | null;
         };

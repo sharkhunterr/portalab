@@ -24,6 +24,10 @@ const ENOUGH = 5;
 export const oftenConverted = (device: Device) =>
   device.converted !== null && device.converted >= CONVERTED && device.plays >= ENOUGH;
 
+/** Nearly every play went out as the file is: nothing to do better. */
+export const atItsBest = (device: Device) =>
+  device.converted !== null && device.converted <= 0.1 && device.plays >= ENOUGH;
+
 /** « Android · Lyon · 3 days ago · 42 plays » */
 export function useDeviceLine() {
   const t = useT();
@@ -33,6 +37,7 @@ export function useDeviceLine() {
       device.platform && device.platform !== device.name ? device.platform : null,
       device.home ? t("media:connections.device.home") : (device.city ?? device.country),
       format.relative((Date.parse(device.last_at) - Date.now()) / 1000),
+      device.title,
       t("media:insights.plays", { count: device.plays }),
     ]
       .filter(Boolean)

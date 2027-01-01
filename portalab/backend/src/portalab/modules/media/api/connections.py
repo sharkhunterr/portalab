@@ -68,6 +68,7 @@ class DeviceOut(BaseModel):
     home: bool
     city: str | None
     country: str | None
+    title: str | None  # what it played last (an episode: its series)
     converted: float | None  # the share of its plays the server had to convert
     verdict: Literal["mine", "not_mine"] | None
     ask: bool  # new on this account: worth asking whose it is
