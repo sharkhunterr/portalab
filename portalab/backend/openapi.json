@@ -7876,6 +7876,10 @@
               }
             ],
             "title": "Verdict"
+          },
+          "watched": {
+            "title": "Watched",
+            "type": "boolean"
           }
         },
         "required": [
@@ -7891,6 +7895,7 @@
           "title",
           "converted",
           "verdict",
+          "watched",
           "ask"
         ],
         "title": "DeviceOut",
@@ -27485,7 +27490,7 @@
           "key": {
             "maxLength": 160,
             "minLength": 3,
-            "pattern": "^(group|device|far|crowd):[A-Za-z0-9:_-]+$",
+            "pattern": "^(group|device):[A-Za-z0-9:_-]+$",
             "title": "Key",
             "type": "string"
           }
@@ -32381,23 +32386,10 @@
           "kind": {
             "enum": [
               "rule",
-              "device",
-              "far",
-              "crowd"
+              "device"
             ],
             "title": "Kind",
             "type": "string"
-          },
-          "km": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Km"
           },
           "member": {
             "anyOf": [
@@ -32409,17 +32401,6 @@
               }
             ],
             "title": "Member"
-          },
-          "minutes": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Minutes"
           },
           "places": {
             "default": [],
@@ -43999,7 +43980,7 @@
     },
     "/api/v1/admin/media/watch": {
       "get": {
-        "description": "What deserves a look: Tracearr's alerts, the devices members said are not theirs and, without\nTracearr, plays too far apart or too many at once.",
+        "description": "What deserves a look: Tracearr's alerts, and the devices members said are not theirs. Nothing without\nTracearr.",
         "operationId": "watch_api_v1_admin_media_watch_get",
         "responses": {
           "200": {

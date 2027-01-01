@@ -5,7 +5,6 @@ import { Icon } from "../../../design-system/components/Icon";
 import { useT } from "../../../i18n/hooks/useT";
 import { useEveryoneMap, useSettle, useWatch, type WatchItem } from "../../media/connections/api";
 import { PlacesMap } from "../../media/connections/PlacesMap";
-import { useMeasures } from "../../media/insights/api";
 import { usePlaying } from "./api";
 import { StopPlay } from "./Playing";
 import { Actions, Block, MessageMember, Quick, useAgo, useNotice } from "./parts";
@@ -14,8 +13,6 @@ import "../../media/connections/connections.css";
 const SIGNS: Record<WatchItem["kind"], string> = {
   rule: "shield",
   device: "smartphone",
-  far: "map-pin",
-  crowd: "tv",
 };
 // the conditions of Tracearr's rules that have their words here; another one is told by its own name
 const FIELDS = new Set([
@@ -35,14 +32,11 @@ const FIELDS = new Set([
 /** What happened, in one sentence, and the evidence under it. */
 export function useWatchWords() {
   const t = useT();
-  const measures = useMeasures();
   const say = (key: string, values?: Record<string, string | number>) =>
     t(`admin:board.watch.${key}`, values);
   const headline = (item: WatchItem) => {
     if (item.kind === "rule") return item.rule ?? "Tracearr";
-    if (item.kind === "device") return say("device", { device: item.device ?? "?" });
-    if (item.kind === "crowd") return say("crowd", { count: item.count ?? 0 });
-    return say("far", { from: item.places?.[0] ?? "?", to: item.places?.[1] ?? "?" });
+    return say("device", { device: item.device ?? "?" });
   };
   const evidence = (item: WatchItem): string[] => {
     const facts = (item.facts ?? []).map((fact) => {
@@ -57,9 +51,6 @@ export function useWatchWords() {
     return [
       item.kind === "rule" && (item.count ?? 1) > 1 ? say("times", { count: item.count ?? 0 }) : "",
       ...facts,
-      item.kind === "far" && item.km != null
-        ? say("distance", { km: item.km, time: measures.duration((item.minutes ?? 0) * 60) })
-        : "",
       item.kind === "device" && item.places?.[0] ? item.places[0] : "",
       item.title ?? "",
       item.server ?? "",
@@ -118,11 +109,12 @@ export function WatchLine({ item, named = true }: { item: WatchItem; named?: boo
   );
 }
 
-/** Issue 682 — what deserves a look: Tracearr's alerts, the devices members do not know; without Tracearr,
- * what the plays themselves show. */
+/** Issue 682 — what deserves a look: Tracearr's alerts, the devices members do not know. Not there without
+ * Tracearr: the portal watches over nobody by itself. */
 export function WatchBlock() {
   const t = useT();
   const query = useWatch();
+  if (!query.data?.tools.length) return null;
   const silent = (query.data?.tools ?? []).filter((tool) => !tool.answers);
   return (
     <>
@@ -131,9 +123,7 @@ export function WatchBlock() {
         span="full"
         title={t("admin:board.watch.title")}
         icon="shield"
-        description={t(
-          query.data && !query.data.tools.length ? "admin:board.watch.hintAlone" : "admin:board.watch.hint",
-        )}
+        description={t("admin:board.watch.hint")}
         query={query}
         empty={{
           text: t("admin:board.watch.none"),

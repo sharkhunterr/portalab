@@ -83,6 +83,26 @@ def play(ref: str, hours: float, address: str | None, device: str = "TV", user: 
     )
 
 
+class Tracearr:
+    down = False
+    quiet = False
+
+    async def alerts(self, since: datetime) -> Sequence[WatchAlert]:
+        if self.down:
+            raise ConnectionError("down")
+        if self.quiet:
+            return []
+        facts = (WatchFact("concurrent_streams", "3", "2"),)
+        return [
+            WatchAlert("v1", "Too many streams", "high", NOW, "Attic", "42", "alice", "Heat", facts),
+            WatchAlert("v0", "Too many streams", "high", NOW - timedelta(days=2), "Attic", "42", "alice"),
+            WatchAlert("v2", "Sharing", "low", NOW - timedelta(days=1), None, "77", "bob"),
+        ]
+
+    async def trust(self) -> Sequence[AccountTrust]:
+        return [AccountTrust(("42", "guid"), 62, 2), AccountTrust(("77",), 10, 5)]
+
+
 async def linked(media: MediaHarness, user: UUID, account: str = "42") -> None:
     link = await media.module.links.claim(user, media.service(1, "tautulli").service_id, account)
     await media.module.links.verify(None, link.id, None)
@@ -111,6 +131,11 @@ async def test_places_and_devices_without_an_address(
     assert sorted(set(tautulli.placed)) == [LYON, MADRID, "81.2.69.200"]  # each once, never a home address
 
     await login(client, "alex")
+    alone = (await client.get(f"{ME}/devices")).json()
+    assert not any(d["ask"] or d["watched"] for d in alone)  # no Tracearr: nothing to recognise
+    assert (await client.put(f"{ME}/devices/{alone[0]['key']}", json={"verdict": "mine"})).status_code == 404
+    tool = media.provide(WATCH_ALERTS, media.service(3, "tracearr"), Tracearr())
+    tool.quiet = True
     found = (await client.get(f"{STATS}/map", params={"period": "90d"})).json()
     assert [(p["city"], p["plays"], p["code"]) for p in found["places"]] == [
         ("Lyon", 2, "FR"),
@@ -159,9 +184,8 @@ async def test_places_and_devices_without_an_address(
     watch = (await client.get(f"{A}/watch")).json()
     [denied] = [i for i in watch["items"] if i["kind"] == "device"]
     assert (denied["member"], denied["device"], denied["places"]) == ("alex", "Phone", ["Madrid"])
-    assert watch["tools"] == []
     card = (await client.get(f"{A}/members/{people['alex']}/connections")).json()
-    assert card["trust"] is None and len(card["devices"]) == 2 and card["alerts"] == [denied]
+    assert len(card["devices"]) == 2 and card["alerts"] == [denied]
     assert (await client.post(f"{A}/watch/settle", json={"key": denied["key"]})).status_code == 204
     assert (await client.post(f"{A}/watch/settle", json={"key": "x'; --"})).status_code == 422
     after = (await client.get(f"{A}/watch")).json()["items"]
@@ -261,33 +285,10 @@ async def test_to_watch_with_and_without_tracearr(
     await media.module.ingestor.run()
     await media.module.origins.past()
     await login(client, "root")
-    [far] = (await client.get(f"{A}/watch")).json()["items"]
-    assert (far["kind"], far["member"], far["places"], far["minutes"]) == (
-        "far",
-        "alex",
-        ["Lyon", "Madrid"],
-        30,
-    )
-
-    class Tracearr:
-        down = False
-
-        async def alerts(self, since: datetime) -> Sequence[WatchAlert]:
-            if self.down:
-                raise ConnectionError("down")
-            facts = (WatchFact("concurrent_streams", "3", "2"),)
-            return [
-                WatchAlert("v1", "Too many streams", "high", NOW, "Attic", "42", "alice", "Heat", facts),
-                WatchAlert("v0", "Too many streams", "high", NOW - timedelta(days=2), "Attic", "42", "alice"),
-                WatchAlert("v2", "Sharing", "low", NOW - timedelta(days=1), None, "77", "bob"),
-            ]
-
-        async def trust(self) -> Sequence[AccountTrust]:
-            return [AccountTrust(("42", "guid"), 62, 2), AccountTrust(("77",), 10, 5)]
-
+    # the portal watches over nobody by itself
+    assert (await client.get(f"{A}/watch")).json() == {"items": [], "tools": []}
     tool = media.provide(WATCH_ALERTS, media.service(3, "tracearr"), Tracearr())
     told = (await client.get(f"{A}/watch")).json()
-    # Tracearr watches: the portal's own checks step aside
     assert [(i["rule"], i["member"], i["account"]) for i in told["items"]] == [
         ("Too many streams", "alex", "alice"),
         ("Sharing", None, "bob"),

@@ -1,6 +1,7 @@
 """Issue 682 — what is told of the connections: a member's own devices and places, an administrator's map of
-them all, and « À surveiller »: what Tracearr's rules caught, the devices a member said are not theirs and,
-without Tracearr, what is plainly unusual in the portal's own history."""
+them all, and « À surveiller »: what
+Tracearr's rules caught, and the devices a member said are not theirs. The portal watches over nobody by
+itself: without Tracearr there is nothing to look at, and no device to recognise."""
 
 import asyncio
 import hashlib
@@ -20,7 +21,6 @@ from portalab.capabilities.media.watch import WATCH_ALERTS, AccountTrust, WatchA
 from portalab.capabilities.registry import CapabilityRegistry
 from portalab.core.db import Database
 from portalab.core.time import Clock, utc_now
-from portalab.modules.media.connections.rules import Seen, crowds, journeys
 from portalab.modules.media.insights.stats import Whose, of_whom, window
 from portalab.modules.media.models import (
     Activity,
@@ -39,8 +39,6 @@ SETTLED_IN = timedelta(days=7)  # … unless it came with the account's first pl
 ALERT_DAYS = 30
 GROUP = "group:"
 QUIET = timedelta(days=7)  # a rule found harmless for someone comes back if it goes on
-OWN_DAYS = 14
-OWN_PLAYS = 5000
 KEPT_S, TRUST_KEPT_S = 120.0, 600.0
 WAIT_S = 10.0
 
@@ -186,6 +184,7 @@ class Connections:
     async def devices(self, whose: Whose) -> list[dict[str, Any]]:
         """What played with the member's accounts within a year, the latest first — and which to ask about."""
         now = utc_now(self.clock)
+        watched = bool(self._tools())
         of_device = (Activity.device, Activity.platform)
         named = and_(or_(Activity.device.is_not(None), Activity.platform.is_not(None)), ~IN_PORTAL)
         async with self.database.session() as session:
@@ -247,8 +246,10 @@ class Connections:
                     "country": country,
                     "title": title,
                     "converted": round(converted / told, 3) if told else None,
-                    "verdict": verdict,
-                    "ask": verdict is None
+                    "verdict": verdict if watched else None,
+                    "watched": watched,
+                    "ask": watched
+                    and verdict is None
                     and first >= now - timedelta(days=NEW_DAYS)
                     and began is not None
                     and first - began > SETTLED_IN,
@@ -329,11 +330,11 @@ class Connections:
     async def watch(self, services: Mapping[str, str], user: UUID | None = None) -> dict[str, Any]:
         """What deserves an administrator's look, the latest first, without what they settled."""
         tools = self._tools()
+        if not tools:  # the watch is Tracearr's: without it there is none
+            return {"items": [], "tools": []}
         told = await asyncio.gather(*(self._told(ref, provider) for ref, provider in tools.items()))
         items = await self._from_tools([a for alerts in told if alerts for a in alerts])
         items += await self._denied()
-        if not tools:
-            items += await self._unusual()
         async with self.database.session() as session:
             quiet = utc_now(self.clock) - QUIET
             settled = {
@@ -417,57 +418,6 @@ class Connections:
                         plays=device["plays"],
                     )
                 )
-        return out
-
-    async def _unusual(self) -> list[dict[str, Any]]:
-        """Without a tool: what the portal's own history says plainly."""
-        since = utc_now(self.clock) - timedelta(days=OWN_DAYS)
-        async with self.database.session() as session:
-            rows = (
-                await session.execute(
-                    self._plays(
-                        None,
-                        Activity.id,
-                        Activity.user_id,
-                        Activity.started_at,
-                        Activity.stopped_at,
-                        Activity.watched_s,
-                        Activity.device,
-                        Activity.platform,
-                        func.coalesce(Activity.parent_title, Activity.title),
-                        AddressPlace.city,
-                        AddressPlace.latitude,
-                        AddressPlace.longitude,
-                    )
-                    .where(Activity.user_id.is_not(None), Activity.started_at >= since)
-                    .order_by(Activity.started_at.desc())
-                    .limit(OWN_PLAYS)
-                )
-            ).all()
-        plays: dict[UUID, list[Seen]] = defaultdict(list)
-        for id_, user, start, stop, watched, device, platform, title, city, lat, lon in rows:
-            end = stop or start + timedelta(seconds=float(watched or 0))
-            plays[user].append(Seen(id_, start, end, device_key(device, platform), title, city, lat, lon))
-        out = []
-        for user, seen in plays.items():
-            out += [
-                _item(
-                    f"far:{j.then.id}",
-                    "far",
-                    "high",
-                    j.then.start,
-                    user,
-                    title=j.then.title,
-                    places=[p for p in (j.first.city, j.then.city) if p],
-                    km=j.km,
-                    minutes=j.minutes,
-                )
-                for j in journeys(seen)
-            ]
-            out += [
-                _item(f"crowd:{play.id}", "crowd", "warning", play.start, user, title=play.title, count=count)
-                for play, count in crowds(seen)
-            ]
         return out
 
     async def settle(self, key: str, by: UUID) -> None:

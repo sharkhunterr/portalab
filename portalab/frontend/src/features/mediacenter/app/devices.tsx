@@ -26,7 +26,9 @@ export function MyDevices() {
   if (!devices.length) return null;
   return (
     <Section title={t("media:connections.devices")}>
-      <p className="mc-acc__lead">{t("media:connections.devicesHint")}</p>
+      <p className="mc-acc__lead">
+        {t(`media:connections.devicesHint${devices.some((d) => d.watched) ? "" : "Alone"}`)}
+      </p>
       <Group>
         {devices.map((device) => (
           <Item
@@ -62,23 +64,27 @@ export function MyDevices() {
               {t("media:connections.device.converted", { share: format.percent(open.converted ?? 0) })}
             </p>
           ) : null}
-          {answer.isError ? <p role="alert">{t("media:connections.device.failed")}</p> : null}
-          <button
-            type="button"
-            className="mc-button mc-button--primary mc-button--block"
-            disabled={answer.isPending}
-            onClick={() => say("mine")}
-          >
-            {t("media:connections.device.mine")}
-          </button>
-          <button
-            type="button"
-            className="mc-button mc-button--block"
-            disabled={answer.isPending || open.verdict === "not_mine"}
-            onClick={() => say("not_mine")}
-          >
-            {t("media:connections.device.not_mine")}
-          </button>
+          {open.watched ? (
+            <>
+              {answer.isError ? <p role="alert">{t("media:connections.device.failed")}</p> : null}
+              <button
+                type="button"
+                className="mc-button mc-button--primary mc-button--block"
+                disabled={answer.isPending}
+                onClick={() => say("mine")}
+              >
+                {t("media:connections.device.mine")}
+              </button>
+              <button
+                type="button"
+                className="mc-button mc-button--block"
+                disabled={answer.isPending || open.verdict === "not_mine"}
+                onClick={() => say("not_mine")}
+              >
+                {t("media:connections.device.not_mine")}
+              </button>
+            </>
+          ) : null}
         </BottomSheet>
       ) : null}
     </Section>

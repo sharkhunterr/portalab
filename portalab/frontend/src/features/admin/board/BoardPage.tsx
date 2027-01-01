@@ -162,7 +162,9 @@ function Figures({ may }: { may: Record<"people" | "media" | "tickets" | "feedba
   const stats: Stat[] = [
     ...(may.people ? [figure("members", "users", presence.data?.filter((p) => p.online).length, here)] : []),
     ...(may.media ? [figure("playing", "circle-play", playing.data?.length, here)] : []),
-    ...(may.media ? [figure("watch", "shield", watch.data?.items.length, wanted)] : []),
+    ...(may.media && watch.data?.tools.length
+      ? [figure("watch", "shield", watch.data?.items.length, wanted)]
+      : []),
     ...(may.media
       ? [figure("requests", "inbox", requests.data?.filter((r) => r.decidable).length, wanted)]
       : []),

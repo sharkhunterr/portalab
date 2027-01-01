@@ -101,7 +101,7 @@ export function MyDevicesCard() {
     <SettingsCard
       icon="smartphone"
       title={t("media:connections.devices")}
-      hint={t("media:connections.devicesHint")}
+      hint={t(`media:connections.devicesHint${devices.some((d) => d.watched) ? "" : "Alone"}`)}
     >
       {query.isPending ? <FunctionalState state="loading" /> : null}
       {query.isError ? <FunctionalState state="error" onRetry={() => query.refetch()} /> : null}
@@ -117,7 +117,7 @@ export function MyDevicesCard() {
               </span>
             ) : null}
             {device.ask || device.verdict === "not_mine" ? say(device, "mine") : null}
-            {device.verdict === "not_mine" ? null : say(device, "not_mine")}
+            {device.verdict === "not_mine" || !device.watched ? null : say(device, "not_mine")}
           </span>
         )}
       </DeviceList>

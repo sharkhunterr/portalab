@@ -72,6 +72,7 @@ class DeviceOut(BaseModel):
     title: str | None  # what it played last (an episode: its series)
     converted: float | None  # the share of its plays the server had to convert
     verdict: Literal["mine", "not_mine"] | None
+    watched: bool  # Tracearr is connected: the member can say whose it is
     ask: bool  # new on this account: worth asking whose it is
 
 
@@ -88,7 +89,7 @@ class WatchFactOut(BaseModel):
 
 class WatchItemOut(BaseModel):
     key: str
-    kind: Literal["rule", "device", "far", "crowd"]
+    kind: Literal["rule", "device"]
     severity: Literal["low", "warning", "high"]
     at: datetime
     user_id: UUID | None
@@ -100,8 +101,6 @@ class WatchItemOut(BaseModel):
     device: str | None = None
     places: list[str] = []
     plays: int | None = None
-    km: int | None = None
-    minutes: int | None = None
     count: int | None = None
     facts: list[WatchFactOut] = []
 
@@ -113,12 +112,12 @@ class WatchToolOut(BaseModel):
 
 class WatchOut(BaseModel):
     items: list[WatchItemOut]
-    tools: list[WatchToolOut]  # the monitoring tools connected; none: the portal's own checks
+    tools: list[WatchToolOut]  # the monitoring tools connected; none: nothing is watched
 
 
 class SettleIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    key: str = Field(min_length=3, max_length=160, pattern=r"^(group|device|far|crowd):[A-Za-z0-9:_-]+$")
+    key: str = Field(min_length=3, max_length=160, pattern=r"^(group|device):[A-Za-z0-9:_-]+$")
 
 
 class TrustOut(BaseModel):
@@ -149,7 +148,7 @@ async def my_device(
 ) -> None:
     """« It was me » or not: the latter is shown to the administrators."""
     known = await module.connections.devices(await _scoped(module, principal, "me"))
-    if all(row["key"] != device for row in known):
+    if all(row["key"] != device or not row["watched"] for row in known):
         raise NotFound("This device never played with your accounts.", code="media.device_not_found")
     await module.connections.answer(_me(principal), device, body.verdict)
 
@@ -292,8 +291,8 @@ async def connections_map(_: Manager, module: Module, period: Period = "30d") ->
 
 @router.get("/admin/media/watch", response_model=WatchOut)
 async def watch(_: Manager, module: Module) -> dict[str, Any]:
-    """What deserves a look: Tracearr's alerts, the devices members said are not theirs and, without
-    Tracearr, plays too far apart or too many at once."""
+    """What deserves a look: Tracearr's alerts, and the devices members said are not theirs. Nothing without
+    Tracearr."""
     found = await module.connections.watch(await module.accounts.service_names())
     await _named(module, found["items"])
     return found

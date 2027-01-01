@@ -51,8 +51,6 @@ const alert = (key: string, kind: string, severity: string, more: object) => ({
   device: null,
   places: [],
   plays: null,
-  km: null,
-  minutes: null,
   count: null,
   facts: [],
   ...more,
@@ -67,7 +65,6 @@ const WATCH = {
       facts: [{ field: "concurrent_streams", actual: "3", threshold: "2" }],
     }),
     alert("device:2", "device", "high", { device: "SHIELD Android TV", places: ["Madrid"] }),
-    alert("far:3", "far", "warning", { places: ["Lyon", "Madrid"], km: 912, minutes: 40, title: "Dark" }),
   ],
 };
 const device = (name: string, platform: string, more = {}) => ({
@@ -83,6 +80,7 @@ const device = (name: string, platform: string, more = {}) => ({
   title: "Alien",
   converted: 0.1,
   verdict: null,
+  watched: true,
   ask: false,
   ...more,
 });

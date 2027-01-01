@@ -137,6 +137,7 @@ describe("my devices", () => {
     title: "Heat",
     converted: 0,
     verdict: null,
+    watched: true,
     ask: false,
     ...more,
   });
@@ -229,8 +230,6 @@ describe("what to look at", () => {
     device: null,
     places: [],
     plays: null,
-    km: null,
-    minutes: null,
     count: null,
     facts: [],
     ...more,
@@ -249,7 +248,6 @@ describe("what to look at", () => {
             { field: "new_field", actual: "x", threshold: null },
           ],
         }),
-        item({ key: "far:2", kind: "far", places: ["Paris", "Madrid"], km: 1053, minutes: 40 }),
         item({
           key: "device:3",
           kind: "device",
@@ -265,8 +263,6 @@ describe("what to look at", () => {
     expect(
       screen.getByText(/41 times in 30 days · 3 plays at once \(limit: 2\) · new field : x · Heat/),
     ).toBeTruthy();
-    expect(screen.getByText("Paris then Madrid: too far apart")).toBeTruthy();
-    expect(screen.getByText(/1053 km, 40 min between the two/)).toBeTruthy();
     expect(screen.getByText("« SHIELD »: « that was not me »")).toBeTruthy();
     expect(screen.getByText(/Tracearr does not answer/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Nothing unusual: Too many streams, Sam/ }));

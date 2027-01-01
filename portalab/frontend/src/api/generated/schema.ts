@@ -3105,8 +3105,8 @@ export interface paths {
         };
         /**
          * Watch
-         * @description What deserves a look: Tracearr's alerts, the devices members said are not theirs and, without
-         *     Tracearr, plays too far apart or too many at once.
+         * @description What deserves a look: Tracearr's alerts, and the devices members said are not theirs. Nothing without
+         *     Tracearr.
          */
         get: operations["watch_api_v1_admin_media_watch_get"];
         put?: never;
@@ -18182,6 +18182,8 @@ export interface components {
             title: string | null;
             /** Verdict */
             verdict: ("mine" | "not_mine") | null;
+            /** Watched */
+            watched: boolean;
         };
         /** DigestPolicyIn */
         DigestPolicyIn: {
@@ -26659,13 +26661,9 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "rule" | "device" | "far" | "crowd";
-            /** Km */
-            km?: number | null;
+            kind: "rule" | "device";
             /** Member */
             member?: string | null;
-            /** Minutes */
-            minutes?: number | null;
             /**
              * Places
              * @default []

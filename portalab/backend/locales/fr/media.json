@@ -2735,6 +2735,7 @@
   "connections.map.less": "Voir moins",
   "connections.devices": "Mes appareils",
   "connections.devicesHint": "Ce qui a lu avec vos comptes depuis un an. Un appareil inconnu ? Dites-le à l’équipe.",
+  "connections.devicesHintAlone": "Ce qui a lu avec vos comptes depuis un an.",
   "connections.device.home": "réseau de la maison",
   "connections.device.new": "Nouveau : c’était vous ?",
   "connections.device.mine": "C’était moi",

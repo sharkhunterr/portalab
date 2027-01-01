@@ -2735,6 +2735,7 @@
   "connections.map.less": "See fewer",
   "connections.devices": "My devices",
   "connections.devicesHint": "What played with your accounts over the past year. A device you do not know? Tell the team.",
+  "connections.devicesHintAlone": "What played with your accounts over the past year.",
   "connections.device.home": "home network",
   "connections.device.new": "New: was it you?",
   "connections.device.mine": "It was me",
