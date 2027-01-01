@@ -43,7 +43,7 @@ import { BookView } from "./BookView";
 import { EnrichedView, Enrichment, metadataImage, normalize, useMetadata } from "./Enrichment";
 import { Extras, useExtras } from "./Extras";
 import { GameView } from "./GameView";
-import { RequestJourney, STAGE_BADGE_TONE, STAGE_ICONS, stageOf, useJourney } from "./Journey";
+import { RequestJourney, STAGE_BADGE_TONE, STAGE_ICONS, stageOf, useArrival, useJourney } from "./Journey";
 import { LeavingNotice } from "./Leaving";
 import { RatingsBlock } from "./RatingsBlock";
 import { ReviewButton, Reviews } from "./Reviews";
@@ -176,6 +176,7 @@ function TitleBadges({ media }: { media: { id: string; kind: string; available: 
   // issue 172: the badge says the journey's own stage (the step it is at), never the request's raw state —
   // a request « processing » for a film not out yet is « Out on … », not « Downloading »
   const stage = media.available ? { key: "available" } : stageOf(journey);
+  useArrival(media.id, stage?.key);
   const availability = stage ? (STAGE_BADGE_TONE[stage.key] ?? "requested") : "unavailable";
   const resume =
     player && player.resume_s > 30 && (!player.duration_s || player.resume_s < player.duration_s * 0.95)

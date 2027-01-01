@@ -21,7 +21,7 @@ import { usePlaceLabel, wordOf } from "../../media/collections/CollectionRow";
 import { type Metadata, metadataImage, useMetadata, useStatus } from "../../media/detail/Enrichment";
 import { type ExtraVideo, useExtras } from "../../media/detail/Extras";
 import { episodesOf, type SeriesEpisodes, seasonsOf, useEpisodeWords } from "../../media/detail/episodes";
-import { STAGE_ICONS, stageOf, useJourney } from "../../media/detail/Journey";
+import { STAGE_ICONS, stageOf, useArrival, useJourney } from "../../media/detail/Journey";
 import { useLeavingFlag } from "../../media/detail/Leaving";
 import { useReviews } from "../../media/detail/Reviews";
 import { useFollows, useFollowToggle } from "../../media/feed/api";
@@ -94,6 +94,7 @@ function TitleScreen({ id }: { id: string }) {
   const d = detail.data;
   const series = d?.kind === "series" || d?.kind === "season";
   const journey = useJourney(id, Boolean(d) && (series || d?.available === false)).data;
+  useArrival(id, d?.available === false ? stageOf(journey)?.key : undefined);
   const choice = useTrailerChoice(d?.kind);
   const extras = useExtras(id).data;
   const trailer = useTrailer(id, extras?.background ?? [], choice, Boolean(over) || past);

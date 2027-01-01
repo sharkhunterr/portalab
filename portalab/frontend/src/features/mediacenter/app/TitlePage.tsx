@@ -20,7 +20,7 @@ import { usePlaceLabel, wordOf } from "../../media/collections/CollectionRow";
 import { metadataImage, useMetadata, useStatus } from "../../media/detail/Enrichment";
 import { useExtras } from "../../media/detail/Extras";
 import { episodesOf, type SeriesEpisodes, seasonsOf, useEpisodeWords } from "../../media/detail/episodes";
-import { STAGE_BADGE_TONE, STAGE_ICONS, stageOf, useJourney } from "../../media/detail/Journey";
+import { STAGE_BADGE_TONE, STAGE_ICONS, stageOf, useArrival, useJourney } from "../../media/detail/Journey";
 import { useReviews } from "../../media/detail/Reviews";
 import { useFollows, useFollowToggle } from "../../media/feed/api";
 import { useAlike, useJudge, useVerdict, type Verdict } from "../../media/taste/api";
@@ -373,6 +373,7 @@ function PrimaryAction({
   const { submit } = useRequestActions();
   const [key] = useState(() => requestKey());
   const journey = useJourney(id, !available).data;
+  useArrival(id, available ? undefined : stageOf(journey)?.key);
   if (!available) {
     // issue 620: asked already (by me or someone else) — where it stands, never a second « Request »
     const stage = journey?.request || requested || submit.isSuccess ? stageOf(journey) : null;

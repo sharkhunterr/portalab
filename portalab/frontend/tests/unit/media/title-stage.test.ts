@@ -48,6 +48,12 @@ describe("a requested title's stage", () => {
     });
   });
 
+  it("is on its way once imported, whatever the request still says (issue 683)", () => {
+    const steps = ["requested", "approved", "searched", "downloading", "imported", "available"].map(done);
+    expect(stageOf({ request: { state: "pending" }, steps })).toEqual({ key: "arriving" });
+    expect(stageOf({ request: { state: "processing" }, steps })).toEqual({ key: "arriving" });
+  });
+
   it("never says downloading from the request's state alone", () => {
     expect(stageOf({ request: { state: "processing" } })).toEqual({ key: "searching" });
     expect(stageOf({ request: { state: "pending" } })).toEqual({ key: "pending" });

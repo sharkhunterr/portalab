@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { api } from "../../../api/client";
 import { Button } from "../../../design-system/components/Button";
@@ -116,6 +116,7 @@ export interface Stage {
 
 export const STAGE_BADGE_TONE: Record<string, string> = {
   available: "available",
+  arriving: "available",
   downloading: "downloading",
   importing: "downloading",
   import_blocked: "unavailable",
@@ -124,6 +125,7 @@ export const STAGE_BADGE_TONE: Record<string, string> = {
 };
 export const STAGE_ICONS: Record<string, string> = {
   available: "check",
+  arriving: "check",
   pending: "hourglass",
   awaiting_release: "calendar",
   searching: "search",
@@ -153,6 +155,9 @@ export function stageOf(journey: StageJourney | undefined): Stage | null {
     if (at.key === "imported") return { key: at.status === "blocked" ? "import_blocked" : "importing" };
     if (at.key === "available") return { key: "importing" };
   }
+  // issue 683: every step done while the catalog does not hold the title yet — its download manager imported
+  // it, the media server's next sync brings it: on its way, never « waiting for approval »
+  if (steps.length && !at) return { key: "arriving" };
   const state = journey?.request?.state; // no journey to tell: the request's own word, never « downloading »
   if (state === "pending" || state === "approved") return { key: "pending" };
   if (state === "processing") return { key: "searching" };
@@ -180,6 +185,22 @@ export function useJourney(objectId: string, enabled = true) {
         ? 15_000
         : false,
   });
+}
+
+const ARRIVAL_MS = 20_000;
+
+/** Issue 683: a title just imported is asked again until the catalog holds it — « Watch » comes by itself. */
+export function useArrival(objectId: string, stage: string | undefined) {
+  const client = useQueryClient();
+  const arriving = stage === "arriving";
+  useEffect(() => {
+    if (!arriving) return;
+    const timer = window.setInterval(
+      () => void client.invalidateQueries({ queryKey: ["media", "detail", objectId] }),
+      ARRIVAL_MS,
+    );
+    return () => window.clearInterval(timer);
+  }, [arriving, client, objectId]);
 }
 
 /** issue 498: a request of mine with no title in the catalog yet — a book, a game the team gets. */

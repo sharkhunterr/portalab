@@ -1759,6 +1759,7 @@
   "myRequests.soonTitle": "Bientôt disponible",
   "myRequests.split": "Films et séries",
   "myRequests.stage.available": "Disponible",
+  "myRequests.stage.arriving": "Importé, bientôt lisible",
   "myRequests.stage.awaiting_release": "Sortie le {date}",
   "myRequests.stage.cancelled": "Annulée",
   "myRequests.stage.declined": "Refusée",
