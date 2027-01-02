@@ -101,8 +101,6 @@ export function useWatch(enabled = true) {
   });
 }
 
-export type WatchedMember = components["schemas"]["WatchedMemberOut"];
-
 export function useWatchedMembers() {
   return useQuery({
     queryKey: [...WATCH_KEY, "members"],

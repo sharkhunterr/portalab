@@ -55,6 +55,41 @@
 
 ---
 
+# v1.38.0
+
+## Portalab v1.38.0 — The rules of the server, and what to do when they are not respected
+
+Administrators can now write the rules of the server once, see who may be breaking them with Tracearr, and act: warn, restrict, ban or delete. Members see where their account is used from and on which devices.
+
+![Acting on a member's account: what is closed, and the rules concerned](https://raw.githubusercontent.com/sharkhunterr/portalab/v1.38.0/assets/screenshots/admin-measures.jpg)
+
+### Highlights
+- **Warn, restrict, ban, delete** — from a member's card or from an alert. A restriction closes only what is ticked, or lowers the number of requests, for a time or until it is lifted; a ban cuts the linked accounts on Plex, Jellyfin, Seerr, RomM, Grimmory and Authentik, and can be undone. Nothing is ever decided by Portalab itself, and the administrator reads what the member will read before anything leaves.
+- **The rules in the terms of use** — a numbered list, part of each version of the terms. One or several are ticked when acting on someone, and the member finds them explained in the e-mail and in the portal.
+- **Tracearr** — a new connector: its alerts grouped by rule and member, how much it trusts each account, and the matching rules ticked in advance. Without Tracearr, none of this shows: Portalab watches over nobody by itself.
+- **My devices and my map** — each member sees the devices that played with their account and where they watch from, on a world map. With Tracearr, a new device waits for their « That was me ». Administrators have the map of everyone.
+- **Me among the others** — a member's figures next to the middle and the first member, no one named, and the disk their requests take.
+
+### Closed issues
+
+#### Fixed
+- `bug` A film just imported showed « Waiting for approval »: it now says it will be playable soon, and its page turns to « Watch » by itself
+
+#### New
+- `feat` Administrators can warn, restrict, ban and delete a member, with their accounts on the services
+- `feat` The rules of the server, written in the terms of use and cited in a warning, a restriction or a ban
+- `feat` Tracearr, devices, the map of the connections, the disk taken by requests, and a member among the others
+
+#### Improved
+- `improvement` Phone app: « Me » goes straight to what matters; badges, title and « Customise » are on « My profile »
+
+### Upgrading
+- `docker compose pull && docker compose up -d` (the migrations run before Portalab restarts).
+- Tracearr needs its public API key (Settings → General).
+- Plex offers no official way to stop a share from another application: try a restriction or a ban with a trial account first. Only linked accounts are cut.
+
+---
+
 # v1.37.1
 
 ## Portalab v1.37.1 — A start that waits for its database
