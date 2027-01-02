@@ -3,6 +3,28 @@
 All notable changes to Portalab. The release pages (GitLab, GitHub) show the curated notes of
 [GITHUB_RELEASES.md](GITHUB_RELEASES.md); this file is generated from the commits by `npm run release`.
 
+## [1.38.0](https://github.com/sharkhunterr/portalab/compare/v1.37.1...v1.38.0) (2027-01-02)
+
+
+### Features
+
+* **admin:** a measure's e-mail sets the rules, what changes and the message apart; its notification names the rules ([fd38124](https://github.com/sharkhunterr/portalab/commit/fd38124c5863b46ba8127348e63a8bbb9a0567db))
+* **admin:** a Watch tab — members by trust, each alert behind a line, filters, the map ([5711495](https://github.com/sharkhunterr/portalab/commit/5711495fec7bcd2712fe0f1198ddf62f07071abd))
+* **admin:** the rules of the server, written in the terms and cited by a measure, ticked from Tracearr's alerts ([6a2e0f2](https://github.com/sharkhunterr/portalab/commit/6a2e0f2a681b5b62a47f6aff3c245cfbed7f4b17))
+* **admin:** warn, restrict, ban and delete a member, with their service accounts ([eadc78b](https://github.com/sharkhunterr/portalab/commit/eadc78b1f733c90544eba2a487ec843f21caf424))
+* **app:** « Me » without the title, the badges and « Customise », which are on « My profile » ([d574cf3](https://github.com/sharkhunterr/portalab/commit/d574cf3af63cd86adb6ce14ab3485ff2f87a015c))
+* **media:** a badge while a new device waits for its member, the plays in Portalab told apart on the map ([823bd32](https://github.com/sharkhunterr/portalab/commit/823bd32f0983fdddd8110129e7d01bfeb031b0b9))
+* **media:** the portal watches over nobody by itself — nothing to look at, no device to recognise without Tracearr ([135de75](https://github.com/sharkhunterr/portalab/commit/135de75383d9ba2ff0dba2f8ea81f79e37b114c0))
+* **media:** Tracearr, devices, the map of the connections, the requests on the disk and me among the others ([1c464c4](https://github.com/sharkhunterr/portalab/commit/1c464c4f2868ada8a2a3a1ec8e31c7bc02d137f1))
+* **media:** Tracearr's alerts grouped by rule and member, a harmless one hidden for a week ([6cff6ca](https://github.com/sharkhunterr/portalab/commit/6cff6caf2568b7da06b850542c71af3e24d82631))
+
+
+### Bug Fixes
+
+* **media:** a title just imported is never « waiting for approval », its page turns to « Watch » by itself ([a160dfd](https://github.com/sharkhunterr/portalab/commit/a160dfd09bba29ced6c37d0a997e9b6e7f5621d9))
+* **media:** cities asked at plex.tv's pace, sizes stored without computing the catalog again, the map first in « Playback » ([2bcb859](https://github.com/sharkhunterr/portalab/commit/2bcb85906113f5fc3e3028375999832eb7c46298))
+* **media:** what a device played last and how well, the last three months placed first ([975288c](https://github.com/sharkhunterr/portalab/commit/975288c44359aff88c4b74e4ce163093a59f1a3a))
+
 ### [1.37.1](https://github.com/sharkhunterr/portalab/compare/v1.37.0...v1.37.1) (2027-01-01)
 
 
